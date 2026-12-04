@@ -996,7 +996,7 @@ const foundedOf = s => {
   return foundedMap.get(s) || '';
 };
 const niceName = n => /[a-z]/.test(n) ? n : String(n).toLowerCase().replace(/(^|[\s\-/&(.])([a-zçğıöşü])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc|Llc|Lp|Etf|Ag|Sa|Nv|Se)\b/g, w => w === 'Etf' ? 'ETF' : w);
-const cleanCo = n => String(n).replace(/\s+(-\s+)?(Class [A-Z] )?(Common Stock|Ordinary Shares|Common Shares|Capital Stock)\b.*$/i, '').replace(/\s*\(new\)/i, '').trim();
+const cleanCo = n => String(n).replace(/\s+(-\s+)?(Class [A-Z] )?(Common Stock|Ordinary Shares|Common Shares|Capital Stock)\b.*$/i, '').replace(/\s*\((new|the)\)/gi, '').trim();
 const holdRow = (t, name, pct, cat) => {
   const r = t ? us.bySym.get(t) : null;
   return [t || '', r ? cleanCo(r[1]) : niceName(name), pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—')];
