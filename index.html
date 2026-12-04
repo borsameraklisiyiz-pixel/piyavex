@@ -33,7 +33,7 @@
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
   <div class="tape" id="tvTape"></div>
-  <div class="blocked" id="blocked" hidden>Canlı fiyatlar bu sayfada gelmiyor: açıldığı yer Binance ve TradingView bağlantısını engelliyor. Siteyi kendi adresinden (GitHub Pages) ya da indirilen dosyadan açın.</div>
+  <div class="blocked" id="blocked" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
 <main>
@@ -220,6 +220,7 @@
         <span>Büyük alım <b id="stWB">0</b></span>
         <span>Büyük satım <b id="stWS">0</b></span>
         <span>En büyük işlem <b id="stMax">—</b></span>
+        <span>Kaynak <b id="stSrc">—</b></span>
       </div>
     </div>
 
@@ -267,13 +268,13 @@
   <div class="wrap">
     <div class="sec-head">
       <h2>Haberler</h2>
-      <p>Haber akışı kendiliğinden yenilenir. Bir başlığa tıklayın, tamamı açılsın.</p>
+      <p>Türkçe haber akışı kendiliğinden yenilenir. Bir başlığa tıklayın, haberin tamamı açılsın.</p>
     </div>
     <div class="news-feature" id="newsFeature">
       <figure class="nf-art" aria-hidden="true"><svg id="newsArt" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice"></svg></figure>
       <div class="nf-list">
         <h3>Son dakika</h3>
-        <ul id="newsLive"><li class="empty">Haberler yükleniyor…</li></ul>
+        <div class="tv-box news-live" id="tvNewsAll"></div>
       </div>
     </div>
     <div class="mk-grid two">
@@ -355,7 +356,7 @@
     <nav>
       <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
     </nav>
-    <p class="legal">Veriler: Binance (kripto, anlık), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
+    <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>
 </footer>
 

@@ -72,6 +72,7 @@ const navObs = new IntersectionObserver(es => {
 $$('main > section').forEach(s => navObs.observe(s));
 
 /* ---------- TradingView widget ---------- */
+const HOME = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
 function tv(id, file, cfg) {
   const box = document.getElementById(id);
   if (!box) return;
@@ -86,7 +87,7 @@ function tv(id, file, cfg) {
   const s = document.createElement('script');
   s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${file}.js`;
   s.async = true;
-  s.textContent = JSON.stringify(Object.assign({ locale: 'tr', colorTheme: 'light' }, cfg));
+  s.textContent = JSON.stringify(Object.assign({ locale: 'tr', colorTheme: 'light' }, HOME ? { largeChartUrl: HOME, symbolUrl: HOME } : {}, cfg));
   c.appendChild(s);
   box.appendChild(c);
 }
@@ -128,8 +129,12 @@ const coinName = s => cgMeta[s]?.name || NAMES[s] || s;
 const coinColor = s => COLORS[s] || `hsl(${[...s].reduce((a, c) => a + c.charCodeAt(0) * 37, 0) % 360} 42% 36%)`;
 const rankOf = s => cgMeta[s]?.rank ?? (TOP.includes(s) ? TOP.indexOf(s) + 1 : 1e6);
 
+let lastLive = 0;
+const srcLabel = src => src === 'CoinGecko' ? 'CoinGecko, dakikalık' : `${src}, saniyelik`;
 function afterPrices(prevBTC) {
   cryptoAt = Date.now();
+  if (cryptoSrc === 'CoinGecko') { if (Date.now() - lastLive > 15000) { status.className = 'status live'; $('span', status).textContent = 'Dakikalık'; } }
+  else { lastLive = Date.now(); setStatus('live'); }
   if (prices.BTC) { renderHeroCard(prevBTC); hero.live(prices.BTC.p); }
   scheduleCrypto(); schedulePortfolio();
 }
@@ -144,12 +149,12 @@ function ingestBinance(list, mini) {
     if (!s || (s.length > 4 && /(UP|DOWN|BULL|BEAR)$/.test(s))) continue;
     if (!mini && (+d.count === 0 || !last)) continue;
     const o = +(mini ? d.o : d.openPrice);
-    prices[s] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume) };
+    prices[s] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume), src: 'Binance', at: Date.now() };
   }
   cryptoSrc = 'Binance';
   afterPrices(prevBTC);
 }
-liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), setStatus);
+liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), st => { if (st === 'err' && Date.now() - lastLive < 15000) return; if (st === 'live' && cryptoSrc !== 'Binance') return; setStatus(st); });
 binance('/api/v3/ticker/24hr').then(j => Array.isArray(j) && ingestBinance(j, false)).catch(() => {});
 
 async function coingecko(usePrices) {
@@ -163,22 +168,47 @@ async function coingecko(usePrices) {
       if (!s || seen.has(s)) return;
       seen.add(s);
       cgMeta[s] = { name: c.name, rank: c.market_cap_rank || i + 1 };
-      if (usePrices && c.current_price) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume };
+      const cur = prices[s];
+      if (usePrices && c.current_price && !(cur && cur.src !== 'CoinGecko' && Date.now() - cur.at < 60000)) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume, src: 'CoinGecko', at: Date.now() };
     });
     if (usePrices) {
-      cryptoSrc = 'CoinGecko';
+      if (cryptoSrc !== 'OKX' && cryptoSrc !== 'Binance') cryptoSrc = 'CoinGecko';
       try { const t = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=try')).json(); if (t.tether?.try) usdtry = t.tether.try; } catch {}
       afterPrices(prevBTC);
     } else scheduleCrypto();
   } catch { /* CoinGecko ulaşılamadı */ }
 }
 coingecko(false);
+/* Binance'e ulaşılamazsa: OKX'ten saniyelik (ana coinler) + CoinGecko'dan dakikalık (ilk 250) */
+const OKX_COINS = TOP.concat(['PEPE', 'NEAR', 'APT', 'ARB', 'OP', 'UNI', 'AAVE', 'ATOM', 'FIL', 'ETC', 'WIF', 'TAO', 'ENA', 'ONDO', 'WLD', 'TRUMP', 'INJ', 'SEI', 'BONK', 'FLOKI']);
+function okxTickers() {
+  let ws, ping;
+  try { ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/public'); } catch { return; }
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ op: 'subscribe', args: OKX_COINS.map(c => ({ channel: 'tickers', instId: c + '-USDT' })) }));
+    ping = setInterval(() => { try { ws.send('ping'); } catch {} }, 20000);
+  };
+  ws.onmessage = e => {
+    if (e.data === 'pong' || cryptoSrc === 'Binance') return;
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (!m.data || !m.arg || m.arg.channel !== 'tickers') return;
+    const prevBTC = prices.BTC?.p;
+    for (const d of m.data) {
+      const c = String(d.instId).replace('-USDT', ''), last = +d.last, o = +d.open24h;
+      if (last) prices[c] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +d.high24h, l: +d.low24h, q: +d.volCcy24h, src: 'OKX', at: Date.now() };
+    }
+    cryptoSrc = 'OKX';
+    afterPrices(prevBTC);
+  };
+  ws.onclose = () => { clearInterval(ping); if (cryptoSrc !== 'Binance') setTimeout(okxTickers, 4000); };
+}
 setTimeout(() => {
   if (cryptoSrc === 'Binance') return;
+  okxTickers();
   coingecko(true);
   const cgT = setInterval(() => { if (cryptoSrc === 'Binance') clearInterval(cgT); else coingecko(true); }, 45000);
 }, 7000);
-setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; $('span', status).textContent = 'Veri yok'; } }, 15000);
+setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; setStatus('err'); $('span', status).textContent = 'Veri yok'; } }, 16000);
 
 function renderHeroCard(prev) {
   const b = prices.BTC; if (!b) return;
@@ -193,7 +223,8 @@ function renderHeroCard(prev) {
   $('[data-f=lo]', card).textContent = '$' + fmtPx(b.l);
   $('[data-f=vol]', card).textContent = '$' + fmtBig(b.q);
   $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
-  $('#updBTC').textContent = `Son güncelleme ${hhmmss(cryptoAt || Date.now())} · ${cryptoSrc}${cryptoSrc === 'Binance' ? ', saniyelik' : ', dakikalık'}`;
+  $('#updBTC').textContent = `Son güncelleme ${hhmmss(b.at || Date.now())} · ${srcLabel(b.src || cryptoSrc)}`;
+  $('#qBTC small').textContent = `BTC / USDT · ${b.src || cryptoSrc}`;
   document.title = `$${fmtPx(b.p)} BTC · PIYAVEX`;
 }
 
@@ -223,7 +254,9 @@ function renderCrypto() {
   $('#cRows').innerHTML = list.length ? list.slice(0, cLimit).map((s, i) => coinRow(s, i, true)).join('') : '<tr><td colspan="8" class="note">Bu aramaya uyan coin yok.</td></tr>';
   $('#cMore').hidden = list.length <= cLimit;
   $('#cCount').textContent = `${F[0].format(list.length)} coin`;
-  $('#cMeta').textContent = `Binance’te işlem gören ${F[0].format(all.length)} coin. Son güncelleme ${hhmmss(cryptoAt)} · ${cryptoSrc}${cryptoSrc === 'Binance' ? ' (saniyelik)' : ' (dakikalık yedek kaynak)'}.`;
+  $('#cMeta').textContent = cryptoSrc === 'Binance'
+    ? `Binance’te işlem gören ${F[0].format(all.length)} coin, saniyelik. Son güncelleme ${hhmmss(cryptoAt)}.`
+    : `${F[0].format(all.length)} coin. Binance’e ulaşılamadığı için ana coinler OKX’ten saniyelik, diğerleri CoinGecko’dan dakikalık güncellenir. Son güncelleme ${hhmmss(cryptoAt)}.`;
 }
 $('#cSearch').addEventListener('input', () => { cLimit = 50; renderCrypto(); });
 $('#cSort').addEventListener('change', () => { cLimit = 50; renderCrypto(); });
@@ -310,7 +343,13 @@ const hero = (() => {
 })();
 binance('/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=144')
   .then(k => hero.seed(k.map(r => [r[0], +r[4]])))
-  .catch(() => {});
+  .catch(async () => {
+    try {
+      const j = await (await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=1')).json();
+      const pts = j.prices || [];
+      hero.seed(pts.filter((_, i) => i % 2 === 0).slice(-144).map(p => [p[0], p[1]]));
+    } catch { /* grafik verisi yok */ }
+  });
 
 /* ---------- alım-satım akışı ---------- */
 const flow = { sym: 'btcusdt', paused: false, buf: [], win: [], wb: 0, ws: 0, n: 0, max: null, sock: null, rows: [] };
@@ -325,13 +364,59 @@ function startFlow() {
   whaleList.innerHTML = '<li class="empty">Eşiği aşan işlem bekleniyor…</li>';
   $('#asks').innerHTML = $('#bids').innerHTML = ''; $('#spread').textContent = '—';
   renderPressure();
-  flow.sock = liveSocket([flow.sym + '@aggTrade', flow.sym + '@depth20@100ms'], m => {
-    if (!m.data) return;
-    if (m.stream.endsWith('aggTrade')) onTrade(m.data); else onDepth(m.data);
-  });
+  $('#stSrc').textContent = 'bağlanıyor…';
+  flow.sock = flowSocket(flow.sym, onTrade, onDepth, src => { $('#stSrc').textContent = src; });
 }
-function onTrade(d) {
-  const t = { t: d.T, p: +d.p, q: +d.q, buy: !d.m };
+/* işlem akışı kaynakları: Binance (2 adres) → OKX → Coinbase; veri gelmezse sıradakine geçer */
+function flowSocket(sym, onT, onD, onSrc) {
+  const SRC = ['Binance', 'Binance', 'OKX', 'Coinbase'];
+  const base = sym.replace(/usdt$/, '').toUpperCase();
+  let idx = 0, ws = null, closed = false, got = false, timer = null, ping = null;
+  const cleanup = () => { clearTimeout(timer); clearInterval(ping); if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} } };
+  const next = () => { cleanup(); idx = (idx + 1) % SRC.length; setTimeout(open, 600); };
+  const open = () => {
+    if (closed) return;
+    got = false;
+    try {
+      if (idx < 2) {
+        ws = new WebSocket(`${WSS[idx]}/stream?streams=${sym}@aggTrade/${sym}@depth20@100ms`);
+        ws.onmessage = e => {
+          const m = JSON.parse(e.data); if (!m.data) return;
+          got = true;
+          if (m.stream.endsWith('aggTrade')) onT({ t: m.data.T, p: +m.data.p, q: +m.data.q, buy: !m.data.m });
+          else onD({ asks: m.data.asks, bids: m.data.bids });
+        };
+      } else if (idx === 2) {
+        ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/public');
+        ws.onopen = () => {
+          ws.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: base + '-USDT' }, { channel: 'books5', instId: base + '-USDT' }] }));
+          ping = setInterval(() => { try { ws.send('ping'); } catch {} }, 20000);
+        };
+        ws.onmessage = e => {
+          if (e.data === 'pong') return;
+          const m = JSON.parse(e.data); if (!m.data || !m.arg) return;
+          got = true;
+          if (m.arg.channel === 'trades') m.data.forEach(d => onT({ t: +d.ts, p: +d.px, q: +d.sz, buy: d.side === 'buy' }));
+          else if (m.data[0]) onD({ asks: m.data[0].asks, bids: m.data[0].bids });
+        };
+      } else {
+        ws = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', product_ids: [base + '-USD'], channels: ['matches'] }));
+        ws.onmessage = e => {
+          const m = JSON.parse(e.data);
+          if (m.type === 'match' || m.type === 'last_match') { got = true; onT({ t: Date.parse(m.time), p: +m.price, q: +m.size, buy: m.side === 'sell' }); }
+        };
+      }
+      onSrc(SRC[idx] + (idx === 3 ? ' (emir defteri yok)' : ''));
+      ws.onerror = () => {};
+      ws.onclose = () => { if (!closed) next(); };
+      timer = setTimeout(() => { if (!got) next(); }, 7000);
+    } catch { next(); }
+  };
+  open();
+  return { close() { closed = true; cleanup(); } };
+}
+function onTrade(t) {
   t.usd = t.p * t.q;
   flow.win.push(t); flow.n++;
   if (!flow.max || t.usd > flow.max.usd) flow.max = t;
@@ -456,7 +541,7 @@ $('#keyForm').addEventListener('submit', e => {
   fhKey = v; store.set('pvx.fh', v);
   $('#fhKey').value = '••••••••';
   $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
-  startUS(); pollStocks(); loadNews();
+  startUS(); pollStocks();
 });
 $('#fhClear').addEventListener('click', () => {
   fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
@@ -487,42 +572,7 @@ const newsArt = () => {
     <g transform="translate(90 250)"><rect x="-38" y="-38" width="76" height="76" rx="18" fill="#fff"/><text y="16" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="44" fill="#6e0d25">N</text></g>`;
 };
 newsArt();
-const ago = t => {
-  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
-  if (m < 1) return 'şimdi';
-  if (m < 60) return m + ' dk';
-  if (m < 1440) return Math.floor(m / 60) + ' sa';
-  return new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-};
-const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
-async function loadNews() {
-  let items = [];
-  if (fhKey) {
-    for (const cat of ['general', 'crypto']) {
-      try {
-        const r = await fetch(`https://finnhub.io/api/v1/news?category=${cat}&token=${encodeURIComponent(fhKey)}`);
-        if (r.ok) items.push(...(await r.json()).map(n => ({ t: n.datetime * 1000, h: n.headline, s: n.source, u: n.url })));
-      } catch { /* atla */ }
-    }
-  }
-  try {
-    const r = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
-    if (r.ok) {
-      const j = await r.json();
-      if (Array.isArray(j.Data)) items.push(...j.Data.map(n => ({ t: n.published_on * 1000, h: n.title, s: n.source_info?.name || n.source, u: n.url })));
-    }
-  } catch { /* atla */ }
-  const ul = $('#newsLive');
-  if (!items.length) {
-    if (!ul.querySelector('a')) ul.innerHTML = '<li class="empty">Son dakika akışı şu an alınamadı. Aşağıdaki haber panelleri canlı yayında.</li>';
-    return;
-  }
-  const seen = new Set();
-  items = items.filter(n => n.h && !seen.has(n.h) && seen.add(n.h)).sort((a, b) => b.t - a.t).slice(0, 25);
-  ul.innerHTML = items.map(n => `<li><a href="${esc(safeUrl(n.u))}" target="_blank" rel="noopener"><time>${esc(ago(n.t))}</time><b>${esc(n.h)}</b><small>${esc(n.s)}</small></a></li>`).join('');
-}
-loadNews();
-setInterval(loadNews, 60000);
+tv('tvNewsAll', 'timeline', { feedMode: 'all_symbols', isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' });
 
 /* ---------- ABD borsası durumu ---------- */
 function usMarket() {
@@ -563,9 +613,9 @@ async function loadUS() {
     us.data.forEach(r => us.bySym.set(r[0], r));
     const secs = [...new Set(us.data.map(r => r[4]).filter(Boolean))].sort();
     $('#uSector').insertAdjacentHTML('beforeend', secs.map(s => `<option value="${esc(s)}">${esc(SECTOR_TR[s] || s)}</option>`).join(''));
-    renderUS(); renderWatch(); selectUS(us.sel || 'AAPL', false);
+    renderUS(); renderWatch(); selectUS(us.sel || 'AAPL', false); openWanted();
     $('#symList').innerHTML = us.data.slice(0, 400).map(r => `<option value="${esc(r[0])}">${esc(r[1])}</option>`).join('');
-  } catch { $('#uCount').textContent = 'Sembol listesi yüklenemedi. Sayfayı yenileyin.'; }
+  } catch { $('#uCount').textContent = 'Sembol listesi yüklenemedi. Sayfayı yenileyin.'; openWanted(); }
 }
 function usFiltered() {
   const q = $('#uSearch').value.trim().toUpperCase();
@@ -660,6 +710,22 @@ $('#dPf').addEventListener('click', () => {
   f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
 });
 tv('tvScreener', 'screener', { width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true, isTransparent: false });
+/* TradingView'de tıklanan sembol PIYAVEX içinde açılır (?tvwidgetsymbol=...) */
+function openWanted() {
+  const want = new URLSearchParams(location.search).get('tvwidgetsymbol');
+  if (!want) return;
+  const parts = want.toUpperCase().split(':'), raw = parts.pop(), ex = parts[0] || '';
+  history.replaceState(null, '', location.pathname);
+  const stockEx = ['', 'NASDAQ', 'NYSE', 'AMEX', 'CBOE', 'ARCA', 'NYSEARCA', 'BATS'];
+  if (stockEx.includes(ex) && us.bySym.has(raw)) {
+    selectUS(raw, false);
+    setTimeout(() => $('#hisseler').scrollIntoView(), 300);
+  } else {
+    chart(want);
+    $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s.toUpperCase() === want.toUpperCase()));
+    setTimeout(() => $('#piyasalar').scrollIntoView(), 300);
+  }
+}
 selectUS('AAPL', false);
 loadUS();
 
