@@ -161,6 +161,7 @@ function onTicker(d) {
 }
 function renderHeroCard(prev) {
   const b = prices.BTC; if (!b) return;
+  $('#blocked').hidden = true;
   const card = $('#qBTC');
   const px = $('[data-f=px]', card);
   px.textContent = '$' + fmtPx(b.p);
@@ -173,6 +174,7 @@ function renderHeroCard(prev) {
   $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
   document.title = `$${fmtPx(b.p)} BTC · PIYAVEX`;
 }
+setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; setStatus('err'); $('span', status).textContent = 'Veri yok'; } }, 9000);
 liveSocket([...COINS.map(c => c[0].toLowerCase() + 'usdt@ticker'), 'usdttry@ticker'], m => m.data && onTicker(m.data), setStatus);
 
 /* ---------- hero görseli: mum grafiği şehri + canlı BTC çizgisi ---------- */

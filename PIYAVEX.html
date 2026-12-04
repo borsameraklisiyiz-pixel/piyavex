@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIYAVEX Global Markets</title>
+<meta name="description" content="PIYAVEX — Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin için anlık fiyatlar, haberler, alım-satım akışı ve portföy takibi.">
+<meta name="theme-color" content="#6e0d25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236e0d25'/%3E%3Cpath d='M18 48V16h16a10 10 0 0 1 0 20H26v12' fill='none' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE   work: a trading desk for everyday investors, calm and exact
+   IDEA    a burgundy-bound market bulletin: brand band on top, white trading sheets below
+   PICTURE the hero is a live Bitcoin line rising over a skyline of candlestick towers
+   COLOUR  white ground, burgundy #6e0d25 bands, rose #f4b9c6 light, green/red only for buy/sell
+   TYPE    Archivo 800 display + Inter text
+   LAYOUT  burgundy hero with title and two live quote cards; then panels in grids; stack below 760px */
+
+:root{
+  --bord:#6e0d25;--bord2:#8f1733;--bord-d:#3f0614;--rose:#f4b9c6;--rose2:#fbe7ec;
+  --bg:#ffffff;--soft:#fbf6f7;--ink:#1f0c12;--mute:#6f5960;--line:#eddde2;
+  --up:#0f8a5f;--down:#c8243f;--upbg:#e6f5ee;--downbg:#fbe6ea;
+  --r:14px;--sh:0 1px 2px rgba(63,6,20,.06),0 8px 24px -12px rgba(63,6,20,.18);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Archivo,Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+a{color:var(--bord2)}
+img,svg{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+[hidden]{display:none!important}
+.r{text-align:right}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+/* header */
+.top{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:24px;height:66px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--bord)}
+.logo svg{width:38px;height:38px;flex:none}
+.logo span{display:flex;flex-direction:column;line-height:1}
+.logo b{font:800 21px/1 Archivo,sans-serif;letter-spacing:.04em;color:var(--bord)}
+.logo small{font-size:11.5px;color:var(--mute);margin-top:4px;letter-spacing:.02em}
+.logo.inv b{color:#fff}.logo.inv small{color:var(--rose)}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
+.nav a:hover,.nav a.on{background:var(--rose2);color:var(--bord)}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.status i{width:9px;height:9px;border-radius:50%;background:#c9b6bb}
+.status.live i{background:var(--up);box-shadow:0 0 0 0 rgba(15,138,95,.5);animation:pulse 1.6s infinite}
+.status.live span{color:var(--up)}
+.status.err i{background:var(--down)}
+@keyframes pulse{to{box-shadow:0 0 0 8px rgba(15,138,95,0)}}
+.menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;flex-direction:column;justify-content:center;gap:5px;padding:0 11px;cursor:pointer}
+.menu-btn span{height:2px;background:var(--bord);border-radius:2px}
+.blocked{background:var(--bord);color:#fff;font-size:14px;padding:10px max(16px,4vw);text-align:center}
+.tape{height:46px;border-top:1px solid var(--line);overflow:hidden}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(160deg,var(--bord2) 0%,var(--bord) 45%,var(--bord-d) 100%);color:#fff;overflow:hidden}
+.hero-art{position:absolute;inset:0}
+.hero-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-in{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:start;padding-top:clamp(36px,6vw,72px);padding-bottom:clamp(190px,21vw,270px)}
+.hero h1{font-size:clamp(46px,7.5vw,92px);font-weight:800;letter-spacing:.01em}
+.hero h1 span{display:block;font-size:clamp(17px,2vw,22px);font-weight:500;letter-spacing:.32em;color:var(--rose);margin-top:12px;text-transform:uppercase}
+.lead{font-size:clamp(17px,1.6vw,19px);max-width:30em;color:#fbe9ee;margin:22px 0 28px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:11px;border:1px solid var(--bord);background:var(--bord);color:#fff;font:600 15px/1 Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--bord2)}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.btn.light{background:#fff;color:var(--bord);border-color:#fff}
+.btn.light:hover{background:var(--rose2)}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.12)}
+.btn.ghost-d{background:#fff;color:var(--bord);border-color:var(--line)}
+.btn.ghost-d:hover{background:var(--rose2)}
+.btn.small{min-height:40px;padding:0 14px;font-size:14px}
+.quotes{display:grid;gap:14px}
+.quote{background:rgba(255,255,255,.97);color:var(--ink);border-radius:18px;padding:18px 20px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
+.quote header{display:flex;align-items:center;gap:12px}
+.quote header b{display:block;font-size:17px}
+.quote header small{color:var(--mute);font-size:13px}
+.quote .chg{margin-left:auto}
+.coin{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 20px/1 Archivo,sans-serif;color:#fff;flex:none}
+.coin.btc{background:linear-gradient(140deg,#f7a531,#e2761b)}
+.coin.ndx{background:linear-gradient(140deg,var(--bord2),var(--bord-d))}
+.px{display:block;font:800 clamp(34px,4.4vw,48px)/1.1 Archivo,sans-serif;letter-spacing:-.02em;margin:12px 0 10px;font-variant-numeric:tabular-nums;transition:color .4s}
+.px.up{color:var(--up)}.px.down{color:var(--down)}
+.quote dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;border-top:1px solid var(--line);padding-top:12px}
+.quote dt{font-size:13px;color:var(--mute)}
+.quote dd{margin:0;font-weight:600;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chg{font-style:normal;font-weight:700;font-size:14px;padding:4px 9px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chg.up{color:var(--up);background:var(--upbg)}.chg.down{color:var(--down);background:var(--downbg)}
+.tvq-box{height:96px;margin-top:6px}
+
+/* sections */
+.band{padding:clamp(40px,6vw,80px) 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:12px 40px;flex-wrap:wrap;margin-bottom:24px}
+.sec-head h2{font-size:clamp(32px,4vw,46px);color:var(--bord)}
+.sec-head p{max-width:34em;margin:0;color:var(--mute)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.panel h3{font-size:19px;margin-bottom:14px;color:var(--ink)}
+.mk-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.mk-grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button,.pf-cur button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.tabs button:hover{border-color:var(--bord)}
+.tabs button.on,.pf-cur button.on{background:var(--bord);border-color:var(--bord);color:#fff}
+.tv-chart{height:520px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.tv-box{height:420px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.tv-box.tall{height:520px}.tv-box.news{height:600px}
+.tv-box:empty::after,.tv-chart:empty::after,.tvq-box:empty::after{content:"Yükleniyor…";display:grid;place-items:center;height:100%;color:var(--mute);font-size:14px}
+
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:600;color:var(--mute);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #f4eaed;font-size:15px}
+tr:last-child td{border-bottom:0}
+.mk-table tbody tr{cursor:pointer}
+.mk-table tbody tr:hover,.mk-table tbody tr.sel{background:var(--rose2)}
+.asset{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.asset i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;font-style:normal;color:#fff;flex:none}
+.asset small{display:block;color:var(--mute);font-size:12.5px;line-height:1.1}
+.num{white-space:nowrap;text-align:right}
+.flash-up{animation:fu .8s}.flash-down{animation:fd .8s}
+@keyframes fu{from{background:var(--upbg)}}@keyframes fd{from{background:var(--downbg)}}
+.up-t{color:var(--up)}.down-t{color:var(--down)}
+
+/* flow */
+.flow{background:var(--soft);border-block:1px solid var(--line)}
+.flow-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:16px}
+.flow-bar label,.us-head label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
+select,input{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border:1px solid #dcc6cd;border-radius:10px;background:#fff;color:var(--ink)}
+select{padding-right:30px}
+.pressure{margin-bottom:18px}
+.pr-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:end}
+.pr-head small{display:block;font-size:13px;color:var(--mute)}
+.pr-head b{display:block;font:800 clamp(24px,3vw,34px)/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.pr-head span{font-size:13px;color:var(--mute)}
+.pr-mid{text-align:center}.pr-mid b{font-size:18px;color:var(--bord)}
+b.buy{color:var(--up)}b.sell{color:var(--down)}
+.pr-meter{display:flex;height:16px;border-radius:9px;overflow:hidden;margin:14px 0 12px;background:var(--line)}
+.pr-meter i{display:block;transition:width .5s}
+#prBuy{background:var(--up)}#prSell{background:var(--down)}
+.pr-stats{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--mute)}
+.pr-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.flow-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.tr-table td{font-size:14px;padding:6px 8px}
+.flow-grid .scroll{max-height:520px;overflow:auto}
+.flow-grid thead th{position:sticky;top:0;background:#fff}
+.tr-table tbody{display:table-row-group}
+.side{font-weight:700;font-size:13px;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.side.b{color:var(--up);background:var(--upbg)}.side.s{color:var(--down);background:var(--downbg)}
+.tr-table tr.big td{font-weight:700}
+.tr-table tr.new{animation:fu .7s}.tr-table tr.new.sr{animation:fd .7s}
+.whales{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:520px;overflow:auto}
+.whales li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.whales li.b{border-left:4px solid var(--up)}.whales li.s{border-left:4px solid var(--down)}
+.whales li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.whales li small{color:var(--mute);font-size:13px;grid-column:2/4}
+.whales li.empty,ul li.empty{display:block;background:none;border:0;color:var(--mute);font-size:14px}
+.whale-ico{width:34px;height:34px;grid-row:span 2}
+.book{font-size:14px;font-variant-numeric:tabular-nums}
+.book-h,.book-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:3px 6px}
+.book-h{font-size:13px;color:var(--mute);border-bottom:1px solid var(--line);margin-bottom:4px}
+.book-r{position:relative}
+.book-r span{position:relative;white-space:nowrap}
+.book-r span:not(:first-child){text-align:right}
+.book-r::before{content:"";position:absolute;right:0;top:1px;bottom:1px;width:var(--w,0%);border-radius:3px}
+.asks .book-r::before{background:var(--downbg)}.bids .book-r::before{background:var(--upbg)}
+.asks .book-r span:first-child{color:var(--down)}.bids .book-r span:first-child{color:var(--up)}
+.spread{text-align:center;padding:8px;margin:4px 0;border-block:1px solid var(--line);font-weight:700;color:var(--bord)}
+.us-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.us-head h3{margin:0}
+.us-cta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:6px 0}
+.us-cta svg{width:110px;height:80px}
+.us-cta p{margin:0 0 10px;color:var(--mute)}
+
+/* news */
+.news-feature{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--sh);margin-bottom:18px;background:#fff}
+.nf-art{margin:0;background:var(--bord);min-height:320px;position:relative}
+.nf-art svg{position:absolute;inset:0;width:100%;height:100%}
+.nf-list{padding:22px}
+.nf-list h3{font-size:19px;margin-bottom:10px}
+.nf-list ul{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.nf-list li{border-bottom:1px solid #f4eaed}
+.nf-list li:last-child{border:0}
+.nf-list a{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:4px 12px;padding:12px 0;text-decoration:none;color:var(--ink)}
+.nf-list a:hover b{color:var(--bord2);text-decoration:underline}
+.nf-list time{font-size:13px;font-weight:700;color:var(--bord);white-space:nowrap;padding-top:2px}
+.nf-list b{font-weight:600;font-size:15.5px;line-height:1.35}
+.nf-list small{grid-column:2;color:var(--mute);font-size:13px}
+
+/* portfolio */
+.pf-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.pf-total{background:linear-gradient(150deg,var(--bord2),var(--bord) 60%,var(--bord-d));color:#fff;border:0;position:relative;padding:24px}
+.pf-total small{color:var(--rose);font-size:14px}
+.pf-total strong{display:block;font:800 clamp(38px,5.4vw,62px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:6px 0 14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pf-pl{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid rgba(255,255,255,.18);font-size:15px}
+.pf-pl b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pf-pl b.up{color:#7ee2b5}.pf-pl b.down{color:#ffb3c0}
+.pf-cur{position:absolute;top:18px;right:18px;display:flex;gap:4px;background:rgba(255,255,255,.12);padding:4px;border-radius:12px}
+.pf-cur button{min-height:36px;background:transparent;border:0;color:#fff}
+.pf-cur button.on{background:#fff;color:var(--bord)}
+.alloc{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:16px 0 12px;background:rgba(255,255,255,.15)}
+.alloc i{display:block;height:100%}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.legend li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.pf-form{display:grid;gap:12px;align-content:start}
+.pf-form h3{margin:0}
+.pf-form label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;color:var(--ink);font-size:15px}
+.seg label:has(input:checked){border-color:var(--bord);background:var(--rose2);color:var(--bord)}
+.seg input{min-height:0;accent-color:var(--bord)}
+.pf-form:not(.stock) .stock-only{display:none}
+.form-btns{display:flex;gap:10px;flex-wrap:wrap}
+.pf-table td{vertical-align:middle}
+.pf-table .acts{white-space:nowrap;text-align:right}
+.icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--bord);display:inline-grid;place-items:center}
+.icon-btn:hover{background:var(--rose2)}
+.icon-btn svg{width:18px;height:18px}
+.tag{font-size:12px;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px}
+.pf-foot{display:flex;justify-content:flex-end;margin-top:8px}
+.pf-foot:has(button[hidden]){display:none}
+.settings{margin-top:18px}
+.settings summary{cursor:pointer;font-weight:600;color:var(--bord);min-height:28px}
+.settings p{color:var(--mute);margin:12px 0}
+.key-row{display:flex;gap:10px;flex-wrap:wrap}
+.key-row input{flex:1 1 240px}
+
+/* footer */
+.foot{background:var(--bord-d);color:#f7dbe2;padding:44px 0 36px}
+.foot-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:start}
+.foot p{margin:10px 0 0}
+.foot nav{display:flex;flex-wrap:wrap;gap:6px 20px}
+.foot nav a{color:#fff;text-decoration:none;font-weight:600;padding:8px 0}
+.foot .legal{grid-column:1/-1;font-size:13px;color:#d8aab6;border-top:1px solid rgba(255,255,255,.14);padding-top:18px}
+
+/* responsive */
+@media (max-width:1040px){
+  .flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow-grid>.panel:first-child{grid-column:1/-1}
+  .nav a{padding:10px 10px}
+}
+@media (max-width:900px){
+  .hero-in{grid-template-columns:minmax(0,1fr);padding-bottom:190px}
+  .mk-grid,.mk-grid.two,.pf-top,.news-feature{grid-template-columns:minmax(0,1fr)}
+  .nf-art{min-height:220px}
+  .status span{display:none}
+  .menu-btn{display:flex;margin-left:auto}
+  .nav{display:none;position:absolute;top:66px;left:0;right:0;background:#fff;flex-direction:column;padding:8px max(16px,4vw) 14px;border-bottom:1px solid var(--line);box-shadow:var(--sh)}
+  .nav.open{display:flex}
+  .nav a{padding:12px}
+}
+@media (max-width:760px){
+  .flow-grid{grid-template-columns:minmax(0,1fr)}
+  .quote dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tv-chart{height:420px}.tv-box.tall{height:440px}.tv-box.news{height:520px}
+  .hide-s{display:none}
+  .pr-head{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pr-mid{grid-column:1/-1;order:3;text-align:left}
+  .foot-in{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+  table{font-size:13px}th,td{padding:6px 4px}
+  .stack thead{display:none}
+  .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+  .stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
+  .stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left}
+  .stack td:empty{display:none}
+  .pf-table .acts{justify-content:flex-end;gap:8px}
+  .pf-table .acts::before{content:none}
+  .row2{grid-template-columns:minmax(0,1fr)}
+  .pf-cur{position:static;align-self:start;width:max-content;margin-bottom:12px}
+  .logo small{display:none}
+  .tr-table td:first-child,.tr-table th:first-child{display:none}
+}
+
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#ana-sayfa" aria-label="PIYAVEX ana sayfa">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M18 48V16h16a10 10 0 0 1 0 20H26v12" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M40 50l6-8 5 4 7-10" fill="none" stroke="#f4b9c6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>PIYAVEX</b><small>Global Markets</small></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#ana-sayfa">Ana sayfa</a>
+      <a href="#piyasalar">Piyasalar</a>
+      <a href="#alim-satim">Alım-satım</a>
+      <a href="#haberler">Haberler</a>
+      <a href="#portfoy">Portföy</a>
+    </nav>
+    <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+  <div class="tape" id="tvTape"></div>
+  <div class="blocked" id="blocked" hidden>Canlı fiyatlar bu sayfada gelmiyor: açıldığı yer Binance ve TradingView bağlantısını engelliyor. Siteyi kendi adresinden (GitHub Pages) ya da indirilen dosyadan açın.</div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="ana-sayfa">
+  <div class="hero-art" id="heroFig" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <h1>PIYAVEX<span>Global Markets</span></h1>
+      <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
+      <div class="hero-actions">
+        <a class="btn light" href="#alim-satim">Canlı işlemleri izle</a>
+        <a class="btn ghost" href="#portfoy">Portföyümü kur</a>
+      </div>
+    </div>
+    <div class="quotes">
+      <article class="quote" id="qBTC">
+        <header><span class="coin btc">₿</span><div><b>Bitcoin</b><small>BTC / USDT · Binance</small></div><em class="chg" data-f="chg">—</em></header>
+        <strong class="px" data-f="px">—</strong>
+        <dl>
+          <div><dt>24s yüksek</dt><dd data-f="hi">—</dd></div>
+          <div><dt>24s düşük</dt><dd data-f="lo">—</dd></div>
+          <div><dt>24s hacim</dt><dd data-f="vol">—</dd></div>
+          <div><dt>TRY karşılığı</dt><dd data-f="try">—</dd></div>
+        </dl>
+      </article>
+      <article class="quote tvq">
+        <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
+        <div class="tvq-box" id="tvNdx"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETS -->
+<section class="band" id="piyasalar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Piyasalar</h2>
+      <p>Kripto fiyatları Binance’ten saniyelik gelir; Nasdaq hisseleri ve endeksler TradingView verisiyle gösterilir.</p>
+    </div>
+    <div class="mk-grid">
+      <div class="panel chart-panel">
+        <div class="tabs" id="chartTabs" role="tablist">
+          <button class="on" data-s="BINANCE:BTCUSDT">Bitcoin</button>
+          <button data-s="FOREXCOM:NSXUSD">Nasdaq 100</button>
+          <button data-s="NASDAQ:NVDA">NVIDIA</button>
+          <button data-s="NASDAQ:AAPL">Apple</button>
+          <button data-s="NASDAQ:MSFT">Microsoft</button>
+          <button data-s="NASDAQ:TSLA">Tesla</button>
+          <button data-s="BINANCE:ETHUSDT">Ethereum</button>
+        </div>
+        <div class="tv-chart" id="tvChart"></div>
+      </div>
+      <div class="panel">
+        <h3>Kripto — canlı</h3>
+        <div class="scroll">
+          <table class="mk-table">
+            <thead><tr><th>Varlık</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">Hacim</th></tr></thead>
+            <tbody id="cryptoRows"></tbody>
+          </table>
+        </div>
+        <p class="note">Satıra tıklayın: alım-satım akışı o varlığa geçer.</p>
+      </div>
+    </div>
+    <div class="mk-grid two">
+      <div class="panel">
+        <h3>Nasdaq 100 ısı haritası</h3>
+        <div class="tv-box tall" id="tvHeat"></div>
+      </div>
+      <div class="panel">
+        <h3>Nasdaq’ta en çok yükselen, düşen ve işlem gören</h3>
+        <div class="tv-box tall" id="tvHot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ORDER FLOW -->
+<section class="band flow" id="alim-satim">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kim ne kadar aldı, ne kadar sattı?</h2>
+      <p>Borsadaki her gerçekleşen işlem anında düşer. Yeşil: alıcı piyasa fiyatından aldı. Kırmızı: satıcı piyasa fiyatından sattı.</p>
+    </div>
+    <div class="flow-bar">
+      <label>Varlık
+        <select id="flowSym">
+          <option value="btcusdt">Bitcoin (BTC)</option>
+          <option value="ethusdt">Ethereum (ETH)</option>
+          <option value="solusdt">Solana (SOL)</option>
+          <option value="bnbusdt">BNB</option>
+          <option value="xrpusdt">XRP</option>
+        </select>
+      </label>
+      <label>Büyük işlem eşiği
+        <select id="whaleMin">
+          <option value="10000">10.000 $</option>
+          <option value="50000" selected>50.000 $</option>
+          <option value="100000">100.000 $</option>
+          <option value="250000">250.000 $</option>
+          <option value="1000000">1.000.000 $</option>
+        </select>
+      </label>
+      <button class="btn small" id="pauseBtn" aria-pressed="false">Akışı durdur</button>
+    </div>
+
+    <div class="pressure panel">
+      <div class="pr-head">
+        <div><small>Son 5 dakikada alınan</small><b class="buy" id="buyVal">—</b><span id="buyQty"></span></div>
+        <div class="pr-mid"><small>Baskı</small><b id="prLabel">—</b></div>
+        <div class="r"><small>Son 5 dakikada satılan</small><b class="sell" id="sellVal">—</b><span id="sellQty"></span></div>
+      </div>
+      <div class="pr-meter"><i id="prBuy" style="width:50%"></i><i id="prSell" style="width:50%"></i></div>
+      <div class="pr-stats">
+        <span>İşlem sayısı <b id="stCount">0</b></span>
+        <span>Büyük alım <b id="stWB">0</b></span>
+        <span>Büyük satım <b id="stWS">0</b></span>
+        <span>En büyük işlem <b id="stMax">—</b></span>
+      </div>
+    </div>
+
+    <div class="flow-grid">
+      <div class="panel">
+        <h3>Canlı işlem akışı</h3>
+        <div class="scroll">
+          <table class="tr-table">
+            <thead><tr><th>Saat</th><th>Yön</th><th class="r">Fiyat</th><th class="r">Miktar</th><th class="r">Tutar ($)</th></tr></thead>
+            <tbody id="tradeRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Büyük işlemler (balina)</h3>
+        <ul class="whales" id="whaleList"><li class="empty">Eşiği aşan işlem bekleniyor…</li></ul>
+      </div>
+      <div class="panel">
+        <h3>Emir defteri</h3>
+        <div class="book">
+          <div class="book-h"><span>Fiyat</span><span class="r">Miktar</span><span class="r">Toplam</span></div>
+          <div id="asks" class="asks"></div>
+          <div class="spread" id="spread">—</div>
+          <div id="bids" class="bids"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel us-flow">
+      <div class="us-head">
+        <h3>Nasdaq hisselerinde canlı işlem bandı</h3>
+        <label>Hisse
+          <select id="usSym">
+            <option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option><option>AMD</option>
+          </select>
+        </label>
+      </div>
+      <div id="usFlow"></div>
+    </div>
+  </div>
+</section>
+
+<!-- NEWS -->
+<section class="band" id="haberler">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Haberler</h2>
+      <p>Haber akışı kendiliğinden yenilenir. Bir başlığa tıklayın, tamamı açılsın.</p>
+    </div>
+    <div class="news-feature" id="newsFeature">
+      <figure class="nf-art" aria-hidden="true"><svg id="newsArt" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice"></svg></figure>
+      <div class="nf-list">
+        <h3>Son dakika</h3>
+        <ul id="newsLive"><li class="empty">Haberler yükleniyor…</li></ul>
+      </div>
+    </div>
+    <div class="mk-grid two">
+      <div class="panel"><h3>Kripto ve Bitcoin haberleri</h3><div class="tv-box news" id="tvNewsCrypto"></div></div>
+      <div class="panel"><h3>Nasdaq ve ABD borsası haberleri</h3><div class="tv-box news" id="tvNewsStock"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section class="band port" id="portfoy">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Portföyüm</h2>
+      <p>Varlıklarınız bu tarayıcıda saklanır, değerleri canlı fiyatla güncellenir. Örnek satırlar size göstermek içindir; silebilirsiniz.</p>
+    </div>
+    <div class="pf-top">
+      <div class="pf-total panel">
+        <div class="pf-cur" role="group" aria-label="Para birimi">
+          <button class="on" data-c="USD">USD</button><button data-c="TRY">TRY</button>
+        </div>
+        <small>Toplam değer</small>
+        <strong id="pfTotal">—</strong>
+        <div class="pf-pl"><span>Kâr / zarar</span><b id="pfPL">—</b></div>
+        <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
+        <div class="alloc" id="pfAlloc"></div>
+        <ul class="legend" id="pfLegend"></ul>
+      </div>
+      <form class="pf-form panel" id="pfForm" autocomplete="off">
+        <h3 id="pfFormTitle">Varlık ekle</h3>
+        <div class="seg" role="radiogroup" aria-label="Tür">
+          <label><input type="radio" name="kind" value="crypto" checked> Kripto</label>
+          <label><input type="radio" name="kind" value="stock"> Nasdaq hissesi</label>
+        </div>
+        <label>Sembol <input id="fSym" list="symList" required placeholder="BTC, ETH, NVDA, AAPL…" maxlength="12"></label>
+        <datalist id="symList"><option>BTC</option><option>ETH</option><option>SOL</option><option>BNB</option><option>XRP</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option></datalist>
+        <div class="row2">
+          <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
+          <label>Alış fiyatı ($) <input id="fCost" type="number" step="any" min="0" required inputmode="decimal"></label>
+        </div>
+        <label class="stock-only">Güncel fiyat ($) <input id="fPx" type="number" step="any" min="0" inputmode="decimal" placeholder="Canlı veri yoksa elle girin"></label>
+        <div class="form-btns">
+          <button class="btn" type="submit" id="fSubmit">Portföye ekle</button>
+          <button class="btn ghost-d" type="button" id="fCancel" hidden>Vazgeç</button>
+        </div>
+        <p class="note" id="fMsg"></p>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="scroll">
+        <table class="pf-table stack">
+          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">K/Z</th><th></th></tr></thead>
+          <tbody id="pfRows"></tbody>
+        </table>
+      </div>
+      <div class="pf-foot"><button class="btn ghost-d small" id="pfUndo" hidden>Son silmeyi geri al</button></div>
+    </div>
+
+    <details class="panel settings" id="settings">
+      <summary>Nasdaq hisseleri için canlı veri anahtarı (isteğe bağlı)</summary>
+      <p>Bitcoin ve kripto verileri anahtarsız çalışır. Nasdaq hisselerinde saniyelik fiyat, işlem bandı ve ek haber için ücretsiz bir <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub</a> anahtarı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+      <form id="keyForm" class="key-row">
+        <input id="fhKey" type="password" placeholder="Finnhub API anahtarı" autocomplete="off">
+        <button class="btn small" type="submit">Kaydet</button>
+        <button class="btn ghost-d small" type="button" id="fhClear">Sil</button>
+      </form>
+      <p class="note" id="keyMsg"></p>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="logo inv" href="#ana-sayfa"><span><b>PIYAVEX</b><small>Global Markets</small></span></a>
+      <p>Dünyanın tüm piyasaları tek ekranda.</p>
+    </div>
+    <nav>
+      <a href="#piyasalar">Piyasalar</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
+    </nav>
+    <p class="legal">Veriler: Binance (kripto, anlık), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
+  </div>
+</footer>
+
+<script>
+/* PIYAVEX Global Markets — canlı veri uygulaması
+   Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
+{
+'use strict';
+
+/* ---------- yardımcılar ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (d) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const F = { 0: nf(0), 2: nf(2), 4: nf(4), 6: nf(6) };
+const pxDigits = p => p >= 1000 ? 2 : p >= 1 ? (p >= 10 ? 2 : 4) : 6;
+const fmtPx = p => (p == null || isNaN(p)) ? '—' : F[pxDigits(p)].format(p);
+const fmtQty = q => q >= 1000 ? F[0].format(q) : q >= 1 ? F[2].format(q) : F[4].format(q);
+const fmtBig = v => {
+  if (v == null || isNaN(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e9) return F[2].format(v / 1e9) + ' mr';
+  if (a >= 1e6) return F[2].format(v / 1e6) + ' mn';
+  if (a >= 1e4) return F[0].format(v);
+  return F[2].format(v);
+};
+const fmtPct = p => (p > 0 ? '+' : '') + F[2].format(p) + '%';
+const hhmmss = t => new Date(t).toLocaleTimeString('tr-TR', { hour12: false });
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* depolama kapalı */ } }
+};
+$('#yr').textContent = new Date().getFullYear();
+
+const REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
+const WSS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
+async function binance(path) {
+  for (const h of REST) {
+    try { const r = await fetch(h + path); if (r.ok) return await r.json(); } catch { /* sonraki sunucu */ }
+  }
+  throw new Error('Binance REST ulaşılamadı');
+}
+
+/* kendini yeniden bağlayan WebSocket */
+function liveSocket(streams, onMsg, onState) {
+  let ws, host = 0, closed = false, retry = 1000, timer;
+  const open = () => {
+    ws = new WebSocket(`${WSS[host]}/stream?streams=${streams.join('/')}`);
+    ws.onopen = () => { retry = 1000; onState && onState('live'); };
+    ws.onmessage = e => { try { onMsg(JSON.parse(e.data)); } catch { /* bozuk mesaj */ } };
+    ws.onerror = () => { try { ws.close(); } catch {} };
+    ws.onclose = () => {
+      if (closed) return;
+      onState && onState('err');
+      host = (host + 1) % WSS.length;
+      timer = setTimeout(open, retry);
+      retry = Math.min(retry * 2, 15000);
+    };
+  };
+  open();
+  return { close() { closed = true; clearTimeout(timer); try { ws.close(); } catch {} } };
+}
+
+/* ---------- gezinme ---------- */
+const nav = $('#nav'), menuBtn = $('#menuBtn');
+menuBtn.addEventListener('click', () => {
+  const o = nav.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', o);
+});
+nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+const navObs = new IntersectionObserver(es => {
+  es.forEach(en => {
+    if (en.isIntersecting) $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+  });
+}, { rootMargin: '-45% 0px -50% 0px' });
+$$('main > section').forEach(s => navObs.observe(s));
+
+/* ---------- TradingView widget ---------- */
+function tv(id, file, cfg) {
+  const box = document.getElementById(id);
+  if (!box) return;
+  box.innerHTML = '';
+  const c = document.createElement('div');
+  c.className = 'tradingview-widget-container';
+  c.style.height = '100%';
+  const w = document.createElement('div');
+  w.className = 'tradingview-widget-container__widget';
+  w.style.height = '100%';
+  c.appendChild(w);
+  const s = document.createElement('script');
+  s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${file}.js`;
+  s.async = true;
+  s.textContent = JSON.stringify(Object.assign({ locale: 'tr', colorTheme: 'light' }, cfg));
+  c.appendChild(s);
+  box.appendChild(c);
+}
+const TAPE = [
+  ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['NASDAQ:NVDA', 'NVIDIA'], ['NASDAQ:AAPL', 'Apple'],
+  ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:TSLA', 'Tesla'], ['BINANCE:ETHUSDT', 'Ethereum'], ['FOREXCOM:SPXUSD', 'S&P 500'],
+  ['FX_IDC:USDTRY', 'USD/TRY'], ['TVC:GOLD', 'Altın'], ['BIST:XU100', 'BIST 100']
+];
+tv('tvTape', 'ticker-tape', { symbols: TAPE.map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive' });
+tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
+const chart = sym => tv('tvChart', 'advanced-chart', {
+  autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
+  allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
+});
+chart('BINANCE:BTCUSDT');
+$('#chartTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === b));
+  chart(b.dataset.s);
+});
+tv('tvHeat', 'stock-heatmap', { dataSource: 'NASDAQ100', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'sector', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, width: '100%', height: '100%' });
+tv('tvHot', 'hotlists', { exchange: 'US', showChart: true, width: '100%', height: '100%', isTransparent: false, plotLineColorGrowing: '#0f8a5f', plotLineColorFalling: '#c8243f', gridLineColor: 'rgba(110,13,37,0.06)', scaleFontColor: '#6f5960', belowLineFillColorGrowing: 'rgba(15,138,95,0.12)', belowLineFillColorFalling: 'rgba(200,36,63,0.12)', symbolActiveColor: 'rgba(110,13,37,0.08)' });
+tv('tvNewsCrypto', 'timeline', { feedMode: 'market', market: 'crypto', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
+tv('tvNewsStock', 'timeline', { feedMode: 'market', market: 'stock', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
+
+/* ---------- canlı kripto fiyatları ---------- */
+const COINS = [
+  ['BTC', 'Bitcoin', '#f2931a'], ['ETH', 'Ethereum', '#5b6dd8'], ['SOL', 'Solana', '#14a37f'], ['BNB', 'BNB', '#d9a400'],
+  ['XRP', 'XRP', '#23292f'], ['DOGE', 'Dogecoin', '#b89a35'], ['ADA', 'Cardano', '#0033ad'], ['AVAX', 'Avalanche', '#e84142'],
+  ['LINK', 'Chainlink', '#2a5ada'], ['LTC', 'Litecoin', '#345d9d']
+];
+const prices = {};      // 'BTC' -> {p, c, h, l, q}
+let usdtry = null;
+const status = $('#status');
+const setStatus = s => {
+  status.className = 'status ' + (s === 'live' ? 'live' : s === 'err' ? 'err' : '');
+  $('span', status).textContent = s === 'live' ? 'Canlı' : s === 'err' ? 'Yeniden bağlanıyor' : 'Bağlanıyor';
+};
+
+$('#cryptoRows').innerHTML = COINS.map(([s, n, col]) => `
+  <tr data-s="${s}" tabindex="0">
+    <td><span class="asset"><i style="background:${col}">${s.slice(0, 3)}</i><span>${n}<small>${s}</small></span></span></td>
+    <td class="num" data-f="p">—</td><td class="num" data-f="c">—</td><td class="num hide-s" data-f="q">—</td>
+  </tr>`).join('');
+const pickRow = tr => {
+  if (!tr) return;
+  const v = tr.dataset.s.toLowerCase() + 'usdt';
+  const sel = $('#flowSym');
+  if ([...sel.options].some(o => o.value === v)) { sel.value = v; sel.dispatchEvent(new Event('change')); }
+  location.hash = 'alim-satim';
+};
+$('#cryptoRows').addEventListener('click', e => pickRow(e.target.closest('tr')));
+$('#cryptoRows').addEventListener('keydown', e => { if (e.key === 'Enter') pickRow(e.target.closest('tr')); });
+
+function onTicker(d) {
+  if (d.s === 'USDTTRY') { usdtry = +d.c; renderHeroCard(); renderPortfolio(); return; }
+  const s = d.s.replace(/USDT$/, '');
+  const prev = prices[s] && prices[s].p;
+  prices[s] = { p: +d.c, c: +d.P, h: +d.h, l: +d.l, q: +d.q };
+  const tr = $(`#cryptoRows tr[data-s="${s}"]`);
+  if (tr) {
+    const pc = $('[data-f=p]', tr);
+    pc.textContent = fmtPx(+d.c);
+    if (prev && prev !== +d.c) { pc.classList.remove('flash-up', 'flash-down'); void pc.offsetWidth; pc.classList.add(+d.c > prev ? 'flash-up' : 'flash-down'); }
+    const cc = $('[data-f=c]', tr);
+    cc.textContent = fmtPct(+d.P);
+    cc.className = 'num ' + (+d.P >= 0 ? 'up-t' : 'down-t');
+    $('[data-f=q]', tr).textContent = fmtBig(+d.q);
+  }
+  if (s === 'BTC') { renderHeroCard(prev); hero.live(+d.c); }
+  schedulePortfolio();
+}
+function renderHeroCard(prev) {
+  const b = prices.BTC; if (!b) return;
+  $('#blocked').hidden = true;
+  const card = $('#qBTC');
+  const px = $('[data-f=px]', card);
+  px.textContent = '$' + fmtPx(b.p);
+  if (prev && prev !== b.p) { px.classList.remove('up', 'down'); px.classList.add(b.p > prev ? 'up' : 'down'); clearTimeout(px._t); px._t = setTimeout(() => px.classList.remove('up', 'down'), 700); }
+  const ch = $('[data-f=chg]', card);
+  ch.textContent = fmtPct(b.c); ch.className = 'chg ' + (b.c >= 0 ? 'up' : 'down');
+  $('[data-f=hi]', card).textContent = '$' + fmtPx(b.h);
+  $('[data-f=lo]', card).textContent = '$' + fmtPx(b.l);
+  $('[data-f=vol]', card).textContent = '$' + fmtBig(b.q);
+  $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
+  document.title = `$${fmtPx(b.p)} BTC · PIYAVEX`;
+}
+setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; setStatus('err'); $('span', status).textContent = 'Veri yok'; } }, 9000);
+liveSocket([...COINS.map(c => c[0].toLowerCase() + 'usdt@ticker'), 'usdttry@ticker'], m => m.data && onTicker(m.data), setStatus);
+
+/* ---------- hero görseli: mum grafiği şehri + canlı BTC çizgisi ---------- */
+const hero = (() => {
+  const box = $('#heroFig');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  box.appendChild(svg);
+  let pts = [];      // [t, close]
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const pb = parseFloat(getComputedStyle($('.hero-in')).paddingBottom) || 200;
+    const Z = Math.max(140, pb - 24);
+    let seed = 7;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    let out = `<defs>
+      <linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffd9e1" stop-opacity=".9"/><stop offset="1" stop-color="#ffd9e1" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="${W * 0.82}" cy="${H * 0.12}" r="${Math.max(W, H) * 0.28}" fill="url(#glow)" opacity=".18"/>`;
+    // üç katman mum-kule
+    const layers = [
+      { k: 0.95, w: 34, fill: 'rgba(255,255,255,.05)', edge: 'rgba(255,255,255,.08)', win: 0 },
+      { k: 0.7, w: 44, fill: 'rgba(40,2,12,.35)', edge: 'rgba(255,255,255,.10)', win: 0.10 },
+      { k: 0.45, w: 56, fill: '#2a030d', edge: 'rgba(244,185,198,.35)', win: 0.22 }
+    ];
+    layers.forEach((L, li) => {
+      let x = -rnd() * L.w;
+      while (x < W) {
+        const w = L.w * (0.6 + rnd() * 0.7), h = Z * L.k * (0.25 + rnd() * 0.75);
+        const y = H - h, wick = 8 + rnd() * 26;
+        out += `<line x1="${x + w / 2}" y1="${y - wick}" x2="${x + w / 2}" y2="${y}" stroke="${L.edge}" stroke-width="2"/>`;
+        out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${L.fill}"/>`;
+        out += `<rect x="${x}" y="${y}" width="2" height="${h}" fill="${L.edge}"/>`;
+        if (L.win) {
+          for (let wy = y + 10; wy < H - 8; wy += 13) for (let wx = x + 7; wx < x + w - 9; wx += 11)
+            if (rnd() < L.win) out += `<rect x="${wx}" y="${wy}" width="5" height="6" fill="${rnd() < 0.5 ? '#f4b9c6' : '#ffe9b0'}" opacity="${0.35 + rnd() * 0.5}"/>`;
+        }
+        x += w + 4 + rnd() * (li === 2 ? 26 : 10);
+      }
+    });
+    // canlı fiyat çizgisi
+    if (pts.length > 2) {
+      const top = H - Z, bot = H - Z * 0.3, x0 = W * 0.04, x1 = W - Math.max(90, W * 0.1);
+      const vs = pts.map(p => p[1]), mn = Math.min(...vs), mx = Math.max(...vs), rg = (mx - mn) || 1;
+      const X = i => x0 + (x1 - x0) * i / (pts.length - 1), Y = v => bot - (bot - top) * (v - mn) / rg;
+      const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+      const lx = X(pts.length - 1), ly = Y(pts[pts.length - 1][1]);
+      out += `<path d="${d}L${lx},${H}L${x0},${H}Z" fill="url(#hg)"/>`;
+      out += `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
+      out += `<circle cx="${lx}" cy="${ly}" r="14" fill="#fff" opacity=".18"><animate attributeName="r" values="8;18;8" dur="2s" repeatCount="indefinite"/></circle><circle cx="${lx}" cy="${ly}" r="5" fill="#fff"/>`;
+      out += `<text x="${lx + 12}" y="${ly - 12}" fill="#fff" font-size="15" font-weight="700" font-family="Inter,sans-serif" style="paint-order:stroke;stroke:#4a0717;stroke-width:4px">$${esc(fmtPx(pts[pts.length - 1][1]))}</text>`;
+      out += `<text x="${x0}" y="${top - 14}" fill="#f4b9c6" font-size="13" font-family="Inter,sans-serif">Bitcoin · son 12 saat, canlı</text>`;
+    }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = out;
+  };
+  const heroRO = new ResizeObserver(draw); heroRO.observe(box);
+  let pending = false;
+  return {
+    seed(rows) { pts = rows; draw(); },
+    live(p) {
+      if (!pts.length) return;
+      const now = Date.now(), last = pts[pts.length - 1];
+      if (now - last[0] >= 300000) { pts.push([now, p]); if (pts.length > 144) pts.shift(); } else last[1] = p;
+      if (!pending) { pending = true; setTimeout(() => { pending = false; draw(); }, 1000); }
+    }
+  };
+})();
+binance('/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=144')
+  .then(k => hero.seed(k.map(r => [r[0], +r[4]])))
+  .catch(() => {});
+
+/* ---------- alım-satım akışı ---------- */
+const flow = { sym: 'btcusdt', paused: false, buf: [], win: [], wb: 0, ws: 0, n: 0, max: null, sock: null, rows: [] };
+const whaleMin = () => +$('#whaleMin').value;
+const tradeBody = $('#tradeRows'), whaleList = $('#whaleList');
+const ARROW = (b) => `<svg class="whale-ico" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="${b ? '#e6f5ee' : '#fbe6ea'}"/><path d="${b ? 'M17 24V10m-6 6l6-6 6 6' : 'M17 10v14m-6-6l6 6 6-6'}" fill="none" stroke="${b ? '#0f8a5f' : '#c8243f'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function startFlow() {
+  if (flow.sock) flow.sock.close();
+  Object.assign(flow, { buf: [], win: [], wb: 0, ws: 0, n: 0, max: null, rows: [] });
+  tradeBody.innerHTML = '<tr><td colspan="5" class="note">İşlemler bekleniyor…</td></tr>';
+  whaleList.innerHTML = '<li class="empty">Eşiği aşan işlem bekleniyor…</li>';
+  $('#asks').innerHTML = $('#bids').innerHTML = ''; $('#spread').textContent = '—';
+  renderPressure();
+  flow.sock = liveSocket([flow.sym + '@aggTrade', flow.sym + '@depth20@100ms'], m => {
+    if (!m.data) return;
+    if (m.stream.endsWith('aggTrade')) onTrade(m.data); else onDepth(m.data);
+  });
+}
+function onTrade(d) {
+  const t = { t: d.T, p: +d.p, q: +d.q, buy: !d.m };
+  t.usd = t.p * t.q;
+  flow.win.push(t); flow.n++;
+  if (!flow.max || t.usd > flow.max.usd) flow.max = t;
+  if (t.usd >= whaleMin()) {
+    t.buy ? flow.wb++ : flow.ws++;
+    if (!flow.paused) addWhale(t);
+  }
+  if (!flow.paused) flow.buf.push(t);
+}
+const base = () => flow.sym.replace('usdt', '').toUpperCase();
+function addWhale(t) {
+  if ($('.empty', whaleList)) whaleList.innerHTML = '';
+  const li = document.createElement('li');
+  li.className = t.buy ? 'b' : 's';
+  li.innerHTML = `${ARROW(t.buy)}<b>${t.buy ? 'Alım' : 'Satım'} · $${esc(fmtBig(t.usd))}</b><b>${esc(fmtQty(t.q))} ${esc(base())}</b><small>${esc(hhmmss(t.t))} · fiyat $${esc(fmtPx(t.p))}</small>`;
+  whaleList.prepend(li);
+  while (whaleList.children.length > 40) whaleList.lastChild.remove();
+}
+function renderTrades() {
+  if (!flow.buf.length) return;
+  const big = whaleMin();
+  flow.rows = flow.buf.slice(-20).reverse().concat(flow.rows).slice(0, 20);
+  const fresh = Math.min(flow.buf.length, 20);
+  flow.buf = [];
+  tradeBody.innerHTML = flow.rows.map((t, i) => `<tr class="${i < fresh ? 'new' + (t.buy ? '' : ' sr') : ''}${t.usd >= big ? ' big' : ''}">
+    <td>${esc(hhmmss(t.t))}</td><td><span class="side ${t.buy ? 'b' : 's'}">${t.buy ? 'Alış' : 'Satış'}</span></td>
+    <td class="num ${t.buy ? 'up-t' : 'down-t'}">${esc(fmtPx(t.p))}</td><td class="num">${esc(fmtQty(t.q))}</td><td class="num">${esc(fmtBig(t.usd))}</td></tr>`).join('');
+}
+function renderPressure() {
+  const cut = Date.now() - 300000;
+  while (flow.win.length && flow.win[0].t < cut) flow.win.shift();
+  let bu = 0, se = 0, bq = 0, sq = 0;
+  for (const t of flow.win) { if (t.buy) { bu += t.usd; bq += t.q; } else { se += t.usd; sq += t.q; } }
+  const tot = bu + se, bp = tot ? bu / tot * 100 : 50;
+  $('#buyVal').textContent = tot ? '$' + fmtBig(bu) : '—';
+  $('#sellVal').textContent = tot ? '$' + fmtBig(se) : '—';
+  $('#buyQty').textContent = tot ? `${fmtQty(bq)} ${base()}` : '';
+  $('#sellQty').textContent = tot ? `${fmtQty(sq)} ${base()}` : '';
+  $('#prBuy').style.width = bp + '%'; $('#prSell').style.width = (100 - bp) + '%';
+  $('#prLabel').textContent = !tot ? '—' : bp >= 55 ? `Alıcılar güçlü · %${F[0].format(bp)}` : bp <= 45 ? `Satıcılar güçlü · %${F[0].format(100 - bp)}` : 'Dengede';
+  $('#stCount').textContent = F[0].format(flow.n);
+  $('#stWB').textContent = F[0].format(flow.wb);
+  $('#stWS').textContent = F[0].format(flow.ws);
+  $('#stMax').textContent = flow.max ? `$${fmtBig(flow.max.usd)} ${flow.max.buy ? 'alım' : 'satım'}` : '—';
+}
+let lastDepth = null;
+function onDepth(d) { lastDepth = d; }
+function renderDepth() {
+  const d = lastDepth; if (!d || flow.paused) return;
+  const N = 10;
+  const asks = d.asks.slice(0, N).map(([p, q]) => [+p, +q]);
+  const bids = d.bids.slice(0, N).map(([p, q]) => [+p, +q]);
+  let ca = 0, cb = 0;
+  const A = asks.map(([p, q]) => [p, q, ca += q]), B = bids.map(([p, q]) => [p, q, cb += q]);
+  const mx = Math.max(ca, cb) || 1;
+  const row = ([p, q, c]) => `<div class="book-r" style="--w:${(c / mx * 100).toFixed(1)}%"><span>${esc(fmtPx(p))}</span><span>${esc(fmtQty(q))}</span><span>${esc(fmtQty(c))}</span></div>`;
+  $('#asks').innerHTML = A.slice().reverse().map(row).join('');
+  $('#bids').innerHTML = B.map(row).join('');
+  if (asks[0] && bids[0]) {
+    const sp = asks[0][0] - bids[0][0];
+    $('#spread').textContent = `Orta fiyat $${fmtPx((asks[0][0] + bids[0][0]) / 2)} · fark ${F[2].format(sp)} (${F[4].format(sp / asks[0][0] * 100)}%)`;
+  }
+}
+setInterval(() => { renderTrades(); renderDepth(); }, 300);
+setInterval(renderPressure, 1000);
+$('#flowSym').addEventListener('change', e => { flow.sym = e.target.value; startFlow(); });
+$('#pauseBtn').addEventListener('click', e => {
+  flow.paused = !flow.paused;
+  e.currentTarget.textContent = flow.paused ? 'Akışı sürdür' : 'Akışı durdur';
+  e.currentTarget.setAttribute('aria-pressed', flow.paused);
+});
+startFlow();
+
+/* ---------- Finnhub (isteğe bağlı): Nasdaq işlem bandı, hisse fiyatı, haber ---------- */
+let fhKey = store.get('pvx.fh', '');
+let usSock = null;
+const us = { rows: [], last: null, buy: 0, sell: 0 };
+function renderUSFlow() {
+  const box = $('#usFlow');
+  if (!fhKey) {
+    box.innerHTML = `<div class="us-cta"><svg viewBox="0 0 110 80" aria-hidden="true"><rect x="4" y="10" width="102" height="62" rx="10" fill="#fbe7ec"/><g fill="#6e0d25">${[12, 26, 40, 54, 68, 82].map((x, i) => `<rect x="${x + 4}" y="${50 - [8, 18, 12, 28, 22, 36][i]}" width="9" height="${[8, 18, 12, 28, 22, 36][i] + 10}" rx="2" opacity="${0.45 + i * 0.1}"/>`).join('')}</g></svg>
+      <div><p>Hisselerde her işlemi saniyesinde görmek için ücretsiz bir Finnhub anahtarı ekleyin. ABD borsaları alıcı/satıcı kimliği paylaşmaz; yönü fiyat hareketinden (tik kuralı) tahmin ederiz.</p><button class="btn small" id="openKey">Anahtar ekle</button></div></div>`;
+    $('#openKey').onclick = () => { const s = $('#settings'); s.open = true; s.scrollIntoView({ behavior: 'smooth' }); $('#fhKey').focus(); };
+    return;
+  }
+  const tot = us.buy + us.sell, bp = tot ? us.buy / tot * 100 : 50;
+  box.innerHTML = `<div class="pr-meter"><i style="width:${bp}%;background:var(--up)"></i><i style="width:${100 - bp}%;background:var(--down)"></i></div>
+    <p class="note">Tahmini alım $${esc(fmtBig(us.buy))} · tahmini satım $${esc(fmtBig(us.sell))} (oturum açıldığından beri)</p>
+    <div class="scroll"><table class="tr-table"><thead><tr><th>Saat</th><th>Yön</th><th class="r">Fiyat</th><th class="r">Adet</th><th class="r">Tutar ($)</th></tr></thead><tbody>
+    ${us.rows.length ? us.rows.map(t => `<tr><td>${esc(hhmmss(t.t))}</td><td><span class="side ${t.buy ? 'b' : 's'}">${t.buy ? 'Alış' : 'Satış'}</span></td><td class="num">${esc(fmtPx(t.p))}</td><td class="num">${esc(fmtQty(t.v))}</td><td class="num">${esc(fmtBig(t.p * t.v))}</td></tr>`).join('') : '<tr><td colspan="5" class="note">İşlem bekleniyor. ABD seansı dışında akış durgun olabilir.</td></tr>'}
+    </tbody></table></div>`;
+}
+function startUS() {
+  if (usSock) { try { usSock.close(); } catch {} usSock = null; }
+  Object.assign(us, { rows: [], last: null, buy: 0, sell: 0 });
+  renderUSFlow();
+  if (!fhKey) return;
+  const sym = $('#usSym').value;
+  usSock = new WebSocket('wss://ws.finnhub.io?token=' + encodeURIComponent(fhKey));
+  usSock.onopen = () => usSock.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
+  usSock.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type !== 'trade' || !m.data) return;
+    for (const t of m.data) {
+      const buy = us.last == null ? true : t.p >= us.last;
+      us.last = t.p;
+      const r = { t: t.t, p: t.p, v: t.v, buy };
+      buy ? us.buy += t.p * t.v : us.sell += t.p * t.v;
+      us.rows.unshift(r);
+      stockPx[t.s] = t.p;
+    }
+    us.rows = us.rows.slice(0, 15);
+  };
+}
+setInterval(() => { if (fhKey) renderUSFlow(); }, 700);
+$('#usSym').addEventListener('change', startUS);
+$('#fhKey').value = fhKey ? '••••••••' : '';
+$('#keyForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#fhKey').value.trim();
+  if (!v || v.startsWith('•')) return;
+  fhKey = v; store.set('pvx.fh', v);
+  $('#fhKey').value = '••••••••';
+  $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
+  startUS(); pollStocks(); loadNews();
+});
+$('#fhClear').addEventListener('click', () => {
+  fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
+  $('#keyMsg').textContent = 'Anahtar silindi.'; startUS();
+});
+startUS();
+
+/* ---------- son dakika haberleri ---------- */
+const newsArt = () => {
+  const s = $('#newsArt');
+  const bars = [60, 90, 70, 120, 100, 150, 130, 175];
+  s.innerHTML = `<defs><linearGradient id="nb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8f1733"/><stop offset="1" stop-color="#3f0614"/></linearGradient>
+    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f6e9ec"/></linearGradient></defs>
+    <rect width="600" height="340" fill="url(#nb)"/>
+    <g opacity=".12" fill="#fff">${Array.from({ length: 14 }, (_, i) => `<rect x="${i * 44}" y="${250 - (i * 37 % 90)}" width="30" height="${90 + (i * 37 % 90)}"/>`).join('')}</g>
+    <g transform="translate(118 46) rotate(-6)">
+      <rect x="10" y="14" width="300" height="250" rx="6" fill="#2a030d" opacity=".45"/>
+      <rect width="300" height="250" rx="6" fill="url(#pg)"/>
+      <rect x="0" y="210" width="300" height="40" fill="#f1dde2"/>
+      <text x="20" y="40" font-family="Archivo,sans-serif" font-weight="800" font-size="28" fill="#6e0d25">PIYAVEX</text>
+      <text x="22" y="58" font-family="Inter,sans-serif" font-size="11" fill="#6f5960">Global Markets · Son dakika</text>
+      <rect x="20" y="70" width="260" height="2" fill="#6e0d25"/>
+      ${bars.map((h, i) => `<line x1="${36 + i * 16}" y1="${190 - h * 0.62 - 8}" x2="${36 + i * 16}" y2="${190 - h * 0.35 + 6}" stroke="#6f5960"/><rect x="${31 + i * 16}" y="${190 - h * 0.62}" width="10" height="${h * 0.27}" fill="${i % 3 === 2 ? '#c8243f' : '#0f8a5f'}"/>`).join('')}
+      ${[0, 1, 2, 3, 4, 5].map(i => `<rect x="168" y="${86 + i * 18}" width="${[112, 96, 104, 80, 108, 70][i]}" height="7" rx="3" fill="#d9c4ca"/>`).join('')}
+      <rect x="20" y="222" width="150" height="8" rx="4" fill="#6e0d25" opacity=".5"/>
+    </g>
+    <g transform="translate(450 214)"><circle r="52" fill="#e2761b"/><path d="M-52 0a52 52 0 0 1 104 0z" fill="#f7a531"/><circle r="42" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><text y="18" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="52" fill="#fff">₿</text></g>
+    <g transform="translate(90 250)"><rect x="-38" y="-38" width="76" height="76" rx="18" fill="#fff"/><text y="16" text-anchor="middle" font-family="Archivo,sans-serif" font-weight="800" font-size="44" fill="#6e0d25">N</text></g>`;
+};
+newsArt();
+const ago = t => {
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return 'şimdi';
+  if (m < 60) return m + ' dk';
+  if (m < 1440) return Math.floor(m / 60) + ' sa';
+  return new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+};
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
+async function loadNews() {
+  let items = [];
+  if (fhKey) {
+    for (const cat of ['general', 'crypto']) {
+      try {
+        const r = await fetch(`https://finnhub.io/api/v1/news?category=${cat}&token=${encodeURIComponent(fhKey)}`);
+        if (r.ok) items.push(...(await r.json()).map(n => ({ t: n.datetime * 1000, h: n.headline, s: n.source, u: n.url })));
+      } catch { /* atla */ }
+    }
+  }
+  try {
+    const r = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+    if (r.ok) {
+      const j = await r.json();
+      if (Array.isArray(j.Data)) items.push(...j.Data.map(n => ({ t: n.published_on * 1000, h: n.title, s: n.source_info?.name || n.source, u: n.url })));
+    }
+  } catch { /* atla */ }
+  const ul = $('#newsLive');
+  if (!items.length) {
+    if (!ul.querySelector('a')) ul.innerHTML = '<li class="empty">Son dakika akışı şu an alınamadı. Aşağıdaki haber panelleri canlı yayında.</li>';
+    return;
+  }
+  const seen = new Set();
+  items = items.filter(n => n.h && !seen.has(n.h) && seen.add(n.h)).sort((a, b) => b.t - a.t).slice(0, 25);
+  ul.innerHTML = items.map(n => `<li><a href="${esc(safeUrl(n.u))}" target="_blank" rel="noopener"><time>${esc(ago(n.t))}</time><b>${esc(n.h)}</b><small>${esc(n.s)}</small></a></li>`).join('');
+}
+loadNews();
+setInterval(loadNews, 60000);
+
+/* ---------- portföy ---------- */
+const SAMPLE = [
+  { id: 1, kind: 'crypto', sym: 'BTC', qty: 0.25, cost: 62000, sample: true },
+  { id: 2, kind: 'crypto', sym: 'ETH', qty: 2, cost: 2900, sample: true },
+  { id: 3, kind: 'stock', sym: 'NVDA', qty: 15, cost: 118, px: null, sample: true },
+  { id: 4, kind: 'stock', sym: 'AAPL', qty: 10, cost: 195, px: null, sample: true }
+];
+let pf = store.get('pvx.pf', null) || SAMPLE;
+let cur = store.get('pvx.cur', 'USD');
+let editId = null, lastDeleted = null;
+const stockPx = {}, extraPx = {};
+const PAL = ['#6e0d25', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#3f0614'];
+const save = () => store.set('pvx.pf', pf);
+const priceOf = h => h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null) : (stockPx[h.sym] ?? h.px ?? null);
+const money = v => {
+  if (v == null || isNaN(v)) return '—';
+  if (cur === 'TRY') return usdtry ? '₺' + F[2].format(v * usdtry) : '₺ —';
+  return '$' + F[2].format(v);
+};
+let pfTimer = null;
+const schedulePortfolio = () => { if (!pfTimer) pfTimer = setTimeout(() => { pfTimer = null; renderPortfolio(); }, 1000); };
+const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+function renderPortfolio() {
+  let tv = 0, tc = 0;
+  const rows = pf.map(h => {
+    const p = priceOf(h), val = p != null ? p * h.qty : null, cost = h.cost * h.qty;
+    if (val != null) { tv += val; tc += cost; }
+    return { h, p, val, cost, pl: val != null ? val - cost : null };
+  });
+  $('#pfRows').innerHTML = rows.length ? rows.map(({ h, p, val, pl, cost }) => `<tr>
+    <td data-l="Varlık"><span class="asset"><i style="background:${h.kind === 'crypto' ? '#f2931a' : '#6e0d25'}">${esc(h.sym.slice(0, 3))}</i><span>${esc(h.sym)}<small>${h.kind === 'crypto' ? 'Kripto' : 'Nasdaq'}${h.sample ? ' · örnek' : ''}</small></span></span></td>
+    <td class="num" data-l="Adet">${esc(fmtQty(h.qty))}</td>
+    <td class="num" data-l="Alış">${esc(money(h.cost))}</td>
+    <td class="num" data-l="Güncel">${p != null ? esc(money(p)) : '<span class="tag">' + (h.kind === 'stock' ? 'anahtar veya elle fiyat' : 'fiyat yok') + '</span>'}</td>
+    <td class="num" data-l="Değer"><b>${esc(money(val))}</b></td>
+    <td class="num ${pl == null ? '' : pl >= 0 ? 'up-t' : 'down-t'}" data-l="K/Z">${pl == null ? '—' : `<span>${esc((pl >= 0 ? '+' : '') + money(pl))}<br><small>${esc(fmtPct(pl / cost * 100))}</small></span>`}</td>
+    <td class="acts"><button class="icon-btn" data-edit="${h.id}" aria-label="${esc(h.sym)} düzenle">${ICON_EDIT}</button> <button class="icon-btn" data-del="${h.id}" aria-label="${esc(h.sym)} sil">${ICON_DEL}</button></td>
+  </tr>`).join('') : '<tr><td colspan="7" class="note">Portföyünüz boş. Yukarıdaki formdan ilk varlığınızı ekleyin.</td></tr>';
+  $('#pfTotal').textContent = money(tv);
+  $('#pfCost').textContent = money(tc);
+  const pl = tv - tc, plEl = $('#pfPL');
+  plEl.textContent = tc ? `${pl >= 0 ? '+' : ''}${money(pl)} (${fmtPct(pl / tc * 100)})` : '—';
+  plEl.className = pl >= 0 ? 'up' : 'down';
+  const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
+  $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#6e0d25' ? '#f4b9c6' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
+  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PAL[i % PAL.length] === '#6e0d25' ? '#f4b9c6' : PAL[i % PAL.length]}"></i>${esc(r.h.sym)} %${esc(F[0].format(r.val / tv * 100))}</li>`).join('');
+  $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
+}
+const form = $('#pfForm');
+const kind = () => form.querySelector('input[name=kind]:checked').value;
+const syncKind = () => form.classList.toggle('stock', kind() === 'stock');
+form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
+function resetForm() {
+  editId = null; form.reset(); syncKind();
+  $('#pfFormTitle').textContent = 'Varlık ekle'; $('#fSubmit').textContent = 'Portföye ekle'; $('#fCancel').hidden = true;
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const sym = $('#fSym').value.trim().toUpperCase().replace(/USDT$/, '').replace(/[^A-Z0-9.]/g, '');
+  const qty = parseFloat($('#fQty').value), cost = parseFloat($('#fCost').value), pxIn = parseFloat($('#fPx').value);
+  if (!sym || !(qty > 0) || !(cost >= 0)) { $('#fMsg').textContent = 'Sembol, adet ve alış fiyatını kontrol edin.'; return; }
+  const h = { id: editId || Date.now(), kind: kind(), sym, qty, cost, px: kind() === 'stock' && pxIn > 0 ? pxIn : null };
+  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf.push(h);
+  $('#fMsg').textContent = editId ? `${sym} güncellendi.` : `${sym} portföye eklendi.`;
+  save(); resetForm(); refreshPrices(); renderPortfolio();
+});
+$('#fCancel').addEventListener('click', () => { resetForm(); $('#fMsg').textContent = ''; });
+$('#pfRows').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed) {
+    const h = pf.find(x => x.id === +ed.dataset.edit); if (!h) return;
+    editId = h.id;
+    form.querySelector(`input[value=${h.kind}]`).checked = true; syncKind();
+    $('#fSym').value = h.sym; $('#fQty').value = h.qty; $('#fCost').value = h.cost; $('#fPx').value = h.px ?? '';
+    $('#pfFormTitle').textContent = h.sym + ' düzenle'; $('#fSubmit').textContent = 'Kaydet'; $('#fCancel').hidden = false;
+    $('#fMsg').textContent = ''; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
+  }
+  if (del) {
+    const i = pf.findIndex(x => x.id === +del.dataset.del); if (i < 0) return;
+    lastDeleted = { h: pf[i], i }; pf.splice(i, 1); save(); renderPortfolio();
+    const u = $('#pfUndo'); u.hidden = false; u.textContent = `${lastDeleted.h.sym} silindi · geri al`;
+  }
+});
+$('#pfUndo').addEventListener('click', e => {
+  if (!lastDeleted) return;
+  pf.splice(lastDeleted.i, 0, lastDeleted.h); lastDeleted = null; save(); renderPortfolio();
+  e.currentTarget.hidden = true;
+});
+$('.pf-cur').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cur = b.dataset.c; store.set('pvx.cur', cur); renderPortfolio();
+});
+async function refreshPrices() {
+  const need = [...new Set(pf.filter(h => h.kind === 'crypto' && !prices[h.sym]).map(h => h.sym))];
+  for (const s of need) {
+    try { const j = await binance(`/api/v3/ticker/price?symbol=${encodeURIComponent(s)}USDT`); extraPx[s] = +j.price; } catch { /* bilinmeyen sembol */ }
+  }
+  if (usdtry == null) { try { usdtry = +(await binance('/api/v3/ticker/price?symbol=USDTTRY')).price; } catch {} }
+  renderPortfolio();
+}
+async function pollStocks() {
+  if (!fhKey) return;
+  const syms = [...new Set(pf.filter(h => h.kind === 'stock').map(h => h.sym))];
+  for (const s of syms) {
+    try {
+      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(fhKey)}`);
+      if (r.ok) { const j = await r.json(); if (j.c) stockPx[s] = j.c; }
+    } catch { /* atla */ }
+  }
+  renderPortfolio();
+}
+syncKind(); renderPortfolio(); refreshPrices(); pollStocks();
+setInterval(refreshPrices, 15000);
+setInterval(pollStocks, 20000);
+}
+
+</script>
+</body>
+</html>

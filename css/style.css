@@ -45,6 +45,7 @@ img,svg{max-width:100%}
 @keyframes pulse{to{box-shadow:0 0 0 8px rgba(15,138,95,0)}}
 .menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;flex-direction:column;justify-content:center;gap:5px;padding:0 11px;cursor:pointer}
 .menu-btn span{height:2px;background:var(--bord);border-radius:2px}
+.blocked{background:var(--bord);color:#fff;font-size:14px;padding:10px max(16px,4vw);text-align:center}
 .tape{height:46px;border-top:1px solid var(--line);overflow:hidden}
 
 /* hero */
