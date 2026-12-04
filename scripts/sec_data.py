@@ -173,15 +173,19 @@ def parse_form4(raw, acc):
     return issuer_cik, rows
 
 
+IDX_STAT = {'ok': 0, 'yok': 0}
+
+
 def daily_index(day):
     q = (day.month - 1) // 3 + 1
     url = f'https://www.sec.gov/Archives/edgar/daily-index/{day.year}/QTR{q}/form.{day:%Y%m%d}.idx'
     try:
-        raw = get(url)
+        raw = get(url, tries=2)
     except urllib.error.HTTPError as e:
-        if e.code == 403:
-            sys.exit('SEC isteği reddetti (403). SEC_UA içinde gerçek bir e-posta olmalı.')
-        raise
+        if e.code != 403:
+            raise
+        raw = None  # tatil günü ya da henüz yayımlanmamış liste: SEC 403 döndürür
+    IDX_STAT['ok' if raw else 'yok'] += 1
     if not raw:
         return []
     out = []
@@ -223,7 +227,9 @@ def insider(days, by_cik):
                 if acc not in seen:
                     seen.add(acc)
                     todo.append((c, fn, acc))
-    print('yeni Form 4:', len(todo), file=sys.stderr)
+    print('günlük liste:', IDX_STAT, 'yeni Form 4:', len(todo), file=sys.stderr)
+    if not IDX_STAT['ok'] and IDX_STAT['yok'] > 3:
+        sys.exit('SEC günlük listeleri vermedi (403). SEC_UA içinde gerçek bir e-posta olmalı.')
     t0 = time.time()
     for n, (c, fn, acc) in enumerate(todo, 1):
         try:
