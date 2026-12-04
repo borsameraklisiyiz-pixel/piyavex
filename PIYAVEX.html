@@ -343,10 +343,10 @@ body.noscroll{overflow:hidden}
 .sheet-in{position:absolute;inset:0;overflow:auto;background:var(--soft);padding-bottom:48px}
 .sheet-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid var(--line);min-height:64px;max-width:none}
 .sheet-bar span{font-weight:700;color:var(--bord);margin-right:auto}
-.e-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:20px 32px;align-items:start;padding:28px 0 20px}
+.e-head{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start;padding:28px 0 20px}
 .e-head h2{font-size:clamp(40px,5vw,60px);color:var(--bord)}
 .e-head p{margin:8px 0 0;color:var(--mute);font-size:17px}
-.e-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.4em,1fr));gap:10px;margin:0}
+.e-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin:0}
 .e-facts div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .e-facts dt{font-size:13px;color:var(--mute)}
 .e-facts dd{margin:2px 0 0;font-weight:700;color:var(--ink)}
@@ -920,7 +920,7 @@ body.noscroll{overflow:hidden}
       </header>
       <div class="e-grid">
         <div class="panel">
-          <h3>En ağır 5 şirket</h3>
+          <h3 id="eTopH">En ağır 5 şirket</h3>
           <ol class="top5" id="eTop5"></ol>
           <p class="note" id="eNote"></p>
         </div>
@@ -1872,6 +1872,7 @@ function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
   const m = ETF_META[sym];
   eSym = sym; eLimit = 25; $('#eSearch').value = '';
+  $('#eTopH').textContent = 'En ağır 5 şirket';
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
   $('#eName').textContent = r[1];
   const h = holdings(sym);
@@ -1896,9 +1897,10 @@ function openEtf(sym) {
     $('#eAllBox').hidden = false;
     renderEtfRows();
   } else {
-    $('#eTop5').innerHTML = '<li class="empty">Bu ETF’nin şirket listesi henüz PIYAVEX’te yok. Şu ETF’lerde var: ' + esc(Object.keys(ETF_META).join(', ')) + '.</li>';
+    $('#eTop5').innerHTML = '<li class="empty">ETF bilgileri yükleniyor…</li>';
     $('#eNote').textContent = '';
     $('#eAllBox').hidden = true;
+    etfExtra(sym, r);
   }
   tv('eInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
   tv('eChart', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
@@ -1907,14 +1909,110 @@ function openEtf(sym) {
   sheet.scrollTop = 0;
   $('#eClose').focus();
 }
+/* ---------- listede olmayan ETF'ler: SEC portföy raporu (N-PORT), ihraççı ve tek hisseye bağlı kaldıraçlı fonlar ---------- */
+const ISSUER = [
+  [/^iShares/i, 'BlackRock (iShares)'], [/^Vanguard/i, 'Vanguard'], [/SPDR|^Select Sector/i, 'State Street (SPDR)'], [/^Invesco/i, 'Invesco'],
+  [/^Schwab/i, 'Charles Schwab'], [/^ProShares/i, 'ProShares'], [/^Direxion/i, 'Direxion'], [/^ARK\b/i, 'ARK Invest (Cathie Wood)'],
+  [/^Global X/i, 'Global X (Mirae Asset)'], [/^FT Vest|^FT Cboe/i, 'First Trust (FT Vest)'], [/^First Trust/i, 'First Trust'], [/^VanEck/i, 'VanEck'],
+  [/^WisdomTree/i, 'WisdomTree'], [/^J\.? ?P\.? ?Morgan|^JPMorgan/i, 'J.P. Morgan Asset Management'], [/^Fidelity/i, 'Fidelity'],
+  [/^Franklin|^Templeton/i, 'Franklin Templeton'], [/^Grayscale/i, 'Grayscale'], [/^Roundhill/i, 'Roundhill Investments'], [/^Defiance/i, 'Defiance ETFs'],
+  [/^GraniteShares/i, 'GraniteShares'], [/^Tradr/i, 'Tradr ETFs'], [/^T-?Rex/i, 'REX Financial ve Tuttle Capital'], [/^REX\b/i, 'REX Financial'],
+  [/^YieldMax/i, 'YieldMax (Tidal Financial)'], [/^Amplify/i, 'Amplify ETFs'], [/^Pacer/i, 'Pacer ETFs'], [/^Xtrackers/i, 'DWS (Xtrackers)'],
+  [/^Goldman/i, 'Goldman Sachs Asset Management'], [/^Dimensional/i, 'Dimensional Fund Advisors'], [/^Avantis/i, 'American Century (Avantis)'],
+  [/^Capital Group/i, 'Capital Group'], [/^Bitwise/i, 'Bitwise'], [/^21Shares/i, '21Shares'], [/^Simplify/i, 'Simplify Asset Management'],
+  [/^KraneShares/i, 'KraneShares'], [/^Leverage Shares/i, 'Leverage Shares (Themes Management)'], [/^Themes/i, 'Themes Management'],
+  [/^MicroSectors/i, 'MicroSectors (REX / BMO)'], [/^Tuttle/i, 'Tuttle Capital Management'], [/^Kurv/i, 'Kurv Investment'], [/^NEOS/i, 'NEOS Investments'],
+  [/^Nuveen/i, 'Nuveen'], [/^Columbia/i, 'Columbia Threadneedle'], [/^Hartford/i, 'Hartford Funds'], [/^John Hancock/i, 'John Hancock'],
+  [/^Principal/i, 'Principal'], [/^BNY/i, 'BNY Mellon'], [/^Alerian|^ALPS/i, 'ALPS'], [/^Sprott/i, 'Sprott'], [/^abrdn/i, 'abrdn'],
+  [/^U\.?S\.? Global/i, 'U.S. Global Investors'], [/^Cambria/i, 'Cambria'], [/^AdvisorShares/i, 'AdvisorShares'], [/^Innovator/i, 'Innovator ETFs'],
+  [/^iPath/i, 'Barclays (iPath)'], [/^Volatility Shares/i, 'Volatility Shares'], [/^Teucrium/i, 'Teucrium'], [/^United States .*Fund/i, 'USCF'],
+  [/^Morgan Stanley|^Calvert/i, 'Morgan Stanley'], [/^Janus/i, 'Janus Henderson'], [/^Strive/i, 'Strive Asset Management'], [/^Matthews/i, 'Matthews Asia'],
+  [/^Harbor/i, 'Harbor Capital'], [/^Putnam/i, 'Putnam'], [/^Federated/i, 'Federated Hermes'], [/^Neuberger/i, 'Neuberger Berman'],
+  [/^T\.? ?Rowe/i, 'T. Rowe Price'], [/^BlackRock/i, 'BlackRock'], [/^Valkyrie|^CoinShares/i, 'CoinShares'], [/^Calamos/i, 'Calamos'],
+  [/^Main\b/i, 'Main Management'], [/^Range\b/i, 'Range Fund Holdings'], [/^Ark\b/i, 'ARK Invest'], [/^Sprott/i, 'Sprott'], [/^Hashdex/i, 'Hashdex'],
+  [/^Franklin/i, 'Franklin Templeton'], [/^VictoryShares|^Victory/i, 'Victory Capital'], [/^Virtus/i, 'Virtus'], [/^Xtrackers/i, 'DWS'],
+  [/^Toroso|^Tidal/i, 'Tidal Financial'], [/^Rayliant/i, 'Rayliant'], [/^SoFi/i, 'SoFi'], [/^Robinhood/i, 'Robinhood'], [/^Schwab/i, 'Charles Schwab']
+];
+const issuerOf = (name, reg) => (ISSUER.find(([re]) => re.test(name || '')) || [0, ''])[1] || (reg ? reg + ' (fon tröstü)' : '—');
+const ETF_STOP = new Set(['ETF', 'ETN', 'ETFS', 'USD', 'US', 'USA', 'AI', 'DAILY', 'LONG', 'SHORT', 'BULL', 'BEAR', 'II', 'III', 'IV', 'SPDR', 'MSCI', 'REIT', 'ESG', 'NASDAQ', 'NYSE', 'TR', 'REX', 'ARK', 'FT', 'CBOE', 'SP', 'S&P', 'UCITS', 'ADR', 'EM', 'TIPS', 'LLC', 'INC', 'CORP', 'PLUS', 'MAX', 'MINI', 'NEXT', 'GEN', 'ONE', 'ALL', 'BUY', 'SELL', 'INCOME', 'TARGET', 'SHARES']);
+function singleStock(name) {
+  if (!name) return null;
+  const lev = name.match(/(-?\d+(?:\.\d+)?)\s*[xX]\b/);
+  const short = /\b(short|bear|inverse)\b/i.test(name);
+  const income = /option income|weeklypay|covered call|income strategy|option strategy/i.test(name);
+  const toks = [...new Set((name.match(/\b[A-Z][A-Z0-9.]{1,5}\b/g) || []).filter(t => !ETF_STOP.has(t) && us.bySym.get(t)?.[3] === 'H'))];
+  if (!toks.length || !(lev || income || /\b(daily|target)\b/i.test(name))) return null;
+  let u = toks[0];
+  if (toks.length > 1) {
+    const near = toks.find(t => new RegExp(`(long|short|bull|bear|daily)\\s+${t.replace('.', '\\.')}\\b|\\b${t.replace('.', '\\.')}\\s+(bull|bear|option|daily|weekly)`, 'i').test(name));
+    if (!near) return null;
+    u = near;
+  }
+  return { u, x: lev ? Math.abs(+lev[1]) : 1, short, income };
+}
+const ASSET_TR = { EC: 'Hisse senedi', EP: 'İmtiyazlı hisse', DBT: 'Tahvil / borçlanma', STIV: 'Kısa vadeli fon (nakit)', RE: 'Gayrimenkul', COMM: 'Emtia', DE: 'Türev (hisse swap’ı vb.)', DFE: 'Türev (döviz)', DIR: 'Türev (faiz)', DCO: 'Türev (emtia)', DCR: 'Türev (kredi)', DO: 'Türev (diğer)', LON: 'Kredi', OTHER: 'Diğer', 'ABS-MBS': 'İpotekli menkul kıymet', 'ABS-O': 'Varlığa dayalı menkul', 'ABS-CBDO': 'Varlığa dayalı menkul', SN: 'Yapılandırılmış ürün' };
+const nameLogo = (n, cls = '') => `<span class="lg txt ${cls}" style="--c:${coinColor(n)}" data-t="${esc(String(n).replace(/[^A-Za-z0-9 ]/g, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?')}" aria-hidden="true"></span>`;
+let foundedMap = null;
+const foundedOf = s => {
+  if (!foundedMap) { foundedMap = new Map(); Object.values(etfData?.idx || {}).forEach(rows => rows.forEach(r => foundedMap.set(r[0], r[3]))); }
+  return foundedMap.get(s) || '';
+};
+const holdRow = (t, name, pct, cat) => {
+  const r = t ? us.bySym.get(t) : null;
+  return [t || '', r ? r[1] : name, pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—')];
+};
+async function etfExtra(sym, r) {
+  const d = await repoGet(`data/etf/${ckey(sym)}.json`);
+  if (eSym !== sym) return;
+  const ss = singleStock(r[1] || d?.series);
+  const facts = [
+    ['Kuruluş', d?.first ? fmtSince(d.first) : 'Bilgi yok'],
+    ['Fonu çıkaran', issuerOf(r[1] || d?.series, d?.reg)],
+    ['Takip ettiği', ss ? `${ss.u} hissesi` : '—'],
+    ['Fon büyüklüğü', d?.net ? fmtCap(d.net / 1e6) : '—'],
+    ['Varlık sayısı', d?.n ? F[0].format(d.n) : '—'],
+    ['İşlem gördüğü borsa', r[2] || '—']
+  ];
+  $('#eFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#eTopH').textContent = ss ? 'Bağlı olduğu hisse' : 'En büyük 5 varlık';
+  let top = [];
+  if (ss) {
+    const u = us.bySym.get(ss.u);
+    const exp = ss.income ? 100 : ss.x * 100 * (ss.short ? -1 : 1);
+    top = [[ss.u, u ? u[1] : ss.u, exp, u ? u[5] : 0, foundedOf(ss.u), u ? (SECTOR_TR[u[4]] || u[4] || '') : '']];
+  }
+  const held = (d?.h || []).map(h => holdRow(h[0], h[1], h[2], h[3]));
+  if (!ss) top = held.filter(x => x[2] > 0).slice(0, 5);
+  if (top.length) {
+    const max = Math.max(...top.map(x => Math.abs(x[2]))) || 1;
+    $('#eTop5').innerHTML = top.map((x, i) => `<li>
+      <span class="rk">${i + 1}</span>
+      <div class="t5-main"><div class="t5-h">${x[0] ? logo(x[0], false) : nameLogo(x[1])}<div><b>${esc(x[1])}</b><small>${esc(x[0] || '')}${x[5] ? (x[0] ? ' · ' : '') + esc(x[5]) : ''}</small></div></div>
+        <span class="bar"><i style="width:${(Math.abs(x[2]) / max * 100).toFixed(1)}%"></i></span></div>
+      <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div><div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
+    </li>`).join('');
+  } else {
+    $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. PIYAVEX tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
+  }
+  const notes = [];
+  if (ss) notes.push(ss.income
+    ? `Bu ETF, ${ss.u} hissesi üzerine opsiyon satarak düzenli gelir (dağıtım) üretmeyi hedefler. Hisse yükseldiğinde kazancın bir kısmından vazgeçer.`
+    : `Bu ETF, ${ss.u} hissesinin günlük getirisinin ${F[0].format(ss.x)} katını${ss.short ? ' tersine' : ''} hedefler (kaldıraçlı, günlük). Fon hisseyi çoğunlukla doğrudan değil, swap sözleşmeleriyle tutar. Uzun vadede getirisi, hissenin ${F[0].format(ss.x)} katından belirgin şekilde sapabilir.`);
+  if (d?.rep) notes.push(`Varlık listesi: fonun SEC’e verdiği resmî portföy raporu (N-PORT), ${d.rep.split('-').reverse().join('.')} itibarıyla.${d.n > held.length ? ` En büyük ${held.length} varlık gösteriliyor (toplam ${F[0].format(d.n)}).` : ''}`);
+  if (d?.first) notes.push(`Kuruluş: fonun borsada işlem görmeye başladığı ay.`);
+  $('#eNote').textContent = notes.join(' ');
+  eList = held;
+  $('#eAllBox').hidden = !held.length;
+  if (held.length) renderEtfRows();
+}
 function renderEtfRows() {
   const q = $('#eSearch').value.trim().toLowerCase();
-  const list = q ? eList.filter(x => x[0].toLowerCase().includes(q) || x[1].toLowerCase().includes(q)) : eList;
+  const list = q ? eList.filter(x => x[0].toLowerCase().includes(q) || String(x[1]).toLowerCase().includes(q)) : eList;
   $('#eAllH').textContent = `Tüm şirketler (${F[0].format(eList.length)})`;
   $('#eRows').innerHTML = list.slice(0, eLimit).map(x => `<tr>
     <td data-l="#">${eList.indexOf(x) + 1}</td>
-    <td data-l="Şirket"><span class="asset">${logo(x[0], false, 'sm')}<span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span></span></td>
-    <td class="num" data-l="Ağırlık">%${esc(F[2].format(x[2]))}</td>
+    <td data-l="Şirket"><span class="asset">${x[0] ? logo(x[0], false, 'sm') : nameLogo(x[1], 'sm')}<span><b>${esc(x[0] || x[1])}</b><small>${x[0] ? esc(x[1]) : ''}</small></span></span></td>
+    <td class="num" data-l="Ağırlık">${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</td>
     <td class="num" data-l="Piyasa değeri">${esc(fmtCap(x[3]) || '—')}</td>
     <td data-l="Sektör">${esc(x[5] || '—')}</td>
     <td class="num" data-l="Kuruluş">${x[4] ? esc(x[4]) : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Bu aramaya uyan şirket yok.</td></tr>';
