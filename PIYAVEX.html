@@ -566,7 +566,7 @@ body.noscroll{overflow:hidden}
         <h3 class="h-link">Kripto — canlı <a href="#kripto">Tümünü gör</a></h3>
         <div class="scroll">
           <table class="mk-table">
-            <thead><tr><th>Varlık</th><th class="r">Fiyat ($)</th><th class="r" title="Gün açılışından (TSİ 03:00) beri değişim; TradingView ile aynı hesap">Bugün</th><th class="r hide-s">Hacim</th></tr></thead>
+            <thead><tr><th>Varlık</th><th class="r">Fiyat ($)</th><th class="r" title="Gün açılışından (TSİ 03:00) beri değişim; TradingView ile aynı hesap">Bugün</th></tr></thead>
             <tbody id="cryptoRows"></tbody>
           </table>
         </div>
@@ -1150,6 +1150,11 @@ function ingestBinance(list, mini) {
     if (!s || (s.length > 4 && /(UP|DOWN|BULL|BEAR)$/.test(s))) continue;
     if (!mini && (+d.count === 0 || !last)) continue;
     const o = dayOpen[s] || +(mini ? d.o : d.openPrice);
+    const cur = prices[s];
+    if (cur && cur.tAt && Date.now() - cur.tAt < 3000) {   // işlem akışı daha taze: fiyatı ezme
+      Object.assign(cur, { h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume) });
+      continue;
+    }
     prices[s] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume), src: 'Binance', at: Date.now() };
   }
   cryptoSrc = 'Binance';
@@ -1238,12 +1243,38 @@ const coinRow = (s, i, full) => {
   return `<tr data-s="${esc(s)}" tabindex="0">
     ${full ? `<td class="hide-m num">${i + 1}</td>` : ''}
     <td><span class="asset">${logo(s, true, 'sm')}<span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
-    <td class="num">${esc(fmtPx(v.p))}</td><td class="num ${v.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v.c))}</td>
-    ${full ? `<td class="num hide-s">${esc(fmtPx(v.h))}</td><td class="num hide-s">${esc(fmtPx(v.l))}</td>` : ''}
-    <td class="num hide-s">${esc(fmtBig(v.q))}</td>
+    <td class="num cpx">${esc(fmtPx(v.p))}</td><td class="num cch ${v.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v.c))}</td>
+    ${full ? `<td class="num hide-s">${esc(fmtPx(v.h))}</td><td class="num hide-s">${esc(fmtPx(v.l))}</td><td class="num hide-s">${esc(fmtBig(v.q))}</td>` : ''}
     ${full ? `<td class="num hide-m">${usdtry ? '₺' + esc(fmtPx(v.p * usdtry)) : '—'}</td>` : ''}
   </tr>`;
 };
+/* İlk sıradaki coinler her işlemde güncellenir: tablo ile grafik aynı anda aynı fiyatı gösterir. */
+const FAST = TOP.slice(0, 12), fastDirty = new Set();
+let fastT = null;
+liveSocket(FAST.map(c => c.toLowerCase() + 'usdt@aggTrade'), m => {
+  const d = m.data; if (!d || !d.s || !d.p) return;
+  const c = d.s.slice(0, -4), v = prices[c], p = +d.p;
+  if (!v || v.src !== 'Binance' || !p) return;
+  const o = dayOpen[c] || v.p / (1 + v.c / 100);
+  if (c === 'BTC' && fastPrevBTC == null) fastPrevBTC = v.p;
+  v.p = p; if (o) v.c = (p - o) / o * 100; v.at = v.tAt = Date.now();
+  fastDirty.add(c);
+  if (!fastT) fastT = setTimeout(paintFast, 250);
+});
+let fastPrevBTC = null;
+function paintFast() {
+  fastT = null;
+  for (const c of fastDirty) {
+    const v = prices[c];
+    $$(`#cryptoRows tr[data-s="${c}"], #cRows tr[data-s="${c}"]`).forEach(tr => {
+      const a = tr.querySelector('.cpx'), b = tr.querySelector('.cch');
+      if (a) a.textContent = fmtPx(v.p);
+      if (b) { b.textContent = fmtPct(v.c); b.className = 'num cch ' + (v.c >= 0 ? 'up-t' : 'down-t'); }
+    });
+  }
+  if (fastDirty.has('BTC')) { renderHeroCard(fastPrevBTC); hero.live(prices.BTC.p); fastPrevBTC = null; }
+  fastDirty.clear();
+}
 function renderCrypto() {
   const all = Object.keys(prices);
   if (!all.length) return;
