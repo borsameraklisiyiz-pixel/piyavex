@@ -1492,4 +1492,29 @@ function kaStart() {
   if (!ka.sym) kaLoad('AAPL');
 }
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { kaStart(); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe($('#kim-aldi'));
+
+/* ---------- en altta kayan söz bandı: ünlü yatırımcılardan sözler ---------- */
+const QUOTES = [
+  ['Başkaları açgözlüyken korkun, başkaları korkarken açgözlü olun.', 'Warren Buffett'],
+  ['Fiyat ödediğinizdir, değer ise aldığınızdır.', 'Warren Buffett'],
+  ['Kural 1: Asla para kaybetme. Kural 2: Asla 1. kuralı unutma.', 'Warren Buffett'],
+  ['Borsa, sabırsızın parasını sabırlıya aktaran bir araçtır.', 'Warren Buffett'],
+  ['Risk, ne yaptığınızı bilmemekten gelir.', 'Warren Buffett'],
+  ['On yıl elinde tutmayı düşünmediğin bir hisseyi on dakika bile tutmayı düşünme.', 'Warren Buffett'],
+  ['Harika bir şirketi makul bir fiyata almak, vasat bir şirketi harika bir fiyata almaktan çok daha iyidir.', 'Warren Buffett'],
+  ['Büyük para alıp satmakta değil, beklemektedir.', 'Charlie Munger'],
+  ['Kısa vadede borsa bir oylama makinesidir; uzun vadede ise bir tartı.', 'Benjamin Graham'],
+  ['Yatırımcının en büyük sorunu, hatta en büyük düşmanı, büyük ihtimalle kendisidir.', 'Benjamin Graham'],
+  ['Neye sahip olduğunuzu ve neden sahip olduğunuzu bilin.', 'Peter Lynch'],
+  ['Boğa piyasaları kötümserlikle doğar, şüphecilikle büyür, iyimserlikle olgunlaşır ve coşkuyla ölür.', 'John Templeton'],
+  ['Yatırımda en tehlikeli dört kelime: “Bu sefer farklı olacak.”', 'John Templeton'],
+  ['Samanlıkta iğne aramayın; samanlığın tamamını satın alın.', 'John Bogle'],
+  ['Borsa, her şeyin fiyatını bilip hiçbir şeyin değerini bilmeyen insanlarla doludur.', 'Philip Fisher'],
+  ['Kristal küreyle yaşayan, kırık cam yemeye mahkûmdur.', 'Ray Dalio'],
+  ['Yatırım, boyanın kurumasını ya da çimin büyümesini izlemek gibi olmalı. Heyecan istiyorsan Las Vegas’a git.', 'Paul Samuelson']
+];
+(() => {
+  const one = QUOTES.map(([q, who]) => `<span class="qt"><q>${esc(q)}</q><b>${esc(who)}</b></span>`).join('');
+  $('#quotesTrack').innerHTML = one + `<span aria-hidden="true" style="display:contents">${one}</span>`;
+})();
 }

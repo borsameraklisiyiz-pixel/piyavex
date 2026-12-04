@@ -48,7 +48,7 @@ img,svg{max-width:100%}
 .logo small{font-size:11.5px;color:var(--mute);margin-top:4px;letter-spacing:.02em}
 .logo.inv b{color:#fff}.logo.inv small{color:var(--rose)}
 .nav{display:flex;gap:4px;margin-left:auto}
-.nav a{padding:10px 14px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
+.nav a{padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
 .nav a:hover,.nav a.on{background:var(--rose2);color:var(--bord)}
 .status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
 .status i{width:9px;height:9px;border-radius:50%;background:#c9b6bb}
@@ -299,7 +299,7 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
 .tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;align-items:center}
 .tools input{flex:1 1 240px;width:auto}
 #cRows tr,#cryptoRows tr{cursor:pointer}
-@media (max-width:1100px){
+@media (max-width:1320px){
   .status span{display:none}
   .menu-btn{display:flex;margin-left:auto}
   .nav{display:none;position:absolute;top:66px;left:0;right:0;background:#fff;flex-direction:column;padding:8px max(16px,4vw) 14px;border-bottom:1px solid var(--line);box-shadow:var(--sh)}
@@ -469,6 +469,17 @@ body.noscroll{overflow:hidden}
 .ka-news{margin-bottom:16px}
 .ka-news .news-h{margin-top:0}
 .ka-news .tv-box{height:460px}
+
+/* kayan söz bandı */
+.quotes{overflow:hidden;background:var(--bord);border-top:3px solid var(--rose);padding:16px 0}
+.quotes-track{display:flex;width:max-content;animation:tape 220s linear infinite}
+.quotes:hover .quotes-track{animation-play-state:paused}
+.qt{display:inline-flex;align-items:baseline;gap:10px;padding:0 34px;white-space:nowrap;color:#fff;font:500 16px/1.4 Inter,sans-serif;border-right:1px solid rgba(255,255,255,.18)}
+.qt q{quotes:"“" "”"}
+.qt q::before{color:var(--rose);font-weight:800;margin-right:2px}
+.qt b{color:var(--rose);font:700 14px Archivo,Inter,sans-serif;white-space:nowrap}
+.qt b::before{content:"— "}
+@media (prefers-reduced-motion:reduce){.quotes{overflow-x:auto}}
 
 </style>
 </head>
@@ -928,6 +939,10 @@ body.noscroll{overflow:hidden}
       </div>
     </div>
   </div>
+</div>
+
+<div class="quotes" aria-label="Ünlü yatırımcılardan sözler">
+  <div class="quotes-track" id="quotesTrack"></div>
 </div>
 
 <footer class="foot">
@@ -2439,6 +2454,31 @@ function kaStart() {
   if (!ka.sym) kaLoad('AAPL');
 }
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { kaStart(); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe($('#kim-aldi'));
+
+/* ---------- en altta kayan söz bandı: ünlü yatırımcılardan sözler ---------- */
+const QUOTES = [
+  ['Başkaları açgözlüyken korkun, başkaları korkarken açgözlü olun.', 'Warren Buffett'],
+  ['Fiyat ödediğinizdir, değer ise aldığınızdır.', 'Warren Buffett'],
+  ['Kural 1: Asla para kaybetme. Kural 2: Asla 1. kuralı unutma.', 'Warren Buffett'],
+  ['Borsa, sabırsızın parasını sabırlıya aktaran bir araçtır.', 'Warren Buffett'],
+  ['Risk, ne yaptığınızı bilmemekten gelir.', 'Warren Buffett'],
+  ['On yıl elinde tutmayı düşünmediğin bir hisseyi on dakika bile tutmayı düşünme.', 'Warren Buffett'],
+  ['Harika bir şirketi makul bir fiyata almak, vasat bir şirketi harika bir fiyata almaktan çok daha iyidir.', 'Warren Buffett'],
+  ['Büyük para alıp satmakta değil, beklemektedir.', 'Charlie Munger'],
+  ['Kısa vadede borsa bir oylama makinesidir; uzun vadede ise bir tartı.', 'Benjamin Graham'],
+  ['Yatırımcının en büyük sorunu, hatta en büyük düşmanı, büyük ihtimalle kendisidir.', 'Benjamin Graham'],
+  ['Neye sahip olduğunuzu ve neden sahip olduğunuzu bilin.', 'Peter Lynch'],
+  ['Boğa piyasaları kötümserlikle doğar, şüphecilikle büyür, iyimserlikle olgunlaşır ve coşkuyla ölür.', 'John Templeton'],
+  ['Yatırımda en tehlikeli dört kelime: “Bu sefer farklı olacak.”', 'John Templeton'],
+  ['Samanlıkta iğne aramayın; samanlığın tamamını satın alın.', 'John Bogle'],
+  ['Borsa, her şeyin fiyatını bilip hiçbir şeyin değerini bilmeyen insanlarla doludur.', 'Philip Fisher'],
+  ['Kristal küreyle yaşayan, kırık cam yemeye mahkûmdur.', 'Ray Dalio'],
+  ['Yatırım, boyanın kurumasını ya da çimin büyümesini izlemek gibi olmalı. Heyecan istiyorsan Las Vegas’a git.', 'Paul Samuelson']
+];
+(() => {
+  const one = QUOTES.map(([q, who]) => `<span class="qt"><q>${esc(q)}</q><b>${esc(who)}</b></span>`).join('');
+  $('#quotesTrack').innerHTML = one + `<span aria-hidden="true" style="display:contents">${one}</span>`;
+})();
 }
 
 </script>
