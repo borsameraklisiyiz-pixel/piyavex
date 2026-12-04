@@ -25,6 +25,7 @@
       <a href="#piyasalar">Piyasalar</a>
       <a href="#hisseler">Hisse &amp; ETF</a>
       <a href="#kripto">Kripto</a>
+      <a href="#karsilastir">Karşılaştır</a>
       <a href="#alim-satim">Alım-satım</a>
       <a href="#haberler">Haberler</a>
       <a href="#portfoy">Portföy</a>
@@ -175,6 +176,32 @@
         </table>
       </div>
       <button class="btn ghost-d more" id="cMore" hidden>Daha fazla göster</button>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARE -->
+<section class="band cmp" id="karsilastir">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Karşılaştır</h2>
+      <p>2 ile 5 arasında ETF, hisse ya da kripto seçin. Performansları aynı grafikte, bilgileri yan yana görünür.</p>
+    </div>
+    <div class="chips cmp-tabs" id="cmpTabs" role="tablist">
+      <button class="on" data-k="E" role="tab">ETF karşılaştır</button><button data-k="H" role="tab">Hisse karşılaştır</button><button data-k="C" role="tab">Kripto karşılaştır</button>
+    </div>
+    <div class="panel">
+      <form class="cmp-add" id="cmpForm" autocomplete="off">
+        <input id="cmpIn" list="cmpList" placeholder="Sembol ekle" aria-label="Karşılaştırmaya sembol ekle" maxlength="12">
+        <datalist id="cmpList"></datalist>
+        <button class="btn small" type="submit">Ekle</button>
+        <span class="note" id="cmpMsg"></span>
+      </form>
+      <div class="chips cmp-sel" id="cmpSel"></div>
+      <div class="tv-box cmp-live" id="cmpLive"></div>
+      <div class="scroll"><table class="cmp-table" id="cmpTable"></table></div>
+      <h3 class="cmp-h">Performans karşılaştırması</h3>
+      <div class="tv-box cmp-chart" id="cmpChart"></div>
     </div>
   </div>
 </section>
@@ -347,6 +374,38 @@
 </section>
 </main>
 
+<!-- ETF PAGE -->
+<div class="sheet" id="etfSheet" hidden role="dialog" aria-modal="true" aria-labelledby="eTitle">
+  <div class="sheet-in">
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="eClose" type="button">← Geri</button><span>ETF sayfası</span><button class="btn small" id="eCmp" type="button">Karşılaştırmaya ekle</button></div>
+    <div class="wrap">
+      <header class="e-head">
+        <div><h2 id="eTitle">QQQ</h2><p id="eName"></p></div>
+        <dl class="e-facts" id="eFacts"></dl>
+      </header>
+      <div class="e-grid">
+        <div class="panel">
+          <h3>En ağır 5 şirket</h3>
+          <ol class="top5" id="eTop5"></ol>
+          <p class="note" id="eNote"></p>
+        </div>
+        <div class="panel">
+          <div class="tv-box info" id="eInfo"></div>
+          <div class="tv-box det-chart" id="eChart"></div>
+        </div>
+      </div>
+      <div class="panel e-all" id="eAllBox">
+        <div class="h-link"><h3 id="eAllH">Tüm şirketler</h3><input id="eSearch" type="search" placeholder="Şirket ara" aria-label="ETF içinde şirket ara"></div>
+        <div class="scroll"><table class="pf-table stack">
+          <thead><tr><th>#</th><th>Şirket</th><th class="r">Ağırlık</th><th class="r">Piyasa değeri</th><th>Sektör</th><th class="r">Kuruluş</th></tr></thead>
+          <tbody id="eRows"></tbody>
+        </table></div>
+        <button class="btn ghost-d more" id="eMore" hidden>Tümünü göster</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
@@ -354,7 +413,7 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
+      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>

@@ -777,6 +777,195 @@ for (const [id, sym] of [['#qBTC', 'BINANCE:BTCUSDT'], ['#qNDX', 'FOREXCOM:NSXUS
   $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openChart(sym); });
 }
 
+/* ---------- ETF sayfası: içindeki şirketler, en ağır 5, kuruluş ---------- */
+const AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const IDX_NAME = { SPX: 'S&P 500', NDX: 'Nasdaq-100', DJI: 'Dow Jones Sanayi Ortalaması' };
+const SPDR = 'State Street (SPDR)';
+const ETF_META = {
+  SPY: { i: 'SPX', w: 'cap', since: '1993-01', by: SPDR }, IVV: { i: 'SPX', w: 'cap', since: '2000-05', by: 'BlackRock (iShares)' },
+  VOO: { i: 'SPX', w: 'cap', since: '2010-09', by: 'Vanguard' }, RSP: { i: 'SPX', w: 'eq', since: '2003-04', by: 'Invesco' },
+  QQQ: { i: 'NDX', w: 'cap', since: '1999-03', by: 'Invesco' }, QQQM: { i: 'NDX', w: 'cap', since: '2020-10', by: 'Invesco' },
+  TQQQ: { i: 'NDX', w: 'cap', since: '2010-02', by: 'ProShares', lev: 'Günlük 3 kat kaldıraçlı; endeksi türev araçlarla takip eder.' },
+  SQQQ: { i: 'NDX', w: 'cap', since: '2010-02', by: 'ProShares', lev: 'Günlük 3 kat ters (düşüşten kazanır); endeksi türev araçlarla takip eder.' },
+  DIA: { i: 'DJI', w: 'price', since: '1998-01', by: SPDR },
+  XLK: { i: 'SPX', sec: 'Bilgi teknolojileri', since: '1998-12', by: SPDR }, XLF: { i: 'SPX', sec: 'Finans', since: '1998-12', by: SPDR },
+  XLV: { i: 'SPX', sec: 'Sağlık', since: '1998-12', by: SPDR }, XLY: { i: 'SPX', sec: 'Tüketici ürünleri', since: '1998-12', by: SPDR },
+  XLP: { i: 'SPX', sec: 'Temel tüketim', since: '1998-12', by: SPDR }, XLE: { i: 'SPX', sec: 'Enerji', since: '1998-12', by: SPDR },
+  XLI: { i: 'SPX', sec: 'Sanayi', since: '1998-12', by: SPDR }, XLB: { i: 'SPX', sec: 'Malzemeler', since: '1998-12', by: SPDR },
+  XLU: { i: 'SPX', sec: 'Kamu hizmetleri', since: '1998-12', by: SPDR }, XLRE: { i: 'SPX', sec: 'Gayrimenkul', since: '2015-10', by: SPDR },
+  XLC: { i: 'SPX', sec: 'İletişim hizmetleri', since: '2018-06', by: SPDR }
+};
+const DUAL = [['GOOGL', 'GOOG'], ['FOXA', 'FOX'], ['NWSA', 'NWS']];
+let etfData = null;
+const etfReady = (async () => {
+  try { etfData = window.PVX_ETF || await (await fetch('data/etf.json')).json(); } catch { etfData = null; }
+})();
+const fmtSince = s => { const [y, m] = s.split('-'); return `${AY[+m - 1]} ${y}`; };
+/* ETF'nin şirketleri ve yaklaşık ağırlıkları: [sym, ad, ağırlık%, piyasaDeğeri(mn $), kuruluş, sektör] */
+function holdings(sym) {
+  const m = ETF_META[sym]; if (!m || !etfData) return null;
+  let rows = etfData.idx[m.i].map(r => r.slice());
+  if (m.sec) rows = rows.filter(r => r[4] === m.sec);
+  const syms = new Set(rows.map(r => r[0]));
+  const cap = r => { const pair = DUAL.find(p => p.includes(r[0])); return pair && pair.every(x => syms.has(x)) ? r[2] / 2 : r[2]; };
+  const val = r => m.w === 'eq' ? 1 : m.w === 'price' ? (r[5] || 0) : cap(r);
+  const tot = rows.reduce((a, r) => a + val(r), 0) || 1;
+  return rows.map(r => [r[0], r[1], val(r) / tot * 100, r[2], r[3], r[4]]).sort((a, b) => b[2] - a[2]);
+}
+let eList = [], eLimit = 25, eSym = '';
+const sheet = $('#etfSheet');
+function openEtf(sym) {
+  const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
+  const m = ETF_META[sym];
+  eSym = sym; eLimit = 25; $('#eSearch').value = '';
+  $('#eTitle').textContent = sym;
+  $('#eName').textContent = r[1];
+  const h = holdings(sym);
+  eList = h || [];
+  const facts = [
+    ['Kuruluş', m ? fmtSince(m.since) : 'Bilgi yok'],
+    ['İhraççı', m ? m.by : '—'],
+    ['Takip ettiği endeks', m ? IDX_NAME[m.i] + (m.sec ? ` · ${m.sec} sektörü` : '') : '—'],
+    ['Şirket sayısı', h ? F[0].format(h.length) : '—'],
+    ['İşlem gördüğü borsa', r[2] || '—']
+  ];
+  $('#eFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  if (h) {
+    const max = h[0][2] || 1;
+    $('#eTop5').innerHTML = h.slice(0, 5).map((x, i) => `<li>
+      <span class="rk">${i + 1}</span>
+      <div class="t5-main"><b>${esc(x[1])}</b><small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small>
+        <span class="bar"><i style="width:${(x[2] / max * 100).toFixed(1)}%"></i></span></div>
+      <dl><div><dt>Ağırlık</dt><dd>%${esc(F[2].format(x[2]))}</dd></div><div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
+    </li>`).join('');
+    $('#eNote').textContent = (m.lev ? m.lev + ' ' : '') + `Şirket listesi ${IDX_NAME[m.i]} endeksinden (${etfData.asOf.split('-').reverse().join('.')}). Ağırlıklar ${m.w === 'price' ? 'hisse fiyatlarına göre (endeks fiyat ağırlıklıdır)' : m.w === 'eq' ? 'eşit dağıtılmıştır (fon eşit ağırlıklıdır)' : 'piyasa değerine göre'} yaklaşık hesaplanmıştır; fonun resmi ağırlıkları biraz farklı olabilir.`;
+    $('#eAllBox').hidden = false;
+    renderEtfRows();
+  } else {
+    $('#eTop5').innerHTML = '<li class="empty">Bu ETF’nin şirket listesi henüz PIYAVEX’te yok. Şu ETF’lerde var: ' + esc(Object.keys(ETF_META).join(', ')) + '.</li>';
+    $('#eNote').textContent = '';
+    $('#eAllBox').hidden = true;
+  }
+  tv('eInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
+  tv('eChart', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  sheet.hidden = false;
+  document.body.classList.add('noscroll');
+  sheet.scrollTop = 0;
+  $('#eClose').focus();
+}
+function renderEtfRows() {
+  const q = $('#eSearch').value.trim().toLowerCase();
+  const list = q ? eList.filter(x => x[0].toLowerCase().includes(q) || x[1].toLowerCase().includes(q)) : eList;
+  $('#eAllH').textContent = `Tüm şirketler (${F[0].format(eList.length)})`;
+  $('#eRows').innerHTML = list.slice(0, eLimit).map(x => `<tr>
+    <td data-l="#">${eList.indexOf(x) + 1}</td>
+    <td data-l="Şirket"><b>${esc(x[0])}</b> <span class="mute">${esc(x[1])}</span></td>
+    <td class="num" data-l="Ağırlık">%${esc(F[2].format(x[2]))}</td>
+    <td class="num" data-l="Piyasa değeri">${esc(fmtCap(x[3]) || '—')}</td>
+    <td data-l="Sektör">${esc(x[5] || '—')}</td>
+    <td class="num" data-l="Kuruluş">${x[4] ? esc(x[4]) : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Bu aramaya uyan şirket yok.</td></tr>';
+  $('#eMore').hidden = list.length <= eLimit;
+}
+const closeEtf = () => { sheet.hidden = true; document.body.classList.remove('noscroll'); };
+$('#eClose').addEventListener('click', closeEtf);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeEtf(); });
+$('#eSearch').addEventListener('input', renderEtfRows);
+$('#eMore').addEventListener('click', () => { eLimit = 1e4; renderEtfRows(); });
+$('#eCmp').addEventListener('click', () => { closeEtf(); cmpSetKind('E'); cmpAdd(eSym); $('#karsilastir').scrollIntoView({ behavior: 'smooth' }); });
+/* liste, takip listesi ve şeritte ETF'ye tıklanınca ETF sayfası açılır */
+$('#uRows').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]');
+  if (b && us.bySym.get(b.dataset.s)?.[3] === 'E') etfReady.then(() => openEtf(b.dataset.s));
+});
+$('#watch').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]');
+  if (b && us.bySym.get(b.dataset.s)?.[3] === 'E') etfReady.then(() => openEtf(b.dataset.s));
+});
+
+/* ---------- karşılaştırma: 2-5 ETF, hisse ya da kripto ---------- */
+const CMP_DEF = { E: ['SPY', 'QQQ', 'DIA'], H: ['AAPL', 'MSFT', 'NVDA'], C: ['BTC', 'ETH', 'SOL'] };
+const cmp = { k: 'E', sel: store.get('pvx.cmp', CMP_DEF) };
+const cmpTv = s => cmp.k === 'C' ? `BINANCE:${s}USDT` : tvSym(us.bySym.get(s) || [s, '', '']);
+function cmpSetKind(k) {
+  cmp.k = k;
+  $$('#cmpTabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  $('#cmpIn').placeholder = k === 'C' ? 'Coin ekle: BTC, ETH, SOL…' : k === 'E' ? 'ETF ekle: QQQ, SPY, VOO…' : 'Hisse ekle: AAPL, TSLA…';
+  const opts = k === 'C' ? Object.keys(prices).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 300).map(s => [s, coinName(s)])
+    : us.data.filter(r => r[3] === k).slice(0, 400).map(r => [r[0], r[1]]);
+  $('#cmpList').innerHTML = opts.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join('');
+  $('#cmpMsg').textContent = '';
+  renderCmp(true);
+}
+function cmpAdd(raw) {
+  const s = String(raw || '').trim().toUpperCase().replace(/USDT$/, '');
+  if (!s) return;
+  const list = cmp.sel[cmp.k];
+  const ok = cmp.k === 'C' ? !!prices[s] || !Object.keys(prices).length : us.bySym.get(s)?.[3] === cmp.k;
+  if (!ok) { $('#cmpMsg').textContent = cmp.k === 'C' ? `${s} bulunamadı.` : `${s} bir ${cmp.k === 'E' ? 'ETF' : 'hisse'} değil ya da listede yok.`; return; }
+  if (list.includes(s)) { $('#cmpMsg').textContent = `${s} zaten listede.`; return; }
+  if (list.length >= 5) { $('#cmpMsg').textContent = 'En fazla 5 sembol karşılaştırılabilir. Önce birini çıkarın.'; return; }
+  list.push(s); store.set('pvx.cmp', cmp.sel); $('#cmpMsg').textContent = '';
+  renderCmp(true);
+}
+$('#cmpTabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) cmpSetKind(b.dataset.k); });
+$('#cmpForm').addEventListener('submit', e => { e.preventDefault(); cmpAdd($('#cmpIn').value); $('#cmpIn').value = ''; });
+$('#cmpSel').addEventListener('click', e => {
+  const b = e.target.closest('button[data-x]'); if (!b) return;
+  cmp.sel[cmp.k] = cmp.sel[cmp.k].filter(x => x !== b.dataset.x); store.set('pvx.cmp', cmp.sel); renderCmp(true);
+});
+function overlap(a, b) {
+  const ha = holdings(a), hb = holdings(b); if (!ha || !hb) return null;
+  const mb = new Map(hb.map(x => [x[0], x[2]]));
+  return ha.reduce((t, x) => t + Math.min(x[2], mb.get(x[0]) || 0), 0);
+}
+const idxOf = s => etfData ? ['SPX', 'NDX', 'DJI'].filter(k => etfData.idx[k].some(r => r[0] === s)).map(k => IDX_NAME[k]).join(', ') || '—' : '—';
+function renderCmp(full) {
+  const list = cmp.sel[cmp.k];
+  $('#cmpSel').innerHTML = list.map(s => `<span class="chip-x">${esc(s)}<button type="button" data-x="${esc(s)}" aria-label="${esc(s)} çıkar">×</button></span>`).join('') || '<span class="note">Karşılaştırmak için en az 2 sembol ekleyin.</span>';
+  if (!list.length) { $('#cmpTable').innerHTML = ''; return; }
+  let rows = [];
+  if (cmp.k === 'C') {
+    const v = s => prices[s] || {};
+    rows = [
+      ['Coin', s => esc(coinName(s))],
+      ['Fiyat ($)', s => esc(fmtPx(v(s).p))],
+      ['Fiyat (₺, USDT/TL)', s => usdtry && v(s).p ? '₺' + esc(fmtPx(v(s).p * usdtry)) : '—'],
+      ['24 saatlik değişim', s => v(s).c != null ? `<span class="${v(s).c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v(s).c))}</span>` : '—'],
+      ['24s yüksek', s => esc(fmtPx(v(s).h))], ['24s düşük', s => esc(fmtPx(v(s).l))],
+      ['24s işlem hacmi', s => '$' + esc(fmtBig(v(s).q))],
+      ['Piyasa değeri sırası', s => cgMeta[s] ? '#' + cgMeta[s].rank : (rankOf(s) < 1e6 ? '#' + rankOf(s) : '—')],
+      ['Kaynak', s => esc(v(s).src || '—')]
+    ];
+  } else {
+    const r = s => us.bySym.get(s) || [s, '', '', '', '', 0];
+    rows = [['Ad', s => esc(r(s)[1])], ['Borsa', s => esc(r(s)[2] || '—')]];
+    if (cmp.k === 'H') {
+      const f = s => etfData?.idx.SPX.find(x => x[0] === s)?.[3] || etfData?.idx.NDX.find(x => x[0] === s)?.[3];
+      rows.push(['Sektör', s => esc(SECTOR_TR[r(s)[4]] || r(s)[4] || '—')], ['Piyasa değeri', s => esc(fmtCap(r(s)[5]) || '—')],
+        ['Kuruluş yılı', s => esc(f(s) || '—')], ['Endeks üyeliği', s => esc(idxOf(s))],
+        ['Fiyat (Finnhub)', s => usQuote[s] ? '$' + esc(fmtPx(usQuote[s].c)) + ` <span class="${usQuote[s].dp >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(usQuote[s].dp))}</span>` : '<span class="mute">yukarıda canlı</span>']);
+    } else {
+      const m = s => ETF_META[s];
+      rows.push(['Kuruluş', s => m(s) ? esc(fmtSince(m(s).since)) : '—'], ['İhraççı', s => esc(m(s)?.by || '—')],
+        ['Takip ettiği endeks', s => m(s) ? esc(IDX_NAME[m(s).i] + (m(s).sec ? ' · ' + m(s).sec : '')) : '—'],
+        ['Şirket sayısı', s => { const h = holdings(s); return h ? esc(F[0].format(h.length)) : '—'; }],
+        ['En ağır 5 şirket', s => { const h = holdings(s); return h ? '<ol class="mini5">' + h.slice(0, 5).map(x => `<li>${esc(x[0])} <span class="mute">%${esc(F[2].format(x[2]))}</span></li>`).join('') + '</ol>' : '—'; }],
+        [`${list[0]} ile ortak ağırlık`, s => { if (s === list[0]) return '—'; const o = overlap(list[0], s); return o == null ? '—' : '%' + esc(F[0].format(o)); }]);
+    }
+  }
+  $('#cmpTable').innerHTML = `<thead><tr><th></th>${list.map(s => `<th class="r">${esc(s)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, fn]) => `<tr><th scope="row">${esc(k)}</th>${list.map(s => `<td class="num">${fn(s)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  if (!full) return;
+  $('#cmpLive').hidden = cmp.k === 'C';
+  if (cmp.k !== 'C') tv('cmpLive', 'tickers', { symbols: list.map(s => ({ proName: cmpTv(s), title: s })), isTransparent: true, showSymbolLogo: true });
+  tv('cmpChart', 'advanced-chart', {
+    autosize: true, symbol: cmpTv(list[0]), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: 'light', style: '2',
+    allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com',
+    compareSymbols: list.slice(1).map(s => ({ symbol: cmpTv(s), position: 'SameScale' }))
+  });
+}
+setInterval(() => { if (cmp.k === 'C') renderCmp(false); }, 2000);
+etfReady.then(() => { const wait = () => us.data.length ? cmpSetKind('E') : setTimeout(wait, 300); wait(); });
+
 /* ---------- portföy ---------- */
 const SAMPLE = [
   { id: 1, kind: 'crypto', sym: 'BTC', qty: 0.25, cost: 62000, sample: true },

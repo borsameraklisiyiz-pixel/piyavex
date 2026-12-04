@@ -24,6 +24,7 @@ Bilgisayarda denemek için `index.html` dosyasını Chrome’da açmanız yeterl
 | Nasdaq 100, hisse grafikleri, ısı haritası, en çok işlem görenler | TradingView widget | Gerekmez |
 | Haber panelleri | TradingView haber akışı | Gerekmez |
 | Son dakika listesi | CryptoCompare, isteğe bağlı Finnhub | Gerekmez |
+| ETF içerikleri (QQQ, SPY, VOO, IVV, RSP, DIA, TQQQ, SQQQ, XL* sektör ETF'leri) | `data/etf.json`: endeks bileşenleri Wikipedia'dan, ağırlıklar piyasa değerinden yaklaşık (4 Aralık 2026) | Gerekmez |
 | Nasdaq hisselerinde saniyelik işlem bandı ve portföy fiyatı | Finnhub | Ücretsiz anahtar (site içinden girilir) |
 
 ## Notlar
