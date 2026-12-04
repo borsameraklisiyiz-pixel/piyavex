@@ -684,6 +684,22 @@ async function quoteVisible(syms) {
   }
   qBusy = false;
 }
+/* Hisse haberleri: Türkçe haber az olan hisselerde İngilizce akışa geçilebilir (seçim hatırlanır). */
+let newsLang = store.get('pvx.newsLang', 'tr');
+const newsShown = {};
+function symNews(id, r, mode) {
+  newsShown[id] = [r, mode];
+  const etf = r[3] === 'E';
+  tv(id, 'timeline', Object.assign({ locale: newsLang, isTransparent: true, displayMode: mode, width: '100%', height: '100%' },
+    etf ? { feedMode: 'market', market: 'stock' } : { feedMode: 'symbol', symbol: tvSym(r) }));
+}
+const paintLang = () => $$('.news-lang button').forEach(b => b.classList.toggle('on', b.dataset.l === newsLang));
+document.addEventListener('click', e => {
+  const b = e.target.closest('.news-lang button'); if (!b || b.dataset.l === newsLang) return;
+  newsLang = b.dataset.l; store.set('pvx.newsLang', newsLang); paintLang();
+  Object.entries(newsShown).forEach(([id, [r, mode]]) => symNews(id, r, mode));
+});
+paintLang();
 function selectUS(sym, scroll) {
   const r = us.bySym.get(sym) || [sym, '', '', 'H', '', 0];
   us.sel = r[0];
@@ -694,8 +710,7 @@ function selectUS(sym, scroll) {
   tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
-  tv('tvDetNews', 'timeline', etf ? { feedMode: 'market', market: 'stock', isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' }
-    : { feedMode: 'symbol', symbol: tvSym(r), isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' });
+  symNews('tvDetNews', r, 'compact');
   $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
   if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
 }
@@ -748,7 +763,7 @@ function openWanted() {
   }
 }
 selectUS('AAPL', false);
-loadUS();
+const usReady = loadUS();
 
 /* ---------- kayan fiyat şeridi (PIYAVEX'in kendi verisi; tıklayınca grafik site içinde açılır) ---------- */
 const TAPE = [
@@ -1105,4 +1120,338 @@ async function pollStocks() {
 syncKind(); renderPortfolio(); refreshPrices(); pollStocks();
 setInterval(refreshPrices, 15000);
 setInterval(pollStocks, 20000);
+
+/* ---------- Kim aldı, kim sattı: şirket geri alımları (SEC XBRL, canlı) ve yönetici işlemleri (Form 4) ---------- */
+const SEC_API = 'https://data.sec.gov/api/xbrl/';
+const REPO_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/main/';
+const AYK = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const KA_QUICK = ['AAPL', 'MSFT', 'NVDA', 'GOOGL', 'AMZN', 'META', 'TSLA', 'AVGO', 'JPM', 'NFLX'];
+const BUY_TAGS = ['PaymentsForRepurchaseOfCommonStock', 'PaymentsForRepurchaseOfEquity'];
+const SELL_TAGS = ['ProceedsFromIssuanceOfCommonStock', 'ProceedsFromIssuanceOrSaleOfEquity'];
+const ka = { sym: null, req: 0, ins: null, f: 'PS', lim: 25, kind: 'buy', year: 0, rank: {}, rankLim: 20, rev: null, top: undefined, topKind: 'buys', started: false };
+const dayMs = 864e5;
+const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / dayMs;
+const trDate = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '';
+const ayYil = s => `${AYK[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`;
+const usd = v => v == null ? '—' : Math.abs(v) >= 1e6 ? (v < 0 ? '−' : '') + fmtCap(Math.abs(v) / 1e6) : F[0].format(Math.round(v)) + ' $';
+const adet = v => v == null ? '—' : v >= 1e9 ? F[2].format(v / 1e9) + ' mr' : v >= 1e6 ? F[2].format(v / 1e6) + ' mn' : F[0].format(v);
+const ckey = s => s.replace(/[./]/g, '-').toUpperCase();
+const pad10 = c => String(c).padStart(10, '0');
+let cikP = null;
+const cikMap = () => cikP || (cikP = (window.PVX_CIK ? Promise.resolve(window.PVX_CIK)
+  : fetch('data/cik.json').then(r => { if (!r.ok) throw new Error('cik'); return r.json(); })).catch(e => { cikP = null; throw e; }));
+async function secGet(path) {
+  const r = await fetch(SEC_API + path);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('SEC ' + r.status);
+  return r.json();
+}
+async function repoGet(path) {
+  for (const base of [REPO_RAW, '']) {
+    try {
+      const r = await fetch(base + path, { cache: 'no-cache' });
+      if (r.ok) return await r.json();
+      if (r.status === 404) return null;
+    } catch { /* sıradaki kaynak */ }
+  }
+  return undefined;
+}
+
+/* Nakit akış tablosu yılbaşından bu yana birikimli verilir; çeyrekler farktan çıkarılır. */
+function periods(j) {
+  const by = new Map();
+  (j?.units?.USD || []).forEach(f => {
+    if (!f.start || !f.end || !/^10-[KQ]/.test(f.form || '')) return;
+    const k = f.start + '|' + f.end, o = by.get(k);
+    if (!o || f.filed > o.filed) by.set(k, f);
+  });
+  const q = new Map(), y = new Map(), g = new Map();
+  let last = '';
+  for (const f of by.values()) {
+    const d = daysBetween(f.start, f.end);
+    if (d > 340 && d < 390) y.set(f.end, f.val);
+    if (!g.has(f.start)) g.set(f.start, []);
+    g.get(f.start).push(f);
+    if (f.end > last) last = f.end;
+  }
+  for (const [start, list] of g) {
+    list.sort((a, b) => a.end.localeCompare(b.end));
+    let prev = null;
+    for (const f of list) {
+      const gap = daysBetween(prev ? prev.end : start, f.end);
+      if (gap >= 80 && gap <= 100 && !q.has(f.end)) q.set(f.end, Math.max(0, f.val - (prev ? prev.val : 0)));
+      prev = f;
+    }
+  }
+  return { q, y, last };
+}
+function shareCount(j) {
+  const m = new Map();
+  (j?.units?.shares || []).forEach(f => {
+    if (!f.accn || !f.end) return;
+    const o = m.get(f.accn) || { end: f.end, v: 0 };
+    o.v += f.val; if (f.end > o.end) o.end = f.end;
+    m.set(f.accn, o);
+  });
+  const byEnd = new Map();
+  [...m.values()].forEach(o => byEnd.set(o.end, o.v));
+  return [...byEnd].map(([end, v]) => ({ end, v })).sort((a, b) => a.end.localeCompare(b.end));
+}
+function lastYear(p, ref) {
+  if (!p.last || daysBetween(p.last, ref) > 200) return 0;
+  const from = Date.parse(ref) - 350 * dayMs;
+  let s = 0, n = 0;
+  p.q.forEach((v, e) => { if (Date.parse(e) > from && e <= ref) { s += v; n++; } });
+  if (n >= 4) return s;
+  const ye = [...p.y.keys()].filter(e => daysBetween(e, ref) < 100).sort().pop();
+  return ye ? p.y.get(ye) : s;
+}
+
+const KA_CODE = {
+  P: 'Borsadan aldı', S: 'Borsada sattı', A: 'Hisse ödülü aldı', M: 'Opsiyonunu hisseye çevirdi', X: 'Opsiyonunu kullandı',
+  O: 'Opsiyonunu kullandı', F: 'Vergi için hisse verdi', D: 'Şirkete geri verdi', C: 'Hisse dönüştürdü', W: 'Miras',
+  I: 'Şirket planında işlem', L: 'Küçük alım', Z: 'Vakıf/güven fonu işlemi', K: 'Takas (swap) işlemi', U: 'Şirket devrinde verdi',
+  E: 'Opsiyon süresi doldu', H: 'Opsiyon iptal edildi', V: 'Gönüllü bildirim'
+};
+const codeTR = (c, ad) => c === 'G' ? (ad === 'A' ? 'Hediye aldı' : 'Hediye etti') : c === 'J' ? (ad === 'A' ? 'Diğer (aldı)' : 'Diğer (verdi)') : KA_CODE[c] || c;
+function roleTR(t) {
+  if (!t) return '';
+  return t.split(/,\s*/).map(x => {
+    const s = x.toLowerCase();
+    const ceo = /\bceo\b|chief executive/.test(s), chair = /chair/.test(s);
+    if (ceo && chair) return 'Yönetim kurulu başkanı ve CEO';
+    if (ceo) return 'CEO';
+    if (/\bcfo\b|chief financial/.test(s)) return 'Finans direktörü (CFO)';
+    if (/\bcoo\b|chief operating/.test(s)) return 'Operasyon direktörü (COO)';
+    if (/\bcto\b|chief technology/.test(s)) return 'Teknoloji direktörü (CTO)';
+    if (/general counsel|chief legal/.test(s)) return 'Hukuk direktörü';
+    if (/chief accounting|controller/.test(s)) return 'Muhasebe direktörü';
+    if (chair) return 'Yönetim kurulu başkanı';
+    if (/^director$/.test(s)) return 'Yönetim kurulu üyesi';
+    if (/10% owner/.test(s)) return 'Şirketin %10’undan fazlasının sahibi';
+    if (/^(president|pres\.?)$/.test(s)) return 'Başkan';
+    if (/vice president|\bsvp\b|\bevp\b/.test(s)) return 'Başkan yardımcısı (' + x + ')';
+    return x;
+  }).join(', ');
+}
+
+function kaHeadHtml(sym) {
+  const r = us.bySym.get(sym);
+  return `${logo(sym, false, 'lg-big')}<div><h3>${esc(sym)}</h3><p>${esc(r ? r[1] : '')}${r && r[5] ? ' · Piyasa değeri ' + esc(fmtCap(r[5])) : ''}</p></div>`;
+}
+async function kaLoad(sym, scroll) {
+  sym = String(sym || '').trim().toUpperCase();
+  if (!sym) return;
+  const id = ++ka.req;
+  ka.sym = sym; ka.lim = 25; ka.ins = null;
+  $('#kaIn').value = sym;
+  $$('#kaQuick button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
+  $('#kaHead').innerHTML = kaHeadHtml(sym);
+  const nr = us.bySym.get(sym) || [sym, '', '', 'H', '', 0];
+  $('#kaNewsH').textContent = nr[3] === 'E' ? 'ABD borsası haberleri' : `${sym} ile ilgili haberler`;
+  symNews('tvKaNews', nr, 'regular');
+  if (scroll) $('#kim-aldi').scrollIntoView({ behavior: 'smooth' });
+  ['#kaChart', '#kaYears', '#kaIns', '#kaSrc'].forEach(s => { $(s).innerHTML = ''; });
+  $('#kaInsMore').hidden = true;
+  const r = us.bySym.get(sym);
+  if (r && r[3] === 'E') {
+    $('#kaStats').innerHTML = '<p class="note">Bu bir ETF. ETF’ler şirket gibi kendi hissesini geri almaz ve yönetici işlemi bildirmez. ETF’nin içindeki şirketleri görmek için “Hisse &amp; ETF” bölümünde ETF’ye tıklayın; şirketlerden birini burada arayın.</p>';
+    $('#kaInsStats').innerHTML = '';
+    return;
+  }
+  $('#kaStats').innerHTML = '<p class="note">SEC raporları okunuyor…</p>';
+  $('#kaInsStats').innerHTML = '<p class="note">Yönetici işlemleri yükleniyor…</p>';
+  kaInsider(sym, id);
+  let cik;
+  try { cik = (await cikMap())[ckey(sym)]; } catch { /* aşağıda */ }
+  if (id !== ka.req) return;
+  if (!cik) {
+    $('#kaStats').innerHTML = '<p class="note">Bu sembol için SEC raporu bulunamadı. Yabancı şirketlerin bir kısmı (ör. ADR’ler) ve fonlar bu raporları vermez.</p>';
+    return;
+  }
+  try {
+    const c = 'companyconcept/CIK' + pad10(cik);
+    const res = await Promise.all([
+      ...BUY_TAGS.map(t => secGet(`${c}/us-gaap/${t}.json`)),
+      ...SELL_TAGS.map(t => secGet(`${c}/us-gaap/${t}.json`)),
+      secGet(`${c}/dei/EntityCommonStockSharesOutstanding.json`)
+    ]);
+    if (id !== ka.req) return;
+    const pick = a => a.map(periods).filter(p => p.last).sort((x, y) => y.last.localeCompare(x.last))[0] || { q: new Map(), y: new Map(), last: '' };
+    kaRender(cik, pick(res.slice(0, 2)), pick(res.slice(2, 4)), shareCount(res[4]));
+  } catch {
+    if (id === ka.req) $('#kaStats').innerHTML = `<p class="note">SEC’e şu an ulaşılamadı. Biraz sonra tekrar deneyin ya da <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">şirketin raporlarını SEC’te açın</a>.</p>`;
+  }
+}
+function kaRender(cik, buy, sell, sh) {
+  const secLink = `<a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">SEC’te aç</a>`;
+  const ref = [buy.last, sell.last].sort().pop();
+  if (!ref) {
+    $('#kaStats').innerHTML = `<p class="note">Bu şirketin raporlarında hisse geri alımı ya da hisse satışı kalemi yok. ${secLink}</p>`;
+    return;
+  }
+  const b12 = lastYear(buy, ref), s12 = lastYear(sell, ref), net = b12 - s12;
+  let shTxt = '';
+  if (sh.length) {
+    const now = sh[sh.length - 1];
+    const old = sh.filter(x => daysBetween(x.end, now.end) >= 5 * 365 - 60).pop();
+    if (old && old.v) {
+      const ch = (now.v / old.v - 1) * 100;
+      shTxt = `<div><span>Dolaşımdaki hisse</span><b>${adet(now.v)}</b><small class="${ch < 0 ? 'up-t' : 'down-t'}">5 yılda ${ch < 0 ? '%' + F[2].format(-ch) + ' azaldı' : '%' + F[2].format(ch) + ' arttı'}</small></div>`;
+    } else shTxt = `<div><span>Dolaşımdaki hisse</span><b>${adet(now.v)}</b><small>${trDate(now.end)}</small></div>`;
+  }
+  $('#kaStats').innerHTML = `
+    <div><span>Son 12 ayda geri aldı</span><b class="up-t">${usd(b12)}</b><small>kendi hissesinden</small></div>
+    <div><span>Son 12 ayda sattı</span><b class="down-t">${usd(s12)}</b><small>yeni hisse çıkararak</small></div>
+    <div><span>Net</span><b class="${net >= 0 ? 'up-t' : 'down-t'}">${usd(Math.abs(net))}</b><small>${net >= 0 ? 'net geri alım' : 'net hisse satışı'}</small></div>${shTxt}`;
+  // son 12 çeyrek grafiği
+  const ends = [...new Set([...buy.q.keys(), ...sell.q.keys()])].sort().slice(-12);
+  if (ends.length) {
+    const W = 640, H = 230, top = 16, base = 186, n = ends.length, slot = (W - 20) / n, bw = Math.min(18, slot / 2 - 3);
+    const max = Math.max(1, ...ends.map(e => Math.max(buy.q.get(e) || 0, sell.q.get(e) || 0)));
+    const hgt = v => (v / max) * (base - top);
+    const bars = ends.map((e, i) => {
+      const x = 10 + i * slot + slot / 2, bv = buy.q.get(e) || 0, sv = sell.q.get(e) || 0;
+      return `<g><rect x="${(x - bw - 1).toFixed(1)}" y="${(base - hgt(bv)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bv ? 1 : 0, hgt(bv)).toFixed(1)}" rx="2" fill="var(--up)"><title>${esc(ayYil(e))}: geri alım ${esc(usd(bv))}</title></rect>
+        <rect x="${(x + 1).toFixed(1)}" y="${(base - hgt(sv)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(sv ? 1 : 0, hgt(sv)).toFixed(1)}" rx="2" fill="var(--down)"><title>${esc(ayYil(e))}: hisse satışı ${esc(usd(sv))}</title></rect>
+        <text x="${x.toFixed(1)}" y="${base + 16}" text-anchor="middle">${esc(AYK[+e.slice(5, 7) - 1])}</text><text x="${x.toFixed(1)}" y="${base + 30}" text-anchor="middle" class="yy">${e.slice(0, 4)}</text></g>`;
+    }).join('');
+    $('#kaChart').innerHTML = `<p class="ka-legend"><i class="lg-up"></i>Geri alım <i class="lg-down"></i>Hisse satışı <span>· son ${n} çeyrek · en yüksek çubuk ${esc(usd(max))}</span></p>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Çeyreklik geri alım ve hisse satışı"><line x1="6" x2="${W - 6}" y1="${base}" y2="${base}" stroke="var(--line)"/>${bars}</svg>`;
+  }
+  const years = [...new Set([...buy.y.keys(), ...sell.y.keys()])].sort().reverse().slice(0, 6);
+  $('#kaYears').innerHTML = years.length ? `<thead><tr><th>Mali yıl sonu</th><th class="r">Geri alım</th><th class="r">Hisse satışı</th><th class="r">Net</th></tr></thead><tbody>${years.map(e => {
+    const bv = buy.y.get(e) || 0, sv = sell.y.get(e) || 0;
+    return `<tr><td>${esc(ayYil(e))}</td><td class="num up-t">${esc(usd(bv))}</td><td class="num down-t">${esc(usd(sv))}</td><td class="num">${esc(usd(bv - sv))}</td></tr>`;
+  }).join('')}</tbody>` : '';
+  $('#kaSrc').innerHTML = `Kaynak: SEC EDGAR, şirketin 10-K ve 10-Q raporları (nakit akış tablosu). Son rapor dönemi: ${esc(trDate(ref))}. ${secLink}`;
+}
+
+async function kaInsider(sym, id) {
+  const j = await repoGet(`data/insider/${ckey(sym)}.json`);
+  if (id !== ka.req) return;
+  ka.ins = j; renderIns();
+}
+function renderIns() {
+  const j = ka.ins;
+  if (!j) {
+    $('#kaInsStats').innerHTML = `<p class="note">${ka.top === null || ka.top === undefined
+      ? 'Yönetici işlem verileri hazırlanıyor. Kısa süre içinde burada görünecek.'
+      : 'Bu şirket için yönetici işlemi kaydı yok. Bu bölüm piyasa değeri 10 milyar doların üzerindeki ABD şirketlerini ve S&amp;P 500, Nasdaq-100 üyelerini izler.'}</p>`;
+    $('#kaIns').innerHTML = ''; $('#kaInsMore').hidden = true;
+    return;
+  }
+  const P = j.rows.filter(r => r[3] === 'P'), S = j.rows.filter(r => r[3] === 'S');
+  const val = rs => rs.reduce((s, r) => s + r[5] * r[6], 0);
+  const people = rs => new Set(rs.map(r => r[1])).size;
+  const sv = val(S), planned = val(S.filter(r => r[8]));
+  $('#kaInsStats').innerHTML = `
+    <div><span>Son 12 ayda borsadan aldılar</span><b class="up-t">${usd(val(P))}</b><small>${people(P)} kişi, ${P.length} işlem</small></div>
+    <div><span>Son 12 ayda borsada sattılar</span><b class="down-t">${usd(sv)}</b><small>${people(S)} kişi, ${S.length} işlem</small></div>
+    <div><span>Önceden planlı satış</span><b>${sv ? '%' + F[0].format(planned / sv * 100) : '—'}</b><small>10b5-1 planıyla otomatik</small></div>`;
+  const f = ka.f;
+  const rows = j.rows.filter(r => !f || f.includes(r[3]));
+  $('#kaIns').innerHTML = rows.length ? `<thead><tr><th>Tarih</th><th>Kim</th><th>İşlem</th><th class="r">Tutar</th></tr></thead><tbody>${rows.slice(0, ka.lim).map(r => {
+    const link = `https://www.sec.gov/Archives/edgar/data/${j.cik}/${r[9].replace(/-/g, '')}/`;
+    return `<tr><td class="nw"><a href="${link}" target="_blank" rel="noopener" title="SEC bildirimini aç">${esc(trDate(r[0]))}</a></td>
+      <td class="who"><b>${esc(r[1])}</b><small>${esc(roleTR(r[2]))}${r[10] ? ' · dolaylı (aile, vakıf ya da şirketi üzerinden)' : ''}</small></td>
+      <td class="${r[4] === 'A' ? 'up-t' : 'down-t'}">${esc(codeTR(r[3], r[4]))}${r[8] && r[3] === 'S' ? ' <span class="tag" title="10b5-1: önceden planlanmış otomatik satış">planlı</span>' : ''}${r[7] != null ? `<small class="sub">sonra elinde ${esc(adet(r[7]))} hisse</small>` : ''}</td>
+      <td class="num">${r[6] ? esc(usd(r[5] * r[6])) : esc(adet(r[5])) + ' adet'}${r[6] ? `<small class="sub">${esc(adet(r[5]))} × $${esc(fmtPx(r[6]))}</small>` : ''}</td></tr>`;
+  }).join('')}</tbody>` : '<tbody><tr><td class="note">Son 12 ayda bu türde işlem yok.</td></tr></tbody>';
+  $('#kaInsMore').hidden = rows.length <= ka.lim;
+}
+
+function kaYears() {
+  const d = new Date(), y0 = d.getFullYear() - (d.getMonth() >= 3 ? 1 : 2);
+  ka.year = y0;
+  $('#kaYear').innerHTML = [0, 1, 2, 3].map(i => `<option value="${y0 - i}">${y0 - i} yılı</option>`).join('');
+}
+async function kaRank() {
+  const key = ka.kind + ka.year;
+  $('#kaRank').innerHTML = '<tbody><tr><td class="note">SEC verileri okunuyor…</td></tr></tbody>';
+  try {
+    if (!ka.rank[key]) {
+      const tag = ka.kind === 'buy' ? BUY_TAGS[0] : SELL_TAGS[0];
+      const [j, cm] = await Promise.all([secGet(`frames/us-gaap/${tag}/USD/CY${ka.year}.json`), cikMap(), usReady]);
+      if (!ka.rev) { ka.rev = new Map(); us.data.forEach(r => { const c = cm[ckey(r[0])]; if (c && r[3] === 'H' && !ka.rev.has(c)) ka.rev.set(c, r); }); }
+      ka.rank[key] = (j?.data || []).filter(d => d.val > 0 && ka.rev.has(d.cik)).sort((a, b) => b.val - a.val).map(d => ({ v: d.val, end: d.end, r: ka.rev.get(d.cik) }));
+    }
+    renderRank();
+  } catch {
+    $('#kaRank').innerHTML = '<tbody><tr><td class="note">SEC’e şu an ulaşılamadı. Biraz sonra tekrar deneyin.</td></tr></tbody>';
+  }
+}
+function renderRank() {
+  const list = ka.rank[ka.kind + ka.year] || [], buy = ka.kind === 'buy';
+  const max = list[0]?.v || 1;
+  $('#kaRank').innerHTML = list.length ? `<thead><tr><th>#</th><th>Şirket</th><th class="r">${buy ? 'Geri aldı' : 'Hisse sattı'}</th><th class="r hide-s" title="Tutarın şirketin bugünkü piyasa değerine oranı">Piyasa değerine oranı</th></tr></thead><tbody>${list.slice(0, ka.rankLim).map((x, i) => `
+    <tr data-s="${esc(x.r[0])}"><td>${i + 1}</td><td><div class="asset">${logo(x.r[0], false, 'sm')}<span><b>${esc(x.r[0])}</b><small>${esc(x.r[1])}</small></span></div><span class="bar"><i style="width:${(x.v / max * 100).toFixed(1)}%;background:var(${buy ? '--up' : '--down'})"></i></span></td>
+    <td class="num ${buy ? 'up-t' : 'down-t'}" title="Dönem sonu ${esc(trDate(x.end))}">${esc(usd(x.v))}</td><td class="num hide-s">${x.r[5] ? '%' + F[2].format(x.v / (x.r[5] * 1e6) * 100) : '—'}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="note">Bu yıl için veri yok.</td></tr></tbody>';
+  $('#kaRankMore').hidden = list.length <= ka.rankLim;
+}
+async function kaTop() {
+  if (ka.top === undefined) {
+    ka.top = await repoGet('data/insider/_son.json');
+    if (ka.top === undefined) ka.top = null;
+    if (ka.sym && !ka.ins) renderIns();
+  }
+  const t = ka.top;
+  if (!t) {
+    $('#kaTop').innerHTML = '';
+    $('#kaTopNote').textContent = 'Yönetici işlem verileri hazırlanıyor. Kısa süre içinde burada görünecek.';
+    return;
+  }
+  const list = t[ka.topKind] || [], buy = ka.topKind === 'buys';
+  $('#kaTop').innerHTML = list.length ? `<thead><tr><th>Şirket</th><th>Kim</th><th class="r">Tutar</th><th class="r hide-s">Tarih</th></tr></thead><tbody>${list.slice(0, 20).map(x => `
+    <tr data-s="${esc(x[0])}"><td><div class="asset">${logo(x[0], false, 'sm')}<b>${esc(x[0])}</b></div></td>
+    <td class="who"><b>${esc(x[2])}</b><small>${esc(roleTR(x[3]))}</small></td>
+    <td class="num ${buy ? 'up-t' : 'down-t'}">${esc(usd(x[6]))}${x[7] && !buy ? ' <span class="tag" title="10b5-1: önceden planlanmış otomatik satış">planlı</span>' : ''}<small class="sub">${esc(adet(x[4]))} adet × $${esc(fmtPx(x[5]))}</small></td>
+    <td class="num hide-s">${esc(trDate(x[1]))}</td></tr>`).join('')}</tbody>`
+    : '<tbody><tr><td class="note">Son 30 günde bu türde işlem yok.</td></tr></tbody>';
+  $('#kaTopNote').textContent = `Son güncelleme: ${trDate(t.asOf.slice(0, 10))}. ${F[0].format(t.companies || 0)} şirket izleniyor. Yalnızca borsada yapılan alım ve satışlar.`;
+}
+
+$('#kaQuick').innerHTML = KA_QUICK.map(s => `<button type="button" data-s="${s}">${logo(s, false, 'xs')}${s}</button>`).join('');
+$('#kaQuick').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) kaLoad(b.dataset.s); });
+$('#kaForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = $('#kaIn').value.trim().toUpperCase(); if (!q) return;
+  const hit = us.bySym.has(q) ? q : (us.data.find(r => r[1].toUpperCase().startsWith(q)) || [q])[0];
+  kaLoad(hit);
+});
+$('#kaFilter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ka.f = b.dataset.f; ka.lim = 25;
+  $$('#kaFilter button').forEach(x => x.classList.toggle('on', x === b));
+  renderIns();
+});
+$('#kaInsMore').addEventListener('click', () => { ka.lim += 50; renderIns(); });
+$('#kaRankKind').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ka.kind = b.dataset.k; ka.rankLim = 20;
+  $$('#kaRankKind button').forEach(x => x.classList.toggle('on', x === b));
+  kaRank();
+});
+$('#kaYear').addEventListener('change', e => { ka.year = +e.target.value; ka.rankLim = 20; kaRank(); });
+$('#kaRankMore').addEventListener('click', () => { ka.rankLim += 30; renderRank(); });
+$('#kaTopKind').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ka.topKind = b.dataset.k;
+  $$('#kaTopKind button').forEach(x => x.classList.toggle('on', x === b));
+  kaTop();
+});
+['#kaRank', '#kaTop'].forEach(s => $(s).addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-s]'); if (tr) kaLoad(tr.dataset.s, true);
+}));
+$('#dKa').addEventListener('click', () => { if (us.sel) kaLoad(us.sel, true); });
+kaYears();
+function kaStart() {
+  if (ka.started) return;
+  ka.started = true;
+  kaTop(); kaRank();
+  if (!ka.sym) kaLoad('AAPL');
+}
+new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { kaStart(); o.disconnect(); } }, { rootMargin: '600px 0px' }).observe($('#kim-aldi'));
 }

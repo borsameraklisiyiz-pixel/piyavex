@@ -1,0 +1,43 @@
+name: SEC verileri (yönetici işlemleri)
+
+on:
+  schedule:
+    - cron: '23 4 * * 2-6'   # her iş günü sonrası, TSİ 07:23
+    - cron: '47 22 * * 1-5'  # gün içi bildirimler, TSİ 01:47
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/sec_data.py', '.github/workflows/sec.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sec-data
+  cancel-in-progress: false
+
+jobs:
+  sec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Form 4 bildirimlerini topla
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+        run: |
+          if [ -z "$SEC_UA" ]; then
+            echo "::warning::SEC_UA gizli ayarı eksik. Settings > Secrets and variables > Actions bölümünden ekleyin."
+            exit 0
+          fi
+          python3 -I scripts/sec_data.py --days 5
+      - name: Değişiklikleri kaydet
+        run: |
+          git add data/insider data/cik.json
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git -c user.name="PIYAVEX veri" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "SEC verileri güncellendi"
+          git pull -q --rebase origin main
+          git push -q

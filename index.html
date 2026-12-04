@@ -26,6 +26,7 @@
       <a href="#hisseler">Hisse &amp; ETF</a>
       <a href="#kripto">Kripto</a>
       <a href="#karsilastir">Karşılaştır</a>
+      <a href="#kim-aldi">Kim aldı, kim sattı</a>
       <a href="#portfoy">Portföy oluştur</a>
       <a href="#haberler">Haberler</a>
     </nav>
@@ -45,7 +46,7 @@
       <h1>PIYAVEX<span>Global Markets</span></h1>
       <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
       <div class="hero-actions">
-        <a class="btn light" href="#alim-satim">Canlı işlemleri izle</a>
+        <a class="btn light" href="#kim-aldi">Kim aldı, kim sattı?</a>
         <a class="btn ghost" href="#portfoy">Portföy oluştur</a>
       </div>
     </div>
@@ -135,13 +136,13 @@
       <div class="panel us-detail">
         <div class="det-head">
           <div><h3 id="dSym">AAPL</h3><p id="dName">Apple Inc.</p></div>
-          <div class="det-btns"><button class="btn small" id="dWatch">Takip listeme ekle</button><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
+          <div class="det-btns"><button class="btn small" id="dWatch">Takip listeme ekle</button><button class="btn ghost-d small" id="dPf">Portföye ekle</button><button class="btn ghost-d small" id="dKa">Kim aldı, kim sattı?</button></div>
         </div>
         <div class="tv-box info" id="tvInfo"></div>
         <div class="tv-box det-chart" id="tvDet"></div>
         <h4>Takip listem</h4>
         <div class="chips watch" id="watch"></div>
-        <h4 id="dNewsH">Bu hisseyle ilgili haberler</h4>
+        <div class="news-h"><h4 id="dNewsH">Bu hisseyle ilgili haberler</h4><div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
         <div class="tv-box det-news" id="tvDetNews"></div>
       </div>
     </div>
@@ -205,11 +206,75 @@
   </div>
 </section>
 
+<!-- KIM ALDI KIM SATTI (şirketler) -->
+<section class="band ka" id="kim-aldi">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kim ne kadar aldı, ne kadar sattı?</h2>
+      <p>Şirketler kendi hisselerinden ne kadar geri aldı, ne kadar yeni hisse sattı; yöneticileri ve büyük ortakları kendi şirketlerinin hissesinden ne aldı, ne sattı. Kaynak: şirketlerin ABD Menkul Kıymetler Komisyonu’na (SEC) verdiği resmî raporlar.</p>
+    </div>
+    <div class="panel ka-pick">
+      <form id="kaForm" class="ka-form" autocomplete="off">
+        <input id="kaIn" list="symList" placeholder="Şirket ara: AAPL, Tesla, NVDA…" aria-label="Şirket sembolü" maxlength="12">
+        <button class="btn small" type="submit">Göster</button>
+      </form>
+      <div class="chips" id="kaQuick"></div>
+    </div>
+    <div class="ka-head" id="kaHead"></div>
+    <div class="ka-grid">
+      <div class="panel">
+        <h3>Şirket kendi hissesinden ne kadar aldı, ne kadar sattı?</h3>
+        <p class="note">Geri alım: şirket kendi hissesini borsadan satın aldı. Hisse satışı: şirket yeni hisse çıkarıp sattı.</p>
+        <div class="ka-stats" id="kaStats"></div>
+        <div class="ka-chart" id="kaChart"></div>
+        <div class="scroll"><table class="mk-table ka-years" id="kaYears"></table></div>
+        <p class="note" id="kaSrc"></p>
+      </div>
+      <div class="panel">
+        <h3>Yöneticiler ne aldı, ne sattı?</h3>
+        <p class="note">CEO, yönetim kurulu üyeleri ve şirketin %10’undan fazlasına sahip ortaklar her işlemi iki iş günü içinde SEC’e bildirmek zorunda (Form 4).</p>
+        <div class="ka-stats" id="kaInsStats"></div>
+        <div class="chips" id="kaFilter" role="group" aria-label="İşlem türü">
+          <button class="on" data-f="PS">Borsada alım ve satım</button><button data-f="P">Sadece alımlar</button><button data-f="S">Sadece satışlar</button><button data-f="">Tüm işlemler</button>
+        </div>
+        <div class="scroll ka-ins"><table class="mk-table" id="kaIns"></table></div>
+        <button class="btn ghost-d more" id="kaInsMore" hidden>Daha fazla göster</button>
+      </div>
+    </div>
+    <div class="panel ka-news">
+      <div class="news-h"><h3 id="kaNewsH">Bu şirketle ilgili haberler</h3>
+        <div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
+      <div class="tv-box" id="tvKaNews"></div>
+    </div>
+    <div class="ka-grid">
+      <div class="panel">
+        <h3>Diğer şirketler: kim ne kadar aldı, kim ne kadar sattı?</h3>
+        <div class="tools">
+          <div class="chips" id="kaRankKind" role="group" aria-label="Sıralama türü">
+            <button class="on" data-k="buy">En çok geri alanlar</button><button data-k="sell">En çok hisse satanlar</button>
+          </div>
+          <select id="kaYear" aria-label="Yıl"></select>
+        </div>
+        <div class="scroll"><table class="mk-table" id="kaRank"></table></div>
+        <button class="btn ghost-d more" id="kaRankMore" hidden>Daha fazla göster</button>
+      </div>
+      <div class="panel">
+        <h3>Son 30 gün: yöneticilerin en büyük işlemleri</h3>
+        <div class="chips" id="kaTopKind" role="group" aria-label="Alım ya da satım">
+          <button class="on" data-k="buys">En büyük alımlar</button><button data-k="sells">En büyük satışlar</button>
+        </div>
+        <div class="scroll"><table class="mk-table" id="kaTop"></table></div>
+        <p class="note" id="kaTopNote"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ORDER FLOW -->
 <section class="band flow" id="alim-satim">
   <div class="wrap">
     <div class="sec-head">
-      <h2>Kim ne kadar aldı, ne kadar sattı?</h2>
+      <h2>Kripto: canlı alım-satım akışı</h2>
       <p>Borsadaki her gerçekleşen işlem anında düşer. Yeşil: alıcı piyasa fiyatından aldı. Kırmızı: satıcı piyasa fiyatından sattı.</p>
     </div>
     <div class="flow-bar">
@@ -412,9 +477,9 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#portfoy">Portföy oluştur</a><a href="#alim-satim">Canlı işlemler</a><a href="#haberler">Haberler</a>
+      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#portfoy">Portföy oluştur</a><a href="#alim-satim">Kripto canlı işlemler</a><a href="#haberler">Haberler</a>
     </nav>
-    <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
+    <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>
 </footer>
 
