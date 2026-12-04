@@ -156,6 +156,27 @@ function afterPrices(prevBTC) {
   if (prices.BTC) { renderHeroCard(prevBTC); hero.live(prices.BTC.p); }
   scheduleCrypto(); schedulePortfolio();
 }
+/* Günlük değişim TradingView gibi gün açılışına göre (UTC 00:00 = TSİ 03:00), 24 saatlik kayan pencereye göre değil. */
+const dayOpen = {};
+let dayOpenDay = '', dayOpenBusy = false;
+async function loadDayOpen() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (dayOpenBusy) return;
+  if (today !== dayOpenDay) { for (const k in dayOpen) delete dayOpen[k]; dayOpenDay = today; }
+  const need = Object.keys(prices).filter(s => prices[s].src === 'Binance' && !dayOpen[s]);
+  if (!need.length) return;
+  dayOpenBusy = true;
+  try {
+    for (let i = 0; i < need.length; i += 100) {
+      const syms = JSON.stringify(need.slice(i, i + 100).map(s => s + 'USDT'));
+      try {
+        const rows = await binance(`/api/v3/ticker/tradingDay?type=MINI&symbols=${encodeURIComponent(syms)}`);
+        if (Array.isArray(rows)) rows.forEach(r => { if (+r.openPrice) dayOpen[r.symbol.slice(0, -4)] = +r.openPrice; });
+      } catch { /* bu grup sonra yeniden denenir */ }
+    }
+  } finally { dayOpenBusy = false; }
+}
+setInterval(loadDayOpen, 60000);
 function ingestBinance(list, mini) {
   const prevBTC = prices.BTC?.p;
   for (const d of list) {
@@ -166,10 +187,11 @@ function ingestBinance(list, mini) {
     const s = sym.slice(0, -4);
     if (!s || (s.length > 4 && /(UP|DOWN|BULL|BEAR)$/.test(s))) continue;
     if (!mini && (+d.count === 0 || !last)) continue;
-    const o = +(mini ? d.o : d.openPrice);
+    const o = dayOpen[s] || +(mini ? d.o : d.openPrice);
     prices[s] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume), src: 'Binance', at: Date.now() };
   }
   cryptoSrc = 'Binance';
+  if (dayOpenDay !== new Date().toISOString().slice(0, 10) || !dayOpenDay) loadDayOpen();
   afterPrices(prevBTC);
 }
 liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), st => { if (st === 'err' && Date.now() - lastLive < 15000) return; if (st === 'live' && cryptoSrc !== 'Binance') return; setStatus(st); });
@@ -212,7 +234,7 @@ function okxTickers() {
     if (!m.data || !m.arg || m.arg.channel !== 'tickers') return;
     const prevBTC = prices.BTC?.p;
     for (const d of m.data) {
-      const c = String(d.instId).replace('-USDT', ''), last = +d.last, o = +d.open24h;
+      const c = String(d.instId).replace('-USDT', ''), last = +d.last, o = +d.sodUtc0 || +d.open24h;
       if (last) prices[c] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +d.high24h, l: +d.low24h, q: +d.volCcy24h, src: 'OKX', at: Date.now() };
     }
     cryptoSrc = 'OKX';
@@ -969,7 +991,7 @@ function renderCmp(full) {
       ['Coin', s => esc(coinName(s))],
       ['Fiyat ($)', s => esc(fmtPx(v(s).p))],
       ['Fiyat (₺, USDT/TL)', s => usdtry && v(s).p ? '₺' + esc(fmtPx(v(s).p * usdtry)) : '—'],
-      ['24 saatlik değişim', s => v(s).c != null ? `<span class="${v(s).c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v(s).c))}</span>` : '—'],
+      ['Bugünkü değişim (TSİ 03:00’ten beri)', s => v(s).c != null ? `<span class="${v(s).c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v(s).c))}</span>` : '—'],
       ['24s yüksek', s => esc(fmtPx(v(s).h))], ['24s düşük', s => esc(fmtPx(v(s).l))],
       ['24s işlem hacmi', s => '$' + esc(fmtBig(v(s).q))],
       ['Piyasa değeri sırası', s => cgMeta[s] ? '#' + cgMeta[s].rank : (rankOf(s) < 1e6 ? '#' + rankOf(s) : '—')],
