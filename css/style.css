@@ -306,6 +306,24 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
 }
 
 
+/* logos */
+.lg{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid var(--line);display:inline-grid;place-items:center;overflow:hidden;flex:none;vertical-align:middle}
+.lg img{width:100%;height:100%;object-fit:contain;padding:3px;background:#fff}
+.lg.txt{background:var(--c);border-color:transparent}
+.lg.txt::before{content:attr(data-t);color:#fff;font:700 12px/1 Inter,sans-serif}
+.lg.sm{width:32px;height:32px}
+.lg.sm.txt::before{font-size:11px}
+.lg.xs{width:22px;height:22px}
+.lg.xs.txt::before{font-size:8px}
+.lg.lg-big{width:56px;height:56px;margin-right:14px}
+#dSym .lg{margin-right:10px;width:44px;height:44px}
+#dSym,#eTitle{display:flex;align-items:center}
+.t5-h{display:flex;align-items:center;gap:12px}
+.cmp-th{display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px}
+.sym-list button{grid-template-columns:auto auto minmax(0,1fr) auto}
+.sym-list button .lg{grid-row:span 2;align-self:center}
+.sym-list small{grid-column:3/5}
+
 /* ETF page */
 body.noscroll{overflow:hidden}
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(31,12,18,.45)}

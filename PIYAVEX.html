@@ -319,6 +319,24 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
 }
 
 
+/* logos */
+.lg{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid var(--line);display:inline-grid;place-items:center;overflow:hidden;flex:none;vertical-align:middle}
+.lg img{width:100%;height:100%;object-fit:contain;padding:3px;background:#fff}
+.lg.txt{background:var(--c);border-color:transparent}
+.lg.txt::before{content:attr(data-t);color:#fff;font:700 12px/1 Inter,sans-serif}
+.lg.sm{width:32px;height:32px}
+.lg.sm.txt::before{font-size:11px}
+.lg.xs{width:22px;height:22px}
+.lg.xs.txt::before{font-size:8px}
+.lg.lg-big{width:56px;height:56px;margin-right:14px}
+#dSym .lg{margin-right:10px;width:44px;height:44px}
+#dSym,#eTitle{display:flex;align-items:center}
+.t5-h{display:flex;align-items:center;gap:12px}
+.cmp-th{display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px}
+.sym-list button{grid-template-columns:auto auto minmax(0,1fr) auto}
+.sym-list button .lg{grid-row:span 2;align-self:center}
+.sym-list small{grid-column:3/5}
+
 /* ETF page */
 body.noscroll{overflow:hidden}
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(31,12,18,.45)}
@@ -422,9 +440,8 @@ body.noscroll{overflow:hidden}
       <a href="#hisseler">Hisse &amp; ETF</a>
       <a href="#kripto">Kripto</a>
       <a href="#karsilastir">Karşılaştır</a>
-      <a href="#alim-satim">Alım-satım</a>
+      <a href="#portfoy">Portföy oluştur</a>
       <a href="#haberler">Haberler</a>
-      <a href="#portfoy">Portföy</a>
     </nav>
     <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
@@ -443,7 +460,7 @@ body.noscroll{overflow:hidden}
       <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
       <div class="hero-actions">
         <a class="btn light" href="#alim-satim">Canlı işlemleri izle</a>
-        <a class="btn ghost" href="#portfoy">Portföyümü kur</a>
+        <a class="btn ghost" href="#portfoy">Portföy oluştur</a>
       </div>
     </div>
     <div class="quotes">
@@ -809,7 +826,7 @@ body.noscroll{overflow:hidden}
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
+      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#portfoy">Portföy oluştur</a><a href="#alim-satim">Canlı işlemler</a><a href="#haberler">Haberler</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>
@@ -941,6 +958,30 @@ const setStatus = s => {
 const coinName = s => cgMeta[s]?.name || NAMES[s] || s;
 const coinColor = s => COLORS[s] || `hsl(${[...s].reduce((a, c) => a + c.charCodeAt(0) * 37, 0) % 360} 42% 36%)`;
 const rankOf = s => cgMeta[s]?.rank ?? (TOP.includes(s) ? TOP.indexOf(s) + 1 : 1e6);
+/* logolar: hisse için FMP → Parqet, kripto için CoinGecko → açık kaynak ikon seti; hiçbiri yoksa baş harfler */
+const logoMemo = new Map();
+const logoUrls = (s, coin) => coin
+  ? [cgMeta[s]?.img, `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${s.toLowerCase()}.png`].filter(Boolean)
+  : [`https://financialmodelingprep.com/image-stock/${s.replace('.', '-')}.png`, `https://assets.parqet.com/logos/symbol/${encodeURIComponent(s)}?format=png`];
+function logo(s, coin, cls = '') {
+  const key = (coin ? 'c:' : 's:') + s, memo = logoMemo.get(key);
+  const label = esc(s.replace(/[^A-Z0-9]/gi, '').slice(0, coin ? 3 : 2));
+  if (memo === 'none') return `<span class="lg txt ${cls}" style="--c:${coinColor(s)}" data-t="${label}" aria-hidden="true"></span>`;
+  const urls = memo ? [memo] : logoUrls(s, coin);
+  return `<span class="lg ${cls}" style="--c:${coinColor(s)}" data-t="${label}" aria-hidden="true"><img class="lgi" src="${esc(urls[0])}" data-k="${esc(key)}" data-f="${esc(urls.slice(1).join('|'))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>`;
+}
+document.addEventListener('error', e => {
+  const i = e.target;
+  if (!(i instanceof HTMLImageElement) || !i.classList.contains('lgi')) return;
+  const rest = (i.dataset.f || '').split('|').filter(Boolean);
+  if (rest.length) { i.dataset.f = rest.slice(1).join('|'); i.src = rest[0]; return; }
+  logoMemo.set(i.dataset.k, 'none');
+  i.parentElement.classList.add('txt'); i.remove();
+}, true);
+document.addEventListener('load', e => {
+  const i = e.target;
+  if (i instanceof HTMLImageElement && i.classList.contains('lgi') && !logoMemo.has(i.dataset.k)) logoMemo.set(i.dataset.k, i.currentSrc || i.src);
+}, true);
 
 let lastLive = 0;
 const srcLabel = src => src === 'CoinGecko' ? 'CoinGecko, dakikalık' : `${src}, saniyelik`;
@@ -980,7 +1021,7 @@ async function coingecko(usePrices) {
       const s = String(c.symbol || '').toUpperCase();
       if (!s || seen.has(s)) return;
       seen.add(s);
-      cgMeta[s] = { name: c.name, rank: c.market_cap_rank || i + 1 };
+      cgMeta[s] = { name: c.name, rank: c.market_cap_rank || i + 1, img: /^https:\/\//.test(c.image || '') ? c.image : '' };
       const cur = prices[s];
       if (usePrices && c.current_price && !(cur && cur.src !== 'CoinGecko' && Date.now() - cur.at < 60000)) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume, src: 'CoinGecko', at: Date.now() };
     });
@@ -1048,7 +1089,7 @@ const coinRow = (s, i, full) => {
   const v = prices[s];
   return `<tr data-s="${esc(s)}" tabindex="0">
     ${full ? `<td class="hide-m num">${i + 1}</td>` : ''}
-    <td><span class="asset"><i style="background:${coinColor(s)}">${esc(s.slice(0, 3))}</i><span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
+    <td><span class="asset">${logo(s, true, 'sm')}<span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
     <td class="num">${esc(fmtPx(v.p))}</td><td class="num ${v.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v.c))}</td>
     ${full ? `<td class="num hide-s">${esc(fmtPx(v.h))}</td><td class="num hide-s">${esc(fmtPx(v.l))}</td>` : ''}
     <td class="num hide-s">${esc(fmtBig(v.q))}</td>
@@ -1451,7 +1492,7 @@ function renderUS() {
   $('#uRows').innerHTML = list.length ? list.slice(0, us.limit).map(r => {
     const qv = usQuote[r[0]];
     return `<li><button type="button" data-s="${esc(r[0])}" class="${us.sel === r[0] ? 'on' : ''}">
-      <b>${esc(r[0])}</b><span class="nm">${esc(r[1])}</span>
+      ${logo(r[0], false, 'sm')}<b>${esc(r[0])}</b><span class="nm">${esc(r[1])}</span>
       <em class="q ${qv ? (qv.dp >= 0 ? 'up-t' : 'down-t') : ''}" data-q="${esc(r[0])}">${qv ? '$' + esc(fmtPx(qv.c)) + ' ' + esc(fmtPct(qv.dp)) : ''}</em>
       <small>${esc(r[2] || 'ABD')} · ${r[3] === 'E' ? 'ETF' : 'Hisse'}${r[4] ? ' · ' + esc(SECTOR_TR[r[4]] || r[4]) : ''}${r[5] ? ' · ' + esc(fmtCap(r[5])) : ''}</small>
     </button></li>`;
@@ -1482,7 +1523,7 @@ async function quoteVisible(syms) {
 function selectUS(sym, scroll) {
   const r = us.bySym.get(sym) || [sym, '', '', 'H', '', 0];
   us.sel = r[0];
-  $('#dSym').textContent = r[0];
+  $('#dSym').innerHTML = logo(r[0], false) + esc(r[0]);
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   $('#dWatch').textContent = watch.includes(r[0]) ? 'Takipten çıkar' : 'Takip listeme ekle';
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
@@ -1552,7 +1593,7 @@ const TAPE = [
   { k: 'u', s: 'TSLA', n: 'Tesla' }, { k: 'c', s: 'XRP', n: 'XRP' }, { k: 'u', s: 'AMZN', n: 'Amazon' }, { k: 'i', s: 'SPY', n: 'S&P 500 (SPY)', tv: 'FOREXCOM:SPXUSD' },
   { k: 'c', s: 'BNB', n: 'BNB' }, { k: 't', s: 'USDTTRY', n: 'USDT/TL' }, { k: 'u', s: 'META', n: 'Meta' }, { k: 'c', s: 'DOGE', n: 'Dogecoin' }, { k: 'u', s: 'GOOGL', n: 'Alphabet' }
 ];
-const tapeItem = (it, i) => `<button type="button" class="ti" data-ti="${i}"><b>${esc(it.n)}</b><span class="p"></span><span class="c"></span></button>`;
+const tapeItem = (it, i) => `<button type="button" class="ti" data-ti="${i}">${it.k === 't' ? '' : logo(it.s, it.k === 'c', 'xs')}<b>${esc(it.n)}</b><span class="p"></span><span class="c"></span></button>`;
 $('#tapeTrack').innerHTML = TAPE.map(tapeItem).join('') + TAPE.map(tapeItem).join('');
 function paintTape() {
   TAPE.forEach((it, i) => {
@@ -1637,7 +1678,7 @@ function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
   const m = ETF_META[sym];
   eSym = sym; eLimit = 25; $('#eSearch').value = '';
-  $('#eTitle').textContent = sym;
+  $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
   $('#eName').textContent = r[1];
   const h = holdings(sym);
   eList = h || [];
@@ -1653,7 +1694,7 @@ function openEtf(sym) {
     const max = h[0][2] || 1;
     $('#eTop5').innerHTML = h.slice(0, 5).map((x, i) => `<li>
       <span class="rk">${i + 1}</span>
-      <div class="t5-main"><b>${esc(x[1])}</b><small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small>
+      <div class="t5-main"><div class="t5-h">${logo(x[0], false)}<div><b>${esc(x[1])}</b><small>${esc(x[0])}${x[5] ? ' · ' + esc(x[5]) : ''}</small></div></div>
         <span class="bar"><i style="width:${(x[2] / max * 100).toFixed(1)}%"></i></span></div>
       <dl><div><dt>Ağırlık</dt><dd>%${esc(F[2].format(x[2]))}</dd></div><div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
     </li>`).join('');
@@ -1678,7 +1719,7 @@ function renderEtfRows() {
   $('#eAllH').textContent = `Tüm şirketler (${F[0].format(eList.length)})`;
   $('#eRows').innerHTML = list.slice(0, eLimit).map(x => `<tr>
     <td data-l="#">${eList.indexOf(x) + 1}</td>
-    <td data-l="Şirket"><b>${esc(x[0])}</b> <span class="mute">${esc(x[1])}</span></td>
+    <td data-l="Şirket"><span class="asset">${logo(x[0], false, 'sm')}<span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span></span></td>
     <td class="num" data-l="Ağırlık">%${esc(F[2].format(x[2]))}</td>
     <td class="num" data-l="Piyasa değeri">${esc(fmtCap(x[3]) || '—')}</td>
     <td data-l="Sektör">${esc(x[5] || '—')}</td>
@@ -1772,7 +1813,7 @@ function renderCmp(full) {
         [`${list[0]} ile ortak ağırlık`, s => { if (s === list[0]) return '—'; const o = overlap(list[0], s); return o == null ? '—' : '%' + esc(F[0].format(o)); }]);
     }
   }
-  $('#cmpTable').innerHTML = `<thead><tr><th></th>${list.map(s => `<th class="r">${esc(s)}</th>`).join('')}</tr></thead><tbody>${rows.map(([k, fn]) => `<tr><th scope="row">${esc(k)}</th>${list.map(s => `<td class="num">${fn(s)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#cmpTable').innerHTML = `<thead><tr><th></th>${list.map(s => `<th class="r"><span class="cmp-th">${logo(s, cmp.k === 'C')}${esc(s)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(([k, fn]) => `<tr><th scope="row">${esc(k)}</th>${list.map(s => `<td class="num">${fn(s)}</td>`).join('')}</tr>`).join('')}</tbody>`;
   if (!full) return;
   $('#cmpLive').hidden = cmp.k === 'C';
   if (cmp.k !== 'C') tv('cmpLive', 'tickers', { symbols: list.map(s => ({ proName: cmpTv(s), title: s })), isTransparent: true, showSymbolLogo: true });
@@ -1816,7 +1857,7 @@ function renderPortfolio() {
     return { h, p, val, cost, pl: val != null ? val - cost : null };
   });
   $('#pfRows').innerHTML = rows.length ? rows.map(({ h, p, val, pl, cost }) => `<tr>
-    <td data-l="Varlık"><span class="asset"><i style="background:${h.kind === 'crypto' ? '#f2931a' : '#6e0d25'}">${esc(h.sym.slice(0, 3))}</i><span>${esc(h.sym)}<small>${h.kind === 'crypto' ? 'Kripto' : 'Nasdaq'}${h.sample ? ' · örnek' : ''}</small></span></span></td>
+    <td data-l="Varlık"><span class="asset">${logo(h.sym, h.kind === 'crypto', 'sm')}<span>${esc(h.sym)}<small>${h.kind === 'crypto' ? 'Kripto' : 'Nasdaq'}${h.sample ? ' · örnek' : ''}</small></span></span></td>
     <td class="num" data-l="Adet">${esc(fmtQty(h.qty))}</td>
     <td class="num" data-l="Alış">${esc(money(h.cost))}</td>
     <td class="num" data-l="Güncel">${p != null ? esc(money(p)) : '<span class="tag">' + (h.kind === 'stock' ? 'anahtar veya elle fiyat' : 'fiyat yok') + '</span>'}</td>

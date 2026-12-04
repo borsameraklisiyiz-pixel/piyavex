@@ -3,7 +3,7 @@
 Dünyanın tüm piyasaları tek ekranda. Bordo-beyaz, tek sayfalık, kurulum gerektirmeyen bir web sitesi.
 
 ## Dosyalar
-- `index.html`: sayfa yapısı (Ana sayfa, Piyasalar, Alım-satım, Haberler, Portföy)
+- `index.html`: sayfa yapısı (Ana sayfa, Piyasalar, Hisse & ETF, Kripto, Karşılaştır, Portföy oluştur, Haberler; canlı işlemler)
 - `css/style.css`: bordo-beyaz tasarım, telefon ve masaüstü uyumu
 - `js/app.js`: canlı veri, alım-satım akışı, haberler, portföy
 
@@ -23,6 +23,7 @@ Bilgisayarda denemek için `index.html` dosyasını Chrome’da açmanız yeterl
 | Alım-satım akışı, balina işlemleri, emir defteri | Binance → OKX → Coinbase (ilk ulaşılan) | Gerekmez |
 | Nasdaq 100, hisse grafikleri, ısı haritası, en çok işlem görenler | TradingView widget | Gerekmez |
 | Haberler (Türkçe) | TradingView haber akışı | Gerekmez |
+| Şirket ve kripto logoları | Financial Modeling Prep, Parqet, CoinGecko, cryptocurrency-icons; bulunamazsa baş harfler | Gerekmez |
 | ETF içerikleri (QQQ, SPY, VOO, IVV, RSP, DIA, TQQQ, SQQQ, XL* sektör ETF'leri) | `data/etf.json`: endeks bileşenleri Wikipedia'dan, ağırlıklar piyasa değerinden yaklaşık (4 Aralık 2026) | Gerekmez |
 | Nasdaq hisselerinde saniyelik işlem bandı ve portföy fiyatı | Finnhub | Ücretsiz anahtar (site içinden girilir) |
 
