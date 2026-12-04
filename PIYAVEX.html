@@ -489,7 +489,7 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
         <div class="tv-box det-chart" id="tvDet"></div>
         <h4>Takip listem</h4>
         <div class="chips watch" id="watch"></div>
-        <h4>Bu sembolle ilgili haberler</h4>
+        <h4 id="dNewsH">Bu hisseyle ilgili haberler</h4>
         <div class="tv-box det-news" id="tvDetNews"></div>
       </div>
     </div>
@@ -1380,7 +1380,10 @@ function selectUS(sym, scroll) {
   $('#dWatch').textContent = watch.includes(r[0]) ? 'Takipten çıkar' : 'Takip listeme ekle';
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
   tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
-  tv('tvDetNews', 'timeline', { feedMode: 'symbol', symbol: tvSym(r), isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' });
+  const etf = r[3] === 'E';
+  $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
+  tv('tvDetNews', 'timeline', etf ? { feedMode: 'market', market: 'stock', isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' }
+    : { feedMode: 'symbol', symbol: tvSym(r), isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' });
   $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
   if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
 }
