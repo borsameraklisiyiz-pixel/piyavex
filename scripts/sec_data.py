@@ -5,6 +5,7 @@
   data/insider/_son.json   son 30 günün en büyük yönetici alımları ve satışları
   data/sec/SYM.json        şirketin kendi hisse geri alımı, hisse satışı ve hisse sayısı (10-K/10-Q)
   data/sec/_frames.json    yıllık "en çok geri alan / satan" sıralaması
+  data/etf/SYM.json        ETF'nin SEC'e verdiği son portföy raporu (N-PORT): içindeki şirketler ve ağırlıkları
 
 SEC, otomatik isteklerde iletişim bilgisi içeren bir User-Agent ister:
   SEC_UA="PIYAVEX ad@ornek.com" python3 scripts/sec_data.py --days 5
@@ -366,17 +367,147 @@ def frames(cik_map):
     print('sıralama yılları:', list(out['buy']), file=sys.stderr)
 
 
+ETFD = DATA / 'etf'
+POP_ETF = ['SPY', 'QQQ', 'VOO', 'IVV', 'VTI', 'TQQQ', 'SQQQ', 'SOXL', 'SMH', 'IWM', 'DIA', 'SCHD', 'JEPI', 'JEPQ', 'XLK',
+           'XLF', 'XLE', 'VUG', 'VGT', 'ARKK', 'GLD', 'SLV', 'TLT', 'HYG', 'EEM', 'VEA', 'VWO', 'IBIT', 'FBTC', 'ETHA',
+           'BITO', 'GBTC', 'SOXX', 'KWEB', 'UVXY', 'QQQM', 'SPLG', 'RSP', 'VIG', 'VYM', 'VXUS', 'IJH', 'IJR', 'IEFA',
+           'AGG', 'BND', 'SCHG', 'SCHX', 'MGK', 'XLV', 'XLY', 'XLI', 'XLP', 'XLU', 'XLB', 'XLRE', 'XLC', 'ITA', 'IGV',
+           'CIBR', 'BOTZ', 'ROBO', 'ICLN', 'TAN', 'URA', 'LIT', 'GDX', 'GDXJ', 'XBI', 'IBB', 'KRE', 'XHB', 'ITB', 'JETS',
+           'MSTY', 'TSLY', 'NVDY', 'CONY', 'NVDL', 'TSLL', 'MSTU', 'CONL', 'FNGU', 'TECL', 'LABU', 'SPXL', 'UPRO', 'SSO',
+           'QLD', 'USD', 'NUGT', 'DPST', 'BITX', 'ETHU', 'SPCH']
+NAME_DROP = re.compile(r'\b(the|inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|class [a-z]|cl [a-z]|'
+                       r'common stock|ordinary shares|shares|adr|ads|sponsored|n\.?v|s\.?a|ag|se|lp|l\.?p|llc|new|com|del)\b')
+
+
+def name_key(s):
+    s = re.sub(r'[^a-z0-9 ]', ' ', s.lower().replace('&', ' and '))
+    return ' '.join(NAME_DROP.sub(' ', s).split())
+
+
+def nport_latest(series):
+    """Serinin en son N-PORT raporunun klasörünü bulur."""
+    raw = get('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=' + series +
+              '&type=NPORT-P&dateb=&owner=include&count=5&output=atom', tries=3)
+    if not raw:
+        return None, None
+    txt_ = raw.decode('utf-8', 'replace')
+    m = re.search(r'<filing-href>\s*(https://www\.sec\.gov/Archives/edgar/data/\d+/\d+)/[^<]*</filing-href>', txt_)
+    d = re.search(r'<filing-date>\s*([\d-]+)\s*</filing-date>', txt_)
+    return (m.group(1) if m else None), (d.group(1) if d else None)
+
+
+def parse_nport(raw, by_name, by_sym):
+    doc = ET.fromstring(raw)
+    ns = {'n': 'http://www.sec.gov/edgar/nport'}
+
+    def t(el, path):
+        x = el.find(path, ns)
+        return (x.text or '').strip() if x is not None and x.text else ''
+    gen = doc.find('.//n:genInfo', ns)
+    fund = doc.find('.//n:fundInfo', ns)
+    rows = []
+    for s in doc.iterfind('.//n:invstOrSecs/n:invstOrSec', ns):
+        try:
+            pct = float(t(s, 'n:pctVal') or 0)
+        except ValueError:
+            continue
+        name = t(s, 'n:name') or t(s, 'n:title')
+        tick = ''
+        tk = s.find('n:identifiers/n:ticker', ns)
+        if tk is not None and tk.get('value'):
+            tick = tk.get('value').upper().replace('/', '.').replace(' ', '')
+        if tick not in by_sym:
+            tick = by_name.get(name_key(name), '') or by_name.get(name_key(t(s, 'n:title')), '')
+        rows.append([tick, name, round(pct, 4), t(s, 'n:assetCat'), t(s, 'n:payoffProfile')])
+    rows.sort(key=lambda r: -abs(r[2]))
+    try:
+        net = float(t(fund, 'n:netAssets')) if fund is not None else None
+    except ValueError:
+        net = None
+    return {'reg': t(gen, 'n:regName') if gen is not None else '', 'series': t(gen, 'n:seriesName') if gen is not None else '',
+            'rep': t(gen, 'n:repPdDate') if gen is not None else '', 'net': net, 'n': len(rows), 'h': rows[:60]}
+
+
+def first_trade(sym):
+    """Yahoo grafik verisindeki ilk işlem günü (fonun borsada işlem görmeye başladığı tarih)."""
+    try:
+        req = urllib.request.Request(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=max&interval=3mo',
+                                     headers={'User-Agent': 'Mozilla/5.0 PIYAVEX'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            meta = json.loads(r.read())['chart']['result'][0]['meta']
+        ft = meta.get('firstTradeDate')
+        return dt.datetime.fromtimestamp(ft, dt.timezone.utc).date().isoformat() if ft else None
+    except Exception:  # noqa: BLE001 - isteğe bağlı bilgi
+        return None
+
+
+def etf_info(us, budget=400, max_age_days=30, only=None):
+    ETFD.mkdir(parents=True, exist_ok=True)
+    raw = json.loads(get('https://www.sec.gov/files/company_tickers_mf.json'))
+    fields = raw['fields']
+    series = {}
+    for row in raw['data']:
+        d = dict(zip(fields, row))
+        series.setdefault(norm(str(d['symbol'])), d['seriesId'])
+    by_sym = {r[0] for r in us}
+    by_name = {}
+    for r in sorted(us, key=lambda r: -(r[5] or 0)):
+        if r[3] == 'H':
+            by_name.setdefault(name_key(r[1]), r[0])
+    etfs = [r[0] for r in us if r[3] == 'E']
+    order = [s for s in POP_ETF if s in set(etfs)] + sorted(set(etfs) - set(POP_ETF))
+    if only:
+        order = only
+    now = dt.datetime.now(dt.timezone.utc)
+    done = 0
+    for sym in order:
+        p = ETFD / f'{norm(sym)}.json'
+        if p.exists() and not only:
+            try:
+                age = now - dt.datetime.fromisoformat(json.loads(p.read_text())['asOf'].replace('Z', '+00:00'))
+                if age.days < max_age_days:
+                    continue
+            except (ValueError, KeyError):
+                pass
+        if done >= budget:
+            break
+        done += 1
+        out = {'sym': sym, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
+        sid = series.get(norm(sym))
+        out['seriesId'] = sid
+        if sid:
+            try:
+                folder, filed = nport_latest(sid)
+                if folder:
+                    xml = get(folder + '/primary_doc.xml', tries=3)
+                    if xml:
+                        out.update(parse_nport(xml, by_name, by_sym))
+                        out['filed'] = filed
+            except (urllib.error.URLError, TimeoutError, ET.ParseError, ValueError) as e:
+                print('ETF atlandı', sym, e, file=sys.stderr)
+        if only:
+            print(sym, sid, out.get('reg'), out.get('rep'), out.get('n'), out.get('first'), (out.get('h') or [])[:3], file=sys.stderr)
+        p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    print('ETF dosyası güncellendi:', done, file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=int, default=5, help='kaç günlük Form 4 taransın')
     ap.add_argument('--backfill', type=int, default=120, help='hiç veri yoksa kaç gün geriye gidilsin')
-    ap.add_argument('--only', choices=['insider', 'buyback'], help='yalnızca bir bölümü güncelle')
+    ap.add_argument('--only', choices=['insider', 'buyback', 'etf'], help='yalnızca bir bölümü güncelle')
+    ap.add_argument('--etfs', default='', help='virgülle ETF sembolleri (deneme için)')
+    ap.add_argument('--etf-budget', type=int, default=400)
     a = ap.parse_args()
     if not any(p for p in INS.glob('*.json') if not p.name.startswith('_')):
         a.days = max(a.days, a.backfill)
     if not re.search(r'\S+@\S+\.\S+', UA):
         sys.exit('SEC_UA ortam değişkeni gerekli, ör. SEC_UA="PIYAVEX ad@ornek.com"')
     cik, us = load_cik()
+    if a.only in (None, 'etf'):
+        etf_info(us, budget=a.etf_budget, only=[s.strip().upper() for s in a.etfs.split(',') if s.strip()] or None)
+    if a.only == 'etf':
+        return
     if a.only != 'insider':
         frames(cik)
         buybacks(cik, us)

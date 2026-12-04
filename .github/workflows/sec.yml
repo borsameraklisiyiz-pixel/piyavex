@@ -5,6 +5,15 @@ on:
     - cron: '23 4 * * 2-6'   # her iş günü sonrası, TSİ 07:23
     - cron: '47 22 * * 1-5'  # gün içi bildirimler, TSİ 01:47
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Yalnızca bir bölüm (insider, buyback, etf); boş = hepsi'
+        required: false
+        default: ''
+      etfs:
+        description: 'Deneme için ETF sembolleri, ör. SPCH,ARKK'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths: ['scripts/sec_data.py', '.github/workflows/sec.yml']
@@ -25,15 +34,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Form 4 bildirimlerini topla
+      - name: SEC verilerini topla
         env:
           SEC_UA: ${{ secrets.SEC_UA }}
+          ONLY: ${{ inputs.only }}
+          ETFS: ${{ inputs.etfs }}
         run: |
           if [ -z "$SEC_UA" ]; then
             echo "::warning::SEC_UA gizli ayarı eksik. Settings > Secrets and variables > Actions bölümünden ekleyin."
             exit 0
           fi
-          python3 -I scripts/sec_data.py --days 5
+          args="--days 5"
+          if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
+          if [ -n "$ETFS" ]; then args="$args --etfs $ETFS"; fi
+          python3 -I scripts/sec_data.py $args
       - name: Değişiklikleri kaydet
         run: |
           git config user.name "PIYAVEX veri"
