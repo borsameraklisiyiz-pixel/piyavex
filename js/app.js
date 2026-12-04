@@ -995,10 +995,20 @@ const foundedOf = s => {
   if (!foundedMap) { foundedMap = new Map(); Object.values(etfData?.idx || {}).forEach(rows => rows.forEach(r => foundedMap.set(r[0], r[3]))); }
   return foundedMap.get(s) || '';
 };
+const niceName = n => /[a-z]/.test(n) ? n : String(n).toLowerCase().replace(/(^|[\s\-/&(.])([a-zçğıöşü])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc|Llc|Lp|Etf|Ag|Sa|Nv|Se)\b/g, w => w === 'Etf' ? 'ETF' : w);
+const cleanCo = n => String(n).replace(/\s+(-\s+)?(Class [A-Z] )?(Common Stock|Ordinary Shares|Common Shares|Capital Stock)\b.*$/i, '').replace(/\s*\(new\)/i, '').trim();
 const holdRow = (t, name, pct, cat) => {
   const r = t ? us.bySym.get(t) : null;
-  return [t || '', r ? r[1] : name, pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—')];
+  return [t || '', r ? cleanCo(r[1]) : niceName(name), pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—')];
 };
+/* SEC'e hisse listesi vermeyen, varlığı doğrudan tutan fonlar (spot bitcoin, ether, altın, gümüş) */
+function directAsset(name) {
+  const c = [[/bitcoin/i, 'BTC', 'Bitcoin'], [/\bether(eum)?\b/i, 'ETH', 'Ethereum'], [/solana/i, 'SOL', 'Solana'], [/\bxrp\b/i, 'XRP', 'XRP'],
+    [/litecoin/i, 'LTC', 'Litecoin'], [/dogecoin/i, 'DOGE', 'Dogecoin']].find(([re]) => re.test(name));
+  if (c) return [c[1], c[2], 100, 0, '', 'Kripto para', true];
+  const m = [[/\bgold\b/i, 'Altın (fiziki)'], [/\bsilver\b/i, 'Gümüş (fiziki)'], [/platinum/i, 'Platin (fiziki)'], [/palladium/i, 'Paladyum (fiziki)']].find(([re]) => re.test(name));
+  return m && /trust|shares|etf/i.test(name) && !/miners?|mining/i.test(name) ? ['', m[1], 100, 0, '', 'Değerli metal', false] : null;
+}
 async function etfExtra(sym, r) {
   const d = await repoGet(`data/etf/${ckey(sym)}.json`);
   if (eSym !== sym) return;
@@ -1012,20 +1022,24 @@ async function etfExtra(sym, r) {
     ['İşlem gördüğü borsa', r[2] || '—']
   ];
   $('#eFacts').innerHTML = facts.filter(f => !(f[0] === 'Takip ettiği' && f[1] === '—')).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-  $('#eTopH').textContent = ss ? 'Bağlı olduğu hisse' : 'En büyük 5 varlık';
+  $('#eTopH').textContent = ss ? 'Bağlı olduğu hisse' : (!(d?.h || []).length && directAsset(r[1] || '')) ? 'Fonun tuttuğu varlık' : 'En büyük 5 varlık';
   let top = [];
   if (ss) {
     const u = us.bySym.get(ss.u);
     const exp = ss.income ? 100 : ss.x * 100 * (ss.short ? -1 : 1);
     top = [[ss.u, u ? u[1] : ss.u, exp, u ? u[5] : 0, foundedOf(ss.u), u ? (SECTOR_TR[u[4]] || u[4] || '') : '']];
   }
-  const held = (d?.h || []).map(h => holdRow(h[0], h[1], h[2], h[3]));
+  const raw = d?.h || [];
+  const eqFirst = [...raw.filter(h => h[3] === 'EC' && h[2] > 0), ...raw.filter(h => !(h[3] === 'EC' && h[2] > 0))];
+  const held = eqFirst.map(h => holdRow(h[0], h[1], h[2], h[3]));
   if (!ss) top = held.filter(x => x[2] > 0).slice(0, 5);
+  const asset = !ss && !raw.length ? directAsset(r[1] || '') : null;
+  if (asset) top = [asset];
   if (top.length) {
     const max = Math.max(...top.map(x => Math.abs(x[2]))) || 1;
     $('#eTop5').innerHTML = top.map((x, i) => `<li>
       <span class="rk">${i + 1}</span>
-      <div class="t5-main"><div class="t5-h">${x[0] ? logo(x[0], false) : nameLogo(x[1])}<div><b>${esc(x[1])}</b><small>${esc(x[0] || '')}${x[5] ? (x[0] ? ' · ' : '') + esc(x[5]) : ''}</small></div></div>
+      <div class="t5-main"><div class="t5-h">${x[6] ? logo(x[0], true) : x[0] ? logo(x[0], false) : nameLogo(x[1])}<div><b>${esc(x[1])}</b><small>${esc(x[0] || '')}${x[5] ? (x[0] ? ' · ' : '') + esc(x[5]) : ''}</small></div></div>
         <span class="bar"><i style="width:${(Math.abs(x[2]) / max * 100).toFixed(1)}%"></i></span></div>
       <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div><div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
     </li>`).join('');
@@ -1036,6 +1050,8 @@ async function etfExtra(sym, r) {
   if (ss) notes.push(ss.income
     ? `Bu ETF, ${ss.u} hissesi üzerine opsiyon satarak düzenli gelir (dağıtım) üretmeyi hedefler. Hisse yükseldiğinde kazancın bir kısmından vazgeçer.`
     : `Bu ETF, ${ss.u} hissesinin günlük getirisinin ${F[0].format(ss.x)} katını${ss.short ? ' tersine' : ''} hedefler (kaldıraçlı, günlük). Fon hisseyi çoğunlukla doğrudan değil, swap sözleşmeleriyle tutar. Uzun vadede getirisi, hissenin ${F[0].format(ss.x)} katından belirgin şekilde sapabilir.`);
+  if (!ss && /\b\d+(\.\d+)?\s*x\b|ultra|leveraged/i.test(r[1] || '') && raw.length) notes.push('Bu fon kaldıraçlıdır: endeksin günlük getirisinin katını hedeflemek için hisselerin yanında swap sözleşmeleri ve nakit tutar. Bu yüzden listede nakit ve türevler de görünür.');
+  if (asset) notes.push(`Bu fon ${asset[1].replace(' (fiziki)', '')} varlığını doğrudan (fiziki) tutar; içinde şirket hissesi yoktur. Fonun değeri bu varlığın fiyatıyla birlikte hareket eder.`);
   if (d?.rep) notes.push(`Varlık listesi: fonun SEC’e verdiği resmî portföy raporu (N-PORT), ${d.rep.split('-').reverse().join('.')} itibarıyla.${d.n > held.length ? ` En büyük ${held.length} varlık gösteriliyor (toplam ${F[0].format(d.n)}).` : ''}`);
   if (d?.first) notes.push(`Kuruluş: fonun borsada işlem görmeye başladığı ay.`);
   $('#eNote').textContent = notes.join(' ');
