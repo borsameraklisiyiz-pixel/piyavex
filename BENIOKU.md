@@ -18,7 +18,8 @@ Bilgisayarda denemek için `index.html` dosyasını Chrome’da açmanız yeterl
 ## Veriler nereden geliyor
 | Bölüm | Kaynak | Anahtar |
 |---|---|---|
-| Bitcoin ve kripto fiyatları (saniyelik) | Binance WebSocket | Gerekmez |
+| Tüm kripto paralar (Binance'teki bütün USDT pariteleri, saniyelik) | Binance WebSocket, yedek: CoinGecko | Gerekmez |
+| Tüm ABD hisseleri ve ETF'ler (12.807 sembol, arama) | `data/us.json` (Nasdaq listeleri, 4 Aralık 2026) + TradingView fiyat | Gerekmez |
 | Alım-satım akışı, balina işlemleri, emir defteri | Binance WebSocket | Gerekmez |
 | Nasdaq 100, hisse grafikleri, ısı haritası, en çok işlem görenler | TradingView widget | Gerekmez |
 | Haber panelleri | TradingView haber akışı | Gerekmez |

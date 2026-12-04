@@ -23,6 +23,8 @@
     <nav class="nav" id="nav">
       <a href="#ana-sayfa">Ana sayfa</a>
       <a href="#piyasalar">Piyasalar</a>
+      <a href="#hisseler">Hisse &amp; ETF</a>
+      <a href="#kripto">Kripto</a>
       <a href="#alim-satim">Alım-satım</a>
       <a href="#haberler">Haberler</a>
       <a href="#portfoy">Portföy</a>
@@ -57,9 +59,11 @@
           <div><dt>24s hacim</dt><dd data-f="vol">—</dd></div>
           <div><dt>TRY karşılığı</dt><dd data-f="try">—</dd></div>
         </dl>
+        <p class="upd" id="updBTC">Fiyat bekleniyor…</p>
       </article>
       <article class="quote tvq">
         <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
+        <p class="mline" data-mstat></p>
         <div class="tvq-box" id="tvNdx"></div>
       </article>
     </div>
@@ -87,14 +91,14 @@
         <div class="tv-chart" id="tvChart"></div>
       </div>
       <div class="panel">
-        <h3>Kripto — canlı</h3>
+        <h3 class="h-link">Kripto — canlı <a href="#kripto">Tümünü gör</a></h3>
         <div class="scroll">
           <table class="mk-table">
             <thead><tr><th>Varlık</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">Hacim</th></tr></thead>
             <tbody id="cryptoRows"></tbody>
           </table>
         </div>
-        <p class="note">Satıra tıklayın: alım-satım akışı o varlığa geçer.</p>
+        <p class="note">Piyasa değerine göre ilk 10. Satıra tıklayın: alım-satım akışı o coine geçer.</p>
       </div>
     </div>
     <div class="mk-grid two">
@@ -106,6 +110,71 @@
         <h3>Nasdaq’ta en çok yükselen, düşen ve işlem gören</h3>
         <div class="tv-box tall" id="tvHot"></div>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- US STOCKS & ETF -->
+<section class="band us" id="hisseler">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>ABD hisseleri ve ETF’ler</h2>
+      <p><span class="mstat" data-mstat></span><br>NASDAQ, NYSE ve AMEX’teki tüm hisseler ve ETF’ler. Bir sembol seçin: güncel fiyat, grafik ve haberleri açılır.</p>
+    </div>
+    <div class="us-grid">
+      <div class="panel us-list">
+        <input id="uSearch" type="search" placeholder="Ara: AAPL, Tesla, SPY, QQQ…" autocomplete="off" aria-label="Hisse veya ETF ara">
+        <div class="chips" id="uType" role="group" aria-label="Tür">
+          <button class="on" data-t="">Tümü</button><button data-t="H">Hisseler</button><button data-t="E">ETF’ler</button>
+        </div>
+        <select id="uSector" aria-label="Sektör"><option value="">Tüm sektörler</option></select>
+        <p class="count" id="uCount">Liste yükleniyor…</p>
+        <ul class="sym-list" id="uRows"></ul>
+        <button class="btn ghost-d more" id="uMore" hidden>Daha fazla göster</button>
+      </div>
+      <div class="panel us-detail">
+        <div class="det-head">
+          <div><h3 id="dSym">AAPL</h3><p id="dName">Apple Inc.</p></div>
+          <div class="det-btns"><button class="btn small" id="dWatch">Takip listeme ekle</button><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
+        </div>
+        <div class="tv-box info" id="tvInfo"></div>
+        <div class="tv-box det-chart" id="tvDet"></div>
+        <h4>Takip listem</h4>
+        <div class="chips watch" id="watch"></div>
+        <h4>Bu sembolle ilgili haberler</h4>
+        <div class="tv-box det-news" id="tvDetNews"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Tüm ABD hisseleri: canlı fiyat tablosu</h3>
+      <p class="note">Başlıklara tıklayarak sıralayın; üstteki filtrelerle sektöre, fiyata ve hacme göre süzün. Veri: TradingView.</p>
+      <div class="tv-box screener" id="tvScreener"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ALL CRYPTO -->
+<section class="band" id="kripto">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Tüm kripto paralar</h2>
+      <p id="cMeta">Binance’te işlem gören bütün coinler, saniyelik fiyatla.</p>
+    </div>
+    <div class="panel">
+      <div class="tools">
+        <input id="cSearch" type="search" placeholder="Coin ara: BTC, Solana, PEPE…" autocomplete="off" aria-label="Coin ara">
+        <select id="cSort" aria-label="Sıralama">
+          <option value="mc">Piyasa değeri</option><option value="vol">İşlem hacmi</option><option value="up">En çok yükselen</option><option value="down">En çok düşen</option><option value="az">A-Z</option>
+        </select>
+        <span class="count" id="cCount"></span>
+      </div>
+      <div class="scroll">
+        <table class="mk-table">
+          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺)</th></tr></thead>
+          <tbody id="cRows"><tr><td colspan="8" class="note">Fiyatlar yükleniyor…</td></tr></tbody>
+        </table>
+      </div>
+      <button class="btn ghost-d more" id="cMore" hidden>Daha fazla göster</button>
     </div>
   </div>
 </section>
@@ -284,7 +353,7 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#piyasalar">Piyasalar</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
+      <a href="#piyasalar">Piyasalar</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
     </nav>
     <p class="legal">Veriler: Binance (kripto, anlık), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>

@@ -112,53 +112,74 @@ tv('tvHot', 'hotlists', { exchange: 'US', showChart: true, width: '100%', height
 tv('tvNewsCrypto', 'timeline', { feedMode: 'market', market: 'crypto', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
 tv('tvNewsStock', 'timeline', { feedMode: 'market', market: 'stock', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
 
-/* ---------- canlı kripto fiyatları ---------- */
-const COINS = [
-  ['BTC', 'Bitcoin', '#f2931a'], ['ETH', 'Ethereum', '#5b6dd8'], ['SOL', 'Solana', '#14a37f'], ['BNB', 'BNB', '#d9a400'],
-  ['XRP', 'XRP', '#23292f'], ['DOGE', 'Dogecoin', '#b89a35'], ['ADA', 'Cardano', '#0033ad'], ['AVAX', 'Avalanche', '#e84142'],
-  ['LINK', 'Chainlink', '#2a5ada'], ['LTC', 'Litecoin', '#345d9d']
-];
+/* ---------- canlı kripto fiyatları: Binance'teki tüm USDT pariteleri, yedek CoinGecko ---------- */
+const COLORS = { BTC: '#f2931a', ETH: '#5b6dd8', SOL: '#14a37f', BNB: '#d9a400', XRP: '#23292f', DOGE: '#b89a35', ADA: '#0033ad', AVAX: '#e84142', LINK: '#2a5ada', LTC: '#345d9d', TRX: '#c4232f', DOT: '#e6007a', TON: '#0098ea', SHIB: '#e4572e', PEPE: '#3c9a3c', USDC: '#2775ca' };
+const NAMES = { BTC: 'Bitcoin', ETH: 'Ethereum', SOL: 'Solana', BNB: 'BNB', XRP: 'XRP', DOGE: 'Dogecoin', ADA: 'Cardano', AVAX: 'Avalanche', LINK: 'Chainlink', LTC: 'Litecoin', TRX: 'TRON', DOT: 'Polkadot', TON: 'Toncoin', SHIB: 'Shiba Inu', PEPE: 'Pepe', SUI: 'Sui', NEAR: 'NEAR Protocol', APT: 'Aptos', ARB: 'Arbitrum', OP: 'Optimism', UNI: 'Uniswap', AAVE: 'Aave', ATOM: 'Cosmos', FIL: 'Filecoin', ETC: 'Ethereum Classic', BCH: 'Bitcoin Cash', XLM: 'Stellar', HBAR: 'Hedera', ICP: 'Internet Computer', INJ: 'Injective', FET: 'Fetch.ai', RENDER: 'Render', WIF: 'dogwifhat', BONK: 'Bonk', FLOKI: 'Floki', TAO: 'Bittensor', SEI: 'Sei', TIA: 'Celestia', ENA: 'Ethena', ONDO: 'Ondo', WLD: 'Worldcoin', JUP: 'Jupiter', TRUMP: 'Official Trump', USDC: 'USD Coin', FDUSD: 'First Digital USD' };
+const TOP = ['BTC', 'ETH', 'XRP', 'BNB', 'SOL', 'DOGE', 'TRX', 'ADA', 'LINK', 'AVAX', 'SUI', 'XLM', 'TON', 'HBAR', 'BCH', 'SHIB', 'LTC', 'DOT'];
 const prices = {};      // 'BTC' -> {p, c, h, l, q}
-let usdtry = null;
+const cgMeta = {};      // 'BTC' -> {name, rank}
+let usdtry = null, cryptoSrc = '', cryptoAt = 0;
 const status = $('#status');
 const setStatus = s => {
   status.className = 'status ' + (s === 'live' ? 'live' : s === 'err' ? 'err' : '');
   $('span', status).textContent = s === 'live' ? 'Canlı' : s === 'err' ? 'Yeniden bağlanıyor' : 'Bağlanıyor';
 };
+const coinName = s => cgMeta[s]?.name || NAMES[s] || s;
+const coinColor = s => COLORS[s] || `hsl(${[...s].reduce((a, c) => a + c.charCodeAt(0) * 37, 0) % 360} 42% 36%)`;
+const rankOf = s => cgMeta[s]?.rank ?? (TOP.includes(s) ? TOP.indexOf(s) + 1 : 1e6);
 
-$('#cryptoRows').innerHTML = COINS.map(([s, n, col]) => `
-  <tr data-s="${s}" tabindex="0">
-    <td><span class="asset"><i style="background:${col}">${s.slice(0, 3)}</i><span>${n}<small>${s}</small></span></span></td>
-    <td class="num" data-f="p">—</td><td class="num" data-f="c">—</td><td class="num hide-s" data-f="q">—</td>
-  </tr>`).join('');
-const pickRow = tr => {
-  if (!tr) return;
-  const v = tr.dataset.s.toLowerCase() + 'usdt';
-  const sel = $('#flowSym');
-  if ([...sel.options].some(o => o.value === v)) { sel.value = v; sel.dispatchEvent(new Event('change')); }
-  location.hash = 'alim-satim';
-};
-$('#cryptoRows').addEventListener('click', e => pickRow(e.target.closest('tr')));
-$('#cryptoRows').addEventListener('keydown', e => { if (e.key === 'Enter') pickRow(e.target.closest('tr')); });
-
-function onTicker(d) {
-  if (d.s === 'USDTTRY') { usdtry = +d.c; renderHeroCard(); renderPortfolio(); return; }
-  const s = d.s.replace(/USDT$/, '');
-  const prev = prices[s] && prices[s].p;
-  prices[s] = { p: +d.c, c: +d.P, h: +d.h, l: +d.l, q: +d.q };
-  const tr = $(`#cryptoRows tr[data-s="${s}"]`);
-  if (tr) {
-    const pc = $('[data-f=p]', tr);
-    pc.textContent = fmtPx(+d.c);
-    if (prev && prev !== +d.c) { pc.classList.remove('flash-up', 'flash-down'); void pc.offsetWidth; pc.classList.add(+d.c > prev ? 'flash-up' : 'flash-down'); }
-    const cc = $('[data-f=c]', tr);
-    cc.textContent = fmtPct(+d.P);
-    cc.className = 'num ' + (+d.P >= 0 ? 'up-t' : 'down-t');
-    $('[data-f=q]', tr).textContent = fmtBig(+d.q);
-  }
-  if (s === 'BTC') { renderHeroCard(prev); hero.live(+d.c); }
-  schedulePortfolio();
+function afterPrices(prevBTC) {
+  cryptoAt = Date.now();
+  if (prices.BTC) { renderHeroCard(prevBTC); hero.live(prices.BTC.p); }
+  scheduleCrypto(); schedulePortfolio();
 }
+function ingestBinance(list, mini) {
+  const prevBTC = prices.BTC?.p;
+  for (const d of list) {
+    const sym = mini ? d.s : d.symbol;
+    const last = +(mini ? d.c : d.lastPrice);
+    if (sym === 'USDTTRY') { usdtry = last; continue; }
+    if (!sym || !sym.endsWith('USDT')) continue;
+    const s = sym.slice(0, -4);
+    if (!s || (s.length > 4 && /(UP|DOWN|BULL|BEAR)$/.test(s))) continue;
+    if (!mini && (+d.count === 0 || !last)) continue;
+    const o = +(mini ? d.o : d.openPrice);
+    prices[s] = { p: last, c: o ? (last - o) / o * 100 : 0, h: +(mini ? d.h : d.highPrice), l: +(mini ? d.l : d.lowPrice), q: +(mini ? d.q : d.quoteVolume) };
+  }
+  cryptoSrc = 'Binance';
+  afterPrices(prevBTC);
+}
+liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), setStatus);
+binance('/api/v3/ticker/24hr').then(j => Array.isArray(j) && ingestBinance(j, false)).catch(() => {});
+
+async function coingecko(usePrices) {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1');
+    if (!r.ok) return;
+    const j = await r.json();
+    const prevBTC = prices.BTC?.p, seen = new Set();
+    j.forEach((c, i) => {
+      const s = String(c.symbol || '').toUpperCase();
+      if (!s || seen.has(s)) return;
+      seen.add(s);
+      cgMeta[s] = { name: c.name, rank: c.market_cap_rank || i + 1 };
+      if (usePrices && c.current_price) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume };
+    });
+    if (usePrices) {
+      cryptoSrc = 'CoinGecko';
+      try { const t = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=try')).json(); if (t.tether?.try) usdtry = t.tether.try; } catch {}
+      afterPrices(prevBTC);
+    } else scheduleCrypto();
+  } catch { /* CoinGecko ulaşılamadı */ }
+}
+coingecko(false);
+setTimeout(() => {
+  if (cryptoSrc === 'Binance') return;
+  coingecko(true);
+  const cgT = setInterval(() => { if (cryptoSrc === 'Binance') clearInterval(cgT); else coingecko(true); }, 45000);
+}, 7000);
+setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; $('span', status).textContent = 'Veri yok'; } }, 15000);
+
 function renderHeroCard(prev) {
   const b = prices.BTC; if (!b) return;
   $('#blocked').hidden = true;
@@ -172,10 +193,53 @@ function renderHeroCard(prev) {
   $('[data-f=lo]', card).textContent = '$' + fmtPx(b.l);
   $('[data-f=vol]', card).textContent = '$' + fmtBig(b.q);
   $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
+  $('#updBTC').textContent = `Son güncelleme ${hhmmss(cryptoAt || Date.now())} · ${cryptoSrc}${cryptoSrc === 'Binance' ? ', saniyelik' : ', dakikalık'}`;
   document.title = `$${fmtPx(b.p)} BTC · PIYAVEX`;
 }
-setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; setStatus('err'); $('span', status).textContent = 'Veri yok'; } }, 9000);
-liveSocket([...COINS.map(c => c[0].toLowerCase() + 'usdt@ticker'), 'usdttry@ticker'], m => m.data && onTicker(m.data), setStatus);
+
+/* kripto tabloları */
+let cLimit = 50, cTimer = null;
+const scheduleCrypto = () => { if (!cTimer) cTimer = setTimeout(() => { cTimer = null; renderCrypto(); }, 1000); };
+const coinRow = (s, i, full) => {
+  const v = prices[s];
+  return `<tr data-s="${esc(s)}" tabindex="0">
+    ${full ? `<td class="hide-m num">${i + 1}</td>` : ''}
+    <td><span class="asset"><i style="background:${coinColor(s)}">${esc(s.slice(0, 3))}</i><span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
+    <td class="num">${esc(fmtPx(v.p))}</td><td class="num ${v.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v.c))}</td>
+    ${full ? `<td class="num hide-s">${esc(fmtPx(v.h))}</td><td class="num hide-s">${esc(fmtPx(v.l))}</td>` : ''}
+    <td class="num hide-s">${esc(fmtBig(v.q))}</td>
+    ${full ? `<td class="num hide-m">${usdtry ? '₺' + esc(fmtPx(v.p * usdtry)) : '—'}</td>` : ''}
+  </tr>`;
+};
+function renderCrypto() {
+  const all = Object.keys(prices);
+  if (!all.length) return;
+  const byMc = (a, b) => rankOf(a) - rankOf(b) || prices[b].q - prices[a].q;
+  $('#cryptoRows').innerHTML = all.slice().sort(byMc).slice(0, 10).map((s, i) => coinRow(s, i, false)).join('');
+  const q = $('#cSearch').value.trim().toLowerCase(), sort = $('#cSort').value;
+  let list = q ? all.filter(s => s.toLowerCase().includes(q) || coinName(s).toLowerCase().includes(q)) : all;
+  const cmp = { mc: byMc, vol: (a, b) => prices[b].q - prices[a].q, up: (a, b) => prices[b].c - prices[a].c, down: (a, b) => prices[a].c - prices[b].c, az: (a, b) => a.localeCompare(b) }[sort];
+  list.sort(q ? (a, b) => (b.toLowerCase() === q) - (a.toLowerCase() === q) || (b.toLowerCase().startsWith(q)) - (a.toLowerCase().startsWith(q)) || cmp(a, b) : cmp);
+  $('#cRows').innerHTML = list.length ? list.slice(0, cLimit).map((s, i) => coinRow(s, i, true)).join('') : '<tr><td colspan="8" class="note">Bu aramaya uyan coin yok.</td></tr>';
+  $('#cMore').hidden = list.length <= cLimit;
+  $('#cCount').textContent = `${F[0].format(list.length)} coin`;
+  $('#cMeta').textContent = `Binance’te işlem gören ${F[0].format(all.length)} coin. Son güncelleme ${hhmmss(cryptoAt)} · ${cryptoSrc}${cryptoSrc === 'Binance' ? ' (saniyelik)' : ' (dakikalık yedek kaynak)'}.`;
+}
+$('#cSearch').addEventListener('input', () => { cLimit = 50; renderCrypto(); });
+$('#cSort').addEventListener('change', () => { cLimit = 50; renderCrypto(); });
+$('#cMore').addEventListener('click', () => { cLimit += 100; renderCrypto(); });
+const pickRow = tr => {
+  if (!tr) return;
+  const s = tr.dataset.s, v = s.toLowerCase() + 'usdt';
+  const sel = $('#flowSym');
+  if (![...sel.options].some(o => o.value === v)) sel.add(new Option(`${coinName(s)} (${s})`, v));
+  sel.value = v; sel.dispatchEvent(new Event('change'));
+  location.hash = 'alim-satim';
+};
+for (const id of ['#cryptoRows', '#cRows']) {
+  $(id).addEventListener('click', e => pickRow(e.target.closest('tr[data-s]')));
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') pickRow(e.target.closest('tr[data-s]')); });
+}
 
 /* ---------- hero görseli: mum grafiği şehri + canlı BTC çizgisi ---------- */
 const hero = (() => {
@@ -344,7 +408,7 @@ startFlow();
 /* ---------- Finnhub (isteğe bağlı): Nasdaq işlem bandı, hisse fiyatı, haber ---------- */
 let fhKey = store.get('pvx.fh', '');
 let usSock = null;
-const us = { rows: [], last: null, buy: 0, sell: 0 };
+const ust = { rows: [], last: null, buy: 0, sell: 0 };
 function renderUSFlow() {
   const box = $('#usFlow');
   if (!fhKey) {
@@ -353,16 +417,16 @@ function renderUSFlow() {
     $('#openKey').onclick = () => { const s = $('#settings'); s.open = true; s.scrollIntoView({ behavior: 'smooth' }); $('#fhKey').focus(); };
     return;
   }
-  const tot = us.buy + us.sell, bp = tot ? us.buy / tot * 100 : 50;
+  const tot = ust.buy + ust.sell, bp = tot ? ust.buy / tot * 100 : 50;
   box.innerHTML = `<div class="pr-meter"><i style="width:${bp}%;background:var(--up)"></i><i style="width:${100 - bp}%;background:var(--down)"></i></div>
-    <p class="note">Tahmini alım $${esc(fmtBig(us.buy))} · tahmini satım $${esc(fmtBig(us.sell))} (oturum açıldığından beri)</p>
+    <p class="note">Tahmini alım $${esc(fmtBig(ust.buy))} · tahmini satım $${esc(fmtBig(ust.sell))} (oturum açıldığından beri)</p>
     <div class="scroll"><table class="tr-table"><thead><tr><th>Saat</th><th>Yön</th><th class="r">Fiyat</th><th class="r">Adet</th><th class="r">Tutar ($)</th></tr></thead><tbody>
-    ${us.rows.length ? us.rows.map(t => `<tr><td>${esc(hhmmss(t.t))}</td><td><span class="side ${t.buy ? 'b' : 's'}">${t.buy ? 'Alış' : 'Satış'}</span></td><td class="num">${esc(fmtPx(t.p))}</td><td class="num">${esc(fmtQty(t.v))}</td><td class="num">${esc(fmtBig(t.p * t.v))}</td></tr>`).join('') : '<tr><td colspan="5" class="note">İşlem bekleniyor. ABD seansı dışında akış durgun olabilir.</td></tr>'}
+    ${ust.rows.length ? ust.rows.map(t => `<tr><td>${esc(hhmmss(t.t))}</td><td><span class="side ${t.buy ? 'b' : 's'}">${t.buy ? 'Alış' : 'Satış'}</span></td><td class="num">${esc(fmtPx(t.p))}</td><td class="num">${esc(fmtQty(t.v))}</td><td class="num">${esc(fmtBig(t.p * t.v))}</td></tr>`).join('') : '<tr><td colspan="5" class="note">İşlem bekleniyor. ABD seansı dışında akış durgun olabilir.</td></tr>'}
     </tbody></table></div>`;
 }
 function startUS() {
   if (usSock) { try { usSock.close(); } catch {} usSock = null; }
-  Object.assign(us, { rows: [], last: null, buy: 0, sell: 0 });
+  Object.assign(ust, { rows: [], last: null, buy: 0, sell: 0 });
   renderUSFlow();
   if (!fhKey) return;
   const sym = $('#usSym').value;
@@ -372,14 +436,14 @@ function startUS() {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.type !== 'trade' || !m.data) return;
     for (const t of m.data) {
-      const buy = us.last == null ? true : t.p >= us.last;
-      us.last = t.p;
+      const buy = ust.last == null ? true : t.p >= ust.last;
+      ust.last = t.p;
       const r = { t: t.t, p: t.p, v: t.v, buy };
-      buy ? us.buy += t.p * t.v : us.sell += t.p * t.v;
-      us.rows.unshift(r);
+      buy ? ust.buy += t.p * t.v : ust.sell += t.p * t.v;
+      ust.rows.unshift(r);
       stockPx[t.s] = t.p;
     }
-    us.rows = us.rows.slice(0, 15);
+    ust.rows = ust.rows.slice(0, 15);
   };
 }
 setInterval(() => { if (fhKey) renderUSFlow(); }, 700);
@@ -459,6 +523,145 @@ async function loadNews() {
 }
 loadNews();
 setInterval(loadNews, 60000);
+
+/* ---------- ABD borsası durumu ---------- */
+function usMarket() {
+  const now = new Date();
+  const ny = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
+  const diff = Math.round((ist - ny) / 60000);
+  const tr = m => { m = ((m + diff) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const d = ny.getDay(), m = ny.getHours() * 60 + ny.getMinutes();
+  const open = `TSİ ${tr(570)}–${tr(960)}`;
+  if (d === 0 || d === 6) return { on: false, t: `ABD borsası kapalı (hafta sonu). Seans: hafta içi ${open}. Hisse fiyatları son kapanışı gösterir.` };
+  if (m >= 570 && m < 960) return { on: true, t: `ABD borsası açık. Kapanış TSİ ${tr(960)}. Hisse fiyatları canlı.` };
+  if (m >= 240 && m < 570) return { on: false, t: `ABD borsası henüz açılmadı (açılış öncesi işlemler sürüyor). Açılış TSİ ${tr(570)}. Ana seansta fiyatlar canlı akar.` };
+  if (m >= 960 && m < 1200) return { on: false, t: `ABD borsası kapandı (kapanış sonrası işlemler sürüyor). Sonraki açılış TSİ ${tr(570)}.` };
+  return { on: false, t: `ABD borsası kapalı. Açılış TSİ ${tr(570)}. Hisse fiyatları son kapanışı gösterir.` };
+}
+const paintMarket = () => {
+  const s = usMarket();
+  $$('[data-mstat]').forEach(el => { el.textContent = s.t; el.classList.toggle('open', s.on); });
+};
+paintMarket(); setInterval(paintMarket, 30000);
+
+/* ---------- tüm ABD hisseleri ve ETF'ler ---------- */
+const SECTOR_TR = { Technology: 'Teknoloji', 'Health Care': 'Sağlık', Finance: 'Finans', 'Consumer Discretionary': 'Tüketici ürünleri', Industrials: 'Sanayi', Energy: 'Enerji', 'Real Estate': 'Gayrimenkul', Utilities: 'Kamu hizmetleri', 'Basic Materials': 'Temel malzemeler', Telecommunications: 'Telekom', 'Consumer Staples': 'Temel tüketim', Miscellaneous: 'Diğer' };
+const POP_ETF = ['SPY', 'QQQ', 'VOO', 'IVV', 'VTI', 'TQQQ', 'SQQQ', 'SOXL', 'SMH', 'IWM', 'DIA', 'SCHD', 'JEPI', 'JEPQ', 'XLK', 'XLF', 'XLE', 'VUG', 'VGT', 'ARKK', 'GLD', 'SLV', 'TLT', 'HYG', 'EEM', 'VEA', 'VWO', 'IBIT', 'FBTC', 'ETHA', 'BITO', 'GBTC', 'SOXX', 'KWEB', 'UVXY'];
+const us = { data: [], bySym: new Map(), type: '', sector: '', limit: 30, sel: null };
+let watch = store.get('pvx.watch', ['AAPL', 'NVDA', 'MSFT', 'TSLA', 'AMZN', 'QQQ', 'SPY', 'VOO']);
+const tvSym = r => (r[2] && r[2] !== 'CBOE' ? r[2] + ':' : '') + r[0];
+const fmtCap = m => !m ? '' : m >= 1e6 ? F[2].format(m / 1e6) + '\u00a0tn\u00a0$' : m >= 1e3 ? F[2].format(m / 1e3) + '\u00a0mr\u00a0$' : F[0].format(m) + '\u00a0mn\u00a0$';
+const usQuote = {};     // Finnhub önbelleği: sym -> {c, dp, t}
+
+async function loadUS() {
+  try {
+    let rows = window.PVX_US;
+    if (!rows) { const r = await fetch('data/us.json'); rows = await r.json(); }
+    const rank = s => { const i = POP_ETF.indexOf(s); return i < 0 ? 1e6 : i; };
+    us.data = rows.map(r => r).sort((a, b) => (b[5] - a[5]) || (rank(a[0]) - rank(b[0])) || a[0].localeCompare(b[0]));
+    us.data.forEach(r => us.bySym.set(r[0], r));
+    const secs = [...new Set(us.data.map(r => r[4]).filter(Boolean))].sort();
+    $('#uSector').insertAdjacentHTML('beforeend', secs.map(s => `<option value="${esc(s)}">${esc(SECTOR_TR[s] || s)}</option>`).join(''));
+    renderUS(); renderWatch(); selectUS(us.sel || 'AAPL', false);
+    $('#symList').innerHTML = us.data.slice(0, 400).map(r => `<option value="${esc(r[0])}">${esc(r[1])}</option>`).join('');
+  } catch { $('#uCount').textContent = 'Sembol listesi yüklenemedi. Sayfayı yenileyin.'; }
+}
+function usFiltered() {
+  const q = $('#uSearch').value.trim().toUpperCase();
+  let list = us.data;
+  if (us.type) list = list.filter(r => r[3] === us.type);
+  if (us.sector) list = list.filter(r => r[4] === us.sector);
+  if (us.type === 'E' && !q) {
+    const rank = s => { const i = POP_ETF.indexOf(s); return i < 0 ? 1e6 : i; };
+    list = list.slice().sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
+  }
+  if (q) {
+    const score = r => r[0] === q ? 0 : r[0].startsWith(q) ? 1 : r[1].toUpperCase().startsWith(q) ? 2 : r[1].toUpperCase().includes(q) ? 3 : 9;
+    list = list.map(r => [score(r), r]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+  return list;
+}
+function renderUS() {
+  const list = usFiltered();
+  $('#uCount').textContent = `${F[0].format(list.length)} sonuç · toplam ${F[0].format(us.data.length)} hisse ve ETF`;
+  $('#uRows').innerHTML = list.length ? list.slice(0, us.limit).map(r => {
+    const qv = usQuote[r[0]];
+    return `<li><button type="button" data-s="${esc(r[0])}" class="${us.sel === r[0] ? 'on' : ''}">
+      <b>${esc(r[0])}</b><span class="nm">${esc(r[1])}</span>
+      <em class="q ${qv ? (qv.dp >= 0 ? 'up-t' : 'down-t') : ''}" data-q="${esc(r[0])}">${qv ? '$' + esc(fmtPx(qv.c)) + ' ' + esc(fmtPct(qv.dp)) : ''}</em>
+      <small>${esc(r[2] || 'ABD')} · ${r[3] === 'E' ? 'ETF' : 'Hisse'}${r[4] ? ' · ' + esc(SECTOR_TR[r[4]] || r[4]) : ''}${r[5] ? ' · ' + esc(fmtCap(r[5])) : ''}</small>
+    </button></li>`;
+  }).join('') : '<li class="empty">Bu aramaya uyan hisse veya ETF yok.</li>';
+  $('#uMore').hidden = list.length <= us.limit;
+  quoteVisible(list.slice(0, us.limit).map(r => r[0]));
+}
+let qBusy = false;
+async function quoteVisible(syms) {
+  if (!fhKey || qBusy) return;
+  qBusy = true;
+  for (const s of syms.slice(0, 20)) {
+    if (usQuote[s] && Date.now() - usQuote[s].t < 60000) continue;
+    try {
+      const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(s)}&token=${encodeURIComponent(fhKey)}`);
+      if (r.status === 429) break;
+      const j = await r.json();
+      if (j.c) {
+        usQuote[s] = { c: j.c, dp: j.dp || 0, t: Date.now() }; stockPx[s] = j.c;
+        const el = $(`[data-q="${CSS.escape(s)}"]`);
+        if (el) { el.textContent = `$${fmtPx(j.c)} ${fmtPct(j.dp || 0)}`; el.className = 'q ' + ((j.dp || 0) >= 0 ? 'up-t' : 'down-t'); }
+      }
+    } catch { /* atla */ }
+    await new Promise(res => setTimeout(res, 1100));
+  }
+  qBusy = false;
+}
+function selectUS(sym, scroll) {
+  const r = us.bySym.get(sym) || [sym, '', '', 'H', '', 0];
+  us.sel = r[0];
+  $('#dSym').textContent = r[0];
+  $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
+  $('#dWatch').textContent = watch.includes(r[0]) ? 'Takipten çıkar' : 'Takip listeme ekle';
+  tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
+  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  tv('tvDetNews', 'timeline', { feedMode: 'symbol', symbol: tvSym(r), isTransparent: true, displayMode: 'compact', width: '100%', height: '100%' });
+  $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
+  if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
+}
+function renderWatch() {
+  $('#watch').innerHTML = watch.length ? watch.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}</button>`).join('') : '<span class="note">Henüz sembol yok. Bir hisse seçip “Takip listeme ekle”ye basın.</span>';
+}
+let usT = null;
+$('#uSearch').addEventListener('input', () => { clearTimeout(usT); usT = setTimeout(() => { us.limit = 30; renderUS(); }, 150); });
+$('#uSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const f = usFiltered()[0]; if (f) selectUS(f[0], true); } });
+$('#uType').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  us.type = b.dataset.t; us.limit = 30;
+  $$('#uType button').forEach(x => x.classList.toggle('on', x === b));
+  renderUS();
+});
+$('#uSector').addEventListener('change', e => { us.sector = e.target.value; us.limit = 30; renderUS(); });
+$('#uMore').addEventListener('click', () => { us.limit += 30; renderUS(); });
+$('#uRows').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) selectUS(b.dataset.s, true); });
+$('#watch').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) selectUS(b.dataset.s, false); });
+$('#dWatch').addEventListener('click', () => {
+  const s = us.sel; if (!s) return;
+  watch = watch.includes(s) ? watch.filter(x => x !== s) : [...watch, s];
+  store.set('pvx.watch', watch); renderWatch(); selectUS(s, false);
+});
+$('#dPf').addEventListener('click', () => {
+  const s = us.sel; if (!s) return;
+  const f = $('#pfForm');
+  f.querySelector('input[value=stock]').checked = true;
+  f.dispatchEvent(new Event('change', { bubbles: true }));
+  f.classList.add('stock');
+  $('#fSym').value = s; $('#fQty').value = ''; $('#fCost').value = usQuote[s]?.c || '';
+  $('#fMsg').textContent = `${s} için adet ve alış fiyatını girin.`;
+  f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
+});
+tv('tvScreener', 'screener', { width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true, isTransparent: false });
+selectUS('AAPL', false);
+loadUS();
 
 /* ---------- portföy ---------- */
 const SAMPLE = [

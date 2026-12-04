@@ -1,0 +1,15 @@
+"""PIYAVEX.html: tüm siteyi (CSS, JS, sembol listesi) tek dosyada toplar.
+Kullanım: python3 build_single.py"""
+from pathlib import Path
+
+root = Path(__file__).parent
+html = (root / 'index.html').read_text(encoding='utf-8')
+css = (root / 'css/style.css').read_text(encoding='utf-8')
+js = (root / 'js/app.js').read_text(encoding='utf-8').replace('</script', '<\\/script')
+data = (root / 'data/us.json').read_text(encoding='utf-8').replace('</', '<\\/')
+
+html = html.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + css + '\n</style>')
+html = html.replace('<script src="js/app.js"></script>',
+                    '<script>window.PVX_US=' + data + ';</script>\n<script>\n' + js + '\n</script>')
+(root / 'PIYAVEX.html').write_text(html, encoding='utf-8')
+print('PIYAVEX.html', len(html) // 1024, 'KB')
