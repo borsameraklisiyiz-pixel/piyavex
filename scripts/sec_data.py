@@ -384,16 +384,48 @@ def name_key(s):
     return ' '.join(NAME_DROP.sub(' ', s).split())
 
 
-def nport_latest(series):
-    """Serinin en son N-PORT raporunun klasörünü bulur."""
-    raw = get('https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=' + series +
-              '&type=NPORT-P&dateb=&owner=include&count=5&output=atom', tries=3)
+SERIES_CACHE = None
+SCANNED = set()
+
+
+def series_cache():
+    global SERIES_CACHE
+    if SERIES_CACHE is None:
+        f = ETFD / '_series.json'
+        SERIES_CACHE = json.loads(f.read_text()) if f.exists() else {}
+    return SERIES_CACHE
+
+
+def scan_trust(cik, want, max_headers=700):
+    """Tröstün son 5 aydaki N-PORT raporlarının hangi seriye (fona) ait olduğunu başlık dosyasından bulur."""
+    cache = series_cache()
+    raw = get(f'https://data.sec.gov/submissions/CIK{cik:010d}.json', tries=3)
     if not raw:
-        return None, None
-    txt_ = raw.decode('utf-8', 'replace')
-    m = re.search(r'<filing-href>\s*(https://www\.sec\.gov/Archives/edgar/data/\d+/\d+)/[^<]*</filing-href>', txt_)
-    d = re.search(r'<filing-date>\s*([\d-]+)\s*</filing-date>', txt_)
-    return (m.group(1) if m else None), (d.group(1) if d else None)
+        return
+    r = json.loads(raw)['filings']['recent']
+    cut = (dt.date.today() - dt.timedelta(days=150)).isoformat()
+    known = {v[1] for v in cache.values()}
+    seen = 0
+    for form, acc, date in zip(r['form'], r['accessionNumber'], r['filingDate']):
+        if form != 'NPORT-P' or date < cut or acc in known:
+            continue
+        if want and all(cache.get(x, [0, 0, ''])[2] >= cut for x in want):
+            break
+        if seen >= max_headers:
+            break
+        seen += 1
+        nd = acc.replace('-', '')
+        try:
+            hdr = get(f'https://www.sec.gov/Archives/edgar/data/{cik}/{nd}/{acc}-index-headers.html', tries=2)
+        except urllib.error.HTTPError:
+            continue
+        if not hdr:
+            continue
+        for sid in set(re.findall(rb'<SERIES-ID>\s*(S\d{9})', hdr)):
+            sid = sid.decode()
+            if sid not in cache or cache[sid][2] < date:
+                cache[sid] = [cik, acc, date]
+    print(f'tröst {cik}: {seen} rapor başlığı okundu', file=sys.stderr)
 
 
 def parse_nport(raw, by_name, by_sym):
@@ -448,7 +480,7 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
     series = {}
     for row in raw['data']:
         d = dict(zip(fields, row))
-        series.setdefault(norm(str(d['symbol'])), d['seriesId'])
+        series.setdefault(norm(str(d['symbol'])), (d['seriesId'], int(d['cik'])))
     by_sym = {r[0] for r in us}
     by_name = {}
     for r in sorted(us, key=lambda r: -(r[5] or 0)):
@@ -473,21 +505,27 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
             break
         done += 1
         out = {'sym': sym, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
-        sid = series.get(norm(sym))
+        sid, tcik = series.get(norm(sym)) or (None, None)
         out['seriesId'] = sid
         if sid:
             try:
-                folder, filed = nport_latest(sid)
-                if folder:
-                    xml = get(folder + '/primary_doc.xml', tries=3)
+                hit = series_cache().get(sid)
+                if (not hit or hit[2] < (dt.date.today() - dt.timedelta(days=150)).isoformat()) and tcik not in SCANNED:
+                    SCANNED.add(tcik)
+                    pending = [series[norm(x)][0] for x in order if norm(x) in series and series[norm(x)][1] == tcik][:400]
+                    scan_trust(tcik, pending)
+                    hit = series_cache().get(sid)
+                if hit:
+                    xml = get(f'https://www.sec.gov/Archives/edgar/data/{hit[0]}/{hit[1].replace("-", "")}/primary_doc.xml', tries=3)
                     if xml:
                         out.update(parse_nport(xml, by_name, by_sym))
-                        out['filed'] = filed
+                        out['filed'] = hit[2]
             except (urllib.error.URLError, TimeoutError, ET.ParseError, ValueError) as e:
                 print('ETF atlandı', sym, e, file=sys.stderr)
         if only:
             print(sym, sid, out.get('reg'), out.get('rep'), out.get('n'), out.get('first'), (out.get('h') or [])[:3], file=sys.stderr)
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    (ETFD / '_series.json').write_text(json.dumps(series_cache(), separators=(',', ':'), sort_keys=True))
     print('ETF dosyası güncellendi:', done, file=sys.stderr)
 
 
