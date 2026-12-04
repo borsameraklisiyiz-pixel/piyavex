@@ -36,8 +36,10 @@ jobs:
           python3 -I scripts/sec_data.py --days 5
       - name: Değişiklikleri kaydet
         run: |
+          git config user.name "PIYAVEX veri"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data
           if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
-          git -c user.name="PIYAVEX veri" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "SEC verileri güncellendi"
-          git pull -q --rebase origin main
-          git push -q
+          git commit -q -m "SEC verileri güncellendi"
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q && exit 0; sleep 5; done
+          exit 1
