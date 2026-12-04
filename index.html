@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIYAVEX Global Markets</title>
+<meta name="description" content="PIYAVEX — Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin için anlık fiyatlar, haberler, alım-satım akışı ve portföy takibi.">
+<meta name="theme-color" content="#6e0d25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236e0d25'/%3E%3Cpath d='M18 48V16h16a10 10 0 0 1 0 20H26v12' fill='none' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="#ana-sayfa" aria-label="PIYAVEX ana sayfa">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M18 48V16h16a10 10 0 0 1 0 20H26v12" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M40 50l6-8 5 4 7-10" fill="none" stroke="#f4b9c6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>PIYAVEX</b><small>Global Markets</small></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#ana-sayfa">Ana sayfa</a>
+      <a href="#piyasalar">Piyasalar</a>
+      <a href="#alim-satim">Alım-satım</a>
+      <a href="#haberler">Haberler</a>
+      <a href="#portfoy">Portföy</a>
+    </nav>
+    <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
+  </div>
+  <div class="tape" id="tvTape"></div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="ana-sayfa">
+  <div class="hero-art" id="heroFig" aria-hidden="true"></div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <h1>PIYAVEX<span>Global Markets</span></h1>
+      <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
+      <div class="hero-actions">
+        <a class="btn light" href="#alim-satim">Canlı işlemleri izle</a>
+        <a class="btn ghost" href="#portfoy">Portföyümü kur</a>
+      </div>
+    </div>
+    <div class="quotes">
+      <article class="quote" id="qBTC">
+        <header><span class="coin btc">₿</span><div><b>Bitcoin</b><small>BTC / USDT · Binance</small></div><em class="chg" data-f="chg">—</em></header>
+        <strong class="px" data-f="px">—</strong>
+        <dl>
+          <div><dt>24s yüksek</dt><dd data-f="hi">—</dd></div>
+          <div><dt>24s düşük</dt><dd data-f="lo">—</dd></div>
+          <div><dt>24s hacim</dt><dd data-f="vol">—</dd></div>
+          <div><dt>TRY karşılığı</dt><dd data-f="try">—</dd></div>
+        </dl>
+      </article>
+      <article class="quote tvq">
+        <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
+        <div class="tvq-box" id="tvNdx"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETS -->
+<section class="band" id="piyasalar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Piyasalar</h2>
+      <p>Kripto fiyatları Binance’ten saniyelik gelir; Nasdaq hisseleri ve endeksler TradingView verisiyle gösterilir.</p>
+    </div>
+    <div class="mk-grid">
+      <div class="panel chart-panel">
+        <div class="tabs" id="chartTabs" role="tablist">
+          <button class="on" data-s="BINANCE:BTCUSDT">Bitcoin</button>
+          <button data-s="FOREXCOM:NSXUSD">Nasdaq 100</button>
+          <button data-s="NASDAQ:NVDA">NVIDIA</button>
+          <button data-s="NASDAQ:AAPL">Apple</button>
+          <button data-s="NASDAQ:MSFT">Microsoft</button>
+          <button data-s="NASDAQ:TSLA">Tesla</button>
+          <button data-s="BINANCE:ETHUSDT">Ethereum</button>
+        </div>
+        <div class="tv-chart" id="tvChart"></div>
+      </div>
+      <div class="panel">
+        <h3>Kripto — canlı</h3>
+        <div class="scroll">
+          <table class="mk-table">
+            <thead><tr><th>Varlık</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">Hacim</th></tr></thead>
+            <tbody id="cryptoRows"></tbody>
+          </table>
+        </div>
+        <p class="note">Satıra tıklayın: alım-satım akışı o varlığa geçer.</p>
+      </div>
+    </div>
+    <div class="mk-grid two">
+      <div class="panel">
+        <h3>Nasdaq 100 ısı haritası</h3>
+        <div class="tv-box tall" id="tvHeat"></div>
+      </div>
+      <div class="panel">
+        <h3>Nasdaq’ta en çok yükselen, düşen ve işlem gören</h3>
+        <div class="tv-box tall" id="tvHot"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ORDER FLOW -->
+<section class="band flow" id="alim-satim">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kim ne kadar aldı, ne kadar sattı?</h2>
+      <p>Borsadaki her gerçekleşen işlem anında düşer. Yeşil: alıcı piyasa fiyatından aldı. Kırmızı: satıcı piyasa fiyatından sattı.</p>
+    </div>
+    <div class="flow-bar">
+      <label>Varlık
+        <select id="flowSym">
+          <option value="btcusdt">Bitcoin (BTC)</option>
+          <option value="ethusdt">Ethereum (ETH)</option>
+          <option value="solusdt">Solana (SOL)</option>
+          <option value="bnbusdt">BNB</option>
+          <option value="xrpusdt">XRP</option>
+        </select>
+      </label>
+      <label>Büyük işlem eşiği
+        <select id="whaleMin">
+          <option value="10000">10.000 $</option>
+          <option value="50000" selected>50.000 $</option>
+          <option value="100000">100.000 $</option>
+          <option value="250000">250.000 $</option>
+          <option value="1000000">1.000.000 $</option>
+        </select>
+      </label>
+      <button class="btn small" id="pauseBtn" aria-pressed="false">Akışı durdur</button>
+    </div>
+
+    <div class="pressure panel">
+      <div class="pr-head">
+        <div><small>Son 5 dakikada alınan</small><b class="buy" id="buyVal">—</b><span id="buyQty"></span></div>
+        <div class="pr-mid"><small>Baskı</small><b id="prLabel">—</b></div>
+        <div class="r"><small>Son 5 dakikada satılan</small><b class="sell" id="sellVal">—</b><span id="sellQty"></span></div>
+      </div>
+      <div class="pr-meter"><i id="prBuy" style="width:50%"></i><i id="prSell" style="width:50%"></i></div>
+      <div class="pr-stats">
+        <span>İşlem sayısı <b id="stCount">0</b></span>
+        <span>Büyük alım <b id="stWB">0</b></span>
+        <span>Büyük satım <b id="stWS">0</b></span>
+        <span>En büyük işlem <b id="stMax">—</b></span>
+      </div>
+    </div>
+
+    <div class="flow-grid">
+      <div class="panel">
+        <h3>Canlı işlem akışı</h3>
+        <div class="scroll">
+          <table class="tr-table">
+            <thead><tr><th>Saat</th><th>Yön</th><th class="r">Fiyat</th><th class="r">Miktar</th><th class="r">Tutar ($)</th></tr></thead>
+            <tbody id="tradeRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Büyük işlemler (balina)</h3>
+        <ul class="whales" id="whaleList"><li class="empty">Eşiği aşan işlem bekleniyor…</li></ul>
+      </div>
+      <div class="panel">
+        <h3>Emir defteri</h3>
+        <div class="book">
+          <div class="book-h"><span>Fiyat</span><span class="r">Miktar</span><span class="r">Toplam</span></div>
+          <div id="asks" class="asks"></div>
+          <div class="spread" id="spread">—</div>
+          <div id="bids" class="bids"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel us-flow">
+      <div class="us-head">
+        <h3>Nasdaq hisselerinde canlı işlem bandı</h3>
+        <label>Hisse
+          <select id="usSym">
+            <option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option><option>AMD</option>
+          </select>
+        </label>
+      </div>
+      <div id="usFlow"></div>
+    </div>
+  </div>
+</section>
+
+<!-- NEWS -->
+<section class="band" id="haberler">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Haberler</h2>
+      <p>Haber akışı kendiliğinden yenilenir. Bir başlığa tıklayın, tamamı açılsın.</p>
+    </div>
+    <div class="news-feature" id="newsFeature">
+      <figure class="nf-art" aria-hidden="true"><svg id="newsArt" viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice"></svg></figure>
+      <div class="nf-list">
+        <h3>Son dakika</h3>
+        <ul id="newsLive"><li class="empty">Haberler yükleniyor…</li></ul>
+      </div>
+    </div>
+    <div class="mk-grid two">
+      <div class="panel"><h3>Kripto ve Bitcoin haberleri</h3><div class="tv-box news" id="tvNewsCrypto"></div></div>
+      <div class="panel"><h3>Nasdaq ve ABD borsası haberleri</h3><div class="tv-box news" id="tvNewsStock"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section class="band port" id="portfoy">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Portföyüm</h2>
+      <p>Varlıklarınız bu tarayıcıda saklanır, değerleri canlı fiyatla güncellenir. Örnek satırlar size göstermek içindir; silebilirsiniz.</p>
+    </div>
+    <div class="pf-top">
+      <div class="pf-total panel">
+        <div class="pf-cur" role="group" aria-label="Para birimi">
+          <button class="on" data-c="USD">USD</button><button data-c="TRY">TRY</button>
+        </div>
+        <small>Toplam değer</small>
+        <strong id="pfTotal">—</strong>
+        <div class="pf-pl"><span>Kâr / zarar</span><b id="pfPL">—</b></div>
+        <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
+        <div class="alloc" id="pfAlloc"></div>
+        <ul class="legend" id="pfLegend"></ul>
+      </div>
+      <form class="pf-form panel" id="pfForm" autocomplete="off">
+        <h3 id="pfFormTitle">Varlık ekle</h3>
+        <div class="seg" role="radiogroup" aria-label="Tür">
+          <label><input type="radio" name="kind" value="crypto" checked> Kripto</label>
+          <label><input type="radio" name="kind" value="stock"> Nasdaq hissesi</label>
+        </div>
+        <label>Sembol <input id="fSym" list="symList" required placeholder="BTC, ETH, NVDA, AAPL…" maxlength="12"></label>
+        <datalist id="symList"><option>BTC</option><option>ETH</option><option>SOL</option><option>BNB</option><option>XRP</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option></datalist>
+        <div class="row2">
+          <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
+          <label>Alış fiyatı ($) <input id="fCost" type="number" step="any" min="0" required inputmode="decimal"></label>
+        </div>
+        <label class="stock-only">Güncel fiyat ($) <input id="fPx" type="number" step="any" min="0" inputmode="decimal" placeholder="Canlı veri yoksa elle girin"></label>
+        <div class="form-btns">
+          <button class="btn" type="submit" id="fSubmit">Portföye ekle</button>
+          <button class="btn ghost-d" type="button" id="fCancel" hidden>Vazgeç</button>
+        </div>
+        <p class="note" id="fMsg"></p>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="scroll">
+        <table class="pf-table stack">
+          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">K/Z</th><th></th></tr></thead>
+          <tbody id="pfRows"></tbody>
+        </table>
+      </div>
+      <div class="pf-foot"><button class="btn ghost-d small" id="pfUndo" hidden>Son silmeyi geri al</button></div>
+    </div>
+
+    <details class="panel settings" id="settings">
+      <summary>Nasdaq hisseleri için canlı veri anahtarı (isteğe bağlı)</summary>
+      <p>Bitcoin ve kripto verileri anahtarsız çalışır. Nasdaq hisselerinde saniyelik fiyat, işlem bandı ve ek haber için ücretsiz bir <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub</a> anahtarı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+      <form id="keyForm" class="key-row">
+        <input id="fhKey" type="password" placeholder="Finnhub API anahtarı" autocomplete="off">
+        <button class="btn small" type="submit">Kaydet</button>
+        <button class="btn ghost-d small" type="button" id="fhClear">Sil</button>
+      </form>
+      <p class="note" id="keyMsg"></p>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="logo inv" href="#ana-sayfa"><span><b>PIYAVEX</b><small>Global Markets</small></span></a>
+      <p>Dünyanın tüm piyasaları tek ekranda.</p>
+    </div>
+    <nav>
+      <a href="#piyasalar">Piyasalar</a><a href="#alim-satim">Alım-satım</a><a href="#haberler">Haberler</a><a href="#portfoy">Portföy</a>
+    </nav>
+    <p class="legal">Veriler: Binance (kripto, anlık), TradingView (endeks, hisse, haber), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
