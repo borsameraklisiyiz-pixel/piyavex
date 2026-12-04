@@ -1973,7 +1973,7 @@ async function etfExtra(sym, r) {
     ['Varlık sayısı', d?.n ? F[0].format(d.n) : '—'],
     ['İşlem gördüğü borsa', r[2] || '—']
   ];
-  $('#eFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#eFacts').innerHTML = facts.filter(f => !(f[0] === 'Takip ettiği' && f[1] === '—')).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#eTopH').textContent = ss ? 'Bağlı olduğu hisse' : 'En büyük 5 varlık';
   let top = [];
   if (ss) {
