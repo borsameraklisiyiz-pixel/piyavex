@@ -3,6 +3,8 @@
   data/cik.json            sembol -> SEC şirket numarası (CIK)
   data/insider/SYM.json    şirket yöneticilerinin alım-satımları (Form 4), son 365 gün
   data/insider/_son.json   son 30 günün en büyük yönetici alımları ve satışları
+  data/sec/SYM.json        şirketin kendi hisse geri alımı, hisse satışı ve hisse sayısı (10-K/10-Q)
+  data/sec/_frames.json    yıllık "en çok geri alan / satan" sıralaması
 
 SEC, otomatik isteklerde iletişim bilgisi içeren bir User-Agent ister:
   SEC_UA="PIYAVEX ad@ornek.com" python3 scripts/sec_data.py --days 5
@@ -275,17 +277,111 @@ def insider(days, by_cik):
     print('şirket dosyası:', len(files), file=sys.stderr)
 
 
+SECD = DATA / 'sec'
+BUY_TAGS = ['PaymentsForRepurchaseOfCommonStock', 'PaymentsForRepurchaseOfEquity']
+SELL_TAGS = ['ProceedsFromIssuanceOfCommonStock', 'ProceedsFromIssuanceOrSaleOfEquity']
+
+
+def concept(cik, tax, tag):
+    raw = get(f'https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/{tax}/{tag}.json', tries=3)
+    return json.loads(raw) if raw else None
+
+
+def trim_usd(j, cut):
+    """Yalnızca 10-K/10-Q'daki süre değerleri; tarayıcı çeyrekleri kendisi hesaplar."""
+    rows = [{'start': f['start'], 'end': f['end'], 'val': f['val'], 'form': f['form'], 'filed': f['filed']}
+            for f in (j or {}).get('units', {}).get('USD', [])
+            if f.get('start') and f.get('end', '') >= cut and str(f.get('form', '')).startswith(('10-K', '10-Q'))]
+    return {'units': {'USD': rows}} if rows else None
+
+
+def best(cik, tags, cut):
+    out = None
+    for t in tags:
+        j = trim_usd(concept(cik, 'us-gaap', t), cut)
+        if j and (not out or max(f['end'] for f in j['units']['USD']) > max(f['end'] for f in out['units']['USD'])):
+            out = j
+        # ilk etiket güncelse ikinciye bakmaya gerek yok
+        if out and max(f['end'] for f in out['units']['USD']) >= (dt.date.today() - dt.timedelta(days=400)).isoformat():
+            break
+    return out
+
+
+def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
+    """Piyasa değeri 2 mr $ üzeri şirketlerin geri alım / hisse satışı / hisse sayısı verisi."""
+    SECD.mkdir(parents=True, exist_ok=True)
+    cut = (dt.date.today() - dt.timedelta(days=7 * 366)).isoformat()
+    now = dt.datetime.now(dt.timezone.utc)
+    done, seen = 0, set()
+    for r in sorted((r for r in us if r[3] == 'H' and (r[5] or 0) >= limit_min), key=lambda r: -(r[5] or 0)):
+        sym = norm(r[0])
+        cik = cik_map.get(sym)
+        if not cik or cik in seen:
+            continue
+        seen.add(cik)
+        p = SECD / f'{sym}.json'
+        if p.exists():
+            try:
+                old = json.loads(p.read_text())
+                age = now - dt.datetime.fromisoformat(old['asOf'].replace('Z', '+00:00'))
+                if age.days < max_age_days:
+                    continue
+            except (ValueError, KeyError):
+                pass
+        if done >= budget:
+            break
+        try:
+            buy, sell = best(cik, BUY_TAGS, cut), best(cik, SELL_TAGS, cut)
+            shj = concept(cik, 'dei', 'EntityCommonStockSharesOutstanding')
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            print('atlandı', sym, e, file=sys.stderr)
+            continue
+        sh = [{'end': f['end'], 'val': f['val'], 'accn': f.get('accn', '')}
+              for f in (shj or {}).get('units', {}).get('shares', []) if f.get('end', '') >= cut]
+        p.write_text(json.dumps({'sym': r[0], 'cik': cik, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'buy': buy, 'sell': sell,
+                                 'sh': {'units': {'shares': sh}} if sh else None}, separators=(',', ':')))
+        done += 1
+        if done % 200 == 0:
+            print('geri alım:', done, 'şirket', file=sys.stderr)
+    print('geri alım dosyası güncellendi:', done, file=sys.stderr)
+
+
+def frames(cik_map):
+    """'En çok geri alan / hisse satan şirketler' sıralaması için yıllık SEC tabloları."""
+    SECD.mkdir(parents=True, exist_ok=True)
+    listed = set(cik_map.values())
+    d = dt.date.today()
+    y0 = d.year - (1 if d.month >= 4 else 2)
+    out = {'asOf': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'buy': {}, 'sell': {}}
+    for kind, tag in (('buy', BUY_TAGS[0]), ('sell', SELL_TAGS[0])):
+        for y in range(y0, y0 - 4, -1):
+            raw = get(f'https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/CY{y}.json', tries=3)
+            if not raw:
+                continue
+            rows = [[x['cik'], x['val'], x.get('end', '')] for x in json.loads(raw).get('data', [])
+                    if x.get('val', 0) > 0 and x['cik'] in listed]
+            rows.sort(key=lambda x: -x[1])
+            out[kind][str(y)] = rows[:400]
+    (SECD / '_frames.json').write_text(json.dumps(out, separators=(',', ':')))
+    print('sıralama yılları:', list(out['buy']), file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--days', type=int, default=5, help='kaç günlük Form 4 taransın')
     ap.add_argument('--backfill', type=int, default=120, help='hiç veri yoksa kaç gün geriye gidilsin')
+    ap.add_argument('--only', choices=['insider', 'buyback'], help='yalnızca bir bölümü güncelle')
     a = ap.parse_args()
     if not any(p for p in INS.glob('*.json') if not p.name.startswith('_')):
         a.days = max(a.days, a.backfill)
     if not re.search(r'\S+@\S+\.\S+', UA):
         sys.exit('SEC_UA ortam değişkeni gerekli, ör. SEC_UA="PIYAVEX ad@ornek.com"')
     cik, us = load_cik()
-    insider(a.days, universe(cik, us))
+    if a.only != 'insider':
+        frames(cik)
+        buybacks(cik, us)
+    if a.only != 'buyback':
+        insider(a.days, universe(cik, us))
 
 
 if __name__ == '__main__':

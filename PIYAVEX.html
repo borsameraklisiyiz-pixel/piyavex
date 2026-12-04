@@ -2216,6 +2216,12 @@ async function kaLoad(sym, scroll) {
     $('#kaStats').innerHTML = '<p class="note">Bu sembol için SEC raporu bulunamadı. Yabancı şirketlerin bir kısmı (ör. ADR’ler) ve fonlar bu raporları vermez.</p>';
     return;
   }
+  const pick = a => a.map(periods).filter(p => p.last).sort((x, y) => y.last.localeCompare(x.last))[0] || { q: new Map(), y: new Map(), last: '' };
+  // 1) PIYAVEX'in her gün SEC'ten topladığı veri (tarayıcıdan SEC'e doğrudan erişim çoğu zaman engellenir)
+  const saved = await repoGet(`data/sec/${ckey(sym)}.json`);
+  if (id !== ka.req) return;
+  if (saved) { kaRender(cik, pick([saved.buy]), pick([saved.sell]), shareCount(saved.sh)); return; }
+  // 2) toplanmamış şirketler için SEC'i doğrudan dene
   try {
     const c = 'companyconcept/CIK' + pad10(cik);
     const res = await Promise.all([
@@ -2224,10 +2230,11 @@ async function kaLoad(sym, scroll) {
       secGet(`${c}/dei/EntityCommonStockSharesOutstanding.json`)
     ]);
     if (id !== ka.req) return;
-    const pick = a => a.map(periods).filter(p => p.last).sort((x, y) => y.last.localeCompare(x.last))[0] || { q: new Map(), y: new Map(), last: '' };
     kaRender(cik, pick(res.slice(0, 2)), pick(res.slice(2, 4)), shareCount(res[4]));
   } catch {
-    if (id === ka.req) $('#kaStats').innerHTML = `<p class="note">SEC’e şu an ulaşılamadı. Biraz sonra tekrar deneyin ya da <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">şirketin raporlarını SEC’te açın</a>.</p>`;
+    if (id === ka.req) $('#kaStats').innerHTML = `<p class="note">${saved === null && ka.framesOk
+      ? 'PIYAVEX bu bölümde piyasa değeri 2 milyar doların üzerindeki ABD şirketlerini izler; bu şirket için kayıt yok.'
+      : 'Geri alım verileri hazırlanıyor. Kısa süre içinde burada görünecek.'} <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">Şirketin raporlarını SEC’te açın</a>.</p>`;
   }
 }
 function kaRender(cik, buy, sell, sh) {
@@ -2308,24 +2315,34 @@ function renderIns() {
   $('#kaInsMore').hidden = rows.length <= ka.lim;
 }
 
-function kaYears() {
+let framesP = null;
+const getFrames = () => framesP || (framesP = repoGet('data/sec/_frames.json').then(f => { ka.framesOk = !!f; return f; }));
+async function kaYears() {
   const d = new Date(), y0 = d.getFullYear() - (d.getMonth() >= 3 ? 1 : 2);
-  ka.year = y0;
-  $('#kaYear').innerHTML = [0, 1, 2, 3].map(i => `<option value="${y0 - i}">${y0 - i} yılı</option>`).join('');
+  let ys = [0, 1, 2, 3].map(i => y0 - i);
+  const f = await getFrames();
+  if (f && Object.keys(f.buy || {}).length) ys = Object.keys(f.buy).map(Number).sort((a, b) => b - a);
+  if (!ys.includes(ka.year)) ka.year = ys[0];
+  $('#kaYear').innerHTML = ys.map(y => `<option value="${y}"${y === ka.year ? ' selected' : ''}>${y} yılı</option>`).join('');
 }
 async function kaRank() {
-  const key = ka.kind + ka.year;
-  $('#kaRank').innerHTML = '<tbody><tr><td class="note">SEC verileri okunuyor…</td></tr></tbody>';
+  $('#kaRank').innerHTML = '<tbody><tr><td class="note">Veriler okunuyor…</td></tr></tbody>';
   try {
+    await kaYears();
+    const key = ka.kind + ka.year;
     if (!ka.rank[key]) {
-      const tag = ka.kind === 'buy' ? BUY_TAGS[0] : SELL_TAGS[0];
-      const [j, cm] = await Promise.all([secGet(`frames/us-gaap/${tag}/USD/CY${ka.year}.json`), cikMap(), usReady]);
+      const [f, cm] = await Promise.all([getFrames(), cikMap(), usReady]);
       if (!ka.rev) { ka.rev = new Map(); us.data.forEach(r => { const c = cm[ckey(r[0])]; if (c && r[3] === 'H' && !ka.rev.has(c)) ka.rev.set(c, r); }); }
-      ka.rank[key] = (j?.data || []).filter(d => d.val > 0 && ka.rev.has(d.cik)).sort((a, b) => b.val - a.val).map(d => ({ v: d.val, end: d.end, r: ka.rev.get(d.cik) }));
+      let rows = f?.[ka.kind]?.[ka.year]?.map(x => ({ cik: x[0], val: x[1], end: x[2] }));
+      if (!rows) {
+        const tag = ka.kind === 'buy' ? BUY_TAGS[0] : SELL_TAGS[0];
+        rows = (await secGet(`frames/us-gaap/${tag}/USD/CY${ka.year}.json`))?.data || [];
+      }
+      ka.rank[key] = rows.filter(d => d.val > 0 && ka.rev.has(d.cik)).sort((a, b) => b.val - a.val).map(d => ({ v: d.val, end: d.end, r: ka.rev.get(d.cik) }));
     }
     renderRank();
   } catch {
-    $('#kaRank').innerHTML = '<tbody><tr><td class="note">SEC’e şu an ulaşılamadı. Biraz sonra tekrar deneyin.</td></tr></tbody>';
+    $('#kaRank').innerHTML = '<tbody><tr><td class="note">Sıralama verileri hazırlanıyor. Kısa süre içinde burada görünecek.</td></tr></tbody>';
   }
 }
 function renderRank() {
@@ -2393,7 +2410,6 @@ $('#kaTopKind').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-s]'); if (tr) kaLoad(tr.dataset.s, true);
 }));
 $('#dKa').addEventListener('click', () => { if (us.sel) kaLoad(us.sel, true); });
-kaYears();
 function kaStart() {
   if (ka.started) return;
   ka.started = true;
