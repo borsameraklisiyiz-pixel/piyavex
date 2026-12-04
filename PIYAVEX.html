@@ -36,7 +36,7 @@ img,svg{max-width:100%}
 .r{text-align:right}
 .note{color:var(--mute);font-size:13px;margin:10px 0 0}
 .scroll{overflow-x:auto}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.tape{overflow-x:auto}}
 
 /* header */
 .top{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
@@ -59,7 +59,19 @@ img,svg{max-width:100%}
 .menu-btn{display:none;width:44px;height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;flex-direction:column;justify-content:center;gap:5px;padding:0 11px;cursor:pointer}
 .menu-btn span{height:2px;background:var(--bord);border-radius:2px}
 .blocked{background:var(--bord);color:#fff;font-size:14px;padding:10px max(16px,4vw);text-align:center}
-.tape{height:46px;border-top:1px solid var(--line);overflow:hidden}
+.tape{height:46px;border-top:1px solid var(--line);overflow:hidden;background:#fff}
+.tape-track{display:flex;width:max-content;height:100%;animation:tape 70s linear infinite}
+.tape:hover .tape-track,.tape:focus-within .tape-track{animation-play-state:paused}
+@keyframes tape{to{transform:translateX(-50%)}}
+.ti{display:flex;align-items:center;gap:8px;height:100%;padding:0 18px;border:0;border-right:1px solid var(--line);background:none;font:14px Inter,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ti:hover{background:var(--rose2)}
+.ti b{font-weight:700}
+.ti .p{font-weight:600}
+.ti .p.mute{color:var(--mute);font-weight:500}
+.ti .c{font-weight:600}
+.quote[role=button]{cursor:pointer}
+.quote[role=button]:hover{box-shadow:0 18px 40px -14px rgba(0,0,0,.6)}
+.tvq-box,#tvInfo{pointer-events:none}
 
 /* hero */
 .hero{position:relative;background:linear-gradient(160deg,var(--bord2) 0%,var(--bord) 45%,var(--bord-d) 100%);color:#fff;overflow:hidden}
@@ -368,7 +380,7 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
     <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
-  <div class="tape" id="tvTape"></div>
+  <div class="tape" id="tape" aria-label="Kayan fiyat şeridi"><div class="tape-track" id="tapeTrack"></div></div>
   <div class="blocked" id="blocked" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
@@ -386,18 +398,18 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
       </div>
     </div>
     <div class="quotes">
-      <article class="quote" id="qBTC">
+      <article class="quote" id="qBTC" role="button" tabindex="0" title="Bitcoin grafiğini aç">
         <header><span class="coin btc">₿</span><div><b>Bitcoin</b><small>BTC / USDT · Binance</small></div><em class="chg" data-f="chg">—</em></header>
         <strong class="px" data-f="px">—</strong>
         <dl>
           <div><dt>24s yüksek</dt><dd data-f="hi">—</dd></div>
           <div><dt>24s düşük</dt><dd data-f="lo">—</dd></div>
           <div><dt>24s hacim</dt><dd data-f="vol">—</dd></div>
-          <div><dt>TRY karşılığı</dt><dd data-f="try">—</dd></div>
+          <div><dt>TL karşılığı (USDT/TL)</dt><dd data-f="try">—</dd></div>
         </dl>
         <p class="upd" id="updBTC">Fiyat bekleniyor…</p>
       </article>
-      <article class="quote tvq">
+      <article class="quote tvq" id="qNDX" role="button" tabindex="0" title="Nasdaq 100 grafiğini aç">
         <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
         <p class="mline" data-mstat></p>
         <div class="tvq-box" id="tvNdx"></div>
@@ -506,7 +518,7 @@ b.buy{color:var(--up)}b.sell{color:var(--down)}
       </div>
       <div class="scroll">
         <table class="mk-table">
-          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺)</th></tr></thead>
+          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺, USDT/TL)</th></tr></thead>
           <tbody id="cRows"><tr><td colspan="8" class="note">Fiyatlar yükleniyor…</td></tr></tbody>
         </table>
       </div>
@@ -791,12 +803,6 @@ function tv(id, file, cfg) {
   c.appendChild(s);
   box.appendChild(c);
 }
-const TAPE = [
-  ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['NASDAQ:NVDA', 'NVIDIA'], ['NASDAQ:AAPL', 'Apple'],
-  ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:TSLA', 'Tesla'], ['BINANCE:ETHUSDT', 'Ethereum'], ['FOREXCOM:SPXUSD', 'S&P 500'],
-  ['FX_IDC:USDTRY', 'USD/TRY'], ['TVC:GOLD', 'Altın'], ['BIST:XU100', 'BIST 100']
-];
-tv('tvTape', 'ticker-tape', { symbols: TAPE.map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive' });
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => tv('tvChart', 'advanced-chart', {
   autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
@@ -1241,7 +1247,7 @@ $('#keyForm').addEventListener('submit', e => {
   fhKey = v; store.set('pvx.fh', v);
   $('#fhKey').value = '••••••••';
   $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
-  startUS(); pollStocks();
+  startUS(); pollStocks(); pollTape();
 });
 $('#fhClear').addEventListener('click', () => {
   fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
@@ -1428,6 +1434,57 @@ function openWanted() {
 }
 selectUS('AAPL', false);
 loadUS();
+
+/* ---------- kayan fiyat şeridi (PIYAVEX'in kendi verisi; tıklayınca grafik site içinde açılır) ---------- */
+const TAPE = [
+  { k: 'c', s: 'BTC', n: 'Bitcoin' }, { k: 'i', s: 'QQQ', n: 'Nasdaq 100 (QQQ)', tv: 'FOREXCOM:NSXUSD' }, { k: 'c', s: 'ETH', n: 'Ethereum' },
+  { k: 'u', s: 'NVDA', n: 'NVIDIA' }, { k: 'u', s: 'AAPL', n: 'Apple' }, { k: 'c', s: 'SOL', n: 'Solana' }, { k: 'u', s: 'MSFT', n: 'Microsoft' },
+  { k: 'u', s: 'TSLA', n: 'Tesla' }, { k: 'c', s: 'XRP', n: 'XRP' }, { k: 'u', s: 'AMZN', n: 'Amazon' }, { k: 'i', s: 'SPY', n: 'S&P 500 (SPY)', tv: 'FOREXCOM:SPXUSD' },
+  { k: 'c', s: 'BNB', n: 'BNB' }, { k: 't', s: 'USDTTRY', n: 'USDT/TL' }, { k: 'u', s: 'META', n: 'Meta' }, { k: 'c', s: 'DOGE', n: 'Dogecoin' }, { k: 'u', s: 'GOOGL', n: 'Alphabet' }
+];
+const tapeItem = (it, i) => `<button type="button" class="ti" data-ti="${i}"><b>${esc(it.n)}</b><span class="p"></span><span class="c"></span></button>`;
+$('#tapeTrack').innerHTML = TAPE.map(tapeItem).join('') + TAPE.map(tapeItem).join('');
+function paintTape() {
+  TAPE.forEach((it, i) => {
+    let p = null, c = null, cur = '$';
+    if (it.k === 'c' && prices[it.s]) ({ p, c } = prices[it.s]);
+    if (it.k === 't' && usdtry) { p = usdtry; cur = '₺'; }
+    if ((it.k === 'u' || it.k === 'i') && usQuote[it.s]) { p = usQuote[it.s].c; c = usQuote[it.s].dp; }
+    $$(`[data-ti="${i}"]`).forEach(el => {
+      $('.p', el).textContent = p != null ? (cur === '₺' ? '₺' + F[4].format(p) : '$' + fmtPx(p)) : (it.k === 'u' || it.k === 'i' ? 'Grafik ›' : '—');
+      $('.p', el).classList.toggle('mute', p == null);
+      $('.c', el).textContent = c != null ? fmtPct(c) : '';
+      $('.c', el).className = 'c ' + (c == null ? '' : c >= 0 ? 'up-t' : 'down-t');
+    });
+  });
+}
+setInterval(paintTape, 1500);
+async function pollTape() {
+  if (!fhKey) return;
+  for (const it of TAPE.filter(t => t.k === 'u' || t.k === 'i')) {
+    try {
+      const j = await (await fetch(`https://finnhub.io/api/v1/quote?symbol=${it.s}&token=${encodeURIComponent(fhKey)}`)).json();
+      if (j.c) { usQuote[it.s] = { c: j.c, dp: j.dp || 0, t: Date.now() }; stockPx[it.s] = j.c; }
+    } catch { /* atla */ }
+  }
+}
+pollTape(); setInterval(pollTape, 60000);
+function openChart(sym) {
+  chart(sym);
+  $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
+  $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
+}
+function openTape(it) {
+  if (it.k === 'c') openChart(`BINANCE:${it.s}USDT`);
+  else if (it.k === 't') openChart('BINANCE:USDTTRY');
+  else if (it.k === 'i') openChart(it.tv);
+  else { selectUS(it.s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
+}
+$('#tapeTrack').addEventListener('click', e => { const b = e.target.closest('[data-ti]'); if (b) openTape(TAPE[+b.dataset.ti]); });
+for (const [id, sym] of [['#qBTC', 'BINANCE:BTCUSDT'], ['#qNDX', 'FOREXCOM:NSXUSD']]) {
+  $(id).addEventListener('click', () => openChart(sym));
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openChart(sym); });
+}
 
 /* ---------- portföy ---------- */
 const SAMPLE = [

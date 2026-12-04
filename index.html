@@ -32,7 +32,7 @@
     <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
-  <div class="tape" id="tvTape"></div>
+  <div class="tape" id="tape" aria-label="Kayan fiyat şeridi"><div class="tape-track" id="tapeTrack"></div></div>
   <div class="blocked" id="blocked" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
@@ -50,18 +50,18 @@
       </div>
     </div>
     <div class="quotes">
-      <article class="quote" id="qBTC">
+      <article class="quote" id="qBTC" role="button" tabindex="0" title="Bitcoin grafiğini aç">
         <header><span class="coin btc">₿</span><div><b>Bitcoin</b><small>BTC / USDT · Binance</small></div><em class="chg" data-f="chg">—</em></header>
         <strong class="px" data-f="px">—</strong>
         <dl>
           <div><dt>24s yüksek</dt><dd data-f="hi">—</dd></div>
           <div><dt>24s düşük</dt><dd data-f="lo">—</dd></div>
           <div><dt>24s hacim</dt><dd data-f="vol">—</dd></div>
-          <div><dt>TRY karşılığı</dt><dd data-f="try">—</dd></div>
+          <div><dt>TL karşılığı (USDT/TL)</dt><dd data-f="try">—</dd></div>
         </dl>
         <p class="upd" id="updBTC">Fiyat bekleniyor…</p>
       </article>
-      <article class="quote tvq">
+      <article class="quote tvq" id="qNDX" role="button" tabindex="0" title="Nasdaq 100 grafiğini aç">
         <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
         <p class="mline" data-mstat></p>
         <div class="tvq-box" id="tvNdx"></div>
@@ -170,7 +170,7 @@
       </div>
       <div class="scroll">
         <table class="mk-table">
-          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺)</th></tr></thead>
+          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r">24s</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺, USDT/TL)</th></tr></thead>
           <tbody id="cRows"><tr><td colspan="8" class="note">Fiyatlar yükleniyor…</td></tr></tbody>
         </table>
       </div>

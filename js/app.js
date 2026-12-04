@@ -91,12 +91,6 @@ function tv(id, file, cfg) {
   c.appendChild(s);
   box.appendChild(c);
 }
-const TAPE = [
-  ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['NASDAQ:NVDA', 'NVIDIA'], ['NASDAQ:AAPL', 'Apple'],
-  ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:TSLA', 'Tesla'], ['BINANCE:ETHUSDT', 'Ethereum'], ['FOREXCOM:SPXUSD', 'S&P 500'],
-  ['FX_IDC:USDTRY', 'USD/TRY'], ['TVC:GOLD', 'Altın'], ['BIST:XU100', 'BIST 100']
-];
-tv('tvTape', 'ticker-tape', { symbols: TAPE.map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive' });
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => tv('tvChart', 'advanced-chart', {
   autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
@@ -541,7 +535,7 @@ $('#keyForm').addEventListener('submit', e => {
   fhKey = v; store.set('pvx.fh', v);
   $('#fhKey').value = '••••••••';
   $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
-  startUS(); pollStocks();
+  startUS(); pollStocks(); pollTape();
 });
 $('#fhClear').addEventListener('click', () => {
   fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
@@ -728,6 +722,57 @@ function openWanted() {
 }
 selectUS('AAPL', false);
 loadUS();
+
+/* ---------- kayan fiyat şeridi (PIYAVEX'in kendi verisi; tıklayınca grafik site içinde açılır) ---------- */
+const TAPE = [
+  { k: 'c', s: 'BTC', n: 'Bitcoin' }, { k: 'i', s: 'QQQ', n: 'Nasdaq 100 (QQQ)', tv: 'FOREXCOM:NSXUSD' }, { k: 'c', s: 'ETH', n: 'Ethereum' },
+  { k: 'u', s: 'NVDA', n: 'NVIDIA' }, { k: 'u', s: 'AAPL', n: 'Apple' }, { k: 'c', s: 'SOL', n: 'Solana' }, { k: 'u', s: 'MSFT', n: 'Microsoft' },
+  { k: 'u', s: 'TSLA', n: 'Tesla' }, { k: 'c', s: 'XRP', n: 'XRP' }, { k: 'u', s: 'AMZN', n: 'Amazon' }, { k: 'i', s: 'SPY', n: 'S&P 500 (SPY)', tv: 'FOREXCOM:SPXUSD' },
+  { k: 'c', s: 'BNB', n: 'BNB' }, { k: 't', s: 'USDTTRY', n: 'USDT/TL' }, { k: 'u', s: 'META', n: 'Meta' }, { k: 'c', s: 'DOGE', n: 'Dogecoin' }, { k: 'u', s: 'GOOGL', n: 'Alphabet' }
+];
+const tapeItem = (it, i) => `<button type="button" class="ti" data-ti="${i}"><b>${esc(it.n)}</b><span class="p"></span><span class="c"></span></button>`;
+$('#tapeTrack').innerHTML = TAPE.map(tapeItem).join('') + TAPE.map(tapeItem).join('');
+function paintTape() {
+  TAPE.forEach((it, i) => {
+    let p = null, c = null, cur = '$';
+    if (it.k === 'c' && prices[it.s]) ({ p, c } = prices[it.s]);
+    if (it.k === 't' && usdtry) { p = usdtry; cur = '₺'; }
+    if ((it.k === 'u' || it.k === 'i') && usQuote[it.s]) { p = usQuote[it.s].c; c = usQuote[it.s].dp; }
+    $$(`[data-ti="${i}"]`).forEach(el => {
+      $('.p', el).textContent = p != null ? (cur === '₺' ? '₺' + F[4].format(p) : '$' + fmtPx(p)) : (it.k === 'u' || it.k === 'i' ? 'Grafik ›' : '—');
+      $('.p', el).classList.toggle('mute', p == null);
+      $('.c', el).textContent = c != null ? fmtPct(c) : '';
+      $('.c', el).className = 'c ' + (c == null ? '' : c >= 0 ? 'up-t' : 'down-t');
+    });
+  });
+}
+setInterval(paintTape, 1500);
+async function pollTape() {
+  if (!fhKey) return;
+  for (const it of TAPE.filter(t => t.k === 'u' || t.k === 'i')) {
+    try {
+      const j = await (await fetch(`https://finnhub.io/api/v1/quote?symbol=${it.s}&token=${encodeURIComponent(fhKey)}`)).json();
+      if (j.c) { usQuote[it.s] = { c: j.c, dp: j.dp || 0, t: Date.now() }; stockPx[it.s] = j.c; }
+    } catch { /* atla */ }
+  }
+}
+pollTape(); setInterval(pollTape, 60000);
+function openChart(sym) {
+  chart(sym);
+  $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
+  $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
+}
+function openTape(it) {
+  if (it.k === 'c') openChart(`BINANCE:${it.s}USDT`);
+  else if (it.k === 't') openChart('BINANCE:USDTTRY');
+  else if (it.k === 'i') openChart(it.tv);
+  else { selectUS(it.s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
+}
+$('#tapeTrack').addEventListener('click', e => { const b = e.target.closest('[data-ti]'); if (b) openTape(TAPE[+b.dataset.ti]); });
+for (const [id, sym] of [['#qBTC', 'BINANCE:BTCUSDT'], ['#qNDX', 'FOREXCOM:NSXUSD']]) {
+  $(id).addEventListener('click', () => openChart(sym));
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openChart(sym); });
+}
 
 /* ---------- portföy ---------- */
 const SAMPLE = [
