@@ -18,17 +18,17 @@ Bilgisayarda denemek için `index.html` dosyasını Chrome’da açmanız yeterl
 ## Veriler nereden geliyor
 | Bölüm | Kaynak | Anahtar |
 |---|---|---|
-| Tüm kripto paralar (Binance'teki bütün USDT pariteleri, saniyelik) | Binance WebSocket, yedek: CoinGecko | Gerekmez |
+| Tüm kripto paralar (Binance'teki bütün USDT pariteleri, saniyelik) | Binance; erişilemezse OKX (saniyelik) ve CoinGecko (dakikalık) | Gerekmez |
 | Tüm ABD hisseleri ve ETF'ler (12.807 sembol, arama) | `data/us.json` (Nasdaq listeleri, 4 Aralık 2026) + TradingView fiyat | Gerekmez |
-| Alım-satım akışı, balina işlemleri, emir defteri | Binance WebSocket | Gerekmez |
+| Alım-satım akışı, balina işlemleri, emir defteri | Binance → OKX → Coinbase (ilk ulaşılan) | Gerekmez |
 | Nasdaq 100, hisse grafikleri, ısı haritası, en çok işlem görenler | TradingView widget | Gerekmez |
-| Haber panelleri | TradingView haber akışı | Gerekmez |
-| Son dakika listesi | CryptoCompare, isteğe bağlı Finnhub | Gerekmez |
+| Haberler (Türkçe) | TradingView haber akışı | Gerekmez |
 | ETF içerikleri (QQQ, SPY, VOO, IVV, RSP, DIA, TQQQ, SQQQ, XL* sektör ETF'leri) | `data/etf.json`: endeks bileşenleri Wikipedia'dan, ağırlıklar piyasa değerinden yaklaşık (4 Aralık 2026) | Gerekmez |
 | Nasdaq hisselerinde saniyelik işlem bandı ve portföy fiyatı | Finnhub | Ücretsiz anahtar (site içinden girilir) |
 
 ## Notlar
 - Portföy, ziyaretçinin kendi tarayıcısında saklanır (localStorage). Hesap ve sunucu tarafında kayıt istenirse sonraki adımda eklenebilir.
 - ABD borsaları alıcı ve satıcının kimliğini paylaşmaz. Hisselerde yön, fiyat hareketinden (tik kuralı) tahmin edilir. Kriptoda yön borsanın kendi verisidir.
-- Bazı ülkelerde Binance erişimi kısıtlı olabilir. Site önce `data-stream.binance.vision`, sonra `stream.binance.com` adresini dener.
+- Binance'e ulaşılamazsa site kendiliğinden OKX, Coinbase ve CoinGecko'ya geçer; fiyatın kaynağı sitede yazar.
+- Tek dosyalık sürümü yenilemek için: `python3 build_single.py`
 - Site yatırım tavsiyesi vermez.
