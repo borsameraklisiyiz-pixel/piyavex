@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=32a5c07e">
+<link rel="stylesheet" href="css/style.css?v=dc58723d">
 </head>
 <body>
 
@@ -20,16 +20,17 @@
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M18 48V16h16a10 10 0 0 1 0 20H26v12" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="M40 50l6-8 5 4 7-10" fill="none" stroke="#f4b9c6" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span><b>PIYAVEX</b><small>Global Markets</small></span>
     </a>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Ana menü">
       <a href="#piyasalar">Piyasalar</a>
-      <a href="#borsa" data-mkt="us">ABD borsası</a>
-      <a href="#borsa" data-mkt="bist">Borsa İstanbul</a>
-      <a href="#hisseler">Hisse &amp; ETF</a>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Borsalar <i aria-hidden="true">▾</i></button>
+        <div class="nav-dd-menu"><a href="#borsa" data-mkt="us">🇺🇸 ABD borsası</a><a href="#borsa" data-mkt="bist">🇹🇷 Borsa İstanbul</a><a href="#hisseler">Hisse ve ETF sayfaları</a></div>
+      </div>
       <a href="#kripto">Kripto</a>
-      <a href="#karsilastir">Karşılaştır</a>
-      <a href="#kim-aldi">Kim aldı, kim sattı</a>
-      <a href="#yatirsaydin">1000 $ yatırsaydım</a>
-      <a href="#portfoy">Portföy oluştur</a>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Araçlar <i aria-hidden="true">▾</i></button>
+        <div class="nav-dd-menu"><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#yatirsaydin">1000 $ yatırsaydım</a><a href="#portfoy">Portföy oluştur</a></div>
+      </div>
       <a href="#haberler">Haberler</a>
     </nav>
     <div class="status" id="status" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
@@ -622,6 +623,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=e37f843c"></script>
+<script src="js/app.min.js?v=5a4849e9"></script>
 </body>
 </html>

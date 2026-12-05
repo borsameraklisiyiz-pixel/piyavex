@@ -64,10 +64,19 @@ menuBtn.addEventListener('click', () => {
   const o = nav.classList.toggle('open');
   menuBtn.setAttribute('aria-expanded', o);
 });
-nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+const ddClose = except => $$('.nav-dd').forEach(d => { if (d !== except) { d.classList.remove('open'); $('.nav-dd-btn', d).setAttribute('aria-expanded', 'false'); } });
+nav.addEventListener('click', e => {
+  const b = e.target.closest('.nav-dd-btn');
+  if (b) { const d = b.parentNode, o = d.classList.toggle('open'); b.setAttribute('aria-expanded', o); ddClose(d); return; }
+  if (e.target.closest('a')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); ddClose(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.nav-dd')) ddClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ddClose(); });
 const navObs = new IntersectionObserver(es => {
   es.forEach(en => {
-    if (en.isIntersecting) $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+    if (!en.isIntersecting) return;
+    $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id && !a.dataset.mkt));
+    $$('.nav-dd').forEach(d => $('.nav-dd-btn', d).classList.toggle('on', !!$('a.on', d) || (en.target.id === 'borsa' && !!$('a[href="#borsa"]', d))));
   });
 }, { rootMargin: '-45% 0px -50% 0px' });
 $$('main > section').forEach(s => navObs.observe(s));
