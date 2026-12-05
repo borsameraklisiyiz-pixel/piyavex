@@ -481,3 +481,13 @@ body.noscroll{overflow:hidden}
 .gone-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .gone{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:600;font-size:14px}
 .gone small{color:var(--down);font-weight:600}
+/* İletişim */
+.ct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.ct-card{display:flex;align-items:center;gap:16px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none;transition:transform .15s,box-shadow .15s}
+.ct-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(90,15,31,.12)}
+.ct-ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--bord);color:#fff;display:grid;place-items:center}
+.ct-ic.x{background:#111}
+.ct-ic svg{width:26px;height:26px}
+.ct-card small{display:block;color:var(--mute);font-size:13px}
+.ct-card b{display:block;font-size:18px;color:var(--bord);word-break:break-all}
+.ct-card em{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:2px}
