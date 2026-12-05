@@ -844,3 +844,24 @@ body[data-area] #bvMkt{display:none}
 @media (max-width:640px){.hero-pills{grid-template-columns:repeat(2,minmax(0,1fr))}.hp{min-width:0}}
 @media (max-width:760px){.foot-in{grid-template-columns:minmax(0,1fr)}.foot nav{justify-content:flex-start}}
 .tefas-f input::placeholder{text-transform:none;font-weight:500}
+/* ---- BIST alanı: kayan şerit, ısı haritası ---- */
+body[data-area="bist"] .tape-row .tape-bist{flex:1;min-width:0;overflow:hidden;border-right:0}
+.tb-track{display:flex;width:max-content;animation:tape 150s linear infinite}
+.tb-track:hover{animation-play-state:paused}
+.tb-dup{display:contents}
+@media (max-width:640px){body[data-area="bist"] .tape-row .tape-bist{display:flex}}
+.hm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hm-head h3{margin:0}
+.hm-head .seg2 button{padding:6px 12px;font-size:13px}
+.bhm{position:relative;height:520px;border-radius:12px;overflow:hidden;background:#2b2f38}
+.hm-sec{position:absolute;box-sizing:border-box;border:1px solid #1d2027;pointer-events:none}
+.hm-sl{position:absolute;left:5px;top:1px;font:700 11px/16px Inter,sans-serif;color:#d8dbe2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 10px);text-transform:uppercase;letter-spacing:.03em}
+.hm-t{position:absolute;box-sizing:border-box;border:1px solid rgba(20,22,28,.55);margin:0;padding:2px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-family:Inter,sans-serif;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.35);transition:filter .12s}
+.hm-t:hover{filter:brightness(1.18);z-index:1;outline:2px solid #fff;outline-offset:-2px}
+.hm-t b{font-weight:800;white-space:nowrap}
+.hm-t small{font-size:.72em;font-weight:600;opacity:.95;white-space:nowrap}
+#bcmpChart{margin-bottom:14px}
+@media (max-width:640px){body[data-area="bist"] .tape-bist .tb-track button{display:flex;flex:none}}
+.tb-track button{flex:none}
+@media (max-width:1240px) and (min-width:901px){.nav{gap:0}.nav a,.nav-dd-btn{padding:10px 8px;font-size:14.5px}.nav>*{flex:none}}
+@media (max-width:900px){.nav{z-index:5}.tape-row{position:relative;z-index:1}}
