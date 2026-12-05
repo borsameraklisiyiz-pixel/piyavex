@@ -346,7 +346,7 @@ body.noscroll{overflow:hidden}
 .t5-main small{color:var(--mute);font-size:13px}
 .bar{display:block;height:8px;border-radius:5px;background:var(--rose2);margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--bord);border-radius:5px}
-.top5 dl{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 0}
+.top5 dl{grid-column:2;display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:8px;margin:4px 0 0}
 .top5 dt{font-size:12.5px;color:var(--mute)}
 .top5 dd{margin:0;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .e-all .h-link{margin-bottom:12px;flex-wrap:wrap}
@@ -469,3 +469,15 @@ body.noscroll{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.quotes{overflow-x:auto}}
 .pvx-warn{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff;color:#5a0f1f;border:2px solid #7a1428;border-radius:12px;padding:12px 14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25);text-align:center}
 .pvx-warn a{color:#7a1428;text-decoration:underline}
+
+/* ETF: önceki rapora göre değişim */
+.hc{display:inline-block;font-weight:700;white-space:nowrap;font-size:14px;border-radius:6px;padding:1px 7px}
+.hc.up{color:var(--up);background:var(--upbg)}.hc.down{color:var(--down);background:var(--downbg)}
+.hc.new{color:#fff;background:var(--bord)}.hc.flat,.hc.none{color:var(--mute);font-weight:600;padding:0}
+.hc-s{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:2px}
+.hc-s.up-t{color:var(--up)}.hc-s.down-t{color:var(--down)}
+.e-gone{margin:16px 0 0;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+.e-gone>small{color:var(--mute)}
+.gone-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.gone{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);font-weight:600;font-size:14px}
+.gone small{color:var(--down);font-weight:600}

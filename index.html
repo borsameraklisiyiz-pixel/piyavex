@@ -461,10 +461,11 @@
       <div class="panel e-all" id="eAllBox">
         <div class="h-link"><h3 id="eAllH">Tüm şirketler</h3><input id="eSearch" type="search" placeholder="Şirket ara" aria-label="ETF içinde şirket ara"></div>
         <div class="scroll"><table class="pf-table stack">
-          <thead><tr><th>#</th><th>Şirket</th><th class="r">Ağırlık</th><th class="r">Piyasa değeri</th><th>Sektör</th><th class="r">Kuruluş</th></tr></thead>
+          <thead><tr><th>#</th><th>Şirket</th><th class="r">Ağırlık</th><th class="r" id="eChgTh" hidden>Değişim</th><th class="r">Piyasa değeri</th><th>Sektör</th><th class="r">Kuruluş</th></tr></thead>
           <tbody id="eRows"></tbody>
         </table></div>
         <button class="btn ghost-d more" id="eMore" hidden>Tümünü göster</button>
+        <p class="e-gone" id="eGone" hidden></p>
       </div>
     </div>
   </div>
@@ -503,6 +504,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=4c1046f1"></script>
+<script src="js/app.min.js?v=964d370b"></script>
 </body>
 </html>

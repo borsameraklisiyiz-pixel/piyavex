@@ -9,7 +9,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nf = (d) => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const F = { 0: nf(0), 2: nf(2), 4: nf(4), 6: nf(6) };
+const F = { 0: nf(0), 1: nf(1), 2: nf(2), 4: nf(4), 6: nf(6) };
 const pxDigits = p => p >= 1000 ? 2 : p >= 1 ? (p >= 10 ? 2 : 4) : 6;
 const fmtPx = p => (p == null || isNaN(p)) ? '—' : F[pxDigits(p)].format(p);
 const fmtQty = q => q >= 1000 ? F[0].format(q) : q >= 1 ? F[2].format(q) : F[4].format(q);
@@ -923,7 +923,7 @@ function holdings(sym) {
   const tot = rows.reduce((a, r) => a + val(r), 0) || 1;
   return rows.map(r => [r[0], r[1], val(r) / tot * 100, r[2], r[3], r[4]]).sort((a, b) => b[2] - a[2]);
 }
-let eList = [], eLimit = 25, eSym = '';
+let eList = [], eLimit = 25, eSym = '', eHasChg = false;
 const sheet = $('#etfSheet');
 function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
@@ -933,7 +933,8 @@ function openEtf(sym) {
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
   $('#eName').textContent = r[1];
   const h = holdings(sym);
-  eList = h || [];
+  eList = h || []; eHasChg = false;
+  $('#eGone').hidden = true;
   const facts = [
     ['Kuruluş', m ? fmtSince(m.since) : 'Bilgi yok'],
     ['İhraççı', m ? m.by : '—'],
@@ -953,6 +954,7 @@ function openEtf(sym) {
     $('#eNote').textContent = (m.lev ? m.lev + ' ' : '') + `Şirket listesi ${IDX_NAME[m.i]} endeksinden (${etfData.asOf.split('-').reverse().join('.')}). Ağırlıklar ${m.w === 'price' ? 'hisse fiyatlarına göre (endeks fiyat ağırlıklıdır)' : m.w === 'eq' ? 'eşit dağıtılmıştır (fon eşit ağırlıklıdır)' : 'piyasa değerine göre'} yaklaşık hesaplanmıştır; fonun resmi ağırlıkları biraz farklı olabilir.`;
     $('#eAllBox').hidden = false;
     renderEtfRows();
+    etfChanges(sym);
   } else {
     $('#eTop5').innerHTML = '<li class="empty">ETF bilgileri yükleniyor…</li>';
     $('#eNote').textContent = '';
@@ -1016,10 +1018,31 @@ const foundedOf = s => {
 };
 const niceName = n => /[a-z]/.test(n) ? n : String(n).toLowerCase().replace(/(^|[\s\-/&(.])([a-zçğıöşü])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Inc|Corp|Co|Ltd|Plc|Llc|Lp|Etf|Ag|Sa|Nv|Se)\b/g, w => w === 'Etf' ? 'ETF' : w);
 const cleanCo = n => String(n).replace(/\s+(-\s+)?(Class [A-Z] )?(Common Stock|Ordinary Shares|Common Shares|Capital Stock)\b.*$/i, '').replace(/\s*\((new|the)\)/gi, '').trim();
-const holdRow = (t, name, pct, cat) => {
+const holdRow = (t, name, pct, cat, chg) => {
   const r = t ? us.bySym.get(t) : null;
-  return [t || '', r ? cleanCo(r[1]) : niceName(name), pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—')];
+  return [t || '', r ? cleanCo(r[1]) : niceName(name), pct, r ? r[5] : 0, t ? foundedOf(t) : '', r ? (SECTOR_TR[r[4]] || r[4] || 'Hisse senedi') : (ASSET_TR[cat] || cat || '—'), false, chg];
 };
+/* önceki N-PORT raporuna göre değişim: {w: şimdiki ağırlık, p: önceki ağırlık (null = yeni girdi), s: adet değişimi %} */
+const holdChg = (d, h) => d?.prevRep ? { w: h[2], p: h[5] ?? null, s: h[6] ?? null } : undefined;
+const fmtDate = d => String(d || '').split('-').reverse().join('.');
+function chgHtml(c, big) {
+  if (!c) return '<span class="hc none">—</span>';
+  if (c.p == null) return '<span class="hc new">Yeni girdi</span>';
+  const d = c.w - c.p, pp = F[2].format(Math.abs(d));
+  const main = Math.abs(d) < 0.005 ? '<span class="hc flat">Değişmedi</span>'
+    : `<span class="hc ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${pp} puan</span>`;
+  const adet = c.s == null ? '' : Math.abs(c.s) < 0.05 ? 'adet aynı' : `adet ${c.s > 0 ? '+' : '−'}%${F[1].format(Math.abs(c.s))}`;
+  return main + (adet ? `<small class="hc-s${c.s > 0.05 ? ' up-t' : c.s < -0.05 ? ' down-t' : ''}">${adet}</small>` : '') + (big ? `<small class="hc-s">önce %${F[2].format(c.p)}</small>` : '');
+}
+function renderGone(d) {
+  const g = d?.prevRep ? (d.gone || []) : [];
+  const el = $('#eGone');
+  el.hidden = !g.length;
+  el.innerHTML = g.length ? `<b>Fondan tamamen çıkanlar</b> <small>(${fmtDate(d.prevRep)} raporunda vardı, son raporda yok)</small><span class="gone-list">${g.map(x => {
+    const r = x[0] ? us.bySym.get(x[0]) : null;
+    return `<span class="gone">${x[0] ? logo(x[0], false, 'xs') : nameLogo(x[1], 'xs')}${esc(r ? cleanCo(r[1]) : niceName(x[1]))}<small>önce %${esc(F[2].format(x[2]))}</small></span>`;
+  }).join('')}</span>` : '';
+}
 /* SEC'e hisse listesi vermeyen, varlığı doğrudan tutan fonlar (spot bitcoin, ether, altın, gümüş) */
 function directAsset(name) {
   const c = [[/bitcoin/i, 'BTC', 'Bitcoin'], [/\bether(eum)?\b/i, 'ETH', 'Ethereum'], [/solana/i, 'SOL', 'Solana'], [/\bxrp\b/i, 'XRP', 'XRP'],
@@ -1050,7 +1073,7 @@ async function etfExtra(sym, r) {
   }
   const raw = d?.h || [];
   const eqFirst = [...raw.filter(h => h[3] === 'EC' && h[2] > 0), ...raw.filter(h => !(h[3] === 'EC' && h[2] > 0))];
-  const held = eqFirst.map(h => holdRow(h[0], h[1], h[2], h[3]));
+  const held = eqFirst.map(h => holdRow(h[0], h[1], h[2], h[3], holdChg(d, h)));
   if (!ss) top = held.filter(x => x[2] > 0).slice(0, 5);
   const asset = !ss && !raw.length ? directAsset(r[1] || '') : null;
   if (asset) top = [asset];
@@ -1060,7 +1083,7 @@ async function etfExtra(sym, r) {
       <span class="rk">${i + 1}</span>
       <div class="t5-main"><div class="t5-h">${x[6] ? logo(x[0], true) : x[0] ? logo(x[0], false) : nameLogo(x[1])}<div><b>${esc(x[1])}</b><small>${esc(x[0] || '')}${x[5] ? (x[0] ? ' · ' : '') + esc(x[5]) : ''}</small></div></div>
         <span class="bar"><i style="width:${(Math.abs(x[2]) / max * 100).toFixed(1)}%"></i></span></div>
-      <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div><div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
+      <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div>${x[7] !== undefined ? `<div><dt>Değişim</dt><dd>${chgHtml(x[7], true)}</dd></div>` : ''}<div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
     </li>`).join('');
   } else {
     $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. PIYAVEX tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
@@ -1072,23 +1095,44 @@ async function etfExtra(sym, r) {
   if (!ss && /\b\d+(\.\d+)?\s*x\b|ultra|leveraged/i.test(r[1] || '') && raw.length) notes.push('Bu fon kaldıraçlıdır: endeksin günlük getirisinin katını hedeflemek için hisselerin yanında swap sözleşmeleri ve nakit tutar. Bu yüzden listede nakit ve türevler de görünür.');
   if (asset) notes.push(`Bu fon ${asset[1].replace(' (fiziki)', '')} varlığını doğrudan (fiziki) tutar; içinde şirket hissesi yoktur. Fonun değeri bu varlığın fiyatıyla birlikte hareket eder.`);
   if (d?.rep) notes.push(`Varlık listesi: fonun SEC’e verdiği resmî portföy raporu (N-PORT), ${d.rep.split('-').reverse().join('.')} itibarıyla.${d.n > held.length ? ` En büyük ${held.length} varlık gösteriliyor (toplam ${F[0].format(d.n)}).` : ''}`);
+  if (d?.prevRep && held.length) notes.push(`Değişim: ${fmtDate(d.prevRep)} tarihli önceki rapora göre ağırlık farkı (yüzde puan). “Adet” fonun elindeki hisse sayısının değişimidir; artı ise fon o hisseden almış, eksi ise satmıştır.`);
   if (d?.first) notes.push(`Kuruluş: fonun borsada işlem görmeye başladığı ay.`);
   $('#eNote').textContent = notes.join(' ');
   eList = held;
+  eHasChg = !!d?.prevRep;
   $('#eAllBox').hidden = !held.length;
   if (held.length) renderEtfRows();
+  renderGone(d);
+}
+/* endeksten hesaplanan ETF'lerde (SPY, QQQ…) değişim bilgisi fonun SEC raporundan eklenir */
+async function etfChanges(sym) {
+  const d = await repoGet(`data/etf/${ckey(sym)}.json`);
+  if (eSym !== sym || !d?.prevRep) return;
+  const m = new Map((d.h || []).filter(h => h[0] && h[3] === 'EC').map(h => [h[0], holdChg(d, h)]));
+  eList.forEach(x => { x[7] = m.get(x[0]) || { w: 0, p: 0, s: null, out: true }; });
+  eHasChg = true;
+  const top = $$('#eTop5 > li');
+  eList.slice(0, 5).forEach((x, i) => {
+    const dl = top[i] && $('dl', top[i]);
+    if (dl && m.has(x[0])) dl.children[0].insertAdjacentHTML('afterend', `<div><dt>Değişim</dt><dd>${chgHtml(x[7], true)}</dd></div>`);
+  });
+  $('#eNote').textContent += ` Değişim: fonun SEC’e verdiği son iki raporun (${fmtDate(d.prevRep)} → ${fmtDate(d.rep)}) karşılaştırması, yüzde puan; “adet” fonun elindeki hisse sayısının değişimidir.`;
+  renderEtfRows();
+  renderGone(d);
 }
 function renderEtfRows() {
   const q = $('#eSearch').value.trim().toLowerCase();
   const list = q ? eList.filter(x => x[0].toLowerCase().includes(q) || String(x[1]).toLowerCase().includes(q)) : eList;
   $('#eAllH').textContent = `Tüm şirketler (${F[0].format(eList.length)})`;
+  $('#eChgTh').hidden = !eHasChg;
   $('#eRows').innerHTML = list.slice(0, eLimit).map(x => `<tr>
     <td data-l="#">${eList.indexOf(x) + 1}</td>
     <td data-l="Şirket"><span class="asset">${x[0] ? logo(x[0], false, 'sm') : nameLogo(x[1], 'sm')}<span><b>${esc(x[0] || x[1])}</b><small>${x[0] ? esc(x[1]) : ''}</small></span></span></td>
     <td class="num" data-l="Ağırlık">${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</td>
+    ${eHasChg ? `<td class="num hc-td" data-l="Değişim">${x[7]?.out ? '<span class="hc none">SEC raporunun ilk 60’ında değil</span>' : chgHtml(x[7])}</td>` : ''}
     <td class="num" data-l="Piyasa değeri">${esc(fmtCap(x[3]) || '—')}</td>
     <td data-l="Sektör">${esc(x[5] || '—')}</td>
-    <td class="num" data-l="Kuruluş">${x[4] ? esc(x[4]) : '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Bu aramaya uyan şirket yok.</td></tr>';
+    <td class="num" data-l="Kuruluş">${x[4] ? esc(x[4]) : '—'}</td></tr>`).join('') || `<tr><td colspan="${eHasChg ? 7 : 6}" class="note">Bu aramaya uyan şirket yok.</td></tr>`;
   $('#eMore').hidden = list.length <= eLimit;
 }
 const closeEtf = () => { sheet.hidden = true; document.body.classList.remove('noscroll'); };

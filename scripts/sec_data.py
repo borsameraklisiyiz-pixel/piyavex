@@ -325,7 +325,7 @@ def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
             try:
                 old = json.loads(p.read_text())
                 age = now - dt.datetime.fromisoformat(old['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 2:
                     continue
             except (ValueError, KeyError):
                 pass
@@ -385,7 +385,9 @@ def name_key(s):
 
 
 SERIES_CACHE = None
+SEEN = None
 SCANNED = set()
+WINDOW = 250   # gün: son rapor + bir önceki rapor bu aralıkta aranır
 
 
 def series_cache():
@@ -396,24 +398,52 @@ def series_cache():
     return SERIES_CACHE
 
 
-def scan_trust(cik, want, max_headers=700):
-    """Tröstün son 5 aydaki N-PORT raporlarının hangi seriye (fona) ait olduğunu başlık dosyasından bulur."""
+def seen_headers():
+    global SEEN
+    if SEEN is None:
+        f = ETFD / '_seen.json'
+        SEEN = json.loads(f.read_text()) if f.exists() else {}
+    return SEEN
+
+
+def add_report(sid, cik, acc, date):
+    """Seri için en yeni iki raporu tutar: [tröst, rapor, tarih, önceki rapor, önceki tarih]."""
     cache = series_cache()
+    e = cache.get(sid)
+    reps = []
+    if e:
+        reps.append((e[1], e[2]))
+        if len(e) > 4:
+            reps.append((e[3], e[4]))
+    if acc in {x[0] for x in reps}:
+        return
+    reps.append((acc, date))
+    reps.sort(key=lambda x: x[1], reverse=True)
+    cache[sid] = [cik, *reps[0]] + (list(reps[1]) if len(reps) > 1 else [])
+
+
+def series_ready(sid):
+    e = series_cache().get(sid)
+    return bool(e) and len(e) > 4 and e[2] >= (dt.date.today() - dt.timedelta(days=150)).isoformat()
+
+
+def scan_trust(cik, want, max_headers=1500):
+    """Tröstün son aylardaki N-PORT raporlarının hangi seriye (fona) ait olduğunu başlık dosyasından bulur."""
+    seen = seen_headers()
     raw = get(f'https://data.sec.gov/submissions/CIK{cik:010d}.json', tries=3)
     if not raw:
         return
     r = json.loads(raw)['filings']['recent']
-    cut = (dt.date.today() - dt.timedelta(days=150)).isoformat()
-    known = {v[1] for v in cache.values()}
-    seen = 0
+    cut = (dt.date.today() - dt.timedelta(days=WINDOW)).isoformat()
+    n = 0
     for form, acc, date in zip(r['form'], r['accessionNumber'], r['filingDate']):
-        if form != 'NPORT-P' or date < cut or acc in known:
+        if form != 'NPORT-P' or date < cut or acc in seen:
             continue
-        if want and all(cache.get(x, [0, 0, ''])[2] >= cut for x in want):
+        if want and all(series_ready(x) for x in want):
             break
-        if seen >= max_headers:
+        if n >= max_headers:
             break
-        seen += 1
+        n += 1
         nd = acc.replace('-', '')
         try:
             hdr = get(f'https://www.sec.gov/Archives/edgar/data/{cik}/{nd}/{acc}-index-headers.html', tries=2)
@@ -421,11 +451,42 @@ def scan_trust(cik, want, max_headers=700):
             continue
         if not hdr:
             continue
+        seen[acc] = date
         for sid in set(re.findall(rb'<SERIES-ID>\s*(S\d{9})', hdr)):
-            sid = sid.decode()
-            if sid not in cache or cache[sid][2] < date:
-                cache[sid] = [cik, acc, date]
-    print(f'tröst {cik}: {seen} rapor başlığı okundu', file=sys.stderr)
+            add_report(sid.decode(), cik, acc, date)
+    print(f'tröst {cik}: {n} rapor başlığı okundu', file=sys.stderr)
+
+
+def holding_key(r):
+    return (r[0] or name_key(r[1]), r[3])
+
+
+def add_changes(out, prev):
+    """Her varlığa önceki rapordaki ağırlığı ve adet değişimini ekler; fondan tamamen çıkanları listeler."""
+    pm = {}
+    for r in prev['_all']:
+        k = holding_key(r)
+        x = pm.setdefault(k, [0.0, 0.0, r])
+        x[0] += r[2]
+        x[1] += r[5] or 0
+    now = {}
+    for r in out['_all']:
+        k = holding_key(r)
+        x = now.setdefault(k, [0.0, 0.0])
+        x[0] += r[2]
+        x[1] += r[5] or 0
+    for r in out['h']:
+        k = holding_key(r)
+        if k in pm:
+            pp, pb = pm[k][0], pm[k][1]
+            bal = now[k][1]
+            r += [round(pp, 4), round((bal / pb - 1) * 100, 2) if pb > 0 and bal > 0 else None]
+        else:
+            r += [None, None]   # yeni giren
+    gone = [(v[0], v[2]) for k, v in pm.items() if k not in now and v[0] > 0 and k[1] == 'EC']
+    gone.sort(key=lambda x: -x[0])
+    out['gone'] = [[r[0], r[1], round(pct, 4)] for pct, r in gone[:12]]
+    out['prevRep'] = prev['rep']
 
 
 def parse_nport(raw, by_name, by_sym):
@@ -450,14 +511,18 @@ def parse_nport(raw, by_name, by_sym):
             tick = tk.get('value').upper().replace('/', '.').replace(' ', '')
         if tick not in by_sym:
             tick = by_name.get(name_key(name), '') or by_name.get(name_key(t(s, 'n:title')), '')
-        rows.append([tick, name, round(pct, 4), t(s, 'n:assetCat'), t(s, 'n:payoffProfile')])
+        try:
+            bal = float(t(s, 'n:balance') or 0)
+        except ValueError:
+            bal = 0
+        rows.append([tick, name, round(pct, 4), t(s, 'n:assetCat'), t(s, 'n:payoffProfile'), bal])
     rows.sort(key=lambda r: -abs(r[2]))
     try:
         net = float(t(fund, 'n:netAssets')) if fund is not None else None
     except ValueError:
         net = None
     return {'reg': t(gen, 'n:regName') if gen is not None else '', 'series': t(gen, 'n:seriesName') if gen is not None else '',
-            'rep': t(gen, 'n:repPdDate') if gen is not None else '', 'net': net, 'n': len(rows), 'h': rows[:60]}
+            'rep': t(gen, 'n:repPdDate') if gen is not None else '', 'net': net, 'n': len(rows), 'h': [list(r) for r in rows[:60]], '_all': rows}
 
 
 def first_trade(sym):
@@ -497,35 +562,45 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         if p.exists() and not only:
             try:
                 age = now - dt.datetime.fromisoformat(json.loads(p.read_text())['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 2:
                     continue
             except (ValueError, KeyError):
                 pass
         if done >= budget:
             break
         done += 1
-        out = {'sym': sym, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
+        out = {'sym': sym, 'v': 2, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
         sid, tcik = series.get(norm(sym)) or (None, None)
         out['seriesId'] = sid
         if sid:
             try:
-                hit = series_cache().get(sid)
-                if (not hit or hit[2] < (dt.date.today() - dt.timedelta(days=150)).isoformat()) and tcik not in SCANNED:
+                if not series_ready(sid) and tcik not in SCANNED:
                     SCANNED.add(tcik)
                     pending = [series[norm(x)][0] for x in order if norm(x) in series and series[norm(x)][1] == tcik][:400]
                     scan_trust(tcik, pending)
-                    hit = series_cache().get(sid)
-                if hit:
+                hit = series_cache().get(sid)
+                if hit and hit[2] >= (dt.date.today() - dt.timedelta(days=WINDOW)).isoformat():
                     xml = get(f'https://www.sec.gov/Archives/edgar/data/{hit[0]}/{hit[1].replace("-", "")}/primary_doc.xml', tries=3)
                     if xml:
                         out.update(parse_nport(xml, by_name, by_sym))
                         out['filed'] = hit[2]
+                        if len(hit) > 4:
+                            pxml = get(f'https://www.sec.gov/Archives/edgar/data/{hit[0]}/{hit[3].replace("-", "")}/primary_doc.xml', tries=3)
+                            if pxml:
+                                prev = parse_nport(pxml, by_name, by_sym)
+                                if prev['rep'] and prev['rep'] < out['rep']:
+                                    add_changes(out, prev)
             except (urllib.error.URLError, TimeoutError, ET.ParseError, ValueError) as e:
                 print('ETF atlandı', sym, e, file=sys.stderr)
+        out.pop('_all', None)
+        for r in out.get('h', []):
+            del r[5]   # adet sayısı dosyada gerekmez
         if only:
             print(sym, sid, out.get('reg'), out.get('rep'), out.get('n'), out.get('first'), (out.get('h') or [])[:3], file=sys.stderr)
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     (ETFD / '_series.json').write_text(json.dumps(series_cache(), separators=(',', ':'), sort_keys=True))
+    cut = (dt.date.today() - dt.timedelta(days=WINDOW + 10)).isoformat()
+    (ETFD / '_seen.json').write_text(json.dumps({k: v for k, v in seen_headers().items() if v >= cut}, separators=(',', ':'), sort_keys=True))
     print('ETF dosyası güncellendi:', done, file=sys.stderr)
 
 
