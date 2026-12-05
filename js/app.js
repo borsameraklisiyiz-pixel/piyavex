@@ -2204,7 +2204,7 @@ const FX_NAME = { USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', GBPTRY: 'Sterlin/TL', E
 const FX_TV = { EURUSD: 'FX:', GOLD: 'TVC:', SILVER: 'TVC:', UKOIL: 'TVC:', USOIL: 'TVC:', DXY: 'TVC:', US10Y: 'TVC:', SPX: 'SP:', NDX: 'NASDAQ:', DJI: 'DJ:', IXIC: 'NASDAQ:', RUT: 'TVC:', VIX: 'CBOE:' };
 let favs = (() => { try { const a = JSON.parse(localStorage.getItem(FAV_KEY)); if (Array.isArray(a)) return a; } catch { /* yok */ } return FAV_DEF.slice(); })();
 let favEdit = false;
-const favSave = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ } };
+const favSave = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ } fbSave(); };
 const favKey = x => (x.m === 'bist' ? (x.t === 'X' ? 'f:' : 'b:') : 'u:') + x.s;
 const favStar = (k, id) => `<button type="button" class="fav-star${favs.includes(k) ? ' on' : ''}" data-fav="${esc(k)}"${id ? ` id="${id}"` : ''} aria-label="Favorilere ekle ya da çıkar" title="Favoriler">${favs.includes(k) ? '★' : '☆'}</button>`;
 function favToggle(k) {
@@ -2268,6 +2268,139 @@ $('#favBtn').addEventListener('click', () => favOpen(!document.body.classList.co
 $('#favClose').addEventListener('click', () => favOpen(false));
 (() => { let o = null; try { o = localStorage.getItem('pvx-fav-open'); } catch { /* yok */ } if (o === '1' || (o == null && innerWidth >= 1500)) favOpen(true); })();
 setInterval(() => { if (document.body.classList.contains('fav-on') && document.visibilityState === 'visible') renderFav(); }, 10000);
+
+/* ======================= GİRİŞ VE HESABA KAYITLI FAVORİLER (Firebase) ======================= */
+/* Firebase konsolu > Proje ayarları > Web uygulaması: firebaseConfig. Bu değerler gizli değildir (her sitede açıkça görünür);
+   veriyi Firestore güvenlik kuralları korur: herkes yalnızca kendi users/{uid} belgesini okuyup yazabilir. */
+const FB_CFG = null;
+const FB_V = '10.14.1';
+let fbP = null, fbUser = null, fbUnsub = null, fbSaveT = 0, authSignup = false;
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('yüklenemedi: ' + src)); document.head.appendChild(s); });
+function fbInit() {
+  if (!FB_CFG) return Promise.resolve(null);
+  if (!fbP) fbP = (async () => {
+    const base = `https://www.gstatic.com/firebasejs/${FB_V}/`;
+    if (!window.firebase) await loadScript(base + 'firebase-app-compat.js');
+    await Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]);
+    firebase.initializeApp(FB_CFG);
+    const auth = firebase.auth(), db = firebase.firestore();
+    auth.languageCode = 'tr';
+    auth.onAuthStateChanged(onUser);
+    auth.getRedirectResult().catch(authErr);
+    return { auth, db };
+  })().catch(e => { console.warn('Firebase', e); fbP = null; authMsg('Giriş servisine şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edin.'); return null; });
+  return fbP;
+}
+const AUTH_ERR = {
+  'auth/invalid-credential': 'E-posta ya da şifre hatalı.', 'auth/wrong-password': 'E-posta ya da şifre hatalı.', 'auth/user-not-found': 'Bu e-postayla kayıtlı hesap yok. “Kayıt olun”a basın.',
+  'auth/invalid-login-credentials': 'E-posta ya da şifre hatalı.', 'auth/email-already-in-use': 'Bu e-postayla zaten bir hesap var; giriş yapın.',
+  'auth/weak-password': 'Şifre en az 6 karakter olmalı.', 'auth/invalid-email': 'E-posta adresi geçersiz.', 'auth/missing-password': 'Şifrenizi yazın.',
+  'auth/too-many-requests': 'Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.', 'auth/network-request-failed': 'Bağlantı hatası. İnternetinizi kontrol edin.',
+  'auth/unauthorized-domain': 'Bu site adresi Firebase’de yetkilendirilmemiş (Authentication > Settings > Authorized domains).',
+  'auth/operation-not-allowed': 'Bu giriş yöntemi Firebase’de açılmamış (Authentication > Sign-in method).',
+  'auth/account-exists-with-different-credential': 'Bu e-posta başka bir yöntemle kayıtlı. O yöntemle giriş yapın.'
+};
+function authErr(e) {
+  if (!e || e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
+  authMsg(AUTH_ERR[e.code] || 'Giriş yapılamadı. Lütfen yeniden deneyin.' + (e.code ? ` (${e.code})` : ''));
+}
+function authMsg(t, ok) { const m = $('#authMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
+const authName = u => u ? (u.displayName || (u.email || '').split('@')[0] || 'Hesabım') : '';
+function renderAcct() {
+  const b = $('#acctBtn'); if (!b) return;
+  b.hidden = !FB_CFG;
+  b.classList.toggle('in', !!fbUser);
+  b.innerHTML = fbUser
+    ? (fbUser.photoURL ? `<img src="${esc(fbUser.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc(authName(fbUser).slice(0, 1).toUpperCase())}</i>`) + `<span>${esc(authName(fbUser))}</span>`
+    : '<span>Giriş yap</span>';
+  b.setAttribute('aria-label', fbUser ? 'Hesabınız' : 'Giriş yap');
+  $('#authOut').hidden = !!fbUser; $('#authIn').hidden = !fbUser;
+  if (fbUser) $('#authWho').textContent = fbUser.email || authName(fbUser);
+  const n = $('#favNote');
+  if (n) n.innerHTML = fbUser ? `Liste hesabınıza kaydediliyor (${esc(fbUser.email || authName(fbUser))}).`
+    : FB_CFG ? 'Liste bu cihazda saklanır. <button type="button" class="link" data-auth>Giriş yapın</button>, tüm cihazlarınızda görünsün.' : 'Liste bu cihazda saklanır.';
+}
+function onUser(u) {
+  fbUser = u; renderAcct();
+  if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+  if (!u) return;
+  if (!$('#authModal').hidden) { authMsg(''); setTimeout(() => authOpen(false), 900); }
+  fbP.then(f => {
+    if (!f) return;
+    const ref = f.db.collection('users').doc(u.uid);
+    let first = true;
+    fbUnsub = ref.onSnapshot(snap => {
+      const d = snap.exists ? snap.data() : {}, cloud = Array.isArray(d.favs) ? d.favs : null;
+      if (first) {
+        first = false;
+        if (cloud) favSet(cloud); else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
+        return;
+      }
+      if (cloud && !snap.metadata.hasPendingWrites) favSet(cloud);   // başka cihazda yapılan değişiklik
+    }, e => console.warn('Firestore', e));
+  });
+}
+function fbSave(now) {
+  if (!fbUser || !fbP) return;
+  clearTimeout(fbSaveT);
+  fbSaveT = setTimeout(() => fbP.then(f => f && f.db.collection('users').doc(fbUser.uid)
+    .set({ favs, email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .catch(e => console.warn('Firestore kayıt', e))), now ? 0 : 600);
+}
+function favSet(list) {
+  favs = list.filter(k => typeof k === 'string' && /^[bfxuc]:[\w.\-]{1,20}$/.test(k)).slice(0, 200);
+  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ }
+  $$('.fav-star[data-fav]').forEach(b => { const on = favs.includes(b.dataset.fav); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; });
+  renderFav();
+}
+function authOpen(on) {
+  $('#authModal').hidden = !on;
+  document.body.classList.toggle('noscroll', on);
+  if (on) { authMsg(''); fbInit(); renderAcct(); setTimeout(() => (fbUser ? $('#authOutBtn') : $('#authGoogle')).focus(), 50); }
+}
+function authModeSet(signup) {
+  authSignup = signup;
+  $('#authSubmit').textContent = signup ? 'Kayıt ol' : 'Giriş yap';
+  $('#authMode').textContent = signup ? 'Hesabınız var mı? Giriş yapın' : 'Hesabınız yok mu? Kayıt olun';
+  $('#authPass').setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+  $('#authReset').hidden = signup; authMsg('');
+}
+$('#acctBtn').addEventListener('click', () => authOpen(true));
+$('#authX').addEventListener('click', () => authOpen(false));
+$('#authModal').addEventListener('click', e => { if (e.target.id === 'authModal') authOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#authModal').hidden) authOpen(false); });
+document.addEventListener('click', e => { if (e.target.closest('[data-auth]')) authOpen(true); });
+$('#authMode').addEventListener('click', () => authModeSet(!authSignup));
+$('#authGoogle').addEventListener('click', async () => {
+  authMsg('');
+  const f = await fbInit(); if (!f) return;
+  const pr = new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
+  try { await f.auth.signInWithPopup(pr); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') f.auth.signInWithRedirect(pr).catch(authErr);
+    else authErr(e);
+  }
+});
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault(); authMsg('');
+  const f = await fbInit(); if (!f) return;
+  const em = $('#authEmail').value.trim(), pw = $('#authPass').value, btn = $('#authSubmit');
+  btn.disabled = true;
+  try {
+    if (authSignup) { await f.auth.createUserWithEmailAndPassword(em, pw); authMsg('Hesabınız oluşturuldu.', true); }
+    else await f.auth.signInWithEmailAndPassword(em, pw);
+  } catch (er) { authErr(er); } finally { btn.disabled = false; }
+});
+$('#authReset').addEventListener('click', async () => {
+  const em = $('#authEmail').value.trim();
+  if (!em) { authMsg('Önce e-posta adresinizi yazın.'); $('#authEmail').focus(); return; }
+  const f = await fbInit(); if (!f) return;
+  try { await f.auth.sendPasswordResetEmail(em); authMsg('Şifre sıfırlama bağlantısı e-postanıza gönderildi.', true); } catch (er) { authErr(er); }
+});
+$('#authOutBtn').addEventListener('click', async () => { const f = await fbInit(); if (f) await f.auth.signOut(); authOpen(false); });
+renderAcct();
+/* oturum açık kalmışsa Firebase'i sayfa açıldıktan biraz sonra yükle (ilk açılışı yavaşlatmasın) */
+if (FB_CFG) setTimeout(fbInit, 2500);
 
 /* ======================= KRİPTO GETİRİLERİ (Binance kapanışları) ======================= */
 const CP = [['1H', 7], ['1A', 30], ['3A', 91], ['6A', 182], ['YB', 0], ['1Y', 365], ['3Y', 1095], ['5Y', 1826]];
