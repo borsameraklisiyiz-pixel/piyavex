@@ -412,7 +412,8 @@ def bls_cpi():
     try:
         j = json.loads(get('https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0'))
         rows = j['Results']['series'][0]['data']
-        return sorted([f"{r['year']}-{r['period'][1:]}", float(r['value'])] for r in rows if r['period'].startswith('M') and r['period'] != 'M13')
+        return sorted([f"{r['year']}-{r['period'][1:]}", num(r['value'])] for r in rows
+                      if r['period'].startswith('M') and r['period'] != 'M13' and num(r.get('value')) is not None)
     except Exception as e:  # noqa: BLE001
         print('TÜFE alınamadı:', e, file=sys.stderr)
         return []
