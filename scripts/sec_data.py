@@ -325,7 +325,7 @@ def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
             try:
                 old = json.loads(p.read_text())
                 age = now - dt.datetime.fromisoformat(old['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 3:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 4:
                     continue
             except (ValueError, KeyError):
                 pass
@@ -380,7 +380,7 @@ NAME_DROP = re.compile(r'\b(the|inc|incorporated|corp|corporation|co|company|ltd
 
 
 def name_key(s):
-    s = re.sub(r'[^a-z0-9 ]', ' ', s.lower().replace('&', ' and '))
+    s = re.sub(r'[^a-z0-9 ]', ' ', re.sub(r'\([^)]*\)', ' ', s.lower()).replace('&', ' and '))
     return ' '.join(NAME_DROP.sub(' ', s).split())
 
 
@@ -464,9 +464,14 @@ def scan_trust(cik, want, max_headers=1500):
 
 def holding_keys(r):
     """Aynı varlık bir raporda sembolle, ötekinde yalnızca adla eşleşebilir: ikisi de anahtar."""
-    ks = [(name_key(r[1]), r[3])]
+    ks = []
+    cusip = r[6] if len(r) > 6 else ''
+    if cusip and cusip.strip('0') and cusip.upper() not in ('N/A', 'NA', 'NONE'):
+        ks.append(('#' + cusip, r[3]))
     if r[0]:
-        ks.insert(0, (r[0], r[3]))
+        ks.append((r[0], r[3]))
+    nk = name_key(r[1])
+    ks.append((nk.replace(' ', ''), r[3]))
     return ks
 
 
@@ -494,6 +499,8 @@ def add_changes(out, prev):
             r += [None, None]   # yeni giren
             continue
         pp, pb = pg[pi][0], pg[pi][1]
+        if not r[0] and pg[pi][2][0]:
+            r[0] = pg[pi][2][0]
         bal = ng[next(nidx[k] for k in ks if k in nidx)][1]
         r += [round(pp, 4), round((bal / pb - 1) * 100, 2) if pb > 0 and bal > 0 else None]
     gone = [(pct, r) for pct, _, r in pg if r[3] == 'EC' and pct > 0 and not any(k in nidx for k in holding_keys(r))]
@@ -523,12 +530,13 @@ def parse_nport(raw, by_name, by_sym):
         if tk is not None and tk.get('value'):
             tick = tk.get('value').upper().replace('/', '.').replace(' ', '')
         if tick not in by_sym:
-            tick = by_name.get(name_key(name), '') or by_name.get(name_key(t(s, 'n:title')), '')
+            nk, tk2 = name_key(name), name_key(t(s, 'n:title'))
+            tick = by_name.get(nk) or by_name.get(tk2) or by_name.get(nk.replace(' ', '')) or by_name.get(tk2.replace(' ', ''), '')
         try:
             bal = float(t(s, 'n:balance') or 0)
         except ValueError:
             bal = 0
-        rows.append([tick, name, round(pct, 4), t(s, 'n:assetCat'), t(s, 'n:payoffProfile'), bal])
+        rows.append([tick, name, round(pct, 4), t(s, 'n:assetCat'), t(s, 'n:payoffProfile'), bal, t(s, 'n:cusip')])
     rows.sort(key=lambda r: -abs(r[2]))
     try:
         net = float(t(fund, 'n:netAssets')) if fund is not None else None
@@ -564,6 +572,8 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
     for r in sorted(us, key=lambda r: -(r[5] or 0)):
         if r[3] == 'H':
             by_name.setdefault(name_key(r[1]), r[0])
+    for k, v in list(by_name.items()):
+        by_name.setdefault(k.replace(' ', ''), v)
     etfs = [r[0] for r in us if r[3] == 'E']
     order = [s for s in POP_ETF if s in set(etfs)] + sorted(set(etfs) - set(POP_ETF))
     if only:
@@ -575,14 +585,14 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         if p.exists() and not only:
             try:
                 age = now - dt.datetime.fromisoformat(json.loads(p.read_text())['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 3:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 4:
                     continue
             except (ValueError, KeyError):
                 pass
         if done >= budget or time_up():
             break
         done += 1
-        out = {'sym': sym, 'v': 3, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
+        out = {'sym': sym, 'v': 4, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
         sid, tcik = series.get(norm(sym)) or (None, None)
         out['seriesId'] = sid
         if sid:
@@ -607,7 +617,7 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
                 print('ETF atlandı', sym, e, file=sys.stderr)
         out.pop('_all', None)
         for r in out.get('h', []):
-            del r[5]   # adet sayısı dosyada gerekmez
+            del r[5:7]   # adet ve CUSIP dosyada gerekmez
         if only:
             print(sym, sid, out.get('reg'), out.get('rep'), out.get('n'), out.get('first'), (out.get('h') or [])[:3], file=sys.stderr)
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
