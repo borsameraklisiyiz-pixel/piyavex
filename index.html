@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=d0f2fdc1">
+<link rel="stylesheet" href="css/style.css?v=4a66d2a8">
 </head>
 <body>
 
@@ -45,7 +45,7 @@
     <button class="acct-btn" id="acctBtn" type="button" hidden><span>Giriş yap</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
-  <div class="tape-row"><div class="tape-bist" id="tapeBist" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
+  <div class="tape-row"><div class="area-sw" id="areaSw" role="group" aria-label="Piyasa seçin"><button type="button" data-a="bist">🇹🇷 BIST</button><button type="button" data-a="us">🇺🇸 ABD</button><button type="button" data-a="kripto">₿ Kripto</button></div><div class="tape-bist" id="tapeBist" data-area="bist" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
   <div class="blocked" id="blocked" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
@@ -56,10 +56,12 @@
   <div class="wrap hero-in">
     <div class="hero-copy">
       <h1>Sinanla Finans<em class="hero-tag">Yatırım yapsan dert, yapmasan dert</em><span>Global Markets</span></h1>
-      <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
+      <p class="lead" id="heroLead">Dünyanın tüm piyasaları tek ekranda.</p>
       <div class="hero-pills" id="heroPills" aria-label="Canlı göstergeler"></div>
       <div class="hero-actions">
-        <a class="btn light" href="#kim-aldi">Kim aldı, kim sattı?</a>
+        <a class="btn light" href="#borsa" data-area="bist" data-mkt="bist">Borsa İstanbul tablosu</a>
+        <a class="btn light" href="#kim-aldi" data-area="us">Kim aldı, kim sattı?</a>
+        <a class="btn light" href="#alim-satim" data-area="kripto">Canlı alım-satım</a>
         <a class="btn ghost" href="#portfoy">Portföy oluştur</a>
       </div>
       <figure class="hq" id="hq" aria-live="polite">
@@ -70,7 +72,12 @@
       </figure>
     </div>
     <div class="quotes">
-      <article class="quote" id="qBTC" role="button" tabindex="0" title="Bitcoin grafiğini aç">
+      <article class="quote qbist" id="qBist" data-area="bist">
+        <header><span class="coin bist">₺</span><div><b>Borsa İstanbul</b><small>Günün en çok yükselen ve düşen hisseleri</small></div></header>
+        <div class="qb-body" id="qBistBody"><p class="note">Veriler yükleniyor…</p></div>
+        <p class="upd" id="qBistUpd"></p>
+      </article>
+      <article class="quote" id="qBTC" data-area="kripto" role="button" tabindex="0" title="Bitcoin grafiğini aç">
         <header><span class="coin btc">₿</span><div><b>Bitcoin</b><small>BTC / USDT · Binance</small></div><em class="chg" data-f="chg">—</em></header>
         <strong class="px" data-f="px">—</strong>
         <dl>
@@ -81,10 +88,18 @@
         </dl>
         <p class="upd" id="updBTC">Fiyat bekleniyor…</p>
       </article>
-      <article class="quote tvq" id="qNDX" role="button" tabindex="0" title="Nasdaq 100 grafiğini aç">
+      <article class="quote tvq" id="qETH" data-area="kripto" role="button" tabindex="0" title="Ethereum grafiğini aç">
+        <header><span class="coin eth">Ξ</span><div><b>Ethereum</b><small>ETH / USDT · Binance</small></div></header>
+        <div class="tvq-box" id="tvEth"></div>
+      </article>
+      <article class="quote tvq" id="qNDX" data-area="us" role="button" tabindex="0" title="Nasdaq 100 grafiğini aç">
         <header><span class="coin ndx">N</span><div><b>Nasdaq 100</b><small>NDX · TradingView</small></div></header>
         <p class="mline" data-mstat></p>
         <div class="tvq-box" id="tvNdx"></div>
+      </article>
+      <article class="quote tvq" id="qSPX" data-area="us" role="button" tabindex="0" title="S&amp;P 500 grafiğini aç">
+        <header><span class="coin ndx">S</span><div><b>S&amp;P 500</b><small>SPX · TradingView</small></div></header>
+        <div class="tvq-box" id="tvSpx"></div>
       </article>
     </div>
   </div>
@@ -100,16 +115,30 @@
     <div class="mk-grid">
       <div class="panel chart-panel">
         <div class="tabs" id="chartTabs" role="tablist">
-          <button class="on" data-s="BIST:XU100">BIST 100</button>
-          <button data-s="BIST:XU030">BIST 30</button>
-          <button data-s="BINANCE:BTCUSDT">Bitcoin</button>
-          <button data-s="BINANCE:ETHUSDT">Ethereum</button>
-          <button data-s="FOREXCOM:NSXUSD">Nasdaq 100</button>
-          <button data-s="FOREXCOM:SPXUSD">S&amp;P 500</button>
+          <button class="on" data-s="BIST:XU100" data-area="bist">BIST 100</button>
+          <button data-s="BIST:XU030" data-area="bist">BIST 30</button>
+          <button data-s="BIST:USDTRY" data-area="bist">Dolar/TL</button>
+          <button data-s="BIST:XAUTRY" data-area="bist">Gram altın</button>
+          <button data-s="FOREXCOM:NSXUSD" data-area="us">Nasdaq 100</button>
+          <button data-s="FOREXCOM:SPXUSD" data-area="us">S&amp;P 500</button>
+          <button data-s="FOREXCOM:DJI" data-area="us">Dow Jones</button>
+          <button data-s="BINANCE:BTCUSDT" data-area="kripto">Bitcoin</button>
+          <button data-s="BINANCE:ETHUSDT" data-area="kripto">Ethereum</button>
+          <button data-s="BINANCE:SOLUSDT" data-area="kripto">Solana</button>
         </div>
         <div class="tv-chart" id="tvChart"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-area="bist us">
+        <h3 class="h-link" id="sideTopH">En çok işlem gören</h3>
+        <div class="scroll">
+          <table class="mk-table">
+            <thead><tr><th>Hisse</th><th class="r" id="sideTopCur">Fiyat</th><th class="r">Bugün</th></tr></thead>
+            <tbody id="sideTop"></tbody>
+          </table>
+        </div>
+        <p class="note">İşlem değerine göre ilk 10. Satıra tıklayın, hissenin sayfası açılsın. Veriler gecikmelidir.</p>
+      </div>
+      <div class="panel" data-area="kripto">
         <h3 class="h-link">Kripto — canlı <a href="#kripto">Tümünü gör</a></h3>
         <div class="scroll">
           <table class="mk-table">
@@ -120,7 +149,7 @@
         <p class="note">Piyasa değerine göre ilk 10. Satıra tıklayın: alım-satım akışı o coine geçer.</p>
       </div>
     </div>
-    <div class="mk-grid two">
+    <div class="mk-grid two" data-area="us">
       <div class="panel">
         <h3>Nasdaq 100 ısı haritası</h3>
         <div class="tv-box tall" id="tvHeat"></div>
@@ -130,11 +159,17 @@
         <div class="tv-box tall" id="tvHot"></div>
       </div>
     </div>
+    <div class="mk-grid one" data-area="kripto">
+      <div class="panel">
+        <h3>Kripto ısı haritası</h3>
+        <div class="tv-box tall" id="tvCHeat"></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <!-- MARKET OVERVIEW -->
-<section class="band bv" id="borsa">
+<section class="band bv" id="borsa" data-area="bist us">
   <div class="wrap">
     <div class="sec-head">
       <h2 id="bvTitle">ABD borsasına genel bakış</h2>
@@ -156,6 +191,10 @@
           <button type="button" data-p="G">Günlük</button><button type="button" data-p="1H">Haftalık</button><button type="button" data-p="1A" class="on">1 Ay</button><button type="button" data-p="3A">3 Ay</button><button type="button" data-p="6A">6 Ay</button><button type="button" data-p="1Y">1 Yıl</button><button type="button" data-p="5Y">5 Yıl</button>
         </div></div>
       </div>
+      <div class="tefas" id="tefasBox" hidden>
+        <p><b>Banka ve portföy şirketlerinin yatırım fonları (TEFAS fonları) borsada işlem görmez.</b> Bu listede yalnızca Borsa İstanbul’da işlem gören borsa yatırım fonları (BYF) var. TEFAS fonlarının fiyat ve getirileri TEFAS’ta yayımlanır: fon kodunu yazın, fonun TEFAS sayfası yeni sekmede açılsın.</p>
+        <form class="tefas-f" id="tefasGo"><input id="tefasCode" maxlength="6" placeholder="Fon kodu: AFT, TTE, MAC…" aria-label="TEFAS fon kodu" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn small" type="submit">TEFAS’ta aç ↗</button><a class="btn ghost-d small" href="https://www.tefas.gov.tr/FonKarsilastirma.aspx" target="_blank" rel="noopener">Tüm TEFAS fonları ↗</a></form>
+      </div>
       <div class="chips sm bv-quick" id="bvQuick" role="group" aria-label="Hızlı sıralama"></div>
       <div class="bv-filters" id="bvFilters" hidden>
         <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür"></div><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
@@ -172,7 +211,7 @@
 </section>
 
 <!-- US STOCKS & ETF -->
-<section class="band us" id="hisseler">
+<section class="band us" id="hisseler" data-area="us">
   <div class="wrap">
     <div class="sec-head">
       <h2>ABD hisseleri ve ETF’ler</h2>
@@ -204,7 +243,7 @@
 </section>
 
 <!-- ALL CRYPTO -->
-<section class="band" id="kripto">
+<section class="band" id="kripto" data-area="kripto">
   <div class="wrap">
     <div class="sec-head">
       <h2>Tüm kripto paralar</h2>
@@ -238,7 +277,7 @@
 </section>
 
 <!-- 1000 $ CALCULATOR -->
-<section class="band yc" id="yatirsaydin">
+<section class="band yc" id="yatirsaydin" data-area="us">
   <div class="wrap">
     <div class="sec-head">
       <h2>1.000 $ yatırsaydınız bugün ne olurdu?</h2>
@@ -259,7 +298,7 @@
 </section>
 
 <!-- COMPARE -->
-<section class="band cmp" id="karsilastir">
+<section class="band cmp" id="karsilastir" data-area="us kripto">
   <div class="wrap">
     <div class="sec-head">
       <h2>Karşılaştır</h2>
@@ -285,7 +324,7 @@
 </section>
 
 <!-- KIM ALDI KIM SATTI (şirketler) -->
-<section class="band ka" id="kim-aldi">
+<section class="band ka" id="kim-aldi" data-area="us">
   <div class="wrap">
     <div class="sec-head">
       <h2>Kim ne kadar aldı, ne kadar sattı?</h2>
@@ -349,7 +388,7 @@
 </section>
 
 <!-- ORDER FLOW -->
-<section class="band flow" id="alim-satim">
+<section class="band flow" id="alim-satim" data-area="kripto">
   <div class="wrap">
     <div class="sec-head">
       <h2>Kripto: canlı alım-satım akışı</h2>
@@ -447,8 +486,9 @@
       </div>
     </div>
     <div class="mk-grid two">
-      <div class="panel"><h3>Kripto ve Bitcoin haberleri</h3><div class="tv-box news" id="tvNewsCrypto"></div></div>
-      <div class="panel"><h3>Nasdaq ve ABD borsası haberleri</h3><div class="tv-box news" id="tvNewsStock"></div></div>
+      <div class="panel" data-area="bist"><h3>Borsa İstanbul haberleri</h3><div class="tv-box news" id="tvNewsBist"></div></div>
+      <div class="panel" data-area="kripto"><h3>Kripto ve Bitcoin haberleri</h3><div class="tv-box news" id="tvNewsCrypto"></div></div>
+      <div class="panel" data-area="us"><h3>Nasdaq ve ABD borsası haberleri</h3><div class="tv-box news" id="tvNewsStock"></div></div>
     </div>
   </div>
 </section>
@@ -622,7 +662,11 @@
       </a>
       <a class="ct-card" href="https://x.com/sinanarall" target="_blank" rel="noopener">
         <span class="ct-ic x" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.8 3h3.1l-6.8 7.8 8 10.2h-6.3l-4.9-6.4L5.3 21H2.2l7.3-8.3L1.8 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.4 4.7H5.6z" fill="currentColor"/></svg></span>
-        <span><small>X (Twitter)</small><b>@sinanarall</b><em>Tıklayın, X hesabına gidin</em></span>
+        <span><small>X (Twitter)</small><b>@sinanarall</b><em>Tıklayın, X hesabı yeni sekmede açılsın</em></span>
+      </a>
+      <a class="ct-card" href="https://www.youtube.com/@Sinanlafinans" target="_blank" rel="noopener">
+        <span class="ct-ic yt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z" fill="currentColor"/></svg></span>
+        <span><small>YouTube</small><b>@Sinanlafinans</b><em>Tıklayın, YouTube kanalı yeni sekmede açılsın</em></span>
       </a>
     </div>
   </div>
@@ -661,6 +705,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=73515665"></script>
+<script src="js/app.min.js?v=a55076e3"></script>
 </body>
 </html>

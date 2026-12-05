@@ -128,7 +128,11 @@ const chart = sym => {
     allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
   });
 };
-chart('BIST:XU100');
+{ // ilk grafik: kayıtlı piyasa alanının ilk sekmesi
+  let a0 = null; try { a0 = localStorage.getItem('pvx-area'); } catch { /* yok */ }
+  const c0 = a0 === 'us' ? 'FOREXCOM:NSXUSD' : a0 === 'kripto' ? 'BINANCE:BTCUSDT' : 'BIST:XU100';
+  chart(c0); $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === c0));
+}
 $('#chartTabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === b));
@@ -839,16 +843,8 @@ function openWanted() {
 selectUS('AAPL', false);
 const usReady = loadUS();
 
-/* ---------- kayan şerit: endeksler, emtialar, döviz, tahvil ve kripto (TradingView, canlı); tıklayınca grafik sitenin içinde açılır ---------- */
-const TAPE_SYMS = [
-  ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], 
-  ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX:EURUSD', 'EUR/USD'], ['TVC:DXY', 'Dolar endeksi'],
-  ['FX_IDC:XAUTRYG', 'Gram altın'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:SILVER', 'Gümüş'], ['TVC:PLATINUM', 'Platin'],
-  ['TVC:UKOIL', 'Brent petrol'], ['TVC:USOIL', 'WTI petrol'], ['TVC:US10Y', 'ABD 10 yıllık tahvil'], ['TVC:TR10Y', 'TR 10 yıllık tahvil'],
-  ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']
-];
-tv('tape', 'ticker-tape', { symbols: TAPE_SYMS.map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'light', locale: 'tr' });
 function openChart(sym) {
+  chartTabFor(sym);
   chart(sym);
   $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
   $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
@@ -1995,6 +1991,7 @@ function renderFilters() {
   $('#bvReset').disabled = !active.length;
 }
 function renderTabs() {
+  $('#tefasBox').hidden = !(bv.m === 'bist' && bv.tab === 'E');
   $('#bvTabs').innerHTML = TABS[bv.m].map(([t, l]) => `<button type="button" data-t="${t}" class="${t === bv.tab ? 'on' : ''}">${l}</button>`).join('');
   $$('#bvPer button').forEach(b => b.classList.toggle('on', b.dataset.p === bv.per));
   $('#bvPerBox').hidden = bv.tab === 'X';
@@ -2060,6 +2057,7 @@ $('#bvFl').addEventListener('change', e => { const s = e.target.closest('select[
 $('#bvReset').addEventListener('click', () => { bv.f = { kind: bv.f.kind }; bv.lim = 50; renderBV(); });
 $('#bvMore').addEventListener('click', () => { bv.lim += 100; renderBV(); });
 function openSym(s) {
+  if (document.body.dataset.area !== 'us') setArea('us', { keepChart: true });
   const r = us.bySym.get(s);
   if (r && r[3] === 'E') etfReady.then(() => openEtf(s));
   else { selectUS(s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
@@ -2082,6 +2080,7 @@ let bSym = '';
 const fxRow = (s, name, sub, icon) => { const v = mkt.bist?.fx?.[s]; return v ? { name, sub, icon, v: [v[1], ...['1H', '1A', '3A', '6A', '1Y', '5Y'].map(k => v[2 + mkt.bist.periods.indexOf(k)] ?? null)] } : null; };
 function openBist(s) {
   const x = mkt.brows.find(r => r.s === s); if (!x) return;
+  if (document.body.dataset.area !== 'bist') setArea('bist', { keepChart: true });
   bSym = s;
   const kindTr = x.sub === 'X' ? 'Endeks' : x.sub === 'E' ? 'Borsa yatırım fonu' : x.sub === 'Y' ? 'Yatırım ortaklığı' : 'Hisse senedi';
   $('#bKind').textContent = 'Borsa İstanbul · ' + kindTr;
@@ -2852,16 +2851,18 @@ if ($('#hq')) {
   $('#hq').addEventListener('mouseleave', hqAuto);
 }
 
-/* canlı göstergeler: BIST 100, Dolar/TL, Gram altın, Bitcoin */
-const HP = [
-  ['XU100', 'BIST 100', () => { const v = mkt.bist?.q?.XU100; return v && [v[0], v[1]]; }, 'BIST:XU100', ''],
-  ['USDTRY', 'Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'],
-  ['XAUTRYG', 'Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺'],
-  ['BTC', 'Bitcoin', () => prices.BTC && [prices.BTC.p, prices.BTC.c], 'BINANCE:BTCUSDT', '$']
-];
+/* canlı göstergeler: seçili piyasa alanına göre */
+const usQ = k => { const v = mkt.live?.q?.[k]; return v && [v[0], v[1]]; };
+const bxQ = k => { const v = mkt.bist?.q?.[k]; return v && [v[0], v[1]]; };
+const cQ = k => prices[k] && [prices[k].p, prices[k].c];
+const HPA = {
+  bist: [['BIST 100', () => bxQ('XU100'), 'BIST:XU100', ''], ['BIST 30', () => bxQ('XU030'), 'BIST:XU030', ''], ['Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'], ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺']],
+  us: [['SPY · S&P 500', () => usQ('SPY'), 'FOREXCOM:SPXUSD', '$'], ['QQQ · Nasdaq', () => usQ('QQQ'), 'FOREXCOM:NSXUSD', '$'], ['DIA · Dow Jones', () => usQ('DIA'), 'FOREXCOM:DJI', '$'], ['IWM · Russell', () => usQ('IWM'), 'AMEX:IWM', '$']],
+  kripto: [['Bitcoin', () => cQ('BTC'), 'BINANCE:BTCUSDT', '$'], ['Ethereum', () => cQ('ETH'), 'BINANCE:ETHUSDT', '$'], ['Solana', () => cQ('SOL'), 'BINANCE:SOLUSDT', '$'], ['XRP', () => cQ('XRP'), 'BINANCE:XRPUSDT', '$']]
+};
 function renderHeroPills() {
-  const box = $('#heroPills'); if (!box) return;
-  box.innerHTML = HP.map(([k, n, get, tv, cur]) => {
+  const box = $('#heroPills'), ar = document.body.dataset.area; if (!box || !HPA[ar]) return;
+  box.innerHTML = HPA[ar].map(([n, get, tv, cur]) => {
     const v = get(), p = v?.[0], c = v?.[1];
     return `<button type="button" class="hp" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><small>${esc(n)}</small>
       <b>${p == null ? '—' : (cur === '$' ? '$' : '') + fmtPx(p) + (cur === '₺' ? ' ₺' : '')}</b>
@@ -2872,4 +2873,101 @@ $('#heroPills')?.addEventListener('click', e => { const b = e.target.closest('.h
 document.addEventListener('pvx:bist', renderHeroPills);
 renderHeroPills();
 setInterval(() => { if (document.visibilityState === 'visible' && scrollY < innerHeight) renderHeroPills(); }, 5000);
+
+/* ======================= PİYASA ALANI: Borsa İstanbul / ABD borsası / Kripto — her alan kendi içeriğini gösterir ======================= */
+const AREAS = ['bist', 'us', 'kripto'];
+const AREA_TAPE = {
+  bist: [['FX_IDC:USDTRY', 'Dolar/TL'], ['FX_IDC:EURTRY', 'Euro/TL'], ['FX_IDC:XAUTRYG', 'Gram altın'], ['FX_IDC:XAGTRYG', 'Gram gümüş'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:UKOIL', 'Brent petrol'], ['TVC:TR10Y', 'TR 10 yıllık tahvil'], ['FX:EURUSD', 'Euro/Dolar']],
+  us: [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['TVC:DXY', 'Dolar endeksi'], ['TVC:US10Y', 'ABD 10 yıllık tahvil'],
+    ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:USOIL', 'WTI petrol']],
+  kripto: [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB'], ['BINANCE:DOGEUSDT', 'Dogecoin'], ['BINANCE:ADAUSDT', 'Cardano'], ['BINANCE:AVAXUSDT', 'Avalanche'], ['BINANCE:LINKUSDT', 'Chainlink'], ['BINANCE:TONUSDT', 'Toncoin']]
+};
+const AREA_LEAD = {
+  bist: 'Borsa İstanbul hisseleri, endeksler, döviz ve altın tek ekranda: fiyatlar, getiriler, mum grafikler ve hisse tarayıcı.',
+  us: 'ABD hisseleri, ETF’ler ve endeksler: temel göstergeler, getiriler, kim aldı kim sattı ve haberler.',
+  kripto: 'Kripto paralar saniyesi saniyesine: fiyatlar, grafikler ve her alım-satımın canlı akışı.'
+};
+let area = (() => { let a = null; try { a = localStorage.getItem('pvx-area'); } catch { /* yok */ } return AREAS.includes(a) ? a : 'bist'; })();
+let tapeArea = '';
+const areaOf = el => (el.closest('[data-area]')?.dataset.area || '').split(/\s+/).filter(Boolean);
+const visibleIn = (el, a) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const d = n.dataset?.area; if (d && !d.split(/\s+/).includes(a)) return false; } return true; };
+function setArea(a, opts = {}) {
+  if (!AREAS.includes(a)) return;
+  const changed = a !== area;
+  area = a; document.body.dataset.area = a;
+  try { localStorage.setItem('pvx-area', a); } catch { /* yok */ }
+  $$('#areaSw button').forEach(b => { const on = b.dataset.a === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if ($('#heroLead')) $('#heroLead').textContent = AREA_LEAD[a];
+  // tek paneli kalan iki sütunlu ızgaralar tam genişlik olsun
+  $$('.mk-grid').forEach(g => g.classList.toggle('one', [...g.children].filter(c => visibleIn(c, a)).length === 1));
+  if (tapeArea !== a) {
+    tapeArea = a; const t = $('#tape'); delete t.dataset.tvOn;
+    tv('tape', 'ticker-tape', { symbols: AREA_TAPE[a].map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'light', locale: 'tr' });
+  }
+  if (!opts.keepChart) {
+    const cur = $('#chartTabs button.on');
+    if (!cur || !visibleIn(cur, a)) { const f = $$('#chartTabs button').find(b => visibleIn(b, a)); if (f) { $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === f)); chart(f.dataset.s); } }
+  }
+  if ((a === 'us' || a === 'bist') && bv.m !== a) setMkt(a);
+  if (a !== 'kripto') bvStart();
+  renderHeroPills(); renderSideTop(); renderBistMovers();
+}
+$('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) setArea(b.dataset.a); });
+// gizli bir bölüme giden bağlantı: o bölümün alanına geç
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href^="#"]'); if (!l) return;
+  if (l.dataset.mkt) { setArea(l.dataset.mkt); return; }
+  const t = document.getElementById(l.getAttribute('href').slice(1));
+  if (t && !visibleIn(t, area)) { const d = areaOf(t); if (d.length) setArea(d[0]); }
+}, true);
+// sembole göre alan: grafik ya da hisse sayfası açılırken
+function areaForSym(sym) { return /^BIST:|TRY/i.test(sym) ? 'bist' : /^(BINANCE|OKX|COINBASE|BYBIT|CRYPTO):/i.test(sym) ? 'kripto' : 'us'; }
+function chartTabFor(sym) {
+  const a = areaForSym(sym);
+  if (a !== area) setArea(a, { keepChart: true });
+}
+
+/* yan tablo: alanın en çok işlem görenleri (kriptoda canlı kripto tablosu) */
+function renderSideTop() {
+  const box = $('#sideTop'); if (!box || area === 'kripto') return;
+  const bist = area === 'bist', rows = (bist ? mkt.brows : mkt.rows || []).filter(x => x.t === 'H' && x.p != null).sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 10);
+  $('#sideTopH').innerHTML = (bist ? 'Borsa İstanbul — en çok işlem gören' : 'ABD — en çok işlem gören') + ` <a href="#borsa">Tümünü gör</a>`;
+  $('#sideTopCur').textContent = bist ? 'Fiyat (₺)' : 'Fiyat ($)';
+  box.innerHTML = rows.length ? rows.map(x => `<tr data-s="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 26)}</small></span></span></td><td class="r num">${fmtPx(x.p)}</td><td class="r"><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${x.c == null ? '—' : fmtPct(x.c)}</span></td></tr>`).join('')
+    : '<tr><td colspan="3" class="note">Veriler yükleniyor…</td></tr>';
+}
+$('#sideTop').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (!tr) return; area === 'bist' ? openBist(tr.dataset.s) : openSym(tr.dataset.s); });
+$('#sideTop').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('tr[data-s]')?.click(); });
+
+/* ana sayfa kartı: BIST'te günün en çok yükselen ve düşenleri (işlem hacmi yüksek hisseler arasından) */
+function renderBistMovers() {
+  const box = $('#qBistBody'); if (!box || area !== 'bist') return;
+  const liq = mkt.brows.filter(x => x.t === 'H' && x.c != null && x.tv).sort((a, b) => b.tv - a.tv).slice(0, 150);
+  if (!liq.length) { box.innerHTML = '<p class="note">Veriler yükleniyor…</p>'; return; }
+  const up = liq.slice().sort((a, b) => b.c - a.c).slice(0, 5), dn = liq.slice().sort((a, b) => a.c - b.c).slice(0, 5);
+  const li = x => `<li data-s="${esc(x.s)}">${rowLogo(x, 'xs')}<b>${esc(x.s)}</b><span class="num">${fmtPx(x.p)}</span><em class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</em></li>`;
+  box.innerHTML = `<div><h4>En çok yükselen</h4><ul>${up.map(li).join('')}</ul></div><div><h4>En çok düşen</h4><ul>${dn.map(li).join('')}</ul></div>`;
+  const t = mkt.bist?.t; $('#qBistUpd').textContent = t ? 'Son güncelleme ' + new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + ' · işlem hacmi en yüksek 150 hisse arasından' : '';
+}
+$('#qBistBody').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) openBist(li.dataset.s); });
+document.addEventListener('pvx:bist', () => { renderSideTop(); renderBistMovers(); });
+document.addEventListener('pvx:live', () => { renderSideTop(); renderHeroPills(); });
+for (const [id, sym] of [['#qSPX', 'FOREXCOM:SPXUSD'], ['#qETH', 'BINANCE:ETHUSDT']]) {
+  $(id).addEventListener('click', () => openChart(sym));
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openChart(sym); });
+}
+tv('tvSpx', 'single-quote', { symbol: 'FOREXCOM:SPXUSD', width: '100%', isTransparent: true });
+tv('tvEth', 'single-quote', { symbol: 'BINANCE:ETHUSDT', width: '100%', isTransparent: true });
+tv('tvCHeat', 'crypto-coins-heatmap', { dataSource: 'Crypto', blockSize: 'market_cap_calc', blockColor: 'change', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, width: '100%', height: '100%' });
+tv('tvNewsBist', 'timeline', { feedMode: 'symbol', symbol: 'BIST:XU100', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
+
+/* TEFAS fonları: borsada işlem görmez; fon koduyla TEFAS'ın kendi sayfası açılır */
+$('#tefasGo').addEventListener('submit', e => {
+  e.preventDefault();
+  const k = $('#tefasCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (k.length < 3) { $('#tefasCode').focus(); return; }
+  open('https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=' + encodeURIComponent(k), '_blank', 'noopener');
+});
+setInterval(() => { if (document.visibilityState === 'visible') { renderSideTop(); renderBistMovers(); } }, 30000);
+setArea(area);
 }

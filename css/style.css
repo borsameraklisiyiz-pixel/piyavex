@@ -806,3 +806,41 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .bc-plot .cdn line{stroke:#c8243f;stroke-width:1}.bc-plot .cdn rect{fill:#c8243f}
 .bc-tip span b:first-child{display:inline;margin:0}
 @media (max-width:640px){.bc-rng button{padding:6px 7px;font-size:12.5px}.bc-mode button{padding:6px 9px}}
+/* ---- piyasa alanları: Borsa İstanbul / ABD / Kripto ---- */
+body[data-area="bist"] [data-area]:not([data-area~="bist"]),
+body[data-area="us"] [data-area]:not([data-area~="us"]),
+body[data-area="kripto"] [data-area]:not([data-area~="kripto"]){display:none!important}
+body[data-area] #bvMkt{display:none}
+.mk-grid.one{grid-template-columns:minmax(0,1fr)}
+.area-sw{display:flex;flex:none;align-items:center;gap:4px;padding:0 10px;border-right:1px solid var(--line)}
+.area-sw button{border:1px solid transparent;background:none;padding:6px 12px;border-radius:999px;font:700 13px Inter,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.area-sw button:hover{color:var(--ink);background:rgba(110,13,37,.06)}
+.area-sw button.on{background:var(--bord);color:#fff}
+.coin.bist{background:linear-gradient(140deg,#e30a17,#9d0010)}
+.coin.eth{background:linear-gradient(140deg,#8a92b2,#454a75)}
+.qb-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.qb-body h4{margin:0 0 6px;font-size:12.5px;color:var(--mute);font-weight:600}
+.qb-body ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.qb-body li{display:flex;align-items:center;gap:7px;font-size:13.5px;cursor:pointer;padding:4px 5px;border-radius:8px}
+.qb-body li:hover{background:rgba(110,13,37,.06)}
+.qb-body li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.qb-body li .num{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px}
+.qb-body li em{font-style:normal;font-size:12.5px;min-width:54px;text-align:right}
+.qb-body .note{grid-column:1/-1;margin:0}
+.tefas{margin:4px 0 14px;padding:14px 16px;border-radius:14px;background:rgba(110,13,37,.05);border:1px solid var(--line)}
+.tefas p{margin:0 0 10px;font-size:14px;line-height:1.5}
+.tefas-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tefas-f input{flex:0 1 220px;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font:600 14px Inter,sans-serif;text-transform:uppercase;background:#fff}
+.ct-ic.yt{background:#e00}
+@media (max-width:640px){.area-sw{padding:0 4px;gap:2px}.area-sw button{padding:5px 8px;font-size:12.5px}.tape-row .tape-bist{display:none}}
+@media (max-width:420px){.qb-body li .num{display:none}}
+/* alt bilgi: marka sütunu daralıp menünün altında kalmasın */
+.foot-in{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}
+.foot nav{justify-content:flex-end}
+/* ana sayfa göstergeleri: dört kart tek sırada */
+.hero-pills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.hp{min-width:0;padding:10px 12px}
+.hp small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (max-width:640px){.hero-pills{grid-template-columns:repeat(2,minmax(0,1fr))}.hp{min-width:0}}
+@media (max-width:760px){.foot-in{grid-template-columns:minmax(0,1fr)}.foot nav{justify-content:flex-start}}
+.tefas-f input::placeholder{text-transform:none;font-weight:500}
