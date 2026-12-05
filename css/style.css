@@ -738,3 +738,7 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .tape-bist span{font-variant-numeric:tabular-nums}
 .tape-bist em{font-style:normal;font-weight:700}
 @media (max-width:640px){.tape-bist button+button{display:none}.tape-bist button{padding:0 8px;font-size:12px}#bChart{height:400px}}
+/* hisse sayfası başlığındaki favori yıldızı */
+.det-ttl{display:flex;align-items:center;gap:6px}
+.det-ttl .fav-star,#eFav .fav-star{font-size:30px;padding:2px 4px}
+#eFav{margin-left:auto}

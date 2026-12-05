@@ -702,7 +702,6 @@ paintMarket(); setInterval(paintMarket, 30000);
 const SECTOR_TR = { Technology: 'Teknoloji', 'Health Care': 'Sağlık', Finance: 'Finans', 'Consumer Discretionary': 'Tüketici ürünleri', Industrials: 'Sanayi', Energy: 'Enerji', 'Real Estate': 'Gayrimenkul', Utilities: 'Kamu hizmetleri', 'Basic Materials': 'Temel malzemeler', Telecommunications: 'Telekom', 'Consumer Staples': 'Temel tüketim', Miscellaneous: 'Diğer' };
 const POP_ETF = ['SPY', 'QQQ', 'VOO', 'IVV', 'VTI', 'TQQQ', 'SQQQ', 'SOXL', 'SMH', 'IWM', 'DIA', 'SCHD', 'JEPI', 'JEPQ', 'XLK', 'XLF', 'XLE', 'VUG', 'VGT', 'ARKK', 'GLD', 'SLV', 'TLT', 'HYG', 'EEM', 'VEA', 'VWO', 'IBIT', 'FBTC', 'ETHA', 'BITO', 'GBTC', 'SOXX', 'KWEB', 'UVXY'];
 const us = { data: [], bySym: new Map(), type: '', sector: '', limit: 30, sel: null };
-let watch = store.get('pvx.watch', ['AAPL', 'NVDA', 'MSFT', 'TSLA', 'AMZN', 'QQQ', 'SPY', 'VOO']);
 const tvSym = r => (r[2] && r[2] !== 'CBOE' ? r[2] + ':' : '') + r[0];
 const fmtCap = m => !m ? '' : m >= 1e6 ? F[2].format(m / 1e6) + '\u00a0tn\u00a0$' : m >= 1e3 ? F[2].format(m / 1e3) + '\u00a0mr\u00a0$' : F[0].format(m) + '\u00a0mn\u00a0$';
 const usQuote = {};     // Finnhub önbelleği: sym -> {c, dp, t}
@@ -716,7 +715,7 @@ async function loadUS() {
     us.data.forEach(r => us.bySym.set(r[0], r));
     const secs = [...new Set(us.data.map(r => r[4]).filter(Boolean))].sort();
     $('#uSector').insertAdjacentHTML('beforeend', secs.map(s => `<option value="${esc(s)}">${esc(SECTOR_TR[s] || s)}</option>`).join(''));
-    renderUS(); renderWatch(); selectUS(us.sel || 'AAPL', false); openWanted();
+    renderUS(); selectUS(us.sel || 'AAPL', false); openWanted();
     $('#symList').innerHTML = us.data.slice(0, 400).map(r => `<option value="${esc(r[0])}">${esc(r[1])}</option>`).join('');
   } catch { $('#uCount').textContent = 'Sembol listesi yüklenemedi. Sayfayı yenileyin.'; openWanted(); }
 }
@@ -790,7 +789,7 @@ function selectUS(sym, scroll) {
   us.sel = r[0];
   $('#dSym').innerHTML = logo(r[0], false) + esc(r[0]);
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
-  $('#dWatch').textContent = watch.includes(r[0]) ? 'Takipten çıkar' : 'Takip listeme ekle';
+  try { $('#dFav').innerHTML = favStar('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
   tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
   const etf = r[3] === 'E';
@@ -798,9 +797,6 @@ function selectUS(sym, scroll) {
   symNews('tvDetNews', r, 'compact');
   $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
   if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
-}
-function renderWatch() {
-  $('#watch').innerHTML = watch.length ? watch.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}</button>`).join('') : '<span class="note">Henüz sembol yok. Bir hisse seçip “Takip listeme ekle”ye basın.</span>';
 }
 let usT = null;
 $('#uSearch').addEventListener('input', () => { clearTimeout(usT); usT = setTimeout(() => { us.limit = 30; renderUS(); }, 150); });
@@ -814,12 +810,6 @@ $('#uType').addEventListener('click', e => {
 $('#uSector').addEventListener('change', e => { us.sector = e.target.value; us.limit = 30; renderUS(); });
 $('#uMore').addEventListener('click', () => { us.limit += 30; renderUS(); });
 $('#uRows').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) selectUS(b.dataset.s, true); });
-$('#watch').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) selectUS(b.dataset.s, false); });
-$('#dWatch').addEventListener('click', () => {
-  const s = us.sel; if (!s) return;
-  watch = watch.includes(s) ? watch.filter(x => x !== s) : [...watch, s];
-  store.set('pvx.watch', watch); renderWatch(); selectUS(s, false);
-});
 $('#dPf').addEventListener('click', () => {
   const s = us.sel; if (!s) return;
   const f = $('#pfForm');
@@ -916,6 +906,7 @@ function openEtf(sym) {
   eSym = sym; eLimit = 25; $('#eSearch').value = '';
   $('#eTopH').textContent = 'En ağır 5 şirket';
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
+  $('#eFav').innerHTML = favStar('u:' + sym);
   $('#eName').textContent = r[1];
   const h = holdings(sym);
   eList = h || []; eHasChg = false;
@@ -1137,10 +1128,6 @@ $('#eMore').addEventListener('click', () => { eLimit = 1e4; renderEtfRows(); });
 $('#eCmp').addEventListener('click', () => { closeEtf(); cmpSetKind('E'); cmpAdd(eSym); $('#karsilastir').scrollIntoView({ behavior: 'smooth' }); });
 /* liste, takip listesi ve şeritte ETF'ye tıklanınca ETF sayfası açılır */
 $('#uRows').addEventListener('click', e => {
-  const b = e.target.closest('button[data-s]');
-  if (b && us.bySym.get(b.dataset.s)?.[3] === 'E') etfReady.then(() => openEtf(b.dataset.s));
-});
-$('#watch').addEventListener('click', e => {
   const b = e.target.closest('button[data-s]');
   if (b && us.bySym.get(b.dataset.s)?.[3] === 'E') etfReady.then(() => openEtf(b.dataset.s));
 });
@@ -1686,7 +1673,6 @@ $('#kaTopKind').addEventListener('click', e => {
   if (e.target.closest('a')) return;
   const tr = e.target.closest('tr[data-s]'); if (tr) kaLoad(tr.dataset.s, true);
 }));
-$('#dKa').addEventListener('click', () => { if (us.sel) kaLoad(us.sel, true); });
 function kaStart() {
   if (ka.started) return;
   ka.started = true;
@@ -2196,6 +2182,12 @@ const FX_NAME = { USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', GBPTRY: 'Sterlin/TL', E
 const FX_TV = { EURUSD: 'FX:', GOLD: 'TVC:', SILVER: 'TVC:', UKOIL: 'TVC:', USOIL: 'TVC:', DXY: 'TVC:', US10Y: 'TVC:', SPX: 'SP:', NDX: 'NASDAQ:', DJI: 'DJ:', IXIC: 'NASDAQ:', RUT: 'TVC:', VIX: 'CBOE:' };
 let favs = (() => { try { const a = JSON.parse(localStorage.getItem(FAV_KEY)); if (Array.isArray(a)) return a; } catch { /* yok */ } return FAV_DEF.slice(); })();
 let favEdit = false;
+(() => {
+  try {
+    const w = JSON.parse(localStorage.getItem('pvx.watch'));
+    if (Array.isArray(w)) { for (const x of w) if (typeof x === 'string' && !favs.includes('u:' + x)) favs.push('u:' + x); localStorage.setItem(FAV_KEY, JSON.stringify(favs)); localStorage.removeItem('pvx.watch'); }
+  } catch { /* yok */ }
+})();
 const favSave = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ } fbSave(); };
 const favKey = x => (x.m === 'bist' ? (x.t === 'X' ? 'f:' : 'b:') : 'u:') + x.s;
 const favStar = (k, id) => `<button type="button" class="fav-star${favs.includes(k) ? ' on' : ''}" data-fav="${esc(k)}"${id ? ` id="${id}"` : ''} aria-label="Favorilere ekle ya da çıkar" title="Favoriler">${favs.includes(k) ? '★' : '☆'}</button>`;
@@ -2205,6 +2197,7 @@ function favToggle(k) {
   renderFav();
 }
 document.addEventListener('click', e => { const b = e.target.closest('.fav-star'); if (b) { e.stopPropagation(); favToggle(b.dataset.fav); } }, true);
+$('#dFav').innerHTML = favStar('u:' + (us.sel || 'AAPL'));
 function favInfo(k) {
   const [t, s] = [k.slice(0, 1), k.slice(2)];
   if (t === 'b' || t === 'f') { const x = mkt.brows.find(r => r.s === s); return { g: t === 'f' ? 'Endeksler ve döviz' : 'Borsa İstanbul', s, n: x ? cleanCo(x.n) : '', icon: x ? rowLogo(x) : bLogo(s, ''), p: x?.p, c: x?.c, cur: t === 'f' ? '' : '₺', t: mkt.bist?.t }; }

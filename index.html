@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3b88eb68">
+<link rel="stylesheet" href="css/style.css?v=5b553939">
 </head>
 <body>
 
@@ -176,13 +176,11 @@
       </div>
       <div class="panel us-detail">
         <div class="det-head">
-          <div><h3 id="dSym">AAPL</h3><p id="dName">Apple Inc.</p></div>
-          <div class="det-btns"><button class="btn small" id="dWatch">Takip listeme ekle</button><button class="btn ghost-d small" id="dPf">Portföye ekle</button><button class="btn ghost-d small" id="dKa">Kim aldı, kim sattı?</button></div>
+          <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span></div><p id="dName">Apple Inc.</p></div>
+          <div class="det-btns"><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
         </div>
         <div class="tv-box info" id="tvInfo"></div>
         <div class="tv-box det-chart" id="tvDet"></div>
-        <h4>Takip listem</h4>
-        <div class="chips watch" id="watch"></div>
         <div class="news-h"><h4 id="dNewsH">Bu hisseyle ilgili haberler</h4><div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
         <div class="tv-box det-news" id="tvDetNews"></div>
       </div>
@@ -506,7 +504,7 @@
 <!-- ETF PAGE -->
 <div class="sheet" id="etfSheet" hidden role="dialog" aria-modal="true" aria-labelledby="eTitle">
   <div class="sheet-in">
-    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="eClose" type="button">← Geri</button><span>ETF sayfası</span><button class="btn small" id="eCmp" type="button">Karşılaştırmaya ekle</button></div>
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="eClose" type="button">← Geri</button><span>ETF sayfası</span><span id="eFav"></span><button class="btn small" id="eCmp" type="button">Karşılaştırmaya ekle</button></div>
     <div class="wrap">
       <header class="e-head">
         <div><h2 id="eTitle">QQQ</h2><p id="eName"></p></div>
@@ -647,6 +645,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=f0c03fbd"></script>
+<script src="js/app.min.js?v=56afc743"></script>
 </body>
 </html>
