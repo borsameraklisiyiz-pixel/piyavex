@@ -5,10 +5,11 @@ on:
     - cron: '*/10 6-21 * * 1-5'    # Borsa İstanbul (07-15 UTC) ve ABD (13:30-20 UTC) açıkken 10 dakikada bir
     - cron: '7 16 * * 1-5'         # Borsa İstanbul kapanışından sonra: 5 yıllık günlük geçmiş
     - cron: '37 22 * * 1-5'        # kapanıştan sonra: 1-3-5 ay / 1 yıl performansı
+    - cron: '21 * * * *'           # her saat: yalnızca haberler ve YouTube videoları (hafta sonu ve gece de)
   workflow_dispatch:
     inputs:
       mode:
-        description: 'live, perf, both ya da bisthist'
+        description: 'live, perf, both, bisthist ya da news'
         required: false
         default: 'both'
       limit:
@@ -44,6 +45,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: |
           args=""
+          if [ "$MODE" = "news" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler"; exit 0; fi
           if [ -n "$MODE" ]; then
             case "$MODE" in live) args="--live";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
           elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
@@ -54,6 +56,10 @@ jobs:
           if [ -n "$LIMIT" ]; then args="$args --minutes $LIMIT"; fi
           echo "çalışan: $args"
           python3 -I scripts/market_data.py $args --out live
+      - name: Haberler ve YouTube videoları
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python3 -I scripts/news_feed.py --out live
       - name: live dalına yükle
         env:
           TOKEN: ${{ github.token }}

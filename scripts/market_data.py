@@ -362,7 +362,7 @@ def yahoo_ohlc(sym):
 def bist_history(out):
     """Her BIST hissesi ve endeksi için bh/SEMBOL.json: {d0: ilk gün, dd: gün farkları, c: kapanışlar}."""
     try:
-        syms = [s for s, n in json.loads((out / 'bist.json').read_text())['n'].items() if n[3] in ('H', 'X')]
+        syms = [s for s, n in json.loads((out / 'bist.json').read_text())['n'].items() if n[3] in ('H', 'X', 'E', 'Y')]
     except Exception as e:  # noqa: BLE001
         print('bist.json yok, geçmiş alınamadı:', e, file=sys.stderr)
         return
