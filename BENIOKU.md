@@ -1,4 +1,4 @@
-# PIYAVEX — Global Markets
+# Sinanla Finans — Global Markets
 
 Dünyanın tüm piyasaları tek ekranda. Bordo-beyaz, tek sayfalık, kurulum gerektirmeyen bir web sitesi.
 

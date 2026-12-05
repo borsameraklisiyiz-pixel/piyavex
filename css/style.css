@@ -744,3 +744,6 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 #eFav{margin-left:auto}
 .auth-sync{font-weight:600;font-size:14px;margin:4px 0 12px}
 .auth-sync.ok{color:#0f8a5f}.auth-sync.bad{color:#c8243f}
+.logo b{white-space:nowrap}
+@media (max-width:640px){.logo{gap:8px}.logo svg{width:32px;height:32px}.logo b{font-size:16.5px;letter-spacing:.01em}}
+@media (max-width:370px){.logo b{font-size:14.5px}}

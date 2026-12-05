@@ -1,4 +1,4 @@
-/* PIYAVEX Global Markets — canlı veri uygulaması
+/* Sinanla Finans — canlı veri uygulaması
    Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
 {
 'use strict';
@@ -302,7 +302,7 @@ function renderHeroCard(prev) {
   $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
   $('#updBTC').textContent = `Son güncelleme ${hhmmss(b.at || Date.now())} · ${srcLabel(b.src || cryptoSrc)}`;
   $('#qBTC small').textContent = `BTC / USDT · ${b.src || cryptoSrc}`;
-  document.title = `$${fmtPx(b.p)} BTC · PIYAVEX`;
+  document.title = `$${fmtPx(b.p)} BTC · Sinanla Finans`;
 }
 
 /* kripto tabloları */
@@ -664,7 +664,7 @@ const newsArt = () => {
       <rect x="10" y="14" width="300" height="250" rx="6" fill="#2a030d" opacity=".45"/>
       <rect width="300" height="250" rx="6" fill="url(#pg)"/>
       <rect x="0" y="210" width="300" height="40" fill="#f1dde2"/>
-      <text x="20" y="40" font-family="Archivo,sans-serif" font-weight="800" font-size="28" fill="#6e0d25">PIYAVEX</text>
+      <text x="20" y="40" font-family="Archivo,sans-serif" font-weight="800" font-size="26" fill="#6e0d25">Sinanla Finans</text>
       <text x="22" y="58" font-family="Inter,sans-serif" font-size="11" fill="#6f5960">Global Markets · Son dakika</text>
       <rect x="20" y="70" width="260" height="2" fill="#6e0d25"/>
       ${bars.map((h, i) => `<line x1="${36 + i * 16}" y1="${190 - h * 0.62 - 8}" x2="${36 + i * 16}" y2="${190 - h * 0.35 + 6}" stroke="#6f5960"/><rect x="${31 + i * 16}" y="${190 - h * 0.62}" width="10" height="${h * 0.27}" fill="${i % 3 === 2 ? '#c8243f' : '#0f8a5f'}"/>`).join('')}
@@ -820,7 +820,7 @@ $('#dPf').addEventListener('click', () => {
   $('#fMsg').textContent = `${s} için adet ve alış fiyatını girin.`;
   f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
 });
-/* TradingView'de tıklanan sembol PIYAVEX içinde açılır (?tvwidgetsymbol=...) */
+/* TradingView'de tıklanan sembol sitenin içinde açılır (?tvwidgetsymbol=...) */
 function openWanted() {
   const want = new URLSearchParams(location.search).get('tvwidgetsymbol');
   if (!want) return;
@@ -839,7 +839,7 @@ function openWanted() {
 selectUS('AAPL', false);
 const usReady = loadUS();
 
-/* ---------- kayan şerit: endeksler, emtialar, döviz, tahvil ve kripto (TradingView, canlı); tıklayınca grafik PIYAVEX içinde açılır ---------- */
+/* ---------- kayan şerit: endeksler, emtialar, döviz, tahvil ve kripto (TradingView, canlı); tıklayınca grafik sitenin içinde açılır ---------- */
 const TAPE_SYMS = [
   ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], 
   ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX:EURUSD', 'EUR/USD'], ['TVC:DXY', 'Dolar endeksi'],
@@ -1065,7 +1065,7 @@ async function etfExtra(sym, r) {
       <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div>${x[7] !== undefined ? `<div><dt>Değişim</dt><dd>${chgHtml(x[7], true)}</dd></div>` : ''}<div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
     </li>`).join('');
   } else {
-    $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. PIYAVEX tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
+    $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. Sinanla Finans tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
   }
   const notes = [];
   if (ss) notes.push(ss.income
@@ -1481,7 +1481,7 @@ async function kaLoad(sym, scroll) {
     return;
   }
   const pick = a => a.map(periods).filter(p => p.last).sort((x, y) => y.last.localeCompare(x.last))[0] || { q: new Map(), y: new Map(), last: '' };
-  // 1) PIYAVEX'in her gün SEC'ten topladığı veri (tarayıcıdan SEC'e doğrudan erişim çoğu zaman engellenir)
+  // 1) Sitenin her gün SEC'ten topladığı veri (tarayıcıdan SEC'e doğrudan erişim çoğu zaman engellenir)
   const saved = await repoGet(`data/sec/${ckey(sym)}.json`);
   if (id !== ka.req) return;
   if (saved) { kaRender(cik, pick([saved.buy]), pick([saved.sell]), shareCount(saved.sh)); return; }
@@ -1497,7 +1497,7 @@ async function kaLoad(sym, scroll) {
     kaRender(cik, pick(res.slice(0, 2)), pick(res.slice(2, 4)), shareCount(res[4]));
   } catch {
     if (id === ka.req) $('#kaStats').innerHTML = `<p class="note">${saved === null && ka.framesOk
-      ? 'PIYAVEX bu bölümde piyasa değeri 2 milyar doların üzerindeki ABD şirketlerini izler; bu şirket için kayıt yok.'
+      ? 'Sinanla Finans bu bölümde piyasa değeri 2 milyar doların üzerindeki ABD şirketlerini izler; bu şirket için kayıt yok.'
       : 'Geri alım verileri hazırlanıyor. Kısa süre içinde burada görünecek.'} <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">Şirketin raporlarını SEC’te açın</a>.</p>`;
   }
 }

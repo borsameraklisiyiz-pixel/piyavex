@@ -1,4 +1,4 @@
-"""PIYAVEX.html: tüm siteyi (CSS, JS, sembol listesi) tek dosyada toplar.
+"""PIYAVEX.html (Sinanla Finans): tüm siteyi (CSS, JS, sembol listesi) tek dosyada toplar.
 Kullanım: python3 build_single.py"""
 import re
 from pathlib import Path
@@ -11,7 +11,7 @@ data = (root / 'data/us.json').read_text(encoding='utf-8').replace('</', '<\\/')
 cik = (root / 'data/cik.json').read_text(encoding='utf-8')
 etf = (root / 'data/etf.json').read_text(encoding='utf-8').replace('</', '<\\/')
 
-html = html.replace('<link rel="stylesheet" href="css/style.css">', '<style>\n' + css + '\n</style>')
+html = re.sub(r'<link rel="stylesheet" href="css/style\.css[^"]*">', lambda m: '<style>\n' + css + '\n</style>', html)
 html = re.sub(r'<script src="js/app\.min\.js[^"]*"></script>', lambda m: '<script>window.PVX_US=' + data + ';window.PVX_ETF=' + etf + ';window.PVX_CIK=' + cik + ';</script>\n<script>\n' + js + '\n</script>', html)
 (root / 'PIYAVEX.html').write_text(html, encoding='utf-8')
 print('PIYAVEX.html', len(html) // 1024, 'KB')
