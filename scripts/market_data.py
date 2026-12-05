@@ -329,7 +329,7 @@ def yahoo_ohlc(sym):
     url = YH_CHART + urllib.parse.quote(sym + '.IS') + '?range=5y&interval=1d&includePrePost=false'
     for i in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'}), timeout=30) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:  # tam tarayıcı kimliğine 429 veriyor
                 j = json.loads(r.read())
             res = (j.get('chart') or {}).get('result') or []
             if not res:
