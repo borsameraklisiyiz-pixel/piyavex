@@ -124,7 +124,7 @@ const chart = sym => tv('tvChart', 'advanced-chart', {
   autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
   allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
 });
-chart('BINANCE:BTCUSDT');
+chart('BIST:XU100');
 $('#chartTabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === b));
