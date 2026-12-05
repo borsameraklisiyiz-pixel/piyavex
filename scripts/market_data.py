@@ -24,6 +24,11 @@ HDR = {'User-Agent': UA, 'Accept': 'application/json, text/plain, */*', 'Accept-
 NQ = 'https://api.nasdaq.com/api/'
 PERIODS = [('1H', 7), ('1A', 30), ('3A', 91), ('5A', 152), ('6A', 182), ('YB', None), ('1Y', 365)]
 KEEP_DAYS = 400
+# önce bunlar (karşılaştırma ve en çok bakılan ETF'ler), sonra hisseler piyasa değerine göre, en son diğer ETF'ler
+PRIORITY = ['SPY', 'QQQ', 'DIA', 'IWM', 'GLD', 'SLV', 'PPLT', 'USO', 'BNO', 'TLT', 'IEF', 'VOO', 'IVV', 'VTI', 'VT', 'VEA', 'VWO',
+            'SCHD', 'VUG', 'VTV', 'XLK', 'XLF', 'XLE', 'XLV', 'XLY', 'XLP', 'XLI', 'XLU', 'XLB', 'XLRE', 'XLC', 'SMH', 'SOXX',
+            'ARKK', 'IBIT', 'FBTC', 'ETHA', 'TQQQ', 'SQQQ', 'SOXL', 'JEPI', 'JEPQ', 'BND', 'AGG', 'HYG', 'LQD', 'EEM', 'EFA',
+            'GDX', 'IAU', 'SPLG', 'RSP', 'QQQM', 'MDY', 'IJH', 'IJR', 'VGT', 'VYM', 'DGRO', 'SPYD', 'COWZ', 'MAGS', 'KRE', 'XBI']
 
 
 def get(url, tries=3, timeout=25):
@@ -167,7 +172,9 @@ def nasdaq_history(sym, etf, start):
 
 def backfill(h, us, minutes):
     """Geçmişi eksik sembollerin son 400 gününü Nasdaq'tan alır (süre sınırlı, piyasa değerine göre sırayla)."""
-    todo = [r for r in sorted(us, key=lambda r: -(r[5] or 0)) if h.filled(r[0]) < 150 and not h.v.get('_skip_' + r[0])]
+    pri = {s: i for i, s in enumerate(PRIORITY)}
+    order = sorted(us, key=lambda r: (pri.get(r[0], 1e4), -(r[5] or 0) if r[3] == 'H' else 0, r[3]))
+    todo = [r for r in order if h.filled(r[0]) < 150 and not h.v.get('_skip_' + r[0])]
     start = (dt.date.today() - dt.timedelta(days=KEEP_DAYS)).isoformat()
     deadline = time.monotonic() + minutes * 60
     done = fail = empty = 0
