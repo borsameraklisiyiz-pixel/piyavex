@@ -1,0 +1,65 @@
+name: Piyasa verisi (canlı fiyat, hacim, performans)
+
+on:
+  schedule:
+    - cron: '*/10 13-21 * * 1-5'   # ABD borsası açıkken 10 dakikada bir
+    - cron: '37 22 * * 1-5'        # kapanıştan sonra: 1-3-5 ay / 1 yıl performansı
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'live, perf ya da both'
+        required: false
+        default: 'both'
+      limit:
+        description: 'Deneme için sembol sayısı (boş = hepsi)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Önceki veriyi al (live dalı)
+        run: |
+          mkdir -p live
+          if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar -x -C live; fi
+          ls -la live
+      - name: Verileri topla
+        env:
+          SCHED: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=""
+          if [ -n "$MODE" ]; then
+            case "$MODE" in live) args="--live";; perf) args="--perf";; *) args="--live --perf";; esac
+          elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
+          else args="--live"; fi
+          if [ ! -f live/perf.json ]; then case "$args" in *--perf*) ;; *) args="$args --perf";; esac; fi
+          if [ -n "$LIMIT" ]; then args="$args --limit $LIMIT"; fi
+          echo "çalışan: $args"
+          python3 -I scripts/market_data.py $args --out live
+      - name: live dalına yükle
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd live
+          git init -q -b live
+          git config user.name "PIYAVEX veri"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Piyasa verisi $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" live
