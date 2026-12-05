@@ -700,3 +700,41 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 #authWho{font-weight:700;margin:0 0 6px}
 .fav-note .link{font-size:12px}
 @media (max-width:900px){.acct-btn{margin-left:auto;margin-right:8px;padding:0 12px;min-height:40px}.acct-btn.in span{display:none}.acct-btn.in{padding:0 4px}.acct-btn:not([hidden])~.menu-btn{margin-left:0}}
+/* ---- Borsa İstanbul grafiği (kendi çizimimiz) ---- */
+.bc{display:flex;flex-direction:column;height:100%;min-height:360px;padding:10px 12px 8px;box-sizing:border-box;background:#fff}
+.bc-wait{margin:auto;text-align:center;max-width:32em}
+.bc-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.bc-ttl{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.bc-ttl b{font-size:18px;color:var(--bord)}
+.bc-last{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.bc-ttl .chg{font-size:13px}
+.bc-ttl small{color:var(--mute);font-size:12.5px}
+.bc-rng button{padding:6px 10px;font-size:13px}
+.bc-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0 0;min-height:4px}
+.bc-leg i,.bc-tip i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.bc-plot{position:relative;flex:1;min-height:220px;margin-top:6px;cursor:crosshair;touch-action:pan-y}
+.bc-plot svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bc-grid{stroke:var(--line);stroke-width:1}
+.bc-zero{stroke:#b9a1a8;stroke-dasharray:4 4}
+.bc-ax{font:11.5px Inter,sans-serif;fill:var(--mute)}
+.bc-area.up{fill:rgba(15,138,95,.08)}.bc-area.down{fill:rgba(200,36,63,.08)}
+.bc-cross{stroke:#b9a1a8;stroke-width:1}
+.bc-tip{position:absolute;top:6px;z-index:2;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(63,6,20,.12);padding:8px 10px;font-size:12.5px;pointer-events:none;white-space:nowrap}
+.bc-tip b:first-child{display:block;margin-bottom:3px}
+.bc-tip span{display:block}
+.bc-tip em{font-style:normal;font-weight:700}
+.bc-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.bc-cmp>span{font-weight:700;color:var(--bord);font-size:13.5px}
+.bc-src{margin:6px 0 0;font-size:11.5px;color:var(--mute)}
+#bChart{height:460px}
+/* kayan şeridin solundaki BIST bölümü */
+.tape-row{display:flex;border-top:1px solid var(--line);background:#fff;height:46px}
+.tape-row .tape{flex:1;min-width:0;border-top:0}
+.tape-bist{display:flex;flex:none;border-right:1px solid var(--line)}
+.tape-bist:empty{display:none}
+.tape-bist button{display:flex;align-items:center;gap:6px;border:0;background:none;padding:0 12px;font:13px Inter,sans-serif;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.tape-bist button:hover{background:var(--rose2)}
+.tape-bist b{font-weight:700}
+.tape-bist span{font-variant-numeric:tabular-nums}
+.tape-bist em{font-style:normal;font-weight:700}
+@media (max-width:640px){.tape-bist button+button{display:none}.tape-bist button{padding:0 8px;font-size:12px}#bChart{height:400px}}

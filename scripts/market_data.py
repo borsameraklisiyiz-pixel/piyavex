@@ -287,6 +287,71 @@ def tv_bist(out, now):
     (out / 'bist_fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
 
 
+# ---------------- Borsa İstanbul: 5 yıllık günlük kapanış geçmişi (İş Yatırım) ----------------
+IY_HIST = 'https://www.isyatirim.com.tr/_layouts/15/IsYatirim.Website/Common/ChartData.aspx/IndexHistoricalAll'
+IY_HDR = {'User-Agent': UA, 'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest',
+          'Referer': 'https://www.isyatirim.com.tr/tr-tr/analiz/hisse/Sayfalar/default.aspx'}
+BH_EXTRA = ['USDTRY', 'EURTRY', 'XAUTRY']
+
+
+def iy_history(sym, years=5):
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
+    q = urllib.parse.urlencode({'period': 1440, 'from': (now - dt.timedelta(days=365 * years + 10)).strftime('%Y%m%d000000'),
+                                'to': now.strftime('%Y%m%d235959'), 'endeks': sym})
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f'{IY_HIST}?{q}', headers=IY_HDR), timeout=30) as r:
+                raw = r.read()
+            if not raw.strip():
+                return None
+            rows = json.loads(raw).get('data') or []
+            out = {}
+            for ms, c in rows:
+                if c:
+                    out[int((ms + 3 * 3600e3) // 86400e3)] = float(f'{c:.6g}')   # İstanbul tarihi (1970'ten beri gün)
+            return sorted(out.items())
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            if i < 2:
+                time.sleep(3 * (i + 1))
+                continue
+            raise
+
+
+def bist_history(out):
+    """Her BIST hissesi ve endeksi için bh/SEMBOL.json: {d0: ilk gün, dd: gün farkları, c: kapanışlar}."""
+    try:
+        syms = [s for s, n in json.loads((out / 'bist.json').read_text())['n'].items() if n[3] in ('H', 'X')]
+    except Exception as e:  # noqa: BLE001
+        print('bist.json yok, geçmiş alınamadı:', e, file=sys.stderr)
+        return
+    d = out / 'bh'
+    d.mkdir(exist_ok=True)
+    ok = empty = fail = 0
+
+    def one(sym):
+        rows = iy_history(sym)
+        if not rows or len(rows) < 2:
+            return sym, None
+        days = [r[0] for r in rows]
+        return sym, {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [r[1] for r in rows]}
+
+    with cf.ThreadPoolExecutor(6) as ex:
+        for f in cf.as_completed([ex.submit(one, s) for s in syms + BH_EXTRA]):
+            try:
+                sym, data = f.result()
+            except Exception as e:  # noqa: BLE001
+                fail += 1
+                if fail <= 5:
+                    print('BIST geçmiş hatası:', e, file=sys.stderr)
+                continue
+            if data is None:
+                empty += 1
+                continue
+            (d / f'{sym}.json').write_text(json.dumps(data, separators=(',', ':')))
+            ok += 1
+    print(f'BIST geçmişi: {ok} sembol, {empty} boş, {fail} hata', file=sys.stderr)
+
+
 def live(out):
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     try:
@@ -466,6 +531,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--live', action='store_true')
     ap.add_argument('--perf', action='store_true')
+    ap.add_argument('--bist-hist', action='store_true', help='BIST 5 yıllık günlük geçmiş (İş Yatırım)')
     ap.add_argument('--out', default='live')
     ap.add_argument('--minutes', type=float, default=30, help='geçmiş doldurma için en fazla dakika')
     ap.add_argument('--limit', type=int, help='(kullanılmıyor)')
@@ -473,6 +539,8 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     q = live(out) if a.live else None
+    if a.bist_hist:
+        bist_history(out)
     if a.perf:
         if q is None:
             try:

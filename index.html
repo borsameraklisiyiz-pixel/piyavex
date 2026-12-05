@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=b8559f6e">
+<link rel="stylesheet" href="css/style.css?v=3b88eb68">
 </head>
 <body>
 
@@ -37,7 +37,7 @@
     <button class="acct-btn" id="acctBtn" type="button" hidden><span>Giriş yap</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
-  <div class="tape" id="tape" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div>
+  <div class="tape-row"><div class="tape-bist" id="tapeBist" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
   <div class="blocked" id="blocked" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
@@ -550,7 +550,6 @@
         <h3>Getiri karşılaştırması</h3>
         <div id="bRet"></div>
         <div class="tv-box det-chart" id="bChart"></div>
-        <div class="e-cmp"><span>Grafikte karşılaştır:</span><div class="chips sm" id="bCmpChips"></div></div>
         <p class="note">Getiriler fiyat değişimidir (temettü hariç). Altın ve döviz satırları TL bazındadır. Veriler gecikmelidir.</p>
       </div>
     </div>
@@ -648,6 +647,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=eb200149"></script>
+<script src="js/app.min.js?v=f0c03fbd"></script>
 </body>
 </html>

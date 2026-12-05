@@ -120,10 +120,14 @@ function tvMount(box, file, cfg) {
   box.appendChild(c);
 }
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
-const chart = sym => tv('tvChart', 'advanced-chart', {
-  autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
-  allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
-});
+const chart = sym => {
+  if (/^BIST:/i.test(sym)) { const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
+  if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
+  tv('tvChart', 'advanced-chart', {
+    autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
+    allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
+  });
+};
 chart('BIST:XU100');
 $('#chartTabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -847,7 +851,7 @@ const usReady = loadUS();
 
 /* ---------- kayan şerit: endeksler, emtialar, döviz, tahvil ve kripto (TradingView, canlı); tıklayınca grafik PIYAVEX içinde açılır ---------- */
 const TAPE_SYMS = [
-  ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['BIST:XU100', 'BIST 100'], ['BIST:XU030', 'BIST 30'],
+  ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], 
   ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX:EURUSD', 'EUR/USD'], ['TVC:DXY', 'Dolar endeksi'],
   ['FX_IDC:XAUTRYG', 'Gram altın'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:SILVER', 'Gümüş'], ['TVC:PLATINUM', 'Platin'],
   ['TVC:UKOIL', 'Brent petrol'], ['TVC:USOIL', 'WTI petrol'], ['TVC:US10Y', 'ABD 10 yıllık tahvil'], ['TVC:TR10Y', 'TR 10 yıllık tahvil'],
@@ -2088,12 +2092,7 @@ function retTable(rows) {
 
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
-let bSym = '', bCmpOn = new Set();
-const B_CMP = [['BIST:XU100', 'BIST 100'], ['BIST:XU030', 'BIST 30'], ['FX_IDC:XAUTRYG', 'Gram altın'], ['FX_IDC:USDTRY', 'Dolar/TL'], ['FX_IDC:EURTRY', 'Euro/TL'], ['BINANCE:BTCTRY', 'Bitcoin (TL)']];
-function bChart() {
-  tv('bChart', 'advanced-chart', Object.assign({ autosize: true, symbol: 'BIST:' + bSym, interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: 'light', style: bCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' },
-    bCmpOn.size ? { compareSymbols: [...bCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
-}
+let bSym = '';
 const fxRow = (s, name, sub, icon) => { const v = mkt.bist?.fx?.[s]; return v ? { name, sub, icon, v: [v[1], ...['1H', '1A', '3A', '6A', '1Y', '5Y'].map(k => v[2 + mkt.bist.periods.indexOf(k)] ?? null)] } : null; };
 function openBist(s) {
   const x = mkt.brows.find(r => r.s === s); if (!x) return;
@@ -2118,20 +2117,13 @@ function openBist(s) {
   const eu = fxRow('EURTRY', 'Euro/TL', 'kur', '<span class="yc-ic try">€</span>');
   for (const r of [g, d, eu]) if (r) rows.push(r);
   $('#bRet').innerHTML = retTable(rows);
-  bCmpOn = new Set(s === 'XU100' ? [] : ['BIST:XU100']);
-  $('#bCmpChips').innerHTML = B_CMP.filter(([t]) => t !== 'BIST:' + s).map(([t, n]) => `<button type="button" data-s="${esc(t)}" class="${bCmpOn.has(t) ? 'on' : ''}">+ ${esc(n)}</button>`).join('');
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
-  bChart();
   bSheet.hidden = false;
+  bcShow('bChart', s, { cmp: s === 'XU100' ? [] : ['XU100'], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
   $('#bClose').focus();
 }
-$('#bCmpChips').addEventListener('click', e => {
-  const b = e.target.closest('button[data-s]'); if (!b) return;
-  const s = b.dataset.s; bCmpOn.has(s) ? bCmpOn.delete(s) : bCmpOn.add(s);
-  b.classList.toggle('on', bCmpOn.has(s)); bChart();
-});
 const closeBist = () => { bSheet.hidden = true; document.body.classList.remove('noscroll'); };
 $('#bClose').addEventListener('click', closeBist);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bSheet.hidden) closeBist(); });
@@ -2408,6 +2400,139 @@ $('#authOutBtn').addEventListener('click', async () => { const f = await fbInit(
 renderAcct();
 /* oturum açık kalmışsa Firebase'i sayfa açıldıktan biraz sonra yükle (ilk açılışı yavaşlatmasın) */
 if (FB_CFG) setTimeout(fbInit, 2500);
+
+/* ======================= BORSA İSTANBUL GRAFİKLERİ =======================
+   TradingView, BIST verisini sitelere gömülen grafiklerde göstermiyor; BIST hisse ve endeksleri için
+   İş Yatırım'ın günlük kapanışlarıyla (live/bh/*.json) kendi çizgi grafiğimizi çiziyoruz. */
+const BH_NAME = { XU100: 'BIST 100', XU030: 'BIST 30', XU050: 'BIST 50', XBANK: 'BIST Banka', USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', XAUTRY: 'Gram altın' };
+const BC_CMP = ['XU100', 'XU030', 'USDTRY', 'EURTRY', 'XAUTRY'];
+const BC_COL = ['#6e0d25', '#1d6fd6', '#d99a00', '#0f8a5f', '#7a4bd1', '#e0662b'];
+const BC_RNG = [['1A', '1 ay', 31], ['3A', '3 ay', 92], ['6A', '6 ay', 183], ['YB', 'Yılbaşı', 0], ['1Y', '1 yıl', 366], ['3Y', '3 yıl', 1096], ['5Y', '5 yıl', 1830]];
+const bhCache = {};
+function bhLive(s) {
+  const b = mkt.bist; if (!b) return null;
+  if (s === 'USDTRY' || s === 'EURTRY') return b.fx?.[s]?.[0] ?? null;
+  if (s === 'XAUTRY') return b.fx?.XAUTRYG?.[0] ?? null;
+  return b.q?.[s]?.[0] ?? null;
+}
+function loadBH(s) {
+  if (!bhCache[s]) bhCache[s] = liveGet('bh/' + s + '.json', 36e5).then(j => {
+    if (!j?.c?.length) return null;
+    const k = s === 'XAUTRY' ? 1 / 31.1035 : 1;
+    let d = j.d0; const t = [d];
+    for (const x of j.dd) { d += x; t.push(d); }
+    return { t, c: j.c.map(v => v * k) };
+  });
+  return bhCache[s].then(h => {
+    if (!h) return null;
+    const v = bhLive(s), today = Math.floor((Date.now() + 3 * 36e5) / 864e5);
+    if (v == null || today <= h.t[h.t.length - 1] || new Date(today * 864e5).getUTCDay() % 6 === 0) return h;
+    return { t: h.t.concat(today), c: h.c.concat(v) };
+  });
+}
+const bcDate = (d, long) => new Date(d * 864e5).toLocaleDateString('tr-TR', long ? { day: 'numeric', month: 'long', year: 'numeric' } : { month: 'short', year: '2-digit', timeZone: 'UTC' });
+function niceTicks(mn, mx, n = 5) {
+  const span = (mx - mn) || Math.abs(mx) || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw) || raw;
+  const out = []; for (let v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function bcNameOf(s) { return BH_NAME[s] || s; }
+/* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
+async function bcShow(id, sym, o = {}) {
+  const box = document.getElementById(id); if (!box) return;
+  tvPending.delete(id); if (tvObs) tvObs.unobserve(box); delete box.dataset.tvOn;
+  const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y' };
+  box.innerHTML = '<div class="bc"><p class="note bc-wait">Grafik yükleniyor…</p></div>';
+  if (!mkt.bist) await loadBist();
+  const h = await loadBH(sym);
+  if (box._bc !== st) return;
+  if (!h) {
+    box.innerHTML = `<div class="bc"><p class="note bc-wait">${esc(bcNameOf(sym))} için geçmiş fiyat verisi henüz yok. ${mkt.bist?.n?.[sym]?.[3] === 'E' ? 'Borsa yatırım fonlarının günlük kapanışları birikiyor; birkaç gün içinde grafik oluşacak.' : 'Veri her akşam BIST kapanışından sonra güncellenir.'}</p></div>`;
+    return;
+  }
+  st.h = { [sym]: h };
+  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="bc-leg"></div><div class="bc-plot"><svg aria-hidden="true"></svg><div class="bc-tip" hidden></div></div>
+    ${st.list.length ? `<div class="bc-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}
+    <p class="bc-src">Günlük kapanış · Kaynak: İş Yatırım ve TradingView (gecikmeli)</p></div>`;
+  $('.bc-rng', box).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rng = b.dataset.r; $$('.bc-rng button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
+  const cm = $('.bc-cmp', box);
+  if (cm) cm.addEventListener('click', async e => {
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    const s = b.dataset.c; st.cmp.has(s) ? st.cmp.delete(s) : st.cmp.add(s); b.classList.toggle('on', st.cmp.has(s));
+    if (st.cmp.has(s) && !st.h[s]) st.h[s] = await loadBH(s);
+    bcDraw(box);
+  });
+  await Promise.all([...st.cmp].map(async s => { st.h[s] = await loadBH(s); }));
+  if (box._bc !== st) return;
+  const plot = $('.bc-plot', box);
+  plot.addEventListener('mousemove', e => bcHover(box, e.clientX));
+  plot.addEventListener('touchmove', e => { if (e.touches[0]) bcHover(box, e.touches[0].clientX); }, { passive: true });
+  plot.addEventListener('touchstart', e => { if (e.touches[0]) bcHover(box, e.touches[0].clientX); }, { passive: true });
+  plot.addEventListener('mouseleave', () => bcHover(box, null));
+  if (window.ResizeObserver && !box._ro) { box._ro = new ResizeObserver(() => box._bc?.geo && bcDraw(box)); box._ro.observe(box); }
+  bcDraw(box);
+}
+function bcDraw(box) {
+  const st = box._bc, svg = $('.bc-plot svg', box); if (!st || !svg) return;
+  const main = st.h[st.sym], last = main.t[main.t.length - 1];
+  const r = BC_RNG.find(x => x[0] === st.rng), y0 = Math.floor(Date.UTC(new Date(last * 864e5).getUTCFullYear(), 0, 1) / 864e5) - 1;
+  const from = r[2] ? last - r[2] : y0;
+  const ser = [st.sym, ...[...st.cmp].filter(s => s !== st.sym && st.h[s])].map((s, i) => {
+    const h = st.h[s], a = []; for (let k = 0; k < h.t.length; k++) if (h.t[k] >= from) a.push([h.t[k], h.c[k]]);
+    if (a.length && h.t.indexOf(a[0][0]) > 0) { const k = h.t.indexOf(a[0][0]) - 1; a.unshift([from, h.c[k]]); }
+    return { s, col: BC_COL[i % BC_COL.length], a };
+  }).filter(x => x.a.length > 1);
+  if (!ser.length) return;
+  const pct = ser.length > 1;
+  ser.forEach(x => { const b = x.a[0][1]; x.v = x.a.map(([t, c]) => [t, pct ? (c / b - 1) * 100 : c]); x.ret = (x.a[x.a.length - 1][1] / b - 1) * 100; });
+  const W = Math.max(280, $('.bc-plot', box).clientWidth), H = Math.max(200, $('.bc-plot', box).clientHeight), L = 8, R = 64, T = 10, B = 26;
+  const t0 = ser[0].v[0][0], t1 = Math.max(...ser.map(x => x.v[x.v.length - 1][0]));
+  let mn = Infinity, mx = -Infinity; ser.forEach(x => x.v.forEach(([, v]) => { if (v < mn) mn = v; if (v > mx) mx = v; }));
+  const pad = (mx - mn) * 0.06 || Math.abs(mx) * 0.02 || 1; mn -= pad; mx += pad;
+  const X = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), Y = v => T + (mx - v) / (mx - mn) * (H - T - B);
+  const fmtY = v => pct ? (v > 0 ? '+' : '') + F[0].format(v) + '%' : fmtPx(v);
+  let g = niceTicks(mn, mx).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bc-grid"/><text x="${W - R + 6}" y="${(Y(v) + 4).toFixed(1)}" class="bc-ax">${esc(fmtY(v))}</text>`).join('');
+  const nX = Math.max(2, Math.min(6, Math.floor((W - L - R) / 110)));
+  for (let i = 0; i <= nX; i++) { const t = t0 + (t1 - t0) * i / nX; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" class="bc-ax" text-anchor="${i === 0 ? 'start' : i === nX ? 'end' : 'middle'}">${esc(r[2] && r[2] <= 92 ? new Date(t * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : bcDate(t))}</text>`; }
+  if (pct) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-zero"/>`;
+  ser.slice().reverse().forEach((x, i) => {
+    const pts = x.v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+    if (!pct) { const up = x.ret >= 0; g += `<polygon points="${X(x.v[0][0]).toFixed(1)},${H - B} ${pts} ${X(x.v[x.v.length - 1][0]).toFixed(1)},${H - B}" class="bc-area ${up ? 'up' : 'down'}"/>`; }
+    g += `<polyline points="${pts}" fill="none" stroke="${pct ? x.col : (x.ret >= 0 ? 'var(--up)' : 'var(--down)')}" stroke-width="${x.s === st.sym ? 2.2 : 1.6}" stroke-linejoin="round"/>`;
+  });
+  g += '<g class="bc-hov"></g>';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.innerHTML = g;
+  st.geo = { ser, X, Y, W, H, L, R, T, B, t0, t1, pct, fmtY };
+  const m = ser[0], lv = m.a[m.a.length - 1][1];
+  $('.bc-ttl', box).innerHTML = `<b>${esc(bcNameOf(st.sym))}</b><span class="bc-last">${fmtPx(lv)}${mkt.bist?.n?.[st.sym]?.[3] === 'X' ? '' : ' ₺'}</span><span class="chg ${m.ret >= 0 ? 'up' : 'down'}">${fmtPct(m.ret)}</span><small>${esc(r[1])}</small>`;
+  $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('') : '';
+}
+function bcHover(box, cx) {
+  const st = box._bc, geo = st?.geo, tip = $('.bc-tip', box), hov = $('.bc-hov', box); if (!geo || !tip || !hov) return;
+  if (cx == null) { tip.hidden = true; hov.innerHTML = ''; return; }
+  const rc = $('.bc-plot svg', box).getBoundingClientRect(), x = (cx - rc.left) * geo.W / rc.width;
+  const t = geo.t0 + (x - geo.L) / (geo.W - geo.L - geo.R) * (geo.t1 - geo.t0);
+  const pick = v => { let lo = 0, hi = v.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (v[mid][0] <= t) lo = mid; else hi = mid - 1; } return v[lo]; };
+  const m = pick(geo.ser[0].v), px = geo.X(m[0]);
+  hov.innerHTML = `<line x1="${px}" x2="${px}" y1="${geo.T}" y2="${geo.H - geo.B}" class="bc-cross"/>` + geo.ser.map(s => { const p = pick(s.v); return `<circle cx="${geo.X(p[0])}" cy="${geo.Y(p[1])}" r="3.5" fill="${geo.pct ? s.col : 'var(--bord)'}"/>`; }).join('');
+  tip.innerHTML = `<b>${esc(bcDate(m[0], true))}</b>` + geo.ser.map(s => { const p = pick(s.v), raw = s.a[s.v.indexOf(p)][1]; return `<span>${geo.pct ? `<i style="background:${s.col}"></i>` : ''}${esc(bcNameOf(s.s))}: <b>${fmtPx(raw)}</b>${geo.pct ? ` <em class="${p[1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(p[1])}</em>` : ''}</span>`; }).join('');
+  tip.hidden = false;
+  const w = tip.offsetWidth, left = px / geo.W * rc.width;
+  tip.style.left = Math.max(4, Math.min(rc.width - w - 4, left + 12 > rc.width - w ? left - w - 12 : left + 12)) + 'px';
+}
+
+/* kayan şeridin solunda BIST 100 ve BIST 30 (TradingView şeridi BIST göstermiyor) */
+function renderTapeBist() {
+  const box = $('#tapeBist'), q = mkt.bist?.q; if (!box || !q) return;
+  box.innerHTML = [['XU100', 'BIST 100'], ['XU030', 'BIST 30']].filter(([s]) => q[s]).map(([s, n]) =>
+    `<button type="button" data-s="${s}"><b>${n}</b><span>${fmtPx(q[s][0])}</span><em class="${q[s][1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(q[s][1])}</em></button>`).join('');
+}
+$('#tapeBist').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) openChart('BIST:' + b.dataset.s); });
+document.addEventListener('pvx:bist', renderTapeBist);
+setTimeout(() => { loadBist(); setInterval(() => { if (document.visibilityState === 'visible' && !bvStarted) loadBist(); }, 300000); }, 800);
 
 /* ======================= KRİPTO GETİRİLERİ (Binance kapanışları) ======================= */
 const CP = [['1H', 7], ['1A', 30], ['3A', 91], ['6A', 182], ['YB', 0], ['1Y', 365], ['3Y', 1095], ['5Y', 1826]];
