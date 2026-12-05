@@ -73,9 +73,27 @@ $$('main > section').forEach(s => navObs.observe(s));
 
 /* ---------- TradingView widget ---------- */
 const HOME = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+/* TradingView kutuları ekrana yaklaşınca yüklenir: telefonda bellek ve hız için (aynı anda 14 iframe yerine 1-2) */
+const tvPending = new Map();
+const tvObs = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  const a = tvPending.get(e.target.id);
+  tvObs.unobserve(e.target); tvPending.delete(e.target.id);
+  if (a) tvMount(e.target, a[0], a[1]);
+}), { rootMargin: '300px 0px' }) : null;
 function tv(id, file, cfg) {
   const box = document.getElementById(id);
   if (!box) return;
+  if (tvObs && !box.dataset.tvOn) {
+    box.innerHTML = '';
+    tvPending.set(id, [file, cfg]);
+    tvObs.unobserve(box); tvObs.observe(box);
+    return;
+  }
+  tvMount(box, file, cfg);
+}
+function tvMount(box, file, cfg) {
+  box.dataset.tvOn = '1';
   box.innerHTML = '';
   const c = document.createElement('div');
   c.className = 'tradingview-widget-container';
