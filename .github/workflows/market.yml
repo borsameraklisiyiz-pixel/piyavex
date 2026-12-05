@@ -1,8 +1,8 @@
-name: Piyasa verisi (canlı fiyat, hacim, performans)
+name: Piyasa verisi (ABD ve Borsa İstanbul: fiyat, hacim, getiri, temel göstergeler)
 
 on:
   schedule:
-    - cron: '*/10 13-21 * * 1-5'   # ABD borsası açıkken 10 dakikada bir
+    - cron: '*/10 6-21 * * 1-5'    # Borsa İstanbul (07-15 UTC) ve ABD (13:30-20 UTC) açıkken 10 dakikada bir
     - cron: '37 22 * * 1-5'        # kapanıştan sonra: 1-3-5 ay / 1 yıl performansı
   workflow_dispatch:
     inputs:

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=32a5c07e">
 </head>
 <body>
 
@@ -22,7 +22,8 @@
     </a>
     <nav class="nav" id="nav">
       <a href="#piyasalar">Piyasalar</a>
-      <a href="#borsa">Borsa</a>
+      <a href="#borsa" data-mkt="us">ABD borsası</a>
+      <a href="#borsa" data-mkt="bist">Borsa İstanbul</a>
       <a href="#hisseler">Hisse &amp; ETF</a>
       <a href="#kripto">Kripto</a>
       <a href="#karsilastir">Karşılaştır</a>
@@ -120,8 +121,8 @@
 <section class="band bv" id="borsa">
   <div class="wrap">
     <div class="sec-head">
-      <h2>ABD borsasına genel bakış</h2>
-      <p>Tüm ABD hisseleri ve ETF’ler: fiyat, günlük değişim, işlem hacmi, göreceli hacim, piyasa değeri ve getiriler. <span id="bvMeta" class="mute">Veriler yükleniyor…</span></p>
+      <h2 id="bvTitle">ABD borsasına genel bakış</h2>
+      <p>Hisseler, ETF’ler, Borsa İstanbul endeksleri ve fonları: fiyat, değişim, işlem hacmi, piyasa değeri, getiriler ve temel göstergeler. <span id="bvMeta" class="mute">Veriler yükleniyor…</span></p>
     </div>
     <div class="panel mv-panel">
       <div class="mv-head"><h3>En çok yükselenler ve düşenler</h3>
@@ -130,29 +131,26 @@
     </div>
     <div class="panel bv-panel">
       <div class="bv-top">
-        <div class="seg2" id="bvTabs" role="tablist"><button class="on" data-t="H">Hisseler</button><button data-t="E">ETF</button><button data-t="S">Hisse tarayıcı</button></div>
-        <div class="bv-tools">
-          <input id="bvSearch" type="search" placeholder="Ara: AAPL, Nvidia, SPY…" autocomplete="off" aria-label="Tabloda ara">
-          <label class="bv-per">Getiri <select id="bvPer" aria-label="Getiri dönemi"><option value="1H">1 hafta</option><option value="1A" selected>1 ay</option><option value="3A">3 ay</option><option value="5A">5 ay</option><option value="6A">6 ay</option><option value="YB">Yılbaşından beri</option><option value="1Y">1 yıl</option></select></label>
-        </div>
+        <div class="seg2 bv-mkt" id="bvMkt" role="group" aria-label="Borsa"><button class="on" data-m="us" type="button">🇺🇸 ABD borsası</button><button data-m="bist" type="button">🇹🇷 Borsa İstanbul</button></div>
+        <div class="seg2" id="bvTabs" role="tablist" aria-label="Görünüm"></div>
+      </div>
+      <div class="bv-bar">
+        <input id="bvSearch" type="search" placeholder="Ara: AAPL, Nvidia, SPY…" autocomplete="off" aria-label="Tabloda ara">
+        <div class="bv-per" id="bvPerBox"><span>Getiri</span><div class="seg2 per-seg" id="bvPer" role="group" aria-label="Getiri dönemi">
+          <button type="button" data-p="G">Günlük</button><button type="button" data-p="1H">Haftalık</button><button type="button" data-p="1A" class="on">1 Ay</button><button type="button" data-p="3A">3 Ay</button><button type="button" data-p="6A">6 Ay</button><button type="button" data-p="1Y">1 Yıl</button><button type="button" data-p="5Y">5 Yıl</button>
+        </div></div>
       </div>
       <div class="chips sm bv-quick" id="bvQuick" role="group" aria-label="Hızlı sıralama"></div>
       <div class="bv-filters" id="bvFilters" hidden>
-        <label>Tür<select data-f="kind"><option value="H">Hisse</option><option value="E">ETF</option></select></label>
-        <label>Fiyat<select data-f="px"><option value="">Hepsi</option><option value="0-5">5 $ altı</option><option value="5-20">5–20 $</option><option value="20-100">20–100 $</option><option value="100-500">100–500 $</option><option value="500-1e9">500 $ üstü</option></select></label>
-        <label>Fiyat değişimi<select data-f="ch"><option value="">Hepsi</option><option value="5-1e9">+%5 üstü</option><option value="2-1e9">+%2 üstü</option><option value="0-1e9">Yükselenler</option><option value="-1e9-0">Düşenler</option><option value="-1e9--2">−%2 altı</option><option value="-1e9--5">−%5 altı</option></select></label>
-        <label>İşlem değeri<select data-f="tv"><option value="">Hepsi</option><option value="1e6-1e15">1 mn $ üstü</option><option value="1e7-1e15">10 mn $ üstü</option><option value="1e8-1e15">100 mn $ üstü</option><option value="1e9-1e15">1 mr $ üstü</option></select></label>
-        <label>Hacim<select data-f="vol"><option value="">Hepsi</option><option value="1e5-1e15">100 bin üstü</option><option value="1e6-1e15">1 mn üstü</option><option value="1e7-1e15">10 mn üstü</option></select></label>
-        <label>Göreceli hacim<select data-f="rv"><option value="">Hepsi</option><option value="1.5-1e9">1,5 kat üstü</option><option value="2-1e9">2 kat üstü</option><option value="3-1e9">3 kat üstü</option><option value="0-0.7">Normalin altında</option></select></label>
-        <label>Piyasa değeri<select data-f="cap"><option value="">Hepsi</option><option value="200000-1e12">Dev (200 mr $ üstü)</option><option value="10000-200000">Büyük (10–200 mr $)</option><option value="2000-10000">Orta (2–10 mr $)</option><option value="300-2000">Küçük (0,3–2 mr $)</option><option value="0-300">Mikro (0,3 mr $ altı)</option></select></label>
-        <label>Dönem getirisi<select data-f="per"><option value="">Hepsi</option><option value="25-1e9">+%25 üstü</option><option value="10-1e9">+%10 üstü</option><option value="0-1e9">Artıda</option><option value="-1e9-0">Ekside</option><option value="-1e9--10">−%10 altı</option><option value="-1e9--25">−%25 altı</option></select></label>
-        <label>Sektör<select data-f="sec" id="bvSec"><option value="">Hepsi</option></select></label>
-        <button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button>
+        <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür"></div><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
+        <div class="chips sm bv-cats" id="bvCats" role="group" aria-label="Filtre kategorisi"></div>
+        <div class="bv-fl" id="bvFl"></div>
+        <p class="note">Tablo sütunları seçtiğiniz kategoriye göre değişir. Takas ve aracı kurum dağılımı verisi şimdilik yok.</p>
       </div>
       <p class="count" id="bvCount"></p>
       <div class="scroll bv-scroll"><table class="bv-table"><thead id="bvHead"></thead><tbody id="bvRows"><tr><td class="note">Veriler yükleniyor…</td></tr></tbody></table></div>
       <button class="btn ghost-d more" id="bvMore" hidden>Daha fazla göster</button>
-      <p class="note">Başlıklara tıklayarak sıralayın, satıra tıklayınca hissenin ya da ETF’nin sayfası açılır. Fiyat, değişim ve hacim Nasdaq’tan gelir; borsa açıkken yaklaşık 10–20 dakikada bir yenilenir (gecikmeli). Göreceli hacim: bugünkü hacmin son 30 günlük ortalamaya oranı.</p>
+      <p class="note">Başlıklara tıklayarak sıralayın; satıra tıklayınca sayfası açılır, ☆ ile favorilere eklenir. Veriler gecikmelidir, borsa açıkken yaklaşık 10–20 dakikada bir yenilenir. Göreceli hacim: bugünkü hacmin ortalama hacme oranı. Temel göstergeler son 12 ayın finansal tablolarından hesaplanır (kaynak: TradingView).</p>
     </div>
   </div>
 </section>
@@ -230,14 +228,16 @@
   <div class="wrap">
     <div class="sec-head">
       <h2>1.000 $ yatırsaydınız bugün ne olurdu?</h2>
-      <p>Seçtiğiniz hisse ya da ETF’yi altın, gümüş, bitcoin, dolar, Türk lirası ve enflasyonla karşılaştırın.</p>
+      <p>En fazla 5 hisse ya da ETF seçin; altın, gümüş, bitcoin, dolar, Türk lirası ve enflasyonla karşılaştırın.</p>
     </div>
     <div class="panel yc-panel">
       <div class="yc-tools">
         <label>Tutar ($)<input id="ycAmt" type="number" inputmode="decimal" min="1" step="100" value="1000"></label>
-        <label>Hisse ya da ETF<input id="ycSym" list="symList" value="AAPL" autocomplete="off" spellcheck="false"></label>
-        <div><span class="yc-lbl">Ne zaman yatırsaydınız?</span><div class="chips" id="ycPer" role="group" aria-label="Dönem"><button data-p="1A">1 ay önce</button><button data-p="3A" class="on">3 ay önce</button><button data-p="5A">5 ay önce</button><button data-p="1Y">1 yıl önce</button></div></div>
+        <div class="yc-symbox"><label for="ycSym">Hisse ya da ETF (en fazla 5)</label>
+          <div class="yc-add"><input id="ycSym" list="symList" placeholder="AAPL, MSFT…" autocomplete="off" spellcheck="false"><button class="btn small" id="ycAddBtn" type="button">Ekle</button></div></div>
+        <div><span class="yc-lbl">Ne zaman yatırsaydınız?</span><div class="chips" id="ycPer" role="group" aria-label="Dönem"><button data-p="1A">1 ay önce</button><button data-p="3A" class="on">3 ay önce</button><button data-p="5A">5 ay önce</button><button data-p="1Y">1 yıl önce</button><button data-p="5Y">5 yıl önce</button></div></div>
       </div>
+      <div class="yc-syms" id="ycSyms" aria-live="polite"></div>
       <ol class="yc-list" id="ycList"><li class="note">Hesaplanıyor…</li></ol>
       <p class="note" id="ycNote"></p>
     </div>
@@ -519,9 +519,9 @@
         </div>
         <div class="panel">
           <div class="tv-box info" id="eInfo"></div>
-          <div class="e-ret" id="eRet"></div>
+          <div class="rc-box" id="eRet"></div>
           <div class="tv-box det-chart" id="eChart"></div>
-          <div class="e-cmp"><span>Getiri karşılaştır:</span><div class="chips sm" id="eCmpChips"></div></div>
+          <div class="e-cmp"><span>Grafikte karşılaştır:</span><div class="chips sm" id="eCmpChips"></div></div>
         </div>
       </div>
       <div class="panel e-all" id="eAllBox">
@@ -536,6 +536,39 @@
     </div>
   </div>
 </div>
+
+<div class="sheet" id="bSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
+  <div class="sheet-in">
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="bClose" type="button">← Geri</button><span id="bKind">Borsa İstanbul</span><span id="bFav"></span></div>
+    <div class="wrap">
+      <header class="e-head">
+        <div><h2 id="bTitle"></h2><p id="bName"></p></div>
+        <dl class="e-facts" id="bFacts"></dl>
+      </header>
+      <div class="panel b-panel">
+        <h3>Getiri karşılaştırması</h3>
+        <div id="bRet"></div>
+        <div class="tv-box det-chart" id="bChart"></div>
+        <div class="e-cmp"><span>Grafikte karşılaştır:</span><div class="chips sm" id="bCmpChips"></div></div>
+        <p class="note">Getiriler fiyat değişimidir (temettü hariç). Altın ve döviz satırları TL bazındadır. Veriler gecikmelidir.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="fav-btn" id="favBtn" type="button" aria-expanded="false" aria-controls="favPanel">★ Favoriler</button>
+<aside class="fav-panel" id="favPanel" aria-label="Favoriler">
+  <div class="fav-head"><h3>Favoriler</h3>
+    <button type="button" class="fav-ic" id="favEdit" aria-pressed="false" aria-label="Listeyi düzenle" title="Düzenle">✎</button>
+    <button type="button" class="fav-ic" id="favClose" aria-label="Kapat" title="Kapat">×</button></div>
+  <div class="fav-add" id="favAdd" hidden>
+    <input id="favSearch" type="search" placeholder="Ekle: THYAO, AAPL, BTC, altın…" autocomplete="off" aria-label="Favorilere sembol ekle">
+    <ul class="fav-res" id="favRes"></ul>
+  </div>
+  <div class="fav-cols"><span>Sembol</span><span>Fiyat</span><span>Değişim</span></div>
+  <ul class="fav-list" id="favList"><li class="note">Yükleniyor…</li></ul>
+  <p class="fav-note">Liste bu cihazda saklanır. Fiyatlar gecikmeli; kripto canlı.</p>
+</aside>
 
 <section class="band contact" id="iletisim">
   <div class="wrap">
@@ -567,7 +600,7 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#piyasalar">Piyasalar</a><a href="#borsa">ABD borsasına genel bakış</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#yatirsaydin">1000 $ yatırsaydım</a><a href="#portfoy">Portföy oluştur</a><a href="#alim-satim">Kripto canlı işlemler</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="#piyasalar">Piyasalar</a><a href="#borsa" data-mkt="us">ABD borsasına genel bakış</a><a href="#borsa" data-mkt="bist">Borsa İstanbul</a><a href="#hisseler">Hisse &amp; ETF</a><a href="#kripto">Kripto</a><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#yatirsaydin">1000 $ yatırsaydım</a><a href="#portfoy">Portföy oluştur</a><a href="#alim-satim">Kripto canlı işlemler</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> PIYAVEX</p>
   </div>
@@ -589,6 +622,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=e6d0d3b2"></script>
+<script src="js/app.min.js?v=e37f843c"></script>
 </body>
 </html>

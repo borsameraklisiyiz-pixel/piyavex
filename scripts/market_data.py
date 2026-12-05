@@ -1,6 +1,7 @@
 """PIYAVEX piyasa verisi (GitHub Actions, 'live' dalına yazar).
 
---live : tüm ABD hisse ve ETF'lerinin fiyatı, günlük değişimi, hacmi, piyasa değeri (Nasdaq, ~10 dk)
+--live : ABD ve Borsa İstanbul: fiyat, değişim, hacim, piyasa değeri, 1 hafta-5 yıl getiriler, temel göstergeler
+         (TradingView tarayıcısı; ABD için yedek kaynak Nasdaq)
 --perf : günlük kapanışları biriktirir (hist.json.gz), 1 hafta / 1-3-5-6 ay / yılbaşı / 1 yıl getirileri,
          7 günlük trend, 30 günlük ortalama hacim (göreceli hacim için) ve ABD enflasyonu (BLS)
 Kaynaklar: Nasdaq (api.nasdaq.com), BLS. Yahoo ve Stooq GitHub sunucularını engellediği için kullanılmaz."""
@@ -96,13 +97,208 @@ def index_quote(sym):
         return None
 
 
+# ---------------- TradingView tarayıcısı: anlık fiyat, getiriler, temel göstergeler (ABD ve Borsa İstanbul) ----------------
+TVS = 'https://scanner.tradingview.com/'
+BASE = ['name', 'description', 'close', 'change', 'volume', 'Value.Traded', 'market_cap_basic', 'relative_volume_10d_calc',
+        'average_volume_30d_calc', 'sector', 'type', 'subtype', 'logoid']
+PF = [('1H', 'Perf.W'), ('1A', 'Perf.1M'), ('3A', 'Perf.3M'), ('6A', 'Perf.6M'), ('YB', 'Perf.YTD'), ('1Y', 'Perf.Y'), ('5Y', 'Perf.5Y')]
+# hisseler için temel göstergeler: (kısa ad, TradingView alanı)
+FUND = [('pe', 'price_earnings_ttm'), ('pb', 'price_book_fq'), ('ps', 'price_sales_current'), ('evebitda', 'enterprise_value_ebitda_ttm'),
+        ('peg', 'price_earnings_growth_ttm'), ('roe', 'return_on_equity'), ('roa', 'return_on_assets'), ('roic', 'return_on_invested_capital'),
+        ('gm', 'gross_margin'), ('om', 'operating_margin'), ('nm', 'net_margin'), ('cr', 'current_ratio'), ('qr', 'quick_ratio'),
+        ('de', 'debt_to_equity'), ('nde', 'net_debt_to_ebitda_fq'), ('float', 'float_shares_percent_current'),
+        ('dy', 'dividends_yield_current'), ('beta', 'beta_1_year'), ('rev', 'total_revenue_ttm'), ('revg', 'total_revenue_yoy_growth_ttm'),
+        ('ni', 'net_income_ttm'), ('epsg', 'earnings_per_share_diluted_yoy_growth_ttm'), ('eps', 'earnings_per_share_diluted_ttm'),
+        ('ebitda', 'ebitda_ttm'), ('fcf', 'free_cash_flow_ttm'), ('assets', 'total_assets'), ('debt', 'total_debt'), ('ndebt', 'net_debt'),
+        ('tgt', 'price_target_average'), ('rec', 'recommendation_mark'), ('emp', 'number_of_employees')]
+# fonlar (ETF / borsa yatırım fonu)
+EFUND = [('aum', 'aum'), ('er', 'expense_ratio'), ('f1m', 'fund_flows.1M'), ('f3m', 'fund_flows.3M'), ('f1y', 'fund_flows.1Y'),
+         ('dy', 'dividends_yield'), ('nav', 'nav_discount_premium')]
+BIST_IDX = ['XU100', 'XU030', 'XU050', 'XUTUM', 'XBANK', 'XKTUM', 'XK100', 'XSIST', 'XUSIN', 'XUMAL', 'XUTEK', 'XUHIZ', 'XHOLD', 'XELKT',
+            'XGIDA', 'XILTM', 'XTRZM', 'XSGRT', 'XGMYO', 'XULAS', 'XMANA', 'XKMYA', 'XTCRT', 'XTEKS', 'XINSA', 'XBLSM', 'XSPOR', 'XTAST',
+            'XMADN', 'XKAGT', 'XFINK', 'XAKUR', 'XYORT', 'XUSRD', 'XKURY', 'XTM25', 'XYUZO', 'XLBNK', 'X10XB', 'XU500', 'XBANA', 'XKOBI']
+
+FX_TICK = ['FX_IDC:USDTRY', 'FX_IDC:EURTRY', 'FX_IDC:GBPTRY', 'FX:EURUSD', 'FX_IDC:XAUTRYG', 'FX_IDC:XAGTRYG']
+CFD_TICK = ['TVC:GOLD', 'TVC:SILVER', 'TVC:UKOIL', 'TVC:USOIL', 'TVC:DXY', 'TVC:US10Y']
+US_IDX = ['SP:SPX', 'NASDAQ:NDX', 'DJ:DJI', 'NASDAQ:IXIC', 'TVC:RUT', 'CBOE:VIX']
+
+
+def tv_scan(market, payload):
+    """TradingView tarayıcısından satırlar: [(sembol, {alan: değer})]. Bilinmeyen alanı atıp yeniden dener."""
+    cols = list(payload['columns'])
+    hdr = {'User-Agent': UA, 'Content-Type': 'application/json', 'Accept': 'application/json',
+           'Origin': 'https://www.tradingview.com', 'Referer': 'https://www.tradingview.com/'}
+    for i in range(12):
+        req = urllib.request.Request(TVS + market + '/scan', data=json.dumps(dict(payload, columns=cols)).encode(), headers=hdr)
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                j = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode('utf-8', 'replace')
+            bad = [c for c in cols if f'"{c}"' in msg or f' {c}' in msg]
+            if e.code == 400 and bad:
+                print(f'{market}: bilinmeyen alan atlandı: {bad[0]}', file=sys.stderr)
+                cols.remove(bad[0])
+                continue
+            if e.code in (429, 500, 502, 503) and i < 3:
+                time.sleep(5 * (i + 1))
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if i < 3:
+                time.sleep(5 * (i + 1))
+                continue
+            raise
+        return [(x['s'], dict(zip(cols, x['d']))) for x in j.get('data') or []]
+    raise RuntimeError('tarayıcı alanları reddedildi')
+
+
+def g4(v):
+    """4 anlamlı basamağa yuvarla (dosyayı küçük tutmak için)."""
+    if not isinstance(v, (int, float)) or v != v or v in (float('inf'), float('-inf')):
+        return None
+    return int(v) if abs(v) >= 1e4 else float(f'{v:.4g}')
+
+
+def mn(v):
+    return round(v / 1e6) if isinstance(v, (int, float)) and v else None
+
+
+def tv_table(rows, kind_of):
+    """Ortak çıktı: q, pf (getiriler), av (ort. hacim), fund {h: hisse, e: fon}."""
+    q, pf, av = {}, {}, {}
+    fund = {'h': {'cols': [k for k, _ in FUND], 'a': {}}, 'e': {'cols': [k for k, _ in EFUND], 'a': {}}}
+    for _, d in rows:
+        s, p = d.get('name'), d.get('close')
+        if not s or not p:
+            continue
+        kind = kind_of(d)
+        if not kind:
+            continue
+        q[s] = [round(p, 4), round(d.get('change') or 0, 2), int(d.get('volume') or 0), mn(d.get('market_cap_basic')),
+                g4(d.get('relative_volume_10d_calc'))]
+        r = [None if d.get(f) is None else round(d[f], 2) for _, f in PF]
+        if any(x is not None for x in r):
+            pf[s] = r
+        if d.get('average_volume_30d_calc'):
+            av[s] = round(d['average_volume_30d_calc'])
+        src = FUND if kind == 'H' else EFUND
+        f = [g4(d.get(c)) for _, c in src]
+        if any(x is not None for x in f):
+            fund['h' if kind == 'H' else 'e']['a'][s] = f
+    return q, pf, av, fund
+
+
+def us_kind(d):
+    if d.get('type') in ('stock', 'dr'):
+        return 'H'
+    if d.get('type') == 'fund':
+        return 'E'
+    return None
+
+
+def tv_us(out, now):
+    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE]
+    cols = list(dict.fromkeys(cols))
+    rows = tv_scan('america', {'columns': cols, 'range': [0, 20000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
+                               'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']},
+                                          {'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX']},
+                                          {'left': 'is_primary', 'operation': 'equal', 'right': True}]})
+    q, pf, av, fund = tv_table(rows, us_kind)
+    print('TradingView ABD:', len(rows), 'satır,', len(q), 'fiyat,', len(fund['h']['a']), 'hisse göstergesi', file=sys.stderr)
+    if len(q) < 3000:
+        raise RuntimeError('az satır')
+    (out / 'pf.json').write_text(json.dumps({'t': now, 'periods': [k for k, _ in PF], 'a': pf, 'av': av}, separators=(',', ':')))
+    (out / 'fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
+    return q
+
+
+def bist_kind(d):
+    if d.get('type') in ('stock', 'dr'):
+        return 'H'
+    if d.get('type') == 'fund':
+        return 'E' if d.get('subtype') == 'etf' else 'Y'
+    if d.get('type') == 'index':
+        return 'X'
+    return None
+
+
+def tv_bist(out, now):
+    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE]
+    cols = list(dict.fromkeys(cols))
+    rows = tv_scan('turkey', {'columns': cols, 'range': [0, 3000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
+                              'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']}]})
+    try:
+        rows += tv_scan('turkey', {'columns': cols, 'symbols': {'tickers': ['BIST:' + x for x in BIST_IDX]}})
+    except Exception as e:  # noqa: BLE001
+        print('BIST endeksleri alınamadı:', e, file=sys.stderr)
+    q, pf, av, fund = tv_table(rows, bist_kind)
+    fx = {}
+    for market, tick in (('forex', FX_TICK), ('cfd', CFD_TICK), ('america', US_IDX)):
+        try:
+            for _, d in tv_scan(market, {'columns': ['name', 'close', 'change'] + [f for _, f in PF], 'symbols': {'tickers': tick}}):
+                if d.get('close'):
+                    fx[d['name']] = [round(d['close'], 4), round(d.get('change') or 0, 2)] + [None if d.get(f) is None else round(d[f], 2) for _, f in PF]
+        except Exception as e:  # noqa: BLE001
+            print(market, 'alınamadı:', e, file=sys.stderr)
+    print('döviz ve emtia:', len(fx), file=sys.stderr)
+    n = {}
+    for _, d in rows:
+        s = d.get('name')
+        if s in q:
+            n[s] = [d.get('description') or s, d.get('sector') or '', d.get('logoid') or '', bist_kind(d)]
+            if n[s][3] == 'X':
+                n[s][2] = ''
+    print('TradingView BIST:', len(q), 'sembol', file=sys.stderr)
+    if len(q) < 200:
+        raise RuntimeError('az BIST satırı')
+    # 7 günlük trend için günlük kapanışları biriktir (İstanbul tarihi)
+    hp = out / 'bist_hist.json'
+    h = json.loads(hp.read_text()) if hp.exists() else {'dates': [], 'c': {}}
+    ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
+    if ist.weekday() < 5 and ist.hour >= 10:
+        d = ist.date().isoformat()
+        if d not in h['dates']:
+            h['dates'].append(d)
+            for s in h['c']:
+                h['c'][s].append(None)
+        i = h['dates'].index(d)
+        for s, v in q.items():
+            arr = h['c'].setdefault(s, [None] * len(h['dates']))
+            arr += [None] * (len(h['dates']) - len(arr))
+            arr[i] = v[0]
+        while len(h['dates']) > 12:
+            h['dates'].pop(0)
+            for s in h['c']:
+                h['c'][s].pop(0)
+        h['c'] = {s: a for s, a in h['c'].items() if any(x is not None for x in a)}
+        hp.write_text(json.dumps(h, separators=(',', ':')))
+    sp = {s: [x for x in a if x is not None][-8:] for s, a in h['c'].items()}
+    sp = {s: a for s, a in sp.items() if len(a) >= 2}
+    tl = {d['name']: round(d['Value.Traded'] / 1e6, 2) for _, d in rows if d.get('name') in q and d.get('Value.Traded')}
+    (out / 'bist.json').write_text(json.dumps({'t': now, 'src': 'TradingView', 'q': q, 'n': n, 'tv': tl, 'periods': [k for k, _ in PF],
+                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx}, separators=(',', ':')))
+    (out / 'bist_fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
+
+
 def live(out):
-    q, e1y = screener()
+    now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    try:
+        tv_bist(out, now)
+    except Exception as e:  # noqa: BLE001
+        print('BIST verisi alınamadı:', e, file=sys.stderr)
+    src, e1y = 'TradingView', {}
+    try:
+        q = tv_us(out, now)
+    except Exception as e:  # noqa: BLE001
+        print('TradingView ABD alınamadı, Nasdaq kullanılıyor:', e, file=sys.stderr)
+        q, e1y = screener()
+        src = 'Nasdaq'
     print('anlık fiyat:', len(q), 'sembol', file=sys.stderr)
     if len(q) < 3000:
         sys.exit('yeterli fiyat alınamadı')
     idx = {k: v for k in ('NDX', 'COMP', 'RUT') if (v := index_quote(k))}
-    data = {'t': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'src': 'Nasdaq', 'q': q, 'e1y': e1y, 'idx': idx}
+    data = {'t': now, 'src': src, 'q': q, 'e1y': e1y, 'idx': idx}
     (out / 'live.json').write_text(json.dumps(data, separators=(',', ':')))
     return q
 

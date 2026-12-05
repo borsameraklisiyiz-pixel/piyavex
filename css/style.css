@@ -574,3 +574,84 @@ body.noscroll{overflow:hidden}
 .e-cmp>span{font-weight:700;color:var(--bord);font-size:14px}
 .bv-quick{margin-bottom:12px}
 .bv-quick[hidden]{display:none}
+/* ---- borsa tablosu: pazar seçimi, getiri düğmeleri, kategorili tarayıcı ---- */
+.bv-top{justify-content:flex-start}
+.bv-mkt button{font-weight:700}
+.bv-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.bv-bar input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;min-width:240px;flex:0 1 300px}
+.bv-per{flex-wrap:wrap}
+.bv-per[hidden]{display:none}
+.per-seg{flex-wrap:wrap}
+.per-seg button{padding:7px 12px}
+.bv-filters{display:block;padding:14px}
+.bv-fhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.bv-fhead .btn[disabled]{opacity:.5;cursor:default}
+.bv-cats{margin-bottom:12px}
+.bv-cats .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-left:4px;vertical-align:middle}
+.bv-cats button.on .dot{background:#fff}
+.bv-fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.bv-fl label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.bv-fl select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:14px Inter,sans-serif;background:#fff;color:var(--ink);width:100%}
+.bv-filters .note{margin:10px 0 0}
+.rec{font-weight:700}.rec.r1,.rec.r2{color:var(--up)}.rec.r4,.rec.r5{color:var(--down)}
+.fav-star{border:0;background:none;color:#c9b3ba;font-size:17px;line-height:1;cursor:pointer;padding:4px 2px;margin-right:2px}
+.fav-star.on{color:#d99a00}
+.fav-star:hover{color:#d99a00}
+/* ---- getiri karşılaştırma tablosu ---- */
+.rc-h{margin:12px 0 6px;color:var(--bord);font-size:15px}
+.rc-box{margin:8px 0 12px}
+.rc-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.rc-table th,.rc-table td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rc-table thead th{font-size:12.5px;color:var(--mute);text-align:right}
+.rc-table td{text-align:right;font-weight:600}
+.rc-table tbody th{text-align:left;font-weight:500}
+.rc-table tbody th b{display:block;font-size:14px}
+.rc-table tbody th small{display:block;font-size:12px;color:var(--mute);max-width:14em;overflow:hidden;text-overflow:ellipsis}
+.rc-table tr.me td,.rc-table tr.me th{background:var(--rose2)}
+.rc-table .asset{display:flex;align-items:center;gap:8px}
+.b-panel h3{margin-top:0}
+.b-panel .det-chart{margin-top:14px}
+#bFav .fav-star,.sheet-bar .fav-star{font-size:22px;margin-left:auto}
+.sheet-bar #bKind{font-weight:600;color:var(--mute)}
+/* ---- 1000 $: birden çok sembol ---- */
+.yc-symbox label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.yc-add{display:flex;gap:6px}
+.yc-add .btn{min-height:44px}
+.yc-syms{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-4px 0 14px}
+.yc-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bord);background:var(--rose2);color:var(--bord);border-radius:999px;padding:3px 10px 3px 4px;font:600 14px Inter,sans-serif;cursor:pointer}
+.yc-chip .lg.sm{width:24px;height:24px}
+.yc-chip span{font-size:16px;line-height:1}
+.yc-chip:hover{background:#fff}
+.yc-msg{font-size:13px;color:var(--down)}
+.yc-msg.mute{color:var(--mute)}
+.yc-list li.pick{border-color:var(--bord);box-shadow:inset 3px 0 0 var(--bord)}
+/* ---- favoriler kenar paneli ---- */
+.fav-btn{position:fixed;right:16px;bottom:16px;z-index:60;border:0;border-radius:999px;background:var(--bord);color:#fff;font:700 14px Inter,sans-serif;padding:12px 18px;box-shadow:0 6px 18px rgba(63,6,20,.3);cursor:pointer}
+body.fav-on .fav-btn{display:none}
+.fav-panel{position:fixed;top:0;right:0;bottom:0;width:320px;max-width:92vw;z-index:70;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(63,6,20,.12);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s ease;visibility:hidden}
+body.fav-on .fav-panel{transform:none;visibility:visible}
+.fav-head{display:flex;align-items:center;gap:6px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.fav-head h3{margin:0;flex:1;color:var(--bord);font-size:18px}
+.fav-ic{border:1px solid var(--line);background:#fff;border-radius:9px;width:34px;height:34px;font-size:17px;cursor:pointer;color:var(--ink)}
+.fav-ic.on{background:var(--bord);color:#fff;border-color:var(--bord)}
+.fav-add{padding:10px 14px;border-bottom:1px solid var(--line)}
+.fav-add[hidden]{display:none}
+.fav-add input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:14px Inter,sans-serif}
+.fav-res{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
+.fav-res button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 6px;border-radius:8px;cursor:pointer;font:14px Inter,sans-serif;color:var(--ink)}
+.fav-res button:hover{background:var(--rose2)}
+.fav-res small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-cols{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:8px;padding:8px 14px;font-size:12px;color:var(--mute);font-weight:600}
+.fav-cols span:not(:first-child){text-align:right}
+.fav-list{list-style:none;margin:0;padding:0 6px 10px;overflow:auto;flex:1}
+.fav-g{padding:12px 8px 4px;font-size:12.5px;font-weight:700;color:var(--mute)}
+.fav-i{display:grid;grid-template-columns:auto minmax(0,1fr) auto 76px;align-items:center;gap:8px;padding:7px 8px;border-radius:10px;cursor:pointer}
+.fav-i:hover{background:var(--rose2)}
+.fav-n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-n small{display:block;font-size:11.5px;color:var(--mute)}
+.fav-p{font-weight:700;font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.fav-i .chg{font-size:12.5px;text-align:center;min-width:0}
+.fav-del{border:1px solid var(--line);background:#fff;border-radius:8px;height:30px;font-size:18px;color:var(--down);cursor:pointer}
+.fav-note{margin:0;padding:8px 14px 12px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+@media (min-width:1500px){body.fav-on{padding-right:320px}body.fav-on .fav-panel{box-shadow:none}}
+@media (max-width:640px){.bv-bar input{min-width:0;flex:1 1 100%}.per-seg button{padding:7px 9px;font-size:13px}.bv-fl{grid-template-columns:repeat(2,minmax(0,1fr))}.fav-btn{bottom:12px;right:12px;padding:10px 14px}}
