@@ -241,6 +241,12 @@ def tv_bist(out, now):
                     fx[d['name']] = [round(d['close'], 4), round(d.get('change') or 0, 2)] + [None if d.get(f) is None else round(d[f], 2) for _, f in PF]
         except Exception as e:  # noqa: BLE001
             print(market, 'alınamadı:', e, file=sys.stderr)
+    # gram altın / gümüş gelmezse: ons fiyatı × dolar/TL ÷ 31,1035 (getiriler de iki getirinin bileşimi)
+    for g, oz in (('XAUTRYG', 'GOLD'), ('XAGTRYG', 'SILVER')):
+        if g not in fx and oz in fx and 'USDTRY' in fx:
+            a, u = fx[oz], fx['USDTRY']
+            fx[g] = [round(a[0] * u[0] / 31.1035, 2)] + [None if x is None or y is None else round(((1 + x / 100) * (1 + y / 100) - 1) * 100, 2)
+                                                          for x, y in zip(a[1:], u[1:])]
     print('döviz ve emtia:', len(fx), file=sys.stderr)
     n = {}
     for _, d in rows:
