@@ -2272,7 +2272,14 @@ setInterval(() => { if (document.body.classList.contains('fav-on') && document.v
 /* ======================= GİRİŞ VE HESABA KAYITLI FAVORİLER (Firebase) ======================= */
 /* Firebase konsolu > Proje ayarları > Web uygulaması: firebaseConfig. Bu değerler gizli değildir (her sitede açıkça görünür);
    veriyi Firestore güvenlik kuralları korur: herkes yalnızca kendi users/{uid} belgesini okuyup yazabilir. */
-const FB_CFG = null;
+const FB_CFG = {
+  apiKey: 'AIzaSyAdObnnous_nxUVhoiohXhEGialJ6gVWXU',
+  authDomain: 'piyavex-45bc0.firebaseapp.com',
+  projectId: 'piyavex-45bc0',
+  storageBucket: 'piyavex-45bc0.firebasestorage.app',
+  messagingSenderId: '623371162955',
+  appId: '1:623371162955:web:07518d6d876995410884ce'
+};
 const FB_V = '10.14.1';
 let fbP = null, fbUser = null, fbUnsub = null, fbSaveT = 0, authSignup = false;
 const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('yüklenemedi: ' + src)); document.head.appendChild(s); });
