@@ -3086,7 +3086,7 @@ function areaExtra(a) {
     const want = { kripto: 'C', us: 'H', etf: 'E' }[document.body.dataset.area];
     if (want && cmp.k !== want) cmpSetKind(want);
   });
-  if (a !== 'kripto') document.title = 'Sinanla Finans — Yatırım yapsan dert, yapmasan dert';
+  if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
 }
 // menüdeki "Piyasalar" listesi: alanı değiştirip başa döner
