@@ -43,6 +43,8 @@ KW = {
     'fon': r'\b[Ff]on(u|lar|ları|larda|ların|un)?\b|\bBYF\b|TEFAS|[Aa]ltın|[Gg]ümüş|[Dd]öviz|[Dd]olar|[Ee]uro\b|[Ff]aiz|[Ee]nflasyon|Merkez Bankası|TCMB',
 }
 KW = {k: re.compile(v) for k, v in KW.items()}
+# ekonomi dışı bölümler (sağlık, yaşam, spor, magazin…)
+OFF = re.compile(r'/(yasam|saglik|foto-?galeri|video-?galeri|galeri|magazin|spor|kultur|kultur-sanat|otomobil|otomotiv|astroloji|burc|yemek|seyahat|egitim|kadin|cocuk|ozel-haber/yasam)(/|-|$)', re.I)
 
 
 def get(url, timeout=25):
@@ -125,7 +127,7 @@ def news(out: Path):
             continue
         n = 0
         for t, u, d, img, desc in rows:
-            if not t or not u.startswith('http'):
+            if not t or not u.startswith('http') or OFF.search(u):
                 continue
             key = re.sub(r'\W+', '', t.lower())[:80]
             if key in seen or u in seen:
