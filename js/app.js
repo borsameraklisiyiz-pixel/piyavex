@@ -924,6 +924,11 @@ function holdings(sym) {
   return rows.map(r => [r[0], r[1], val(r) / tot * 100, r[2], r[3], r[4]]).sort((a, b) => b[2] - a[2]);
 }
 let eList = [], eLimit = 25, eSym = '', eHasChg = false;
+/* içindeki şirketlerin toplam piyasa değeri (mn $); aynı şirketin iki hisse sınıfı bir kez sayılır */
+const capTotal = rows => {
+  const syms = new Set(rows.map(x => x[0]));
+  return rows.reduce((a, x) => a + (DUAL.some(p => p[1] === x[0] && syms.has(p[0])) ? 0 : x[3] || 0), 0);
+};
 const sheet = $('#etfSheet');
 function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
@@ -940,9 +945,11 @@ function openEtf(sym) {
     ['İhraççı', m ? m.by : '—'],
     ['Takip ettiği endeks', m ? IDX_NAME[m.i] + (m.sec ? ` · ${m.sec} sektörü` : '') : '—'],
     ['Şirket sayısı', h ? F[0].format(h.length) : '—'],
+    ['Fon büyüklüğü', '…'],
+    ['Şirketlerin toplam piyasa değeri', h ? fmtCap(capTotal(h)) : '—'],
     ['İşlem gördüğü borsa', r[2] || '—']
   ];
-  $('#eFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#eFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd${k === 'Fon büyüklüğü' ? ' id="eNet"' : ''}>${esc(v)}</dd></div>`).join('');
   if (h) {
     const max = h[0][2] || 1;
     $('#eTop5').innerHTML = h.slice(0, 5).map((x, i) => `<li>
@@ -1061,9 +1068,10 @@ async function etfExtra(sym, r) {
     ['Takip ettiği', ss ? `${ss.u} hissesi` : '—'],
     ['Fon büyüklüğü', d?.net ? fmtCap(d.net / 1e6) : '—'],
     ['Varlık sayısı', d?.n ? F[0].format(d.n) : '—'],
+    ['Şirketlerin toplam piyasa değeri', !ss && d?.capSum ? fmtCap(d.capSum) : '—'],
     ['İşlem gördüğü borsa', r[2] || '—']
   ];
-  $('#eFacts').innerHTML = facts.filter(f => !(f[0] === 'Takip ettiği' && f[1] === '—')).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  $('#eFacts').innerHTML = facts.filter(f => !(['Takip ettiği', 'Şirketlerin toplam piyasa değeri'].includes(f[0]) && f[1] === '—')).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#eTopH').textContent = ss ? 'Bağlı olduğu hisse' : (!(d?.h || []).length && directAsset(r[1] || '')) ? 'Fonun tuttuğu varlık' : 'En büyük 5 varlık';
   let top = [];
   if (ss) {
@@ -1096,6 +1104,8 @@ async function etfExtra(sym, r) {
   if (asset) notes.push(`Bu fon ${asset[1].replace(' (fiziki)', '')} varlığını doğrudan (fiziki) tutar; içinde şirket hissesi yoktur. Fonun değeri bu varlığın fiyatıyla birlikte hareket eder.`);
   if (d?.rep) notes.push(`Varlık listesi: fonun SEC’e verdiği resmî portföy raporu (N-PORT), ${d.rep.split('-').reverse().join('.')} itibarıyla.${d.n > held.length ? ` En büyük ${held.length} varlık gösteriliyor (toplam ${F[0].format(d.n)}).` : ''}`);
   if (d?.prevRep && held.length) notes.push(`Değişim: ${fmtDate(d.prevRep)} tarihli önceki rapora göre ağırlık farkı (yüzde puan). “Adet” fonun elindeki hisse sayısının değişimidir; artı ise fon o hisseden almış, eksi ise satmıştır.`);
+  if (!ss && d?.capSum) notes.push(`Şirketlerin toplam piyasa değeri: fonun içindeki şirketlerin borsa değerlerinin toplamı${d.capCov < 95 ? ` (fonun %${F[0].format(d.capCov)}’lik hisse kısmı için hesaplandı)` : ''}; fonun kendi büyüklüğü değildir.`);
+  if (d?.netSrc) notes.push(`Fon büyüklüğü: ${d.netSrc}.`);
   if (d?.first) notes.push(`Kuruluş: fonun borsada işlem görmeye başladığı ay.`);
   $('#eNote').textContent = notes.join(' ');
   eList = held;
@@ -1107,7 +1117,11 @@ async function etfExtra(sym, r) {
 /* endeksten hesaplanan ETF'lerde (SPY, QQQ…) değişim bilgisi fonun SEC raporundan eklenir */
 async function etfChanges(sym) {
   const d = await repoGet(`data/etf/${ckey(sym)}.json`);
-  if (eSym !== sym || !d?.prevRep) return;
+  if (eSym !== sym) return;
+  const net = $('#eNet');
+  if (net) net.textContent = d?.net ? fmtCap(d.net / 1e6) : '—';
+  if (d?.netSrc) $('#eNote').textContent += ` Fon büyüklüğü: ${d.netSrc}.`;
+  if (!d?.prevRep) return;
   const m = new Map((d.h || []).filter(h => h[0] && h[3] === 'EC').map(h => [h[0], holdChg(d, h)]));
   eList.forEach(x => { x[7] = m.get(x[0]) || { w: 0, p: 0, s: null, out: true }; });
   eHasChg = true;

@@ -17,7 +17,9 @@ import os
 import re
 import sys
 import time
+import http.cookiejar
 import urllib.error
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -325,7 +327,7 @@ def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
             try:
                 old = json.loads(p.read_text())
                 age = now - dt.datetime.fromisoformat(old['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 4:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 5:
                     continue
             except (ValueError, KeyError):
                 pass
@@ -376,7 +378,7 @@ POP_ETF = ['SPY', 'QQQ', 'VOO', 'IVV', 'VTI', 'TQQQ', 'SQQQ', 'SOXL', 'SMH', 'IW
            'MSTY', 'TSLY', 'NVDY', 'CONY', 'NVDL', 'TSLL', 'MSTU', 'CONL', 'FNGU', 'TECL', 'LABU', 'SPXL', 'UPRO', 'SSO',
            'QLD', 'USD', 'NUGT', 'DPST', 'BITX', 'ETHU', 'SPCH']
 NAME_DROP = re.compile(r'\b(the|inc|incorporated|corp|corporation|co|company|ltd|limited|plc|holdings?|group|class [a-z]|cl [a-z]|'
-                       r'common stock|ordinary shares|shares|adr|ads|sponsored|n\.?v|s\.?a|ag|se|lp|l\.?p|llc|new|com|del)\b')
+                       r'common stock|capital stock|ordinary shares|shares|adr|ads|sponsored|n\.?v|s\.?a|ag|se|lp|l\.?p|llc|new|com|del)\b')
 
 
 def name_key(s):
@@ -559,6 +561,55 @@ def first_trade(sym):
         return None
 
 
+YH = None
+
+
+def yahoo_assets(sym):
+    """N-PORT vermeyen fonlar (SPY, DIA gibi UIT'ler, spot bitcoin/altın fonları) için fon büyüklüğü (Yahoo Finance)."""
+    global YH
+    if YH is None:
+        op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        op.addheaders = [('User-Agent', 'Mozilla/5.0 PIYAVEX')]
+        crumb = ''
+        try:
+            try:
+                op.open('https://fc.yahoo.com', timeout=15)
+            except urllib.error.HTTPError:
+                pass   # 404 döner ama çerezi verir
+            crumb = op.open('https://query1.finance.yahoo.com/v1/test/getcrumb', timeout=15).read().decode().strip()
+        except Exception as e:  # noqa: BLE001 - isteğe bağlı bilgi
+            print('Yahoo oturumu açılamadı', e, file=sys.stderr)
+        YH = (op, crumb)
+    op, crumb = YH
+    if not crumb:
+        return None
+    try:
+        url = f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}?modules=summaryDetail,defaultKeyStatistics&crumb={urllib.parse.quote(crumb)}'
+        r = json.loads(op.open(url, timeout=20).read())['quoteSummary']['result'][0]
+        for mod in ('summaryDetail', 'defaultKeyStatistics'):
+            v = (r.get(mod) or {}).get('totalAssets')
+            if isinstance(v, dict) and v.get('raw'):
+                return float(v['raw'])
+    except Exception as e:  # noqa: BLE001
+        print('Yahoo fon büyüklüğü yok', sym, e, file=sys.stderr)
+    return None
+
+
+def cap_sum(rows, caps):
+    """Fonun içindeki şirketlerin toplam piyasa değeri (mn $) ve bunun fon ağırlığının ne kadarını kapsadığı."""
+    seen, tot, cov = set(), 0.0, 0.0
+    for r in rows:
+        if r[3] != 'EC' or r[2] <= 0 or not r[0] or r[0] not in caps:
+            continue
+        cov += r[2]
+        key = caps[r[0]][1]
+        if key in seen:
+            continue
+        seen.add(key)
+        tot += caps[r[0]][0]
+    return round(tot), round(cov, 1)
+
+
 def etf_info(us, budget=400, max_age_days=30, only=None):
     ETFD.mkdir(parents=True, exist_ok=True)
     raw = json.loads(get('https://www.sec.gov/files/company_tickers_mf.json'))
@@ -568,6 +619,7 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         d = dict(zip(fields, row))
         series.setdefault(norm(str(d['symbol'])), (d['seriesId'], int(d['cik'])))
     by_sym = {r[0] for r in us}
+    caps = {r[0]: (r[5] or 0, name_key(r[1]).replace(' ', '') or r[0]) for r in us if r[3] == 'H' and r[5]}   # aynı şirketin iki sınıfı bir kez sayılır
     by_name = {}
     for r in sorted(us, key=lambda r: -(r[5] or 0)):
         if r[3] == 'H':
@@ -585,14 +637,14 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         if p.exists() and not only:
             try:
                 age = now - dt.datetime.fromisoformat(json.loads(p.read_text())['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 4:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 5:
                     continue
             except (ValueError, KeyError):
                 pass
         if done >= budget or time_up():
             break
         done += 1
-        out = {'sym': sym, 'v': 4, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
+        out = {'sym': sym, 'v': 5, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
         sid, tcik = series.get(norm(sym)) or (None, None)
         out['seriesId'] = sid
         if sid:
@@ -615,6 +667,12 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
                                     add_changes(out, prev)
             except (urllib.error.URLError, TimeoutError, ET.ParseError, ValueError) as e:
                 print('ETF atlandı', sym, e, file=sys.stderr)
+        if out.get('_all'):
+            out['capSum'], out['capCov'] = cap_sum(out['_all'], caps)
+        if not out.get('net'):
+            a = yahoo_assets(sym)
+            if a:
+                out['net'], out['netSrc'] = a, 'Yahoo Finance'
         out.pop('_all', None)
         for r in out.get('h', []):
             del r[5:7]   # adet ve CUSIP dosyada gerekmez
