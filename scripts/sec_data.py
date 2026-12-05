@@ -329,7 +329,7 @@ def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
                     continue
             except (ValueError, KeyError):
                 pass
-        if done >= budget:
+        if done >= budget or time_up():
             break
         try:
             buy, sell = best(cik, BUY_TAGS, cut), best(cik, SELL_TAGS, cut)
@@ -388,6 +388,11 @@ SERIES_CACHE = None
 SEEN = None
 SCANNED = set()
 WINDOW = 250   # gün: son rapor + bir önceki rapor bu aralıkta aranır
+DEADLINE = [float('inf')]   # ETF bölümünün süre sınırı (time.monotonic)
+
+
+def time_up():
+    return time.monotonic() > DEADLINE[0]
 
 
 def series_cache():
@@ -441,7 +446,7 @@ def scan_trust(cik, want, max_headers=1500):
             continue
         if want and all(series_ready(x) for x in want):
             break
-        if n >= max_headers:
+        if n >= max_headers or time_up():
             break
         n += 1
         nd = acc.replace('-', '')
@@ -566,7 +571,7 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
                     continue
             except (ValueError, KeyError):
                 pass
-        if done >= budget:
+        if done >= budget or time_up():
             break
         done += 1
         out = {'sym': sym, 'v': 2, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
@@ -611,12 +616,14 @@ def main():
     ap.add_argument('--only', choices=['insider', 'buyback', 'etf'], help='yalnızca bir bölümü güncelle')
     ap.add_argument('--etfs', default='', help='virgülle ETF sembolleri (deneme için)')
     ap.add_argument('--etf-budget', type=int, default=400)
+    ap.add_argument('--etf-minutes', type=float, default=35, help='ETF bölümü en fazla kaç dakika sürsün')
     a = ap.parse_args()
     if not any(p for p in INS.glob('*.json') if not p.name.startswith('_')):
         a.days = max(a.days, a.backfill)
     if not re.search(r'\S+@\S+\.\S+', UA):
         sys.exit('SEC_UA ortam değişkeni gerekli, ör. SEC_UA="PIYAVEX ad@ornek.com"')
     cik, us = load_cik()
+    DEADLINE[0] = time.monotonic() + a.etf_minutes * 60
     if a.only in (None, 'etf'):
         etf_info(us, budget=a.etf_budget, only=[s.strip().upper() for s in a.etfs.split(',') if s.strip()] or None)
     if a.only == 'etf':
