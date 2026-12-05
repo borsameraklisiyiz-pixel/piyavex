@@ -31,9 +31,14 @@ $('#yr').textContent = new Date().getFullYear();
 
 const REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const WSS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
+function fetchT(u, ms = 12000) {
+  if (typeof AbortController === 'undefined') return fetch(u);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  return fetch(u, { signal: c.signal }).then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw e; });
+}
 async function binance(path) {
   for (const h of REST) {
-    try { const r = await fetch(h + path); if (r.ok) return await r.json(); } catch { /* sonraki sunucu */ }
+    try { const r = await fetchT(h + path, 8000); if (r.ok) return await r.json(); } catch { /* sonraki sunucu */ }
   }
   throw new Error('Binance REST ulaşılamadı');
 }
@@ -1706,7 +1711,7 @@ const QUOTES = [
 const LIVE_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/live/';
 const mkt = { live: null, perf: null, pf: null, spark: null, aum: null, fund: null, bfund: null, rows: [], bist: null, brows: [] };
 async function liveGet(f, bucketMs) {
-  try { const r = await fetch(`${LIVE_RAW}${f}?v=${Math.floor(Date.now() / bucketMs)}`); if (r.ok) return await r.json(); } catch { /* yok */ }
+  try { const r = await fetchT(`${LIVE_RAW}${f}?v=${Math.floor(Date.now() / bucketMs)}`, 20000); if (r.ok) return await r.json(); } catch { /* yok */ }
   return null;
 }
 const onceP = {};
@@ -2625,7 +2630,13 @@ new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { cpSt
 
 /* ======================= 1000 $ YATIRSAYDINIZ ======================= */
 const YC_DAYS = { '1A': 30, '3A': 91, '5A': 152, '1Y': 365, '5Y': 1826 };
-let ycPer = '3A', ycBusy = false, ycAgain = false, ycSyms = ['AAPL'], ycMsg = '';
+let ycPer = '3A', ycSyms = ['AAPL'], ycMsg = '', ycLoad = null;
+const ycK = {};   // gelmiş mum verileri (gelmeyen: null, hiç gelmeyecek: [])
+function ycKl(sym, iv, n) {
+  const k = `${sym}|${iv}|${n}`;
+  if (!(k in ycK)) { ycK[k] = null; klines(sym, iv, n).then(v => v, () => []).then(v => { ycK[k] = v || []; ycCalc(); }); }
+  return ycK[k];
+}
 function cpiAt(cpi, ym) { let v = null; for (const [m, x] of cpi || []) { if (m <= ym) v = x; else break; } return v; }
 function ycChips() {
   $('#ycSyms').innerHTML = ycSyms.map(s => `<button type="button" class="yc-chip" data-s="${esc(s)}" aria-label="${esc(s)} listeden çıkar">${logo(s, false, 'sm')}<b>${esc(s)}</b><span aria-hidden="true">×</span></button>`).join('') +
@@ -2642,19 +2653,18 @@ function ycAdd() {
   }
   $('#ycSym').value = ''; ycChips(); ycCalc();
 }
-async function ycCalc() {
+function ycCalc() {
   if (!$('#ycList')) return;
-  if (ycBusy) { ycAgain = true; return; }
-  ycBusy = true;
-  try {
+  if (!ycLoad) ycLoad = Promise.all([loadPf(), loadPerf(), mkt.live ? null : loadLive()]).then(() => ycCalc(), () => ycCalc());
+  {
     const amt = Math.max(1, +$('#ycAmt').value || 1000);
     const days = YC_DAYS[ycPer], t0 = Date.now() - days * 864e5, long = days > 390;
-    await Promise.all([loadPf(), ycPer === '5A' ? loadPerf() : null, loadPerf(), mkt.live ? null : loadLive()]);
     const iv = long ? '1w' : '1d', n = long ? 300 : 400;
-    const [paxg, btc, tl] = await Promise.all([klines('PAXGUSDT', iv, n), klines('BTCUSDT', iv, n), klines('USDTTRY', iv, n)]);
+    const paxg = ycKl('PAXGUSDT', iv, n), btc = ycKl('BTCUSDT', iv, n), tl = ycKl('USDTTRY', iv, n);
     const kNow = k => k?.length ? +k[k.length - 1][4] : null;
     const items = [];
-    const fromRet = (name, s, sub, icon, pick) => { const r = perOf(s, ycPer); items.push({ name, sub: r == null ? sub + ' · bu dönem için veri yok' : sub, icon, end: r == null ? null : amt * (1 + r / 100), pick }); };
+    const wait = !mkt.pf && !mkt.perf;
+    const fromRet = (name, s, sub, icon, pick) => { const r = perOf(s, ycPer); items.push({ name, sub: r == null ? sub + (wait ? ' · yükleniyor…' : ' · bu dönem için veri yok') : sub, icon, end: r == null ? null : amt * (1 + r / 100), pick }); };
     for (const sym of ycSyms) {
       const sr = us.bySym.get(sym);
       if (sr) fromRet(`${sym} · ${cleanCo(sr[1])}`, sym, sr[3] === 'E' ? 'ETF' : 'Hisse', logo(sym, false, 'sm'), true);
@@ -2663,6 +2673,7 @@ async function ycCalc() {
     if (!ycSyms.includes('QQQ')) fromRet('Nasdaq 100', 'QQQ', 'QQQ fonu üzerinden', logo('QQQ', false, 'sm'));
     const g0 = priceAt(paxg, t0), g1 = prices.PAXG?.p || kNow(paxg);
     if (g0 && g1) items.push({ name: 'Altın', sub: 'ons fiyatı (PAXG)', icon: '<span class="yc-ic gold">Au</span>', end: amt * g1 / g0 });
+    else if (paxg === null && perOf('GLD', ycPer) == null) items.push({ name: 'Altın', sub: 'yükleniyor…', icon: '<span class="yc-ic gold">Au</span>', end: null });
     else fromRet('Altın', 'GLD', 'GLD fonu üzerinden', '<span class="yc-ic gold">Au</span>');
     fromRet('Gümüş', 'SLV', 'SLV fonu üzerinden', '<span class="yc-ic silver">Ag</span>');
     const b0 = priceAt(btc, t0), b1 = prices.BTC?.p || kNow(btc);
@@ -2686,9 +2697,6 @@ async function ycCalc() {
     const d = new Date(t0).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const pf = mkt.pf || mkt.perf;
     $('#ycNote').textContent = `${F[0].format(amt)} $, ${d} tarihinde yatırılmış kabul edildi. Hisse ve fonlarda fiyat getirisi kullanılır (temettüler hariç). Türk lirası: dolar o günkü kurla TL’ye çevrilip bugünkü kurla geri çevrilir. Enflasyon: ABD tüketici fiyat endeksi (BLS, aylık; son açıklanan ay). ₺ karşılıkları bugünkü USDT/TL kuruyla.${pf ? '' : ' Hisse ve fon getirileri henüz yüklenemedi; veri hazır olunca kendiliğinden gelecek.'}`;
-  } finally {
-    ycBusy = false;
-    if (ycAgain) { ycAgain = false; ycCalc(); }
   }
 }
 $('#ycPer').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; ycPer = b.dataset.p; $$('#ycPer button').forEach(x => x.classList.toggle('on', x === b)); ycCalc(); });
