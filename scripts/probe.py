@@ -17,6 +17,7 @@ for spec in json.loads(sys.argv[1]):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=hdr), timeout=25) as r:
             raw = r.read()
-            print(f'OK  {r.status} {len(raw)}B {time.time() - t0:.1f}s {url[:90]}\n    {raw[:700].decode("utf-8", "replace")}')
+            n = spec[3] if len(spec) > 3 else 700
+            print(f'OK  {r.status} {len(raw)}B {time.time() - t0:.1f}s {url[:90]}\n    ' + raw[:n].decode('utf-8', 'replace').replace('\n', ' '))
     except Exception as e:  # noqa: BLE001
         print(f'ERR {time.time() - t0:.1f}s {url[:90]} {repr(e)[:200]}')
