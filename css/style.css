@@ -572,3 +572,5 @@ body.noscroll{overflow:hidden}
 .e-ret div>span:last-child{font-weight:700;font-size:14px}
 .e-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
 .e-cmp>span{font-weight:700;color:var(--bord);font-size:14px}
+.bv-quick{margin-bottom:12px}
+.bv-quick[hidden]{display:none}

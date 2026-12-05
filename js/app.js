@@ -1786,6 +1786,8 @@ function bvList() {
       inRange(bvVal(x, 'rv'), f.rv) && inRange(x.cap, f.cap) && inRange(bvVal(x, 'per'), f.per) && (!f.sec || x.sec === f.sec));
   }
   const [k, dir] = bv.sort[bv.tab];
+  if (bv.tab !== 'S' && ['c', 'y1', 'rv', 'per'].includes(k) && !q)
+    list = list.filter(x => x.t === 'H' ? (x.cap || 0) >= 300 && (x.vol || 0) >= 50000 : (x.aum || 0) >= 50 || (x.av || 0) >= 50000);
   const str = k === 'n' || k === 'sec';
   return list.slice().sort((a, b) => {
     const va = bvVal(a, k), vb = bvVal(b, k);
@@ -1812,8 +1814,22 @@ function bvCell(c, x, i) {
   }
   return '<td></td>';
 }
+const BV_QUICK = {
+  H: [['cap', -1, 'Piyasa değeri'], ['c', -1, 'En çok artanlar'], ['c', 1, 'En çok azalanlar'], ['tv', -1, 'En çok işlem gören'], ['rv', -1, 'Hacmi patlayanlar']],
+  E: [['aum', -1, 'Fon büyüklüğü'], ['c', -1, 'En çok artanlar'], ['c', 1, 'En çok azalanlar'], ['y1', -1, '1 yılda en çok artan'], ['y1', 1, '1 yılda en çok düşen']]
+};
+function renderQuick() {
+  const qs = BV_QUICK[bv.tab] || [], [k, d] = bv.sort[bv.tab];
+  $('#bvQuick').hidden = !qs.length;
+  $('#bvQuick').innerHTML = qs.map(([qk, qd, n]) => `<button type="button" data-k="${qk}" data-d="${qd}" class="${qk === k && qd === d ? 'on' : ''}">${esc(n)}</button>`).join('');
+}
+$('#bvQuick').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  bv.sort[bv.tab] = [b.dataset.k, +b.dataset.d]; bv.lim = 50; renderBV();
+});
 function renderBV() {
   if (!mkt.rows.length) return;
+  renderQuick();
   const cols = bvCols(), [sk, sd] = bv.sort[bv.tab];
   $('#bvHead').innerHTML = '<tr>' + cols.map(c => {
     const d = BV_COL[c], h = typeof d.h === 'function' ? d.h() : d.h;
