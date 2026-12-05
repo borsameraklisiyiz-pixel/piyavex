@@ -742,3 +742,5 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .det-ttl{display:flex;align-items:center;gap:6px}
 .det-ttl .fav-star,#eFav .fav-star{font-size:30px;padding:2px 4px}
 #eFav{margin-left:auto}
+.auth-sync{font-weight:600;font-size:14px;margin:4px 0 12px}
+.auth-sync.ok{color:#0f8a5f}.auth-sync.bad{color:#c8243f}

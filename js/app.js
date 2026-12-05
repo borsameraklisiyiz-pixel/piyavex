@@ -2298,6 +2298,17 @@ function authErr(e) {
 }
 function authMsg(t, ok) { const m = $('#authMsg'); if (!m) return; m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
 const authName = u => u ? (u.displayName || (u.email || '').split('@')[0] || 'Hesabım') : '';
+var fbSync = null;      // {ok, t, code}: favorilerin hesaba kaydedilme durumu
+function fbSyncSet(ok, e) { fbSync = { ok, t: Date.now(), code: e?.code || '' }; renderAcct(); }
+function fbSyncText() {
+  if (!fbUser) return '';
+  if (!fbSync) return 'Favoriler hesabınıza bağlanıyor…';
+  const hm = new Date(fbSync.t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  if (fbSync.ok) return `✓ Favorileriniz hesabınıza kaydedildi (${hm}).`;
+  return fbSync.code === 'permission-denied'
+    ? '✗ Favoriler hesaba kaydedilemedi: veritabanı izin vermiyor (Firestore kuralları yayınlanmamış olabilir).'
+    : `✗ Favoriler hesaba kaydedilemedi${fbSync.code ? ' (' + fbSync.code + ')' : ''}. Bu cihazda saklanmaya devam ediyor.`;
+}
 function renderAcct() {
   const b = $('#acctBtn'); if (!b) return;
   b.hidden = !FB_CFG;
@@ -2308,12 +2319,14 @@ function renderAcct() {
   b.setAttribute('aria-label', fbUser ? 'Hesabınız' : 'Giriş yap');
   $('#authOut').hidden = !!fbUser; $('#authIn').hidden = !fbUser;
   if (fbUser) $('#authWho').textContent = fbUser.email || authName(fbUser);
+  const st = fbSyncText();
+  if ($('#authSync')) { $('#authSync').textContent = st; $('#authSync').className = 'auth-sync' + (fbSync?.ok ? ' ok' : fbSync ? ' bad' : ''); }
   const n = $('#favNote');
-  if (n) n.innerHTML = fbUser ? `Liste hesabınıza kaydediliyor (${esc(fbUser.email || authName(fbUser))}).`
+  if (n) n.innerHTML = fbUser ? `${esc(st)} (${esc(fbUser.email || authName(fbUser))})`
     : FB_CFG ? 'Liste bu cihazda saklanır. <button type="button" class="link" data-auth>Giriş yapın</button>, tüm cihazlarınızda görünsün.' : 'Liste bu cihazda saklanır.';
 }
 function onUser(u) {
-  fbUser = u; renderAcct();
+  fbUser = u; fbSync = null; renderAcct();
   if (fbUnsub) { fbUnsub(); fbUnsub = null; }
   if (!u) return;
   if (!$('#authModal').hidden) { authMsg(''); setTimeout(() => authOpen(false), 900); }
@@ -2325,11 +2338,12 @@ function onUser(u) {
       const d = snap.exists ? snap.data() : {}, cloud = Array.isArray(d.favs) ? d.favs : null;
       if (first) {
         first = false;
-        if (cloud) favSet(cloud); else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
+        if (cloud) { favSet(cloud); fbSyncSet(true); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
         return;
       }
       if (cloud && !snap.metadata.hasPendingWrites) favSet(cloud);   // başka cihazda yapılan değişiklik
-    }, e => console.warn('Firestore', e));
+      fbSyncSet(true);
+    }, e => { console.warn('Firestore', e); fbSyncSet(false, e); });
   });
 }
 function fbSave(now) {
@@ -2337,7 +2351,7 @@ function fbSave(now) {
   clearTimeout(fbSaveT);
   fbSaveT = setTimeout(() => fbP.then(f => f && f.db.collection('users').doc(fbUser.uid)
     .set({ favs, email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
-    .catch(e => console.warn('Firestore kayıt', e))), now ? 0 : 600);
+    .then(() => fbSyncSet(true), e => { console.warn('Firestore kayıt', e); fbSyncSet(false, e); })), now ? 0 : 600);
 }
 function favSet(list) {
   favs = list.filter(k => typeof k === 'string' && /^[bfxuc]:[\w.\-]{1,20}$/.test(k)).slice(0, 200);
