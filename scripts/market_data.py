@@ -27,7 +27,7 @@ opener.addheaders = [('User-Agent', UA), ('Accept', 'application/json,text/plain
 CRUMB = [None]
 
 
-def get(url, tries=3, timeout=30):
+def get(url, tries=3, timeout=20):
     for i in range(tries):
         try:
             with opener.open(url, timeout=timeout) as r:
@@ -260,13 +260,38 @@ def perf(out_dir, limit=None):
     (out_dir / 'perf.json').write_text(json.dumps(data, separators=(',', ':')))
 
 
+def probe():
+    """Kaynakları tek tek dener (hızlı tanı)."""
+    tests = [
+        ('crumb', lambda: crumb()),
+        ('yahoo quote', lambda: get('https://query1.finance.yahoo.com/v7/finance/quote?symbols=AAPL,SPY,%5EGSPC,XU100.IS,GC%3DF&crumb=' + urllib.parse.quote(crumb() or ''), tries=1)[:600]),
+        ('yahoo spark', lambda: get('https://query1.finance.yahoo.com/v8/finance/spark?symbols=AAPL,MSFT&range=1y&interval=1d', tries=1)[:300]),
+        ('yahoo spark v7', lambda: get('https://query1.finance.yahoo.com/v7/finance/spark?symbols=AAPL,MSFT&range=1y&interval=1d', tries=1)[:300]),
+        ('yahoo chart', lambda: get('https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d', tries=1)[:300]),
+        ('nasdaq stocks', lambda: get('https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=3', tries=1)[:400]),
+        ('nasdaq etf', lambda: get('https://api.nasdaq.com/api/screener/etf?tableonly=true&limit=3', tries=1)[:400]),
+        ('fred', lambda: get('https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL', tries=1)[-120:]),
+    ]
+    for name, f in tests:
+        t0 = time.time()
+        try:
+            r = f()
+            print(f'OK  {name} ({time.time() - t0:.1f}s):', r if isinstance(r, str) else r.decode('utf-8', 'replace'), file=sys.stderr)
+        except Exception as e:  # noqa: BLE001
+            print(f'ERR {name} ({time.time() - t0:.1f}s):', repr(e)[:300], file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--live', action='store_true')
     ap.add_argument('--perf', action='store_true')
     ap.add_argument('--out', default='live')
     ap.add_argument('--limit', type=int, help='deneme için sembol sayısı')
+    ap.add_argument('--probe', action='store_true')
     a = ap.parse_args()
+    if a.probe:
+        probe()
+        return
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.live:

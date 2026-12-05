@@ -44,7 +44,7 @@ jobs:
         run: |
           args=""
           if [ -n "$MODE" ]; then
-            case "$MODE" in live) args="--live";; perf) args="--perf";; *) args="--live --perf";; esac
+            case "$MODE" in live) args="--live";; perf) args="--perf";; probe) python3 -I scripts/market_data.py --probe; exit 1;; *) args="--live --perf";; esac
           elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
           else args="--live"; fi
           if [ ! -f live/perf.json ]; then case "$args" in *--perf*) ;; *) args="$args --perf";; esac; fi
