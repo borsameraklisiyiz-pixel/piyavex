@@ -1,4 +1,4 @@
-name: Piyasa verisi (ABD ve Borsa İstanbul: fiyat, hacim, getiri, temel göstergeler)
+name: 'Piyasa verisi (ABD ve Borsa İstanbul — fiyat, hacim, getiri, temel göstergeler)'
 
 on:
   schedule:
