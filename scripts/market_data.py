@@ -263,26 +263,13 @@ def perf(out_dir, limit=None):
 def probe():
     """Kaynakları tek tek dener (hızlı tanı)."""
     tests = [
-        ('nasdaq hist AAPL', lambda u='https://api.nasdaq.com/api/quote/AAPL/historical?assetclass=stocks&fromdate=2025-11-01&todate=2026-12-05&limit=9999': get(u, tries=1)[:500]),
-        ('nasdaq hist SPY', lambda u='https://api.nasdaq.com/api/quote/SPY/historical?assetclass=etf&fromdate=2026-11-01&todate=2026-12-05&limit=9999': get(u, tries=1)[:500]),
-        ('nasdaq SPX', lambda u='https://api.nasdaq.com/api/quote/SPX/info?assetclass=index': get(u, tries=1)[:500]),
-        ('nasdaq NDX', lambda u='https://api.nasdaq.com/api/quote/NDX/info?assetclass=index': get(u, tries=1)[:500]),
-        ('nasdaq DJI', lambda u='https://api.nasdaq.com/api/quote/DJI/info?assetclass=index': get(u, tries=1)[:500]),
-        ('nasdaq INDU', lambda u='https://api.nasdaq.com/api/quote/INDU/info?assetclass=index': get(u, tries=1)[:500]),
-        ('nasdaq gold', lambda u='https://api.nasdaq.com/api/quote/GC%3ACMX/info?assetclass=commodities': get(u, tries=1)[:500]),
-        ('nasdaq silver', lambda u='https://api.nasdaq.com/api/quote/SI%3ACMX/info?assetclass=commodities': get(u, tries=1)[:500]),
-        ('nasdaq plat', lambda u='https://api.nasdaq.com/api/quote/PL%3ANMX/info?assetclass=commodities': get(u, tries=1)[:500]),
-        ('nasdaq wti', lambda u='https://api.nasdaq.com/api/quote/CL%3ANMX/info?assetclass=commodities': get(u, tries=1)[:500]),
-        ('nasdaq brent', lambda u='https://api.nasdaq.com/api/quote/BZ%3ANMX/info?assetclass=commodities': get(u, tries=1)[:500]),
-        ('nasdaq gold hist', lambda u='https://api.nasdaq.com/api/quote/GC%3ACMX/historical?assetclass=commodities&fromdate=2026-11-20&todate=2026-12-05&limit=50': get(u, tries=1)[:500]),
-        ('nasdaq SPX hist', lambda u='https://api.nasdaq.com/api/quote/SPX/historical?assetclass=index&fromdate=2026-11-20&todate=2026-12-05&limit=50': get(u, tries=1)[:500]),
-        ('nasdaq usdtry', lambda u='https://api.nasdaq.com/api/quote/USDTRY/info?assetclass=currencies': get(u, tries=1)[:500]),
-        ('nasdaq summary AAPL', lambda u='https://api.nasdaq.com/api/quote/AAPL/summary?assetclass=stocks': get(u, tries=1)[:500]),
-        ('nasdaq summary SPY', lambda u='https://api.nasdaq.com/api/quote/SPY/summary?assetclass=etf': get(u, tries=1)[:500]),
-        ('nasdaq stocks dl', lambda u='https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=2&download=true': get(u, tries=1)[:500]),
-        ('bls cpi', lambda u='https://api.bls.gov/publicAPI/v2/timeseries/data/CUUR0000SA0': get(u, tries=1)[:500]),
-        ('treasury', lambda u='https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv': get(u, tries=1)[:500]),
-        ('tcmb', lambda u='https://www.tcmb.gov.tr/kurlar/today.xml': get(u, tries=1)[:500]),
+        ('stooq quotes', lambda u='https://stooq.com/q/l/?s=%5Espx+%5Edji+%5Endx+xauusd+xagusd+xptusd+cb.f+cl.f+usdtry+eurtry+eurusd+10usy.b+%5Exu100+xu100.tr+%5Exu030+btcusd&f=sd2t2ohlcp&h&e=csv': get(u, tries=1)[:700]),
+        ('stooq hist', lambda u='https://stooq.com/q/d/l/?s=xauusd&i=d': get(u, tries=1)[:700]),
+        ('stooq hist xu100', lambda u='https://stooq.com/q/d/l/?s=%5Exu100&i=d': get(u, tries=1)[:700]),
+        ('nasdaq COMP', lambda u='https://api.nasdaq.com/api/quote/COMP/info?assetclass=index': get(u, tries=1)[:700]),
+        ('nasdaq NDX hist', lambda u='https://api.nasdaq.com/api/quote/NDX/historical?assetclass=index&fromdate=2026-11-20&todate=2026-12-05&limit=50': get(u, tries=1)[:700]),
+        ('nasdaq AAPL info', lambda u='https://api.nasdaq.com/api/quote/AAPL/info?assetclass=stocks': get(u, tries=1)[:700]),
+        ('nasdaq AAPL chart', lambda u='https://api.nasdaq.com/api/quote/AAPL/chart?assetclass=stocks&fromdate=2026-11-26&todate=2026-12-05': get(u, tries=1)[:700]),
     ]
     for name, f in tests:
         t0 = time.time()
