@@ -325,7 +325,7 @@ def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
             try:
                 old = json.loads(p.read_text())
                 age = now - dt.datetime.fromisoformat(old['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 2:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 3:
                     continue
             except (ValueError, KeyError):
                 pass
@@ -462,33 +462,41 @@ def scan_trust(cik, want, max_headers=1500):
     print(f'tröst {cik}: {n} rapor başlığı okundu', file=sys.stderr)
 
 
-def holding_key(r):
-    return (r[0] or name_key(r[1]), r[3])
+def holding_keys(r):
+    """Aynı varlık bir raporda sembolle, ötekinde yalnızca adla eşleşebilir: ikisi de anahtar."""
+    ks = [(name_key(r[1]), r[3])]
+    if r[0]:
+        ks.insert(0, (r[0], r[3]))
+    return ks
 
 
 def add_changes(out, prev):
     """Her varlığa önceki rapordaki ağırlığı ve adet değişimini ekler; fondan tamamen çıkanları listeler."""
-    pm = {}
-    for r in prev['_all']:
-        k = holding_key(r)
-        x = pm.setdefault(k, [0.0, 0.0, r])
-        x[0] += r[2]
-        x[1] += r[5] or 0
-    now = {}
-    for r in out['_all']:
-        k = holding_key(r)
-        x = now.setdefault(k, [0.0, 0.0])
-        x[0] += r[2]
-        x[1] += r[5] or 0
+    def group(rows):
+        g, idx = [], {}
+        for r in rows:
+            ks = holding_keys(r)
+            i = next((idx[k] for k in ks if k in idx), None)
+            if i is None:
+                i = len(g)
+                g.append([0.0, 0.0, r])
+            for k in ks:
+                idx.setdefault(k, i)
+            g[i][0] += r[2]
+            g[i][1] += r[5] or 0
+        return g, idx
+    pg, pidx = group(prev['_all'])
+    ng, nidx = group(out['_all'])
     for r in out['h']:
-        k = holding_key(r)
-        if k in pm:
-            pp, pb = pm[k][0], pm[k][1]
-            bal = now[k][1]
-            r += [round(pp, 4), round((bal / pb - 1) * 100, 2) if pb > 0 and bal > 0 else None]
-        else:
+        ks = holding_keys(r)
+        pi = next((pidx[k] for k in ks if k in pidx), None)
+        if pi is None:
             r += [None, None]   # yeni giren
-    gone = [(v[0], v[2]) for k, v in pm.items() if k not in now and v[0] > 0 and k[1] == 'EC']
+            continue
+        pp, pb = pg[pi][0], pg[pi][1]
+        bal = ng[next(nidx[k] for k in ks if k in nidx)][1]
+        r += [round(pp, 4), round((bal / pb - 1) * 100, 2) if pb > 0 and bal > 0 else None]
+    gone = [(pct, r) for pct, _, r in pg if r[3] == 'EC' and pct > 0 and not any(k in nidx for k in holding_keys(r))]
     gone.sort(key=lambda x: -x[0])
     out['gone'] = [[r[0], r[1], round(pct, 4)] for pct, r in gone[:12]]
     out['prevRep'] = prev['rep']
@@ -567,14 +575,14 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         if p.exists() and not only:
             try:
                 age = now - dt.datetime.fromisoformat(json.loads(p.read_text())['asOf'].replace('Z', '+00:00'))
-                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 2:
+                if age.days < max_age_days and json.loads(p.read_text()).get('v', 1) >= 3:
                     continue
             except (ValueError, KeyError):
                 pass
         if done >= budget or time_up():
             break
         done += 1
-        out = {'sym': sym, 'v': 2, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
+        out = {'sym': sym, 'v': 3, 'asOf': now.strftime('%Y-%m-%dT%H:%MZ'), 'first': first_trade(sym)}
         sid, tcik = series.get(norm(sym)) or (None, None)
         out['seriesId'] = sid
         if sid:
