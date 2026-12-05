@@ -2060,8 +2060,8 @@ $('#bvFl').addEventListener('change', e => { const s = e.target.closest('select[
 $('#bvReset').addEventListener('click', () => { bv.f = { kind: bv.f.kind }; bv.lim = 50; renderBV(); });
 $('#bvMore').addEventListener('click', () => { bv.lim += 100; renderBV(); });
 function openSym(s) {
-  const r = us.bySym.get(s); if (!r) return;
-  if (r[3] === 'E') etfReady.then(() => openEtf(s));
+  const r = us.bySym.get(s);
+  if (r && r[3] === 'E') etfReady.then(() => openEtf(s));
   else { selectUS(s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
 }
 $('#bvRows').addEventListener('click', e => {
@@ -2234,7 +2234,7 @@ $('#favPanel').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]'), it = e.target.closest('.fav-i');
   if (a) { favs.push(a.dataset.add); favSave(); $('#favSearch').value = ''; $('#favRes').innerHTML = ''; renderFav(); return; }
   if (d) { favToggle(d.dataset.del); return; }
-  if (it && !favEdit) {
+  if (it) {
     const k = it.dataset.k, t = k[0], s = k.slice(2);
     if (t === 'b' || t === 'f') openBist(s);
     else if (t === 'u') openSym(s);
@@ -2694,4 +2694,87 @@ $('#eCmpChips').addEventListener('click', e => {
   b.classList.toggle('on', eCmpOn.has(s));
   etfChart(eSym);
 });
+
+/* ======================= ÜST MENÜDE ARAMA: hisse, ETF, BIST, endeks, döviz, kripto ======================= */
+const gsFold = s => String(s || '').toLocaleUpperCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[İIı]/g, 'I');
+let gsIdx = null, gsKey = '', gsSel = -1, gsItems = [];
+function gsBuild() {
+  const key = `${us.data.length}|${mkt.brows.length}|${Object.keys(mkt.bist?.fx || {}).length}|${Object.keys(prices).length}`;
+  if (gsIdx && key === gsKey) return gsIdx;
+  const out = [];
+  // Borsa İstanbul (hisse, endeks, fon) — en çok işlem görenler önce
+  [...mkt.brows].sort((a, b) => (a.ord - b.ord) || ((b.tv || 0) - (a.tv || 0))).forEach((x, i) => out.push({
+    k: favKey(x), s: x.s, n: cleanCo(x.n), tag: x.t === 'X' ? 'Endeks' : x.t === 'E' ? 'BIST fon' : 'BIST',
+    icon: rowLogo(x), w: x.t === 'X' ? 0 : 1 + i / 1e4 }));
+  for (const s of Object.keys(mkt.bist?.fx || {})) out.push({ k: 'x:' + s, s: FX_NAME[s] || s, n: s, alt: s, tag: /^(SPX|NDX|DJI|IXIC|RUT|VIX)$/.test(s) ? 'Endeks' : 'Döviz / emtia', icon: bLogo(s, ''), w: 0.5 });
+  us.data.forEach((r, i) => out.push({ k: 'u:' + r[0], s: r[0], n: cleanCo(r[1]), tag: r[3] === 'E' ? 'ABD ETF' : 'ABD', icon: logo(r[0], false, 'sm'), w: 1 + i / 1e4 }));
+  Object.keys(prices).filter(s => rankOf(s) <= 400).sort((a, b) => rankOf(a) - rankOf(b))
+    .forEach(s => out.push({ k: 'c:' + s, s, n: coinName(s), tag: 'Kripto', icon: logo(s, true, 'sm'), w: (rankOf(s) <= 30 ? 0.6 : 1) + rankOf(s) / 1e4 }));
+  out.forEach(o => { o.fs = gsFold(o.s); o.fa = gsFold(o.alt || ''); o.fn = gsFold(o.n); });
+  gsKey = key; gsIdx = out;
+  return out;
+}
+function gsFind(q) {
+  const f = gsFold(q).trim(); if (!f) return [];
+  const hits = [];
+  for (const o of gsBuild()) {
+    let sc = o.fs === f || o.fa === f ? 0 : o.fs.startsWith(f) || o.fa.startsWith(f) ? 1 : o.fn.startsWith(f) || o.fn.includes(' ' + f) ? 2
+      : f.length >= 2 && o.fs.includes(f) ? 3 : f.length >= 3 && o.fn.includes(f) ? 4 : -1;
+    if (sc >= 0) hits.push([sc + o.w, o]);
+  }
+  hits.sort((a, b) => a[0] - b[0]);
+  const seen = new Set();
+  return hits.map(h => h[1]).filter(o => !seen.has(o.k) && seen.add(o.k)).slice(0, 12);
+}
+function gsRender() {
+  const q = $('#gsIn').value, box = $('#gsRes');
+  gsItems = gsFind(q); gsSel = gsItems.length ? 0 : -1;
+  if (!q.trim()) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = gsItems.length ? gsItems.map((o, i) => `<li role="option" id="gs${i}" data-i="${i}" class="${i === gsSel ? 'on' : ''}" aria-selected="${i === gsSel}">
+      ${o.icon}<span class="gs-n"><b>${esc(o.s)}</b><small>${esc(o.n && o.n !== o.s ? o.n : '')}</small></span><em>${esc(o.tag)}</em>${favStar(o.k)}</li>`).join('')
+    : `<li class="gs-none">“${esc(q.trim())}” için sonuç yok. Sembol (THYAO, AAPL, BTC) ya da şirket adı yazın.</li>`;
+  $('#gsIn').setAttribute('aria-activedescendant', gsSel >= 0 ? 'gs0' : '');
+}
+function gsMove(d) {
+  if (!gsItems.length) return;
+  gsSel = (gsSel + d + gsItems.length) % gsItems.length;
+  $$('#gsRes li[data-i]').forEach(li => { const on = +li.dataset.i === gsSel; li.classList.toggle('on', on); li.setAttribute('aria-selected', on); if (on) li.scrollIntoView({ block: 'nearest' }); });
+  $('#gsIn').setAttribute('aria-activedescendant', 'gs' + gsSel);
+}
+function gsOpenItem(o) {
+  if (!o) return;
+  const t = o.k[0], s = o.k.slice(2);
+  if (t === 'b' || t === 'f') openBist(s);
+  else if (t === 'u') openSym(s);
+  else if (t === 'c') openChart(`BINANCE:${s}USDT`);
+  else openChart((FX_TV[s] || 'FX_IDC:') + s);
+  gsClose();
+}
+function gsClose() {
+  $('#gsIn').value = ''; $('#gsRes').hidden = true; $('#gsRes').innerHTML = '';
+  $('#gs').classList.remove('open'); $('#gsBtn').setAttribute('aria-expanded', 'false'); $('#gsIn').blur();
+}
+$('#gsIn').addEventListener('focus', () => { bvStart(); });
+$('#gsIn').addEventListener('input', gsRender);
+$('#gsIn').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); gsMove(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); gsMove(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); gsOpenItem(gsItems[gsSel]); }
+  else if (e.key === 'Escape') gsClose();
+});
+$('#gsRes').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) gsOpenItem(gsItems[+li.dataset.i]); });
+$('#gsRes').addEventListener('mousedown', e => e.preventDefault());   // tıklarken kutu kapanmasın
+$('#gsBtn').addEventListener('click', () => {
+  const on = !$('#gs').classList.contains('open');
+  $('#gs').classList.toggle('open', on); $('#gsBtn').setAttribute('aria-expanded', on);
+  if (on) $('#gsIn').focus(); else gsClose();
+});
+document.addEventListener('click', e => { if (!e.target.closest('#gs')) { $('#gsRes').hidden = true; $('#gs').classList.remove('open'); } });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault(); $('#gs').classList.add('open'); $('#gsIn').focus();
+  }
+});
+$('#gsIn').addEventListener('focus', () => { if ($('#gsIn').value.trim()) gsRender(); });
 }

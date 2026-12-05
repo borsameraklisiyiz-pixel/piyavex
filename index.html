@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=634569b9">
+<link rel="stylesheet" href="css/style.css?v=866bfa5a">
 </head>
 <body>
 
@@ -20,6 +20,14 @@
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M42 21.5c-2.4-3.3-6-5-10.3-5-6.3 0-10.7 3.4-10.7 8.4 0 11.6 22 6.8 22 17.4 0 5.2-4.6 8.7-11 8.7-4.8 0-8.8-1.9-11.4-5.6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span><b>Sinanla Finans</b><small>Global Markets</small></span>
     </a>
+    <div class="gs" id="gs" role="search">
+      <button type="button" class="gs-btn" id="gsBtn" aria-label="Ara" aria-expanded="false" aria-controls="gsIn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      <div class="gs-box">
+        <svg class="gs-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input id="gsIn" type="search" placeholder="Hisse, endeks, döviz, kripto ara" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="gsRes" aria-label="Hisse, ETF, endeks, döviz ya da kripto ara">
+        <ul class="gs-res" id="gsRes" role="listbox" hidden></ul>
+      </div>
+    </div>
     <nav class="nav" id="nav" aria-label="Ana menü">
       <a href="#piyasalar">Piyasalar</a>
       <div class="nav-dd">
@@ -646,6 +654,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=0c1f737f"></script>
+<script src="js/app.min.js?v=93845051"></script>
 </body>
 </html>
