@@ -747,3 +747,5 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .logo b{white-space:nowrap}
 @media (max-width:640px){.logo{gap:8px}.logo svg{width:32px;height:32px}.logo b{font-size:16.5px;letter-spacing:.01em}}
 @media (max-width:370px){.logo b{font-size:14.5px}}
+.hero h1 .hero-tag{display:block;font:italic 600 clamp(19px,2.5vw,30px)/1.25 Inter,sans-serif;letter-spacing:0;color:#fff;opacity:.93;margin-top:16px}
+.hero h1 .hero-tag+span{margin-top:14px}
