@@ -799,3 +799,10 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .hq-dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3)}
 .hq-dots i.on{background:#fff;width:14px;border-radius:3px}
 @media (max-width:640px){.hp{min-width:calc(50% - 5px);flex:1 1 calc(50% - 5px)}.hq-dots{display:none}.hq{padding:20px 18px 14px}}
+/* mum grafik */
+.bc-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bc-mode button{padding:6px 10px;font-size:13px}
+.bc-plot .cu line{stroke:#0f8a5f;stroke-width:1}.bc-plot .cu rect{fill:#0f8a5f}
+.bc-plot .cdn line{stroke:#c8243f;stroke-width:1}.bc-plot .cdn rect{fill:#c8243f}
+.bc-tip span b:first-child{display:inline;margin:0}
+@media (max-width:640px){.bc-rng button{padding:6px 7px;font-size:12.5px}.bc-mode button{padding:6px 9px}}

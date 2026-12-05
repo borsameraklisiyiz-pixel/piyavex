@@ -317,6 +317,48 @@ def iy_history(sym, years=5):
             raise
 
 
+YH_CHART = 'https://query1.finance.yahoo.com/v8/finance/chart/'
+YH_STATE = {'off': 0}
+
+
+def yahoo_ohlc(sym):
+    """Yahoo Finance'ten 5 yıllık günlük açılış / en yüksek / en düşük / kapanış: {gün: (o, h, l, c)}.
+    Yahoo sürekli reddederse (çok sayıda 429) geri kalan semboller için denemeyi bırakır."""
+    if YH_STATE['off'] >= 12:
+        return None
+    url = YH_CHART + urllib.parse.quote(sym + '.IS') + '?range=5y&interval=1d&includePrePost=false'
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json'}), timeout=30) as r:
+                j = json.loads(r.read())
+            res = (j.get('chart') or {}).get('result') or []
+            if not res:
+                return None
+            ts = res[0].get('timestamp') or []
+            q = ((res[0].get('indicators') or {}).get('quote') or [{}])[0]
+            out = {}
+            for k, t in enumerate(ts):
+                o, h, l, c = (q.get(f) [k] if q.get(f) else None for f in ('open', 'high', 'low', 'close'))
+                if None in (o, h, l, c) or c <= 0:
+                    continue
+                out[int((t + 3 * 3600) // 86400)] = (o, h, l, c)
+            return out
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code == 429:
+                YH_STATE['off'] += 1
+            if i < 2:
+                time.sleep(4 * (i + 1))
+                continue
+            return None
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            if i < 2:
+                time.sleep(3 * (i + 1))
+                continue
+            return None
+
+
 def bist_history(out):
     """Her BIST hissesi ve endeksi için bh/SEMBOL.json: {d0: ilk gün, dd: gün farkları, c: kapanışlar}."""
     try:
@@ -328,14 +370,34 @@ def bist_history(out):
     d.mkdir(exist_ok=True)
     ok = empty = fail = 0
 
+    g6 = lambda v: float(f'{v:.6g}')
+    stats = {'mum': 0}
+
     def one(sym):
         rows = iy_history(sym)
         if not rows or len(rows) < 2:
             return sym, None
         days = [r[0] for r in rows]
-        return sym, {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [r[1] for r in rows]}
+        data = {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [r[1] for r in rows]}
+        if sym not in BH_EXTRA:
+            y = yahoo_ohlc(sym)
+            if y:
+                # mumlar İş Yatırım kapanışına göre ölçeklenir (bölünme/bedelsiz farkları tutarlı olsun)
+                o_, h_, l_, hit = [], [], [], 0
+                for t, c in rows:
+                    v = y.get(t)
+                    if v and v[3] > 0:
+                        k = c / v[3]
+                        o, h, l = v[0] * k, v[1] * k, v[2] * k
+                        o_.append(g6(o)); h_.append(g6(max(h, o, c))); l_.append(g6(min(l, o, c))); hit += 1
+                    else:
+                        o_.append(c); h_.append(c); l_.append(c)
+                if hit >= len(rows) * 0.6:
+                    data.update(o=o_, h=h_, l=l_)
+                    stats['mum'] += 1
+        return sym, data
 
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(4) as ex:
         for f in cf.as_completed([ex.submit(one, s) for s in syms + BH_EXTRA]):
             try:
                 sym, data = f.result()
@@ -349,7 +411,7 @@ def bist_history(out):
                 continue
             (d / f'{sym}.json').write_text(json.dumps(data, separators=(',', ':')))
             ok += 1
-    print(f'BIST geçmişi: {ok} sembol, {empty} boş, {fail} hata', file=sys.stderr)
+    print(f'BIST geçmişi: {ok} sembol ({stats["mum"]} mum verili), {empty} boş, {fail} hata', file=sys.stderr)
 
 
 def live(out):
