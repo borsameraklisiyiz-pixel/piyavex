@@ -491,3 +491,84 @@ body.noscroll{overflow:hidden}
 .ct-card small{display:block;color:var(--mute);font-size:13px}
 .ct-card b{display:block;font-size:18px;color:var(--bord);word-break:break-all}
 .ct-card em{display:block;font-style:normal;color:var(--mute);font-size:13px;margin-top:2px}
+/* ABD borsasına genel bakış */
+.seg2{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg2 button{border:0;background:none;padding:8px 16px;border-radius:9px;font:600 14px Inter,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+.seg2 button.on{background:var(--bord);color:#fff}
+.mv-panel{margin-bottom:18px}
+.mv-head,.bv-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.mv-head h3{margin:0}
+.mv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.mv-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.mv-card h4{margin:0 0 8px;color:var(--bord);font-size:16px}
+.mv-card h4 small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.mv-card ol{list-style:none;margin:0;padding:0}
+.mv-card li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}
+.mv-card li:first-child{border-top:0}
+.mv-card li:hover{background:var(--rose2)}
+.mv-n b{display:block;font-size:14px}
+.mv-n small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-p{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.mv-card .chg{font-size:13px;min-width:72px;text-align:right}
+.bv-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bv-tools input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;min-width:220px}
+.bv-per{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--mute);font-size:14px}
+.bv-per select,.bv-filters select{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:15px Inter,sans-serif;background:#fff;color:var(--ink)}
+.bv-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;align-items:end;margin-bottom:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.bv-filters label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.bv-filters[hidden]{display:none}
+.bv-scroll{max-height:none}
+.bv-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bv-table th{font-size:12.5px;color:var(--mute);font-weight:700;text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff;position:sticky;top:0;z-index:1}
+.bv-table th.r{text-align:right}
+.bv-table th.sortable{cursor:pointer}
+.bv-table th.sortable:hover,.bv-table th.on{color:var(--bord)}
+.bv-table td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:14.5px}
+.bv-table td.num{text-align:right}
+.bv-table td.num small{display:block;font-size:12.5px;font-weight:600}
+.bv-table tbody tr{cursor:pointer}
+.bv-table tbody tr:hover td{background:var(--rose2)}
+.bv-table td.stick,.bv-table th.stick{position:sticky;left:0;background:#fff;z-index:1}
+.bv-table th.stick{z-index:2}
+.bv-table .asset small{max-width:16em;overflow:hidden;text-overflow:ellipsis}
+.rv-up{color:var(--up);font-weight:600}.rv-hi{color:#fff;background:var(--up);border-radius:6px;padding:1px 6px;font-weight:700}
+.sp-td{width:110px}
+.spark{width:100px;height:32px;display:block;margin-left:auto}
+.spark polyline{fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke}
+.spark.up polyline{stroke:var(--up)}.spark.down polyline{stroke:var(--down)}
+.mute{color:var(--mute)}
+@media (max-width:640px){.bv-tools input{min-width:0;flex:1}.bv-table td,.bv-table th{padding:8px 6px}.bv-table .asset small{max-width:9em}}
+/* kripto getirileri */
+.cp-panel{margin-top:18px}
+.cp-table td.num,.cp-table th.r{white-space:nowrap}
+/* 1000 $ yatırsaydınız */
+.yc-tools{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:16px}
+.yc-tools label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.yc-tools input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:600 16px Inter,sans-serif;color:var(--ink);width:11em}
+.yc-lbl{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.yc-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.yc-list li{display:grid;grid-template-columns:minmax(12em,1.2fr) minmax(0,2fr) auto 6.5em;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.yc-list li.infl{border-style:dashed;background:var(--soft)}
+.yc-name{display:flex;align-items:center;gap:10px;min-width:0}
+.yc-name b{display:block}
+.yc-name small{display:block;color:var(--mute);font-size:12.5px}
+.yc-bar{height:12px;border-radius:6px;background:var(--rose2);overflow:hidden}
+.yc-bar i{display:block;height:100%;border-radius:6px;background:var(--bord)}
+.yc-bar i.up{background:var(--up)}.yc-bar i.down{background:var(--down)}
+.yc-list li.infl .yc-bar i{background:repeating-linear-gradient(45deg,#b9a1a8 0 6px,#d9c8cd 6px 12px)}
+.yc-val{text-align:right;font-variant-numeric:tabular-nums}
+.yc-val b{display:block;font-size:17px}
+.yc-val small{display:block;color:var(--mute);font-size:12.5px}
+.yc-ch{text-align:right;font-weight:700}
+.yc-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 13px Inter,sans-serif;color:#fff;flex:none}
+.yc-ic.gold{background:linear-gradient(135deg,#f3c74c,#b8860b)}.yc-ic.silver{background:linear-gradient(135deg,#d9dde3,#8d96a3)}
+.yc-ic.usd{background:#2e7d4f}.yc-ic.try{background:#c8102e}.yc-ic.inf{background:#7a6b70}
+@media (max-width:700px){.yc-list li{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.yc-bar{grid-column:1/-1;grid-row:2}.yc-ch{grid-column:2}.yc-val{grid-row:1;grid-column:2}.yc-list li .yc-ch{grid-row:3}}
+/* ETF: dönem getirileri, karşılaştırma */
+.e-ret{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.6em,1fr));gap:6px;margin:10px 0}
+.e-ret:empty{display:none}
+.e-ret div{border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:center;background:#fff}
+.e-ret span:first-child{display:block;font-size:12px;color:var(--mute)}
+.e-ret div>span:last-child{font-weight:700;font-size:14px}
+.e-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.e-cmp>span{font-weight:700;color:var(--bord);font-size:14px}

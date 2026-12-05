@@ -679,6 +679,17 @@ def etf_info(us, budget=400, max_age_days=30, only=None):
         if only:
             print(sym, sid, out.get('reg'), out.get('rep'), out.get('n'), out.get('first'), (out.get('h') or [])[:3], file=sys.stderr)
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    aum = {}
+    for f in ETFD.glob('*.json'):
+        if f.name.startswith('_'):
+            continue
+        try:
+            d = json.loads(f.read_text())
+        except ValueError:
+            continue
+        if d.get('net'):
+            aum[d['sym']] = round(d['net'] / 1e6)   # mn $
+    (ETFD / '_aum.json').write_text(json.dumps(aum, separators=(',', ':'), sort_keys=True))
     (ETFD / '_series.json').write_text(json.dumps(series_cache(), separators=(',', ':'), sort_keys=True))
     cut = (dt.date.today() - dt.timedelta(days=WINDOW + 10)).isoformat()
     (ETFD / '_seen.json').write_text(json.dumps({k: v for k, v in seen_headers().items() if v >= cut}, separators=(',', ':'), sort_keys=True))

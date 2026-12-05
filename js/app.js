@@ -631,7 +631,7 @@ $('#keyForm').addEventListener('submit', e => {
   fhKey = v; store.set('pvx.fh', v);
   $('#fhKey').value = '••••••••';
   $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
-  startUS(); pollStocks(); pollTape();
+  startUS(); pollStocks();
 });
 $('#fhClear').addEventListener('click', () => {
   fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
@@ -817,7 +817,6 @@ $('#dPf').addEventListener('click', () => {
   $('#fMsg').textContent = `${s} için adet ve alış fiyatını girin.`;
   f.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
 });
-tv('tvScreener', 'screener', { width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'most_capitalized', market: 'america', showToolbar: true, isTransparent: false });
 /* TradingView'de tıklanan sembol PIYAVEX içinde açılır (?tvwidgetsymbol=...) */
 function openWanted() {
   const want = new URLSearchParams(location.search).get('tvwidgetsymbol');
@@ -837,52 +836,20 @@ function openWanted() {
 selectUS('AAPL', false);
 const usReady = loadUS();
 
-/* ---------- kayan fiyat şeridi (PIYAVEX'in kendi verisi; tıklayınca grafik site içinde açılır) ---------- */
-const TAPE = [
-  { k: 'c', s: 'BTC', n: 'Bitcoin' }, { k: 'i', s: 'QQQ', n: 'Nasdaq 100 (QQQ)', tv: 'FOREXCOM:NSXUSD' }, { k: 'c', s: 'ETH', n: 'Ethereum' },
-  { k: 'u', s: 'NVDA', n: 'NVIDIA' }, { k: 'u', s: 'AAPL', n: 'Apple' }, { k: 'c', s: 'SOL', n: 'Solana' }, { k: 'u', s: 'MSFT', n: 'Microsoft' },
-  { k: 'u', s: 'TSLA', n: 'Tesla' }, { k: 'c', s: 'XRP', n: 'XRP' }, { k: 'u', s: 'AMZN', n: 'Amazon' }, { k: 'i', s: 'SPY', n: 'S&P 500 (SPY)', tv: 'FOREXCOM:SPXUSD' },
-  { k: 'c', s: 'BNB', n: 'BNB' }, { k: 't', s: 'USDTTRY', n: 'USDT/TL' }, { k: 'u', s: 'META', n: 'Meta' }, { k: 'c', s: 'DOGE', n: 'Dogecoin' }, { k: 'u', s: 'GOOGL', n: 'Alphabet' }
+/* ---------- kayan şerit: endeksler, emtialar, döviz, tahvil ve kripto (TradingView, canlı); tıklayınca grafik PIYAVEX içinde açılır ---------- */
+const TAPE_SYMS = [
+  ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['BIST:XU100', 'BIST 100'], ['BIST:XU030', 'BIST 30'],
+  ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX:EURUSD', 'EUR/USD'], ['TVC:DXY', 'Dolar endeksi'],
+  ['FX_IDC:XAUTRYG', 'Gram altın'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:SILVER', 'Gümüş'], ['TVC:PLATINUM', 'Platin'],
+  ['TVC:UKOIL', 'Brent petrol'], ['TVC:USOIL', 'WTI petrol'], ['TVC:US10Y', 'ABD 10 yıllık tahvil'], ['TVC:TR10Y', 'TR 10 yıllık tahvil'],
+  ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']
 ];
-const tapeItem = (it, i) => `<button type="button" class="ti" data-ti="${i}">${it.k === 't' ? '' : logo(it.s, it.k === 'c', 'xs')}<b>${esc(it.n)}</b><span class="p"></span><span class="c"></span></button>`;
-$('#tapeTrack').innerHTML = TAPE.map(tapeItem).join('') + TAPE.map(tapeItem).join('');
-function paintTape() {
-  TAPE.forEach((it, i) => {
-    let p = null, c = null, cur = '$';
-    if (it.k === 'c' && prices[it.s]) ({ p, c } = prices[it.s]);
-    if (it.k === 't' && usdtry) { p = usdtry; cur = '₺'; }
-    if ((it.k === 'u' || it.k === 'i') && usQuote[it.s]) { p = usQuote[it.s].c; c = usQuote[it.s].dp; }
-    $$(`[data-ti="${i}"]`).forEach(el => {
-      $('.p', el).textContent = p != null ? (cur === '₺' ? '₺' + F[4].format(p) : '$' + fmtPx(p)) : (it.k === 'u' || it.k === 'i' ? 'Grafik ›' : '—');
-      $('.p', el).classList.toggle('mute', p == null);
-      $('.c', el).textContent = c != null ? fmtPct(c) : '';
-      $('.c', el).className = 'c ' + (c == null ? '' : c >= 0 ? 'up-t' : 'down-t');
-    });
-  });
-}
-setInterval(paintTape, 1500);
-async function pollTape() {
-  if (!fhKey) return;
-  for (const it of TAPE.filter(t => t.k === 'u' || t.k === 'i')) {
-    try {
-      const j = await (await fetch(`https://finnhub.io/api/v1/quote?symbol=${it.s}&token=${encodeURIComponent(fhKey)}`)).json();
-      if (j.c) { usQuote[it.s] = { c: j.c, dp: j.dp || 0, t: Date.now() }; stockPx[it.s] = j.c; }
-    } catch { /* atla */ }
-  }
-}
-pollTape(); setInterval(pollTape, 60000);
+tv('tape', 'ticker-tape', { symbols: TAPE_SYMS.map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'light', locale: 'tr' });
 function openChart(sym) {
   chart(sym);
   $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
   $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
 }
-function openTape(it) {
-  if (it.k === 'c') openChart(`BINANCE:${it.s}USDT`);
-  else if (it.k === 't') openChart('BINANCE:USDTTRY');
-  else if (it.k === 'i') openChart(it.tv);
-  else { selectUS(it.s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
-}
-$('#tapeTrack').addEventListener('click', e => { const b = e.target.closest('[data-ti]'); if (b) openTape(TAPE[+b.dataset.ti]); });
 for (const [id, sym] of [['#qBTC', 'BINANCE:BTCUSDT'], ['#qNDX', 'FOREXCOM:NSXUSD']]) {
   $(id).addEventListener('click', () => openChart(sym));
   $(id).addEventListener('keydown', e => { if (e.key === 'Enter') openChart(sym); });
@@ -969,7 +936,7 @@ function openEtf(sym) {
     etfExtra(sym, r);
   }
   tv('eInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  tv('eChart', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  etfChart(sym); etfReturns(sym);
   sheet.hidden = false;
   document.body.classList.add('noscroll');
   sheet.scrollTop = 0;
@@ -1739,4 +1706,324 @@ const QUOTES = [
   const one = QUOTES.map(([q, who]) => `<span class="qt"><q>${esc(q)}</q><b>${esc(who)}</b></span>`).join('');
   $('#quotesTrack').innerHTML = one + `<span aria-hidden="true" style="display:contents">${one}</span>`;
 })();
+
+/* ======================= ABD BORSASI: genel bakış, tarayıcı, en çok yükselen/düşen ======================= */
+const LIVE_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/live/';
+const mkt = { live: null, perf: null, spark: null, aum: null, rows: [] };
+async function liveGet(f, bucketMs) {
+  try { const r = await fetch(`${LIVE_RAW}${f}?v=${Math.floor(Date.now() / bucketMs)}`); if (r.ok) return await r.json(); } catch { /* yok */ }
+  return null;
+}
+let perfP = null, sparkP = null, aumP = null;
+const loadPerf = () => perfP || (perfP = liveGet('perf.json', 36e5).then(j => { mkt.perf = j; mkRows(); return j; }));
+const loadSpark = () => sparkP || (sparkP = liveGet('spark.json', 36e5).then(j => { mkt.spark = j?.sp || {}; return mkt.spark; }));
+const loadAum = () => aumP || (aumP = repoGet('data/etf/_aum.json').then(j => { mkt.aum = j || {}; mkRows(); return mkt.aum; }));
+async function loadLive() {
+  const j = await liveGet('live.json', 6e4);
+  if (j?.q) { mkt.live = j; mkRows(); document.dispatchEvent(new Event('pvx:live')); }
+  return j;
+}
+const PER_TR = { '1H': '1 hafta', '1A': '1 ay', '3A': '3 ay', '5A': '5 ay', '6A': '6 ay', YB: 'Yılbaşından', '1Y': '1 yıl' };
+function perOf(s, k) {
+  const p = mkt.perf; if (!p?.a?.[s]) return null;
+  const i = p.periods.indexOf(k); return i < 0 ? null : p.a[s][i];
+}
+const fmtNum = n => n == null || !isFinite(n) ? '—' : n >= 1e12 ? F[2].format(n / 1e12) + ' tn' : n >= 1e9 ? F[2].format(n / 1e9) + ' mr' : n >= 1e6 ? F[2].format(n / 1e6) + ' mn' : n >= 1e3 ? F[1].format(n / 1e3) + ' bin' : F[0].format(n);
+const pctSpan = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
+function sparkSvg(arr, live) {
+  const a = (arr || []).slice();
+  if (live && a.length && Math.abs(a[a.length - 1] - live) / live > 1e-4) { a.push(live); if (a.length > 8) a.shift(); }
+  if (a.length < 2) return '<span class="mute">—</span>';
+  const mn = Math.min(...a), mx = Math.max(...a), w = 100, h = 32, k = (mx - mn) || 1;
+  const pts = a.map((v, i) => `${(i / (a.length - 1) * w).toFixed(1)},${(h - 3 - (v - mn) / k * (h - 6)).toFixed(1)}`).join(' ');
+  return `<svg class="spark ${a[a.length - 1] >= a[0] ? 'up' : 'down'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+}
+function mkRows() {
+  const q = mkt.live?.q; if (!q || !us.data.length) return;
+  const e1y = mkt.live.e1y || {}, av = mkt.perf?.av || {}, aum = mkt.aum || {};
+  mkt.rows = us.data.filter(r => q[r[0]]).map(r => {
+    const v = q[r[0]];
+    return { s: r[0], n: r[1], t: r[3], sec: r[4], p: v[0], c: v[1], vol: v[2] || null, tv: v[2] ? v[0] * v[2] : null,
+      cap: r[3] === 'H' ? (v[3] ?? r[5] ?? null) : null, aum: aum[r[0]] ?? null, av: av[r[0]] ?? null, y1: e1y[r[0]] ?? null };
+  });
+}
+
+/* ---- tablo ---- */
+const bv = { tab: 'H', sort: { H: ['cap', -1], E: ['aum', -1], S: ['tv', -1] }, per: '1A', lim: 50, q: '', f: { kind: 'H' } };
+const BV_COL = {
+  rank: { h: '#', cls: 'hide-m' },
+  name: { h: () => bv.tab === 'E' || (bv.tab === 'S' && bv.f.kind === 'E') ? 'ETF' : 'Hisse', k: 'n', cls: 'stick' },
+  px: { h: 'Fiyat (%)', k: 'c', r: 1 },
+  per: { h: () => PER_TR[bv.per], k: 'per', r: 1, title: 'Seçilen dönemdeki getiri' },
+  tv: { h: 'İşlem değeri', k: 'tv', r: 1, title: 'Fiyat × hacim (dolar)' },
+  vol: { h: 'Hacim', k: 'vol', r: 1 },
+  rv: { h: 'Göreceli hacim', k: 'rv', r: 1, title: 'Bugünkü hacim / son 30 günün ortalama hacmi' },
+  cap: { h: 'Piyasa değeri', k: 'cap', r: 1 },
+  aum: { h: 'Fon büyüklüğü', k: 'aum', r: 1, title: 'Fonun toplam varlığı (SEC raporu)' },
+  y1: { h: '1 yıl', k: 'y1', r: 1 },
+  av: { h: 'Ort. hacim', k: 'av', r: 1, title: 'Son 30 günün ortalama günlük hacmi' },
+  sec: { h: 'Sektör', k: 'sec', cls: 'hide-s' },
+  spark: { h: '7 gün', cls: 'hide-s' }
+};
+const bvCols = () => {
+  const etf = bv.tab === 'E' || (bv.tab === 'S' && bv.f.kind === 'E');
+  return etf ? ['rank', 'name', 'px', 'per', 'y1', 'aum', 'av', 'spark'] : ['rank', 'name', 'px', 'per', 'tv', 'vol', 'rv', 'cap', 'sec', 'spark'];
+};
+function bvVal(x, k) {
+  if (k === 'per') return perOf(x.s, bv.per);
+  if (k === 'rv') return x.vol && x.av ? x.vol / x.av : null;
+  return x[k];
+}
+const inRange = (v, spec) => { if (!spec) return true; if (v == null) return false; const m = spec.match(/^(-?[\d.e]+)-(-?[\d.e]+)$/); return !m || (v >= +m[1] && v <= +m[2]); };
+function bvList() {
+  const kind = bv.tab === 'S' ? bv.f.kind : bv.tab;
+  const q = bv.q.trim().toUpperCase();
+  let list = mkt.rows.filter(x => x.t === kind);
+  if (q) list = list.filter(x => x.s.includes(q) || x.n.toUpperCase().includes(q));
+  if (bv.tab === 'S') {
+    const f = bv.f;
+    list = list.filter(x => inRange(x.p, f.px) && inRange(x.c, f.ch) && inRange(x.tv, f.tv) && inRange(x.vol, f.vol) &&
+      inRange(bvVal(x, 'rv'), f.rv) && inRange(x.cap, f.cap) && inRange(bvVal(x, 'per'), f.per) && (!f.sec || x.sec === f.sec));
+  }
+  const [k, dir] = bv.sort[bv.tab];
+  const str = k === 'n' || k === 'sec';
+  return list.slice().sort((a, b) => {
+    const va = bvVal(a, k), vb = bvVal(b, k);
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (str ? String(va).localeCompare(String(vb), 'tr') : va - vb) * dir;
+  });
+}
+function bvCell(c, x, i) {
+  const live = x.p;
+  switch (c) {
+    case 'rank': return `<td class="hide-m mute">${i + 1}</td>`;
+    case 'name': return `<td class="stick"><span class="asset">${logo(x.s, false, 'sm')}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span></td>`;
+    case 'px': return `<td class="num"><b>${fmtPx(live)}</b><small class="${x.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.c)}</small></td>`;
+    case 'per': return `<td class="num">${pctSpan(perOf(x.s, bv.per))}</td>`;
+    case 'tv': return `<td class="num">${x.tv ? fmtNum(x.tv) + ' $' : '—'}</td>`;
+    case 'vol': return `<td class="num">${fmtNum(x.vol)}</td>`;
+    case 'rv': { const v = bvVal(x, 'rv'); return `<td class="num">${v == null ? '—' : `<span class="${v >= 2 ? 'rv-hi' : v >= 1.2 ? 'rv-up' : ''}">${F[2].format(v)}</span>`}</td>`; }
+    case 'cap': return `<td class="num">${esc(fmtCap(x.cap) || '—')}</td>`;
+    case 'aum': return `<td class="num">${esc(fmtCap(x.aum) || '—')}</td>`;
+    case 'y1': return `<td class="num">${pctSpan(x.y1)}</td>`;
+    case 'av': return `<td class="num">${fmtNum(x.av)}</td>`;
+    case 'sec': return `<td class="hide-s">${esc(SECTOR_TR[x.sec] || x.sec || '—')}</td>`;
+    case 'spark': return `<td class="hide-s sp-td">${mkt.spark ? sparkSvg(mkt.spark[x.s], live) : ''}</td>`;
+  }
+  return '<td></td>';
+}
+function renderBV() {
+  if (!mkt.rows.length) return;
+  const cols = bvCols(), [sk, sd] = bv.sort[bv.tab];
+  $('#bvHead').innerHTML = '<tr>' + cols.map(c => {
+    const d = BV_COL[c], h = typeof d.h === 'function' ? d.h() : d.h;
+    const on = d.k && d.k === sk;
+    return `<th class="${d.r ? 'r ' : ''}${d.cls || ''}${d.k ? ' sortable' : ''}${on ? ' on' : ''}"${d.k ? ` data-k="${d.k}"` : ''}${d.title ? ` title="${esc(d.title)}"` : ''}>${esc(h)}${on ? (sd < 0 ? ' ↓' : ' ↑') : ''}</th>`;
+  }).join('') + '</tr>';
+  const list = bvList();
+  $('#bvRows').innerHTML = list.slice(0, bv.lim).map((x, i) => `<tr data-s="${esc(x.s)}">${cols.map(c => bvCell(c, x, i)).join('')}</tr>`).join('') ||
+    `<tr><td colspan="${cols.length}" class="note">Bu filtrelere uyan ${bv.tab === 'E' ? 'ETF' : 'hisse'} yok.</td></tr>`;
+  $('#bvMore').hidden = list.length <= bv.lim;
+  $('#bvCount').textContent = `${F[0].format(list.length)} ${bvCols().includes('aum') ? 'ETF' : 'hisse'}`;
+}
+function bvMeta() {
+  const l = mkt.live; if (!l) return;
+  const t = new Date(l.t);
+  $('#bvMeta').textContent = `Son güncelleme: ${t.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${F[0].format(Object.keys(l.q).length)} hisse ve ETF · Kaynak: Nasdaq (gecikmeli)`;
+}
+$('#bvTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  bv.tab = b.dataset.t; bv.lim = 50;
+  $$('#bvTabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#bvFilters').hidden = bv.tab !== 'S';
+  renderBV();
+});
+$('#bvHead').addEventListener('click', e => {
+  const th = e.target.closest('th[data-k]'); if (!th) return;
+  const k = th.dataset.k, cur = bv.sort[bv.tab];
+  bv.sort[bv.tab] = cur[0] === k ? [k, -cur[1]] : [k, k === 'n' || k === 'sec' ? 1 : -1];
+  renderBV();
+});
+$('#bvSearch').addEventListener('input', e => { bv.q = e.target.value; bv.lim = 50; renderBV(); });
+$('#bvPer').addEventListener('change', e => { bv.per = e.target.value; loadPerf().then(renderBV); });
+$('#bvFilters').addEventListener('change', e => { const s = e.target.closest('select[data-f]'); if (!s) return; bv.f[s.dataset.f] = s.value; bv.lim = 50; renderBV(); });
+$('#bvReset').addEventListener('click', () => { $$('#bvFilters select').forEach(s => { s.selectedIndex = 0; }); bv.f = { kind: 'H' }; renderBV(); });
+$('#bvMore').addEventListener('click', () => { bv.lim += 100; renderBV(); });
+function openSym(s) {
+  const r = us.bySym.get(s); if (!r) return;
+  if (r[3] === 'E') etfReady.then(() => openEtf(s));
+  else { selectUS(s, false); $('#hisseler').scrollIntoView({ behavior: 'smooth' }); }
+}
+$('#bvRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr) openSym(tr.dataset.s); });
+
+/* ---- en çok yükselen / düşen: hisseler, ETF'ler, kripto ---- */
+let mvDir = 1;
+const STABLES = new Set(['USDT', 'USDC', 'FDUSD', 'TUSD', 'DAI', 'USDE', 'BUSD', 'USDP', 'PYUSD', 'EUR', 'EURI', 'USD1', 'XUSD', 'BFUSD']);
+function mvCard(title, sub, items, kind) {
+  return `<div class="mv-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4><ol>${items.map(x => `<li data-k="${kind}" data-s="${esc(x.s)}">
+    ${logo(x.s, kind === 'c', 'sm')}<span class="mv-n"><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span>
+    <span class="mv-p">${kind === 'c' ? '$' : ''}${fmtPx(x.p)}${kind === 'c' ? '' : ' $'}</span><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span></li>`).join('') || '<li class="note">Veri bekleniyor…</li>'}</ol></div>`;
+}
+function renderMovers() {
+  const pick = (list, n = 6) => list.slice().sort((a, b) => (b.c - a.c) * mvDir).slice(0, n);
+  const st = mkt.rows.filter(x => x.t === 'H' && x.cap >= 1000);
+  let et = mkt.rows.filter(x => x.t === 'E' && ((x.aum || 0) >= 100 || (x.av || 0) >= 100000));
+  if (et.length < 20) et = mkt.rows.filter(x => x.t === 'E' && us.data.indexOf(us.bySym.get(x.s)) < 2000);
+  const cr = Object.keys(prices).filter(s => !STABLES.has(s) && rankOf(s) <= 200 && prices[s].p).map(s => ({ s, n: coinName(s), p: prices[s].p, c: prices[s].c }));
+  $('#mvGrid').innerHTML = mvCard('Hisseler', 'Nasdaq, NYSE · 1 mr $ üstü', pick(st).map(x => ({ ...x, n: cleanCo(x.n) })), 'u') +
+    mvCard('ETF’ler', 'büyük ve likit fonlar', pick(et).map(x => ({ ...x, n: cleanCo(x.n) })), 'u') +
+    mvCard('Kripto', 'ilk 200 coin · bugün', pick(cr), 'c');
+}
+$('#mvDir').addEventListener('click', e => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  mvDir = +b.dataset.d; $$('#mvDir button').forEach(x => x.classList.toggle('on', x === b)); renderMovers();
+});
+$('#mvGrid').addEventListener('click', e => {
+  const li = e.target.closest('li[data-s]'); if (!li) return;
+  if (li.dataset.k === 'c') openChart(`BINANCE:${li.dataset.s}USDT`); else openSym(li.dataset.s);
+});
+
+document.addEventListener('pvx:live', () => { bvMeta(); renderBV(); renderMovers(); renderUsPrices(); ycCalc(); });
+let bvStarted = false;
+function bvStart() {
+  if (bvStarted) return; bvStarted = true;
+  usReady.then(() => {
+    const secs = [...new Set(us.data.filter(r => r[3] === 'H').map(r => r[4]).filter(Boolean))].sort();
+    $('#bvSec').insertAdjacentHTML('beforeend', secs.map(s => `<option value="${esc(s)}">${esc(SECTOR_TR[s] || s)}</option>`).join(''));
+    loadLive().then(j => { if (!j) $('#bvMeta').textContent = 'Borsa verisi şu an alınamadı; birazdan yeniden denenecek.'; });
+    loadPerf().then(renderBV); loadAum().then(() => { renderBV(); renderMovers(); }); loadSpark().then(renderBV);
+  });
+  setInterval(() => { if (document.visibilityState === 'visible') loadLive(); }, 120000);
+  setInterval(() => { if (document.visibilityState === 'visible' && $('#mvGrid').getBoundingClientRect().top < innerHeight) renderMovers(); }, 8000);
+}
+new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { bvStart(); o.disconnect(); } }, { rootMargin: '900px 0px' }).observe($('#borsa'));
+/* sol listedeki hisselere de fiyat ve değişim yaz */
+function renderUsPrices() {
+  const q = mkt.live?.q; if (!q) return;
+  $$('#uRows em[data-q]').forEach(el => {
+    const v = q[el.dataset.q]; if (!v || usQuote[el.dataset.q]) return;
+    el.textContent = '$' + fmtPx(v[0]) + ' ' + fmtPct(v[1]); el.className = 'q ' + (v[1] >= 0 ? 'up-t' : 'down-t');
+  });
+}
+new MutationObserver(renderUsPrices).observe($('#uRows'), { childList: true });
+
+/* ======================= KRİPTO GETİRİLERİ (Binance kapanışları) ======================= */
+const CP = [['1H', 7], ['1A', 30], ['3A', 91], ['6A', 182], ['YB', 0], ['1Y', 365], ['3Y', 1095], ['5Y', 1826]];
+const cpCache = {};
+async function klines(sym, interval, limit) {
+  const k = `${sym}|${interval}|${limit}`;
+  if (!cpCache[k]) cpCache[k] = binance(`/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`).catch(() => []);
+  return cpCache[k];
+}
+/* t anındaki fiyat: t'yi içeren mumun açılışı (o tarihte işlem yoksa null) */
+function priceAt(k, t) {
+  if (!k?.length || k[0][0] > t) return null;
+  let lo = 0, hi = k.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (k[m][0] <= t) lo = m; else hi = m - 1; }
+  return +k[lo][1];
+}
+const ybStart = () => Date.UTC(new Date().getUTCFullYear(), 0, 1);
+async function coinReturns(s) {
+  const [d, w] = await Promise.all([klines(s + 'USDT', '1d', 400), klines(s + 'USDT', '1w', 270)]);
+  const now = prices[s]?.p || (d.length ? +d[d.length - 1][4] : null);
+  return CP.map(([k, days]) => {
+    const t = k === 'YB' ? ybStart() : Date.now() - days * 864e5;
+    const base = days <= 365 ? priceAt(d, t) : priceAt(w, t);
+    return base && now ? (now / base - 1) * 100 : null;
+  });
+}
+let cpStarted = false;
+async function cpStart() {
+  if (cpStarted) return; cpStarted = true;
+  for (let i = 0; i < 60 && Object.keys(prices).length < 20; i++) await new Promise(r => setTimeout(r, 500));
+  const coins = Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 30);
+  const res = {};
+  const paint = () => {
+    $('#cpRows').innerHTML = coins.map((s, i) => `<tr data-s="${esc(s)}"><td class="hide-m mute">${i + 1}</td>
+      <td><span class="asset">${logo(s, true, 'sm')}<span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
+      <td class="num">${fmtPx(prices[s]?.p)}</td><td class="num">${pctSpan(prices[s]?.c)}</td>
+      ${(res[s] || CP.map(() => undefined)).map(v => `<td class="num">${v === undefined ? '<span class="mute">…</span>' : pctSpan(v)}</td>`).join('')}</tr>`).join('');
+  };
+  paint();
+  for (let i = 0; i < coins.length; i += 4) {
+    await Promise.all(coins.slice(i, i + 4).map(async s => { res[s] = await coinReturns(s); }));
+    paint();
+  }
+}
+$('#cpRows').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr) openChart(`BINANCE:${tr.dataset.s}USDT`); });
+new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { cpStart(); o.disconnect(); } }, { rootMargin: '400px 0px' }).observe($('#cpBox'));
+
+/* ======================= 1000 $ YATIRSAYDINIZ ======================= */
+const YC_DAYS = { '1A': 30, '3A': 91, '5A': 152, '1Y': 365 };
+let ycPer = '3A', ycBusy = false;
+function cpiAt(cpi, ym) { let v = null; for (const [m, x] of cpi || []) { if (m <= ym) v = x; else break; } return v; }
+async function ycCalc() {
+  if (ycBusy || !$('#ycList')) return; ycBusy = true;
+  try {
+    const amt = Math.max(1, +$('#ycAmt').value || 1000);
+    const sym = ($('#ycSym').value || 'AAPL').trim().toUpperCase();
+    const days = YC_DAYS[ycPer], t0 = Date.now() - days * 864e5;
+    await Promise.all([loadPerf(), mkt.live ? null : loadLive()]);
+    const [paxg, btc, tl] = await Promise.all([klines('PAXGUSDT', '1d', 400), klines('BTCUSDT', '1d', 400), klines('USDTTRY', '1d', 400)]);
+    const kNow = k => k?.length ? +k[k.length - 1][4] : null;
+    const items = [];
+    const fromRet = (name, s, sub, icon) => { const r = perOf(s, ycPer); if (r != null) items.push({ name, sub, icon, end: amt * (1 + r / 100) }); };
+    const sr = us.bySym.get(sym);
+    if (sr) fromRet(`${sym} · ${cleanCo(sr[1])}`, sym, sr[3] === 'E' ? 'ETF' : 'Hisse', logo(sym, false, 'sm'));
+    else items.push({ name: sym, sub: 'Bu sembol bulunamadı', icon: '', end: null });
+    if (sym !== 'SPY') fromRet('S&P 500', 'SPY', 'SPY fonu üzerinden', logo('SPY', false, 'sm'));
+    if (sym !== 'QQQ') fromRet('Nasdaq 100', 'QQQ', 'QQQ fonu üzerinden', logo('QQQ', false, 'sm'));
+    const g0 = priceAt(paxg, t0), g1 = prices.PAXG?.p || kNow(paxg);
+    if (g0 && g1) items.push({ name: 'Altın', sub: 'ons fiyatı (PAXG)', icon: '<span class="yc-ic gold">Au</span>', end: amt * g1 / g0 });
+    else fromRet('Altın', 'GLD', 'GLD fonu üzerinden', '<span class="yc-ic gold">Au</span>');
+    fromRet('Gümüş', 'SLV', 'SLV fonu üzerinden', '<span class="yc-ic silver">Ag</span>');
+    const b0 = priceAt(btc, t0), b1 = prices.BTC?.p || kNow(btc);
+    if (b0 && b1) items.push({ name: 'Bitcoin', sub: 'BTC', icon: logo('BTC', true, 'sm'), end: amt * b1 / b0 });
+    items.push({ name: 'Dolar (nakit)', sub: 'kenarda tutsaydınız', icon: '<span class="yc-ic usd">$</span>', end: amt });
+    const r0 = priceAt(tl, t0), r1 = usdtry || kNow(tl);
+    if (r0 && r1) items.push({ name: 'Türk lirası', sub: `${F[0].format(amt * r0)} ₺ olarak tutsaydınız`, icon: '<span class="yc-ic try">₺</span>', end: amt * r0 / r1 });
+    const cpi = mkt.perf?.cpi || [];
+    const d0 = new Date(t0), ym0 = `${d0.getUTCFullYear()}-${String(d0.getUTCMonth() + 1).padStart(2, '0')}`;
+    const c0 = cpiAt(cpi, ym0), c1 = cpi.length ? cpi[cpi.length - 1][1] : null;
+    if (c0 && c1) items.push({ name: 'ABD enflasyonu', sub: 'aynı alım gücü için gereken tutar', icon: '<span class="yc-ic inf">%</span>', end: amt * c1 / c0, infl: true });
+    const max = Math.max(...items.map(x => x.end || 0), amt);
+    const sorted = items.filter(x => x.end != null).sort((a, b) => b.end - a.end).concat(items.filter(x => x.end == null));
+    $('#ycList').innerHTML = sorted.map(x => {
+      const ch = x.end == null ? null : (x.end / amt - 1) * 100;
+      return `<li class="${x.infl ? 'infl' : ''}"><div class="yc-name">${x.icon}<span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></div>
+        <div class="yc-bar"><i class="${ch == null ? '' : ch >= 0 ? 'up' : 'down'}" style="width:${x.end ? Math.max(2, x.end / max * 100).toFixed(1) : 0}%"></i></div>
+        <div class="yc-val"><b>${x.end == null ? '—' : F[0].format(x.end) + ' $'}</b>${x.end != null && usdtry ? `<small>${F[0].format(x.end * usdtry)} ₺</small>` : ''}</div>
+        <div class="yc-ch">${ch == null ? '' : pctSpan(ch)}</div></li>`;
+    }).join('');
+    const d = new Date(t0).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#ycNote').textContent = `${F[0].format(amt)} $, ${d} tarihinde yatırılmış kabul edildi. Hisse ve fonlarda fiyat getirisi kullanılır (temettüler hariç). Türk lirası: dolar o günkü kurla TL’ye çevrilip bugünkü kurla geri çevrilir. Enflasyon: ABD tüketici fiyat endeksi (BLS, aylık; son açıklanan ay). ₺ karşılıkları bugünkü USDT/TL kuruyla.${mkt.perf ? '' : ' Hisse ve fon getirileri birazdan yüklenecek.'}`;
+  } finally { ycBusy = false; }
+}
+$('#ycPer').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; ycPer = b.dataset.p; $$('#ycPer button').forEach(x => x.classList.toggle('on', x === b)); ycCalc(); });
+let ycT = 0;
+['#ycAmt', '#ycSym'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(ycT); ycT = setTimeout(ycCalc, 400); }));
+new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { usReady.then(ycCalc); o.disconnect(); } }, { rootMargin: '400px 0px' }).observe($('#yatirsaydin'));
+
+/* ======================= ETF sayfası: dönem getirileri ve grafikte karşılaştırma ======================= */
+const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['TVC:GOLD', 'Altın'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['FX_IDC:USDTRY', 'USD/TRY'], ['BIST:XU100', 'BIST 100']];
+let eCmpOn = new Set();
+function etfChart(sym) {
+  const r = us.bySym.get(sym) || [sym, '', '', 'E'];
+  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: 'light', style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' },
+    eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
+}
+async function etfReturns(sym) {
+  eCmpOn = new Set();
+  $('#eCmpChips').innerHTML = E_CMP.map(([s, n]) => `<button type="button" data-s="${esc(s)}">+ ${esc(n)}</button>`).join('');
+  $('#eRet').innerHTML = '';
+  await loadPerf(); if (eSym !== sym) return;
+  const p = mkt.perf; if (!p?.a?.[sym]) return;
+  $('#eRet').innerHTML = p.periods.map((k, i) => `<div><span>${esc(PER_TR[k])}</span>${pctSpan(p.a[sym][i])}</div>`).join('');
+}
+$('#eCmpChips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const s = b.dataset.s; eCmpOn.has(s) ? eCmpOn.delete(s) : eCmpOn.add(s);
+  b.classList.toggle('on', eCmpOn.has(s));
+  etfChart(eSym);
+});
 }
