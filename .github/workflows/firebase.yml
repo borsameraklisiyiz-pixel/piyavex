@@ -1,0 +1,33 @@
+name: Siteyi Firebase'e yayınla (sinanlafinans.web.app)
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ['SEC verileri (yönetici işlemleri)']
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Anahtar yoksa atla
+        if: env.HAS_KEY != 'true'
+        run: echo "FIREBASE_SERVICE_ACCOUNT anahtarı henüz eklenmedi; yayın atlandı."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          ref: main
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_KEY == 'true'
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: piyavex-45bc0
+          channelId: live
