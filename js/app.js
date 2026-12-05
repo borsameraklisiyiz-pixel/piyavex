@@ -2777,4 +2777,62 @@ document.addEventListener('keydown', e => {
   }
 });
 $('#gsIn').addEventListener('focus', () => { if ($('#gsIn').value.trim()) gsRender(); });
+
+/* ======================= ANA SAYFA: her girişte değişen yatırım sözü ve canlı göstergeler ======================= */
+const HQ = [
+  ['Başkaları açgözlüyken korkak, başkaları korkarken açgözlü olun.', 'Warren Buffett', 'Berkshire Hathaway'],
+  ['Borsa, sabırsızların parasını sabırlılara aktaran bir araçtır.', 'Warren Buffett', 'Berkshire Hathaway'],
+  ['Fiyat ödediğiniz şeydir; değer ise aldığınız şey.', 'Warren Buffett', 'Berkshire Hathaway'],
+  ['Bugün birileri gölgede oturuyorsa, bunun sebebi uzun zaman önce birinin ağaç dikmiş olmasıdır.', 'Warren Buffett', 'Berkshire Hathaway'],
+  ['Risk, ne yaptığınızı bilmemekten gelir.', 'Warren Buffett', 'Berkshire Hathaway'],
+  ['Kısa vadede piyasa bir oylama makinesidir; uzun vadede ise bir tartı.', 'Benjamin Graham', 'Akıllı Yatırımcı'],
+  ['Yatırımcının en büyük sorunu, hatta en büyük düşmanı büyük ihtimalle kendisidir.', 'Benjamin Graham', 'Akıllı Yatırımcı'],
+  ['Neye sahip olduğunuzu bilin ve neden sahip olduğunuzu bilin.', 'Peter Lynch', 'Fidelity Magellan'],
+  ['Düzeltmeye hazırlanırken kaybedilen para, düzeltmelerin kendisinde kaybedilenden çok daha fazladır.', 'Peter Lynch', 'Fidelity Magellan'],
+  ['Samanlıkta iğne aramayın; samanlığın kendisini satın alın.', 'John Bogle', 'Vanguard'],
+  ['Büyük para alıp satmakta değil, beklemekte kazanılır.', 'Charlie Munger', 'Berkshire Hathaway'],
+  ['Boğa piyasaları kötümserlikle doğar, şüpheyle büyür, iyimserlikle olgunlaşır ve coşkuyla ölür.', 'John Templeton', 'Templeton Fonları'],
+  ['Yatırımda en tehlikeli dört kelime: “Bu sefer farklı olacak.”', 'John Templeton', 'Templeton Fonları'],
+  ['Borsa, her şeyin fiyatını bilip hiçbir şeyin değerini bilmeyen insanlarla doludur.', 'Philip Fisher', 'Sıradan Hisseler, Sıradışı Kârlar']
+];
+let hqI = Math.floor(Math.random() * HQ.length), hqT = null;
+function hqShow(i, anim) {
+  hqI = (i + HQ.length) % HQ.length;
+  const [t, a, r] = HQ[hqI], box = $('#hq'); if (!box) return;
+  const put = () => {
+    $('#hqText').textContent = t; $('#hqWho').textContent = a; $('#hqRole').textContent = r;
+    $('#hqDots').innerHTML = HQ.map((_, j) => `<i class="${j === hqI ? 'on' : ''}"></i>`).join('');
+    box.classList.remove('out');
+  };
+  if (anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.add('out'); setTimeout(put, 260); } else put();
+}
+const hqAuto = () => { clearInterval(hqT); hqT = setInterval(() => { if (document.visibilityState === 'visible') hqShow(hqI + 1, true); }, 12000); };
+if ($('#hq')) {
+  hqShow(hqI, false); hqAuto();
+  $('#hqPrev').addEventListener('click', () => { hqShow(hqI - 1, true); hqAuto(); });
+  $('#hqNext').addEventListener('click', () => { hqShow(hqI + 1, true); hqAuto(); });
+  $('#hq').addEventListener('mouseenter', () => clearInterval(hqT));
+  $('#hq').addEventListener('mouseleave', hqAuto);
+}
+
+/* canlı göstergeler: BIST 100, Dolar/TL, Gram altın, Bitcoin */
+const HP = [
+  ['XU100', 'BIST 100', () => { const v = mkt.bist?.q?.XU100; return v && [v[0], v[1]]; }, 'BIST:XU100', ''],
+  ['USDTRY', 'Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'],
+  ['XAUTRYG', 'Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺'],
+  ['BTC', 'Bitcoin', () => prices.BTC && [prices.BTC.p, prices.BTC.c], 'BINANCE:BTCUSDT', '$']
+];
+function renderHeroPills() {
+  const box = $('#heroPills'); if (!box) return;
+  box.innerHTML = HP.map(([k, n, get, tv, cur]) => {
+    const v = get(), p = v?.[0], c = v?.[1];
+    return `<button type="button" class="hp" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><small>${esc(n)}</small>
+      <b>${p == null ? '—' : (cur === '$' ? '$' : '') + fmtPx(p) + (cur === '₺' ? ' ₺' : '')}</b>
+      <em class="${c == null ? '' : c >= 0 ? 'up' : 'down'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + fmtPct(c).replace(/^[+−-]/, '')}</em></button>`;
+  }).join('');
+}
+$('#heroPills')?.addEventListener('click', e => { const b = e.target.closest('.hp'); if (b) openChart(b.dataset.tv); });
+document.addEventListener('pvx:bist', renderHeroPills);
+renderHeroPills();
+setInterval(() => { if (document.visibilityState === 'visible' && scrollY < innerHeight) renderHeroPills(); }, 5000);
 }

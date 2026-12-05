@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=866bfa5a">
+<link rel="stylesheet" href="css/style.css?v=060b31ee">
 </head>
 <body>
 
@@ -57,10 +57,17 @@
     <div class="hero-copy">
       <h1>Sinanla Finans<em class="hero-tag">Yatırım yapsan dert, yapmasan dert</em><span>Global Markets</span></h1>
       <p class="lead">Dünyanın tüm piyasaları tek ekranda. Nasdaq ve Bitcoin’de fiyat, haber ve her alım-satım saniyesi saniyesine.</p>
+      <div class="hero-pills" id="heroPills" aria-label="Canlı göstergeler"></div>
       <div class="hero-actions">
         <a class="btn light" href="#kim-aldi">Kim aldı, kim sattı?</a>
         <a class="btn ghost" href="#portfoy">Portföy oluştur</a>
       </div>
+      <figure class="hq" id="hq" aria-live="polite">
+        <svg class="hq-mark" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V14C0 6 4 1 12 0l1 4c-4 1-6 4-6 8h6v12H0zm19 0V14c0-8 4-13 12-14l1 4c-4 1-6 4-6 8h6v12H19z" fill="currentColor"/></svg>
+        <blockquote id="hqText"></blockquote>
+        <figcaption><span><b id="hqWho"></b><small id="hqRole"></small></span>
+          <span class="hq-nav"><button type="button" id="hqPrev" aria-label="Önceki söz">‹</button><span class="hq-dots" id="hqDots" aria-hidden="true"></span><button type="button" id="hqNext" aria-label="Sonraki söz">›</button></span></figcaption>
+      </figure>
     </div>
     <div class="quotes">
       <article class="quote" id="qBTC" role="button" tabindex="0" title="Bitcoin grafiğini aç">
@@ -654,6 +661,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=93845051"></script>
+<script src="js/app.min.js?v=3f138d87"></script>
 </body>
 </html>
