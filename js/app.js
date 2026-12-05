@@ -2,6 +2,7 @@
    Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
 {
 'use strict';
+window.PVX_OK = 1;
 
 /* ---------- yardımcılar ---------- */
 const $ = (s, r = document) => r.querySelector(s);

@@ -487,6 +487,22 @@
   </div>
 </footer>
 
-<script src="js/app.js"></script>
+<div id="pvxWarn" class="pvx-warn" hidden></div>
+<script>
+/* PIYAVEX ön kontrol: sade JS, her tarayıcıda çalışır */
+(function () {
+  var w = document.getElementById('pvxWarn'), live = 'https://borsameraklisiyiz-pixel.github.io/piyavex/';
+  function show(html) { w.innerHTML = html; w.hidden = false; }
+  var h = location.hostname;
+  if (h.indexOf('github.io') < 0 && h !== 'localhost' && h !== '127.0.0.1' && location.protocol !== 'file:')
+    show('Bu bir önizleme: canlı fiyatlar ve arama burada çalışmaz. <a href="' + live + '" target="_blank" rel="noopener">Canlı PIYAVEX\'i aç</a>');
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!window.PVX_OK) show('Tarayıcınız bu sitenin kodunu çalıştıramadı. Telefonun yazılımını ve Safari/Chrome\'u güncelleyip <a href="' + live + '">tekrar açın</a>.');
+    }, 1500);
+  });
+})();
+</script>
+<script src="js/app.min.js?v=4c1046f1"></script>
 </body>
 </html>

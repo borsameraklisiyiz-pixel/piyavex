@@ -467,3 +467,5 @@ body.noscroll{overflow:hidden}
 .qt b{color:var(--rose);font:700 14px Archivo,Inter,sans-serif;white-space:nowrap}
 .qt b::before{content:"— "}
 @media (prefers-reduced-motion:reduce){.quotes{overflow-x:auto}}
+.pvx-warn{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;background:#fff;color:#5a0f1f;border:2px solid #7a1428;border-radius:12px;padding:12px 14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25);text-align:center}
+.pvx-warn a{color:#7a1428;text-decoration:underline}
