@@ -3447,7 +3447,7 @@ function bhAt(h, t) {
 function tufeSpan(fp, rng) {
   const T = fst && fst.tufe, M = fpRows(fp); if (!T || !M.length) return null;
   let e = M[M.length - 1][0], b = fpBase(fp, rng);
-  if (!T.by.has(e) && T.last < e) { const d = (+e.slice(0, 4) * 12 + +e.slice(5)) - (+b.slice(0, 4) * 12 + +b.slice(5)); e = T.last; b = ayAdd(e, -d); }
+  if (!T.by.has(e) && T.last < e) { if (ayAdd(T.last, 2) < e) return null; const d = (+e.slice(0, 4) * 12 + +e.slice(5)) - (+b.slice(0, 4) * 12 + +b.slice(5)); e = T.last; b = ayAdd(e, -d); }
   return T.by.has(e) && T.by.has(b) ? { b, e, v: (T.by.get(e) / T.by.get(b) - 1) * 100 } : null;
 }
 function cmpRet(s, fp, rng) {

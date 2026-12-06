@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Türkiye TÜFE aylık endeksi (TÜİK verisi, OECD SDMX API üzerinden; anahtar gerekmez).
+"""Türkiye TÜFE aylık endeksi (TÜİK verisi; anahtar gerekmez).
+
+Kaynaklar: OECD SDMX API'deki endeks (geçmiş) ve TCMB "Tüketici Fiyatları" sayfasındaki
+aylık % değişimler (OECD'nin henüz almadığı son aylar). Endeks, OECD'nin son ayından sonra
+TCMB'nin aylık değişimleriyle zincirlenerek uzatılır.
 
 Çıktı: OUT/tufe.json = {"t": "...", "src": "...", "m": [["2021-01", 123.4], ...]}
 Fon sayfasındaki getiri karşılaştırmada enflasyon için kullanılır: iki ay arasındaki
 enflasyon = endeks(son ay) / endeks(başlangıç ayı) - 1.
 """
-import argparse, csv, io, json, os, sys, time, urllib.request
+import argparse, csv, html, io, json, os, re, sys, time, urllib.request
 from datetime import datetime, timezone
 
 UA = 'Mozilla/5.0 (compatible; finans-veri/1.0)'
@@ -59,6 +63,72 @@ def fetch(start):
     return None
 
 
+TCMB = 'https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari'
+
+
+def pnum(x):
+    x = x.strip().replace('%', '').replace('\u2212', '-')
+    if ',' in x:
+        x = x.replace('.', '').replace(',', '.')
+    return float(x)
+
+
+def tcmb_monthly():
+    """TCMB sayfasındaki tablodan {"YYYY-MM": aylık % değişim}."""
+    txt = get(TCMB)
+    if not txt:
+        return {}
+    out = {}
+    for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', txt, re.S | re.I):
+        cells = [html.unescape(re.sub(r'<[^>]+>', ' ', c)).strip() for c in re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', tr, re.S | re.I)]
+        cells = [re.sub(r'\s+', ' ', c) for c in cells if c.strip()]
+        if len(cells) < 3:
+            continue
+        m = re.match(r'^(\d{1,2})[-./](\d{4})$', cells[0])
+        if not m:
+            continue
+        try:
+            yil, ay = pnum(cells[1]), pnum(cells[2])
+        except ValueError:
+            continue
+        if -20 < ay < 30 and -10 < yil < 200:
+            out[f'{m.group(2)}-{int(m.group(1)):02d}'] = ay
+    print(f'  tcmb: {len(out)} ay' + (f', son {max(out)} (aylık %{out[max(out)]})' if out else ''))
+    if not out:
+        print('  tcmb sayfa başı:', re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', txt))[:600])
+    return out
+
+
+def ym_next(k):
+    y, m = int(k[:4]), int(k[5:])
+    return f'{y + (m == 12)}-{m % 12 + 1:02d}'
+
+
+def combine(idx, mom):
+    """OECD endeksini TCMB aylık değişimleriyle son açıklanan aya kadar uzatır."""
+    idx = dict(idx or {})
+    if not idx and mom:
+        # OECD yoksa yalnızca TCMB'den, 100'den başlayarak
+        ks = sorted(mom)
+        idx[ks[0]] = 100.0
+    if not idx:
+        return idx
+    # çakışan aylarda iki kaynağın tutarlılığı (bilgi için)
+    diffs = []
+    for k in sorted(idx):
+        n = ym_next(k)
+        if n in idx and n in mom:
+            diffs.append(abs((idx[n] / idx[k] - 1) * 100 - mom[n]))
+    if diffs:
+        print(f'  çakışan {len(diffs)} ayda OECD-TCMB aylık fark: en çok {max(diffs):.2f} puan')
+    k = max(idx)
+    while ym_next(k) in mom:
+        n = ym_next(k)
+        idx[n] = idx[k] * (1 + mom[n] / 100)
+        k = n
+    return idx
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
@@ -70,20 +140,22 @@ def main():
         try:
             old = json.load(open(f, encoding='utf-8'))
             age = (datetime.now(timezone.utc) - datetime.fromisoformat(old['t'].replace('Z', '+00:00'))).total_seconds() / 3600
-            if age < a.max_age_hours:
+            now = datetime.now(timezone.utc)
+            fresh = old['m'][-1][0] >= f'{now.year - (now.month <= 2)}-{(now.month - 3) % 12 + 1:02d}'
+            if age < a.max_age_hours and fresh:
                 print(f'tüfe: {age:.1f} saat önce alınmış, atlandı (son ay {old["m"][-1][0]})')
                 return
         except Exception:
             old = None
     y = datetime.now(timezone.utc).year
-    m = fetch(f'{y - 6}-01')
-    if not m:
+    m = combine(fetch(f'{y - 6}-01'), tcmb_monthly())
+    if not m or len(m) < 13:
         print('tüfe: alınamadı; eski dosya korunuyor')
         return
     if old and old.get('m') and max(m) < old['m'][-1][0]:
         print('tüfe: gelen veri eskisinden geride; eski dosya korunuyor')
         return
-    j = {'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'src': 'TÜİK TÜFE (OECD veri servisi)',
+    j = {'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'src': 'TÜİK TÜFE (OECD veri servisi ve TCMB)',
          'm': [[k, round(m[k], 4)] for k in sorted(m)]}
     os.makedirs(a.out, exist_ok=True)
     with open(f, 'w', encoding='utf-8') as fh:
