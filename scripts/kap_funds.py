@@ -200,6 +200,15 @@ def detail(code, sl):
         for k, kk in (('giris', 'girisKomisyonu'), ('cikis', 'cikisKomisyonu'), ('perf', 'performansUcretiOrani'), ('cikisAc', 'cikisKomisyonunaIliskinAciklama')):
             if u.get(kk):
                 d[k] = fix(u[kk])
+    # emeklilik (BES/OKS) fonları: yönetim ücreti yerine fon işletim gideri ve toplam gider kesintisi
+    gi = first(g('kpy81_acc7_fon_gider_info'))
+    if gi:
+        isl = gi.get('uygulananFonIsletimGideriOraniYillik') or gi.get('fonIcTuzugundeYerAlanFonIsletimGideriOraniYillik')
+        if isl and not d.get('ucret'):
+            d['ucret'], d['ucretT'] = fix(str(isl)), 'isletim'
+        if gi.get('fonToplamGiderKesintisiOrani'):
+            d['tgk'] = fix(str(gi['fonToplamGiderKesintisiOrani']))
+    d['v'] = 2
     st = first(g('kpy81_acc1_amac_strateji'))
     if st:
         d['strateji'] = fix(st.get('fonunYatirimAmaci') or '')
@@ -254,6 +263,8 @@ def details(out: Path, data, budget_min, max_age_days):
                 age = now - datetime.strptime(j.get('t', '2000-01-01'), '%Y-%m-%d').replace(tzinfo=timezone.utc).timestamp()
                 if re.search(r'":"\$[0-9a-f]{1,6}"', raw):
                     age = 1e11
+                elif not j.get('ucret') and j.get('v', 1) < 2:
+                    age = 1e10  # eski sürümde emeklilik fonlarının gideri okunmuyordu
             except Exception:  # noqa: BLE001
                 pass
         if age > max_age_days * 86400:

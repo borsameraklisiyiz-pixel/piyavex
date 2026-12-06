@@ -3636,7 +3636,9 @@ function fundHtml(r, d, fp) {
   if (L && L[1] != null) facts.push(['Fon büyüklüğü', tl(L[1]) + ` <small class="mute">(${esc(ayAd(L[0], true))})</small>`]);
   if (L && L[2] != null) facts.push(['Tedavüldeki pay', fmtBig(L[2])]);
   if (d) {
-    if (d.ucret) facts.push(['Yıllık yönetim ücreti', '%' + esc(d.ucret)]);
+    const pn = v => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? '%' + x.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '%' + esc(v); };
+    if (d.ucret) facts.push([d.ucretT === 'isletim' ? 'Yıllık fon işletim gideri' : 'Yıllık yönetim ücreti', pn(d.ucret)]);
+    if (d.tgk) facts.push(['Fon toplam gider kesintisi', pn(d.tgk)]);
     if (son && son.gider != null) facts.push(['Aylık toplam gider oranı', '%' + F[2].format(son.gider)]);
     if (d.risk) facts.push(['Risk değeri (1–7)', riskBar(d.risk)]);
     if (d.perf) facts.push(['Performans ücreti', '%' + esc(d.perf)]);
