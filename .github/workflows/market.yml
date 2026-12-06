@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: market-data
@@ -73,3 +74,12 @@ jobs:
           git add -A
           git commit -q -m "Piyasa verisi $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" live
+      - name: Zamanlanmış işleri açık tut
+        # GitHub, herkese açık depolarda 60 gün commit olmazsa zamanlanmış işleri kapatır; günde bir kez yeniden etkinleştirir
+        if: github.event.schedule == '37 22 * * 1-5'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for w in market.yml funds.yml sec.yml; do gh api -X PUT "repos/$REPO/actions/workflows/$w/enable" && echo "$w açık"; done
