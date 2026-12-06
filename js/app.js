@@ -2327,7 +2327,7 @@ const AUTH_ERR = {
   'auth/invalid-login-credentials': 'E-posta ya da şifre hatalı.', 'auth/email-already-in-use': 'Bu e-postayla zaten bir hesap var; giriş yapın.',
   'auth/weak-password': 'Şifre en az 6 karakter olmalı.', 'auth/invalid-email': 'E-posta adresi geçersiz.', 'auth/missing-password': 'Şifrenizi yazın.',
   'auth/too-many-requests': 'Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.', 'auth/network-request-failed': 'Bağlantı hatası. İnternetinizi kontrol edin.',
-  'auth/unauthorized-domain': 'Bu site adresi Firebase’de yetkilendirilmemiş (Authentication > Settings > Authorized domains).',
+  'auth/unauthorized-domain': 'Giriş yalnızca sinanlafinans.web.app adresinde çalışır. Siteyi bu adresten açın.',
   'auth/operation-not-allowed': 'Bu giriş yöntemi Firebase’de açılmamış (Authentication > Sign-in method).',
   'auth/account-exists-with-different-credential': 'Bu e-posta başka bir yöntemle kayıtlı. O yöntemle giriş yapın.'
 };
