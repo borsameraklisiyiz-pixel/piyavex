@@ -2,6 +2,7 @@
    Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
 {
 'use strict';
+const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 window.PVX_OK = 1;
 
 /* ---------- yardımcılar ---------- */
@@ -120,7 +121,7 @@ function tvMount(box, file, cfg) {
   const s = document.createElement('script');
   s.src = `https://s3.tradingview.com/external-embedding/embed-widget-${file}.js`;
   s.async = true;
-  s.textContent = JSON.stringify(Object.assign({ locale: 'tr', colorTheme: 'light' }, HOME ? { largeChartUrl: HOME, symbolUrl: HOME } : {}, cfg));
+  s.textContent = JSON.stringify(Object.assign({ locale: 'tr' }, HOME ? { largeChartUrl: HOME, symbolUrl: HOME } : {}, cfg, { colorTheme: THM(), theme: THM() }));
   c.appendChild(s);
   box.appendChild(c);
 }
@@ -129,7 +130,7 @@ const chart = sym => {
   if (/^BIST:/i.test(sym)) { const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
   if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
   tv('tvChart', 'advanced-chart', {
-    autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: 'light', style: '1',
+    autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: THM(), style: '1',
     allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
   });
 };
@@ -776,7 +777,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: 'light', style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
   symNews('tvDetNews', r, 'compact');
@@ -1185,7 +1186,7 @@ function renderCmp(full) {
   $('#cmpLive').hidden = cmp.k === 'C';
   if (cmp.k !== 'C') tv('cmpLive', 'tickers', { symbols: list.map(s => ({ proName: cmpTv(s), title: s })), isTransparent: true, showSymbolLogo: true });
   tv('cmpChart', 'advanced-chart', {
-    autosize: true, symbol: cmpTv(list[0]), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: 'light', style: '2',
+    autosize: true, symbol: cmpTv(list[0]), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: '2',
     allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com',
     compareSymbols: list.slice(1).map(s => ({ symbol: cmpTv(s), position: 'SameScale' }))
   });
@@ -2775,7 +2776,7 @@ const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100']
 let eCmpOn = new Set();
 function etfChart(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E'];
-  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: 'light', style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' },
+  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' },
     eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
 }
 const E_BENCH = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow Jones'], ['GLD', 'Altın'], ['SLV', 'Gümüş'], ['TLT', 'ABD uzun vadeli tahvil'], ['IBIT', 'Bitcoin']];
@@ -2979,7 +2980,7 @@ function setArea(a, opts = {}) {
   $$('.mk-grid').forEach(g => g.classList.toggle('one', [...g.children].filter(c => visibleIn(c, a)).length === 1));
   if (tapeArea !== a && AREA_TAPE[a]) {
     tapeArea = a; const t = $('#tape'); delete t.dataset.tvOn;
-    tv('tape', 'ticker-tape', { symbols: AREA_TAPE[a].map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: 'light', locale: 'tr' });
+    tv('tape', 'ticker-tape', { symbols: AREA_TAPE[a].map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: THM(), locale: 'tr' });
   }
   if (!opts.keepChart) {
     const cur = $('#chartTabs button.on');
@@ -3434,7 +3435,7 @@ const FP_RNG = [['1A', '1 Ay', 1], ['3A', '3 Ay', 3], ['6A', '6 Ay', 6], ['YB', 
 const FP_CMP = [['TUFE', 'Enflasyon'], ['XU100', 'BIST 100'], ['USDTRY', 'Dolar'], ['EURTRY', 'Euro'], ['XAUTRY', 'Gram altın']];
 let tufeP = null;
 const loadTufe = () => tufeP || (tufeP = fonGet('tufe.json', 6 * 36e5).then(j => j && j.m && j.m.length ? { src: j.src, last: j.m[j.m.length - 1][0], by: new Map(j.m) } : null));
-const FP_COL = { F: '#6e0d25', TUFE: '#e0662b', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
+const FP_COL = { get F() { return THM() === 'dark' ? '#e2557c' : '#6e0d25'; }, TUFE: '#e0662b', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
 const DAG_COL = ['#6e0d25', '#1d6fd6', '#0f8a5f', '#d99a00', '#7a4bd1', '#e0662b', '#0a8fa3', '#b8577a', '#6b7a8f', '#9c8a2e'];
 const tl = v => v == null ? '—' : '₺' + fmtBig(v);
 const pctS = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
@@ -3740,6 +3741,7 @@ $('#fBody').addEventListener('click', e => {
   const mb = e.target.closest('.fp-more-btn'); if (mb) { const p = mb.previousElementSibling; const o = p.classList.toggle('fp-clamp'); mb.textContent = o ? 'Devamını oku' : 'Daha az göster'; return; }
   const go = e.target.closest('tr.fp-go[data-f]'); if (go) openFund(go.dataset.f);
 });
+document.addEventListener('pvx:theme', () => { if (fst && !fSheet.hidden) fpRender(); });
 $('#fBody').addEventListener('change', e => { if (fst && e.target.id === 'fpRcR') { fst.rc = e.target.value; fpRetCmp(); } });
 $('#fBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const go = e.target.closest('tr.fp-go[data-f]'); if (go) openFund(go.dataset.f); } });
 { let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (fst && !fSheet.hidden) fpDraw(); }, 150); }); }
@@ -3909,6 +3911,28 @@ document.addEventListener('click', e => {
     lbl();
     b.addEventListener('click', () => { on = !on; try { localStorage.setItem('pvx-snd', on ? '1' : '0'); } catch (_) {} b.classList.toggle('off', !on); lbl(); if (on) { lastT = 0; tick(true); } });
     row.appendChild(b);
+  }
+}
+/* ======================= gece / gündüz modu ======================= */
+{
+  const row = $('.tape-row');
+  const setTheme = t => {
+    const h = document.documentElement;
+    h.classList.add('thm-anim'); h.dataset.theme = t; setTimeout(() => h.classList.remove('thm-anim'), 400);
+    try { localStorage.setItem('pvx-theme', t); } catch (_) {}
+    const m = $('#thmColor'); if (m) m.content = t === 'dark' ? '#0d0f13' : '#ffffff';
+    // TradingView pencereleri temayı yalnızca kurulurken alır: varsa sayfa kendini yeniler
+    if (document.querySelector('iframe[src*="tradingview"], .tradingview-widget-container iframe')) setTimeout(() => location.reload(), 350);
+    document.dispatchEvent(new CustomEvent('pvx:theme'));
+  };
+  if (row) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'thmBtn'; b.className = 'thm-btn';
+    const lbl = () => { const d = THM() === 'dark'; b.title = d ? 'Gündüz moduna geç' : 'Gece moduna geç'; b.setAttribute('aria-label', b.title); };
+    b.innerHTML = '<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></svg>';
+    lbl();
+    b.addEventListener('click', () => { setTheme(THM() === 'dark' ? 'light' : 'dark'); lbl(); });
+    const snd = $('#sndBtn'); if (snd) row.insertBefore(b, snd); else row.appendChild(b);
   }
 }
 }
