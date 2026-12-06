@@ -16,6 +16,10 @@ on:
         description: 'Geçmiş doldurma için en fazla dakika (boş = 30)'
         required: false
         default: ''
+      codes:
+        description: 'pfsample için fon kodları (virgülle)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -45,7 +49,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: |
           args=""
-          if [ "$MODE" = "news" ] || [ "$MODE" = "funds" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler ve fonlar"; exit 0; fi
+          if [ "$MODE" = "news" ] || [ "$MODE" = "funds" ] || [ "$MODE" = "pfsample" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler ve fonlar"; exit 0; fi
           if [ -n "$MODE" ]; then
             case "$MODE" in live) args="--live";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
           elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
@@ -72,6 +76,15 @@ jobs:
           else
             python3 -I scripts/kap_funds.py --out live
           fi
+      - name: Fon portföy raporu örnekleri
+        if: inputs.mode == 'pfsample'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          CODES: ${{ inputs.codes }}
+        run: |
+          pip install -q pdfplumber
+          python3 -I scripts/kap_portfolio.py --out live --sample "$CODES"
       - name: live dalına yükle
         env:
           TOKEN: ${{ github.token }}
