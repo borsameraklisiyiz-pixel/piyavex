@@ -2315,6 +2315,8 @@ function fbInit() {
     firebase.initializeApp(FB_CFG);
     const auth = firebase.auth(), db = firebase.firestore();
     auth.languageCode = 'tr';
+    // oturum bu cihazda kalıcı: çıkış yapılana kadar açık kalır
+    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
     auth.onAuthStateChanged(onUser);
     auth.getRedirectResult().catch(authErr);
     return { auth, db };
@@ -2365,6 +2367,7 @@ function renderAcct() {
 }
 function onUser(u) {
   fbUser = u; fbSync = null; renderAcct();
+  try { if (u) localStorage.setItem('pvx-in', '1'); else localStorage.removeItem('pvx-in'); } catch (_) {}
   if (fbUnsub) { fbUnsub(); fbUnsub = null; }
   if (!u) return;
   if (!$('#authModal').hidden) { authMsg(''); setTimeout(() => authOpen(false), 900); }
@@ -2410,6 +2413,13 @@ function authModeSet(signup) {
   $('#authReset').hidden = signup; authMsg('');
 }
 $('#acctBtn').addEventListener('click', () => authOpen(true));
+// daha önce giriş yapılmışsa sayfa açılırken oturumu kendiliğinden geri yükle (şifre sorulmaz)
+{
+  const later = () => { if (window.requestIdleCallback) requestIdleCallback(() => fbInit(), { timeout: 1500 }); else setTimeout(fbInit, 300); };
+  try {
+    if (localStorage.getItem('pvx-in') === '1') later();   // diğerleri için aşağıda 2,5 sn sonra yüklenir
+  } catch (_) {}
+}
 $('#authX').addEventListener('click', () => authOpen(false));
 $('#authModal').addEventListener('click', e => { if (e.target.id === 'authModal') authOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#authModal').hidden) authOpen(false); });
