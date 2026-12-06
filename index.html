@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=9c74ed72">
+<link rel="stylesheet" href="css/style.css?v=0a348348">
 </head>
 <body>
 
@@ -56,6 +56,10 @@
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-to="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-to="fon">Fon karşılaştır</a></div>
+      </div>
+      <div class="nav-dd">
+        <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Temettü <i aria-hidden="true">▾</i></button>
+        <div class="nav-dd-menu"><a href="#temettu" data-dt="b">Borsa İstanbul hisseleri</a><a href="#temettu" data-dt="u">ABD hisseleri</a><a href="#temettu" data-dt="e">ETF’ler</a><a href="#temettu" data-dt="f">Temettü fonları</a></div>
       </div>
       <a href="#borsa" data-area="etf">ETF’ler</a>
       <a href="#karsilastir" data-area="etf">Karşılaştır</a>
@@ -373,6 +377,32 @@
       <button class="btn ghost-d more" id="bvMore" hidden>Daha fazla göster</button>
       <p class="note">Başlıklara tıklayarak sıralayın; satıra tıklayınca sayfası açılır, ☆ ile favorilere eklenir. Veriler gecikmelidir, borsa açıkken yaklaşık 10–20 dakikada bir yenilenir. Göreceli hacim: bugünkü hacmin ortalama hacme oranı. Temel göstergeler son 12 ayın finansal tablolarından hesaplanır (kaynak: TradingView).</p>
     </div>
+  </div>
+</section>
+
+<!-- TEMETTÜ -->
+<section class="band dv" id="temettu" data-area="bist us etf fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Temettü</h2>
+      <p>Temettü veren Borsa İstanbul ve ABD hisseleri, temettü dağıtan ETF’ler ve temettü fonları tek yerde. Temettü verimine göre sıralanır; satıra tıklayın, sayfası açılsın.</p>
+    </div>
+    <div class="tf-tabs" id="dvTabs" role="tablist">
+      <button type="button" data-t="b" class="on">Borsa İstanbul hisseleri</button>
+      <button type="button" data-t="u">ABD hisseleri</button>
+      <button type="button" data-t="e">ETF’ler</button>
+      <button type="button" data-t="f">Temettü fonları</button>
+    </div>
+    <div class="tf-bar dv-bar">
+      <input id="dvQ" type="search" placeholder="Hisse, fon ya da şirket ara" aria-label="Temettü listesinde ara" autocomplete="off" spellcheck="false">
+      <select id="dvMin" aria-label="En düşük temettü verimi"><option value="0">Temettü verimi: Tümü</option><option value="2">%2 ve üstü</option><option value="4">%4 ve üstü</option><option value="6">%6 ve üstü</option><option value="10">%10 ve üstü</option></select>
+    </div>
+    <p class="tf-cnt" id="dvCnt"></p>
+    <div class="scroll tf-scroll dv-scroll">
+      <table class="pf-table tf-table dv-table"><thead id="dvHead"></thead><tbody id="dvBody"><tr><td class="note">Veriler yükleniyor…</td></tr></tbody></table>
+    </div>
+    <div class="nw-more"><button class="btn ghost-d small" id="dvMore" type="button" hidden>Daha fazla göster</button></div>
+    <p class="note" id="dvNote"></p>
   </div>
 </section>
 
@@ -810,7 +840,7 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-area="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-area="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> Sinanla Finans</p>
   </div>
@@ -832,6 +862,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=84124a6c"></script>
+<script src="js/app.min.js?v=da3410b8"></script>
 </body>
 </html>

@@ -3699,4 +3699,93 @@ document.addEventListener('click', e => {
     for (const ms of [900, 1700, 2600]) setTimeout(() => { const y = t.getBoundingClientRect().top; if (y0 === null) y0 = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; if (Math.abs(y - y0) > 40) t.scrollIntoView({ block: 'start', behavior: 'instant' }); }, ms);
   }
 }, true);
+
+/* ======================= TEMETTÜ: BIST ve ABD hisseleri, ETF'ler, temettü fonları tek bölümde ======================= */
+var dv = null;
+const DV_PAGE = 50;
+function dvRows() {
+  const t = dv.t, q = dv.q.toLocaleUpperCase('tr').trim(), min = +dv.min || 0;
+  const dy = x => fundOf(x, 'dy');
+  let L = [];
+  if (t === 'b') L = (mkt.brows || []).filter(x => x.t === 'H');
+  else if (t === 'u') L = (mkt.rows || []).filter(x => x.t === 'H');
+  else if (t === 'e') L = [...(mkt.rows || []).filter(x => x.t === 'E'), ...(mkt.brows || []).filter(x => x.t === 'E')];
+  if (t !== 'f') {
+    L = L.filter(x => { const v = dy(x); return v != null && v > 0 && v >= min && (x.t === 'E' ? v <= 25 && !/\b(short|ultra|ultrashort|ultrapro|bear|inverse|[23]x|-[123]x)\b/i.test(x.n) && (x.aum || 0) >= (x.m === 'bist' ? 1e7 : 1e8) && x.aum < 1e13 : v <= 40 && (x.cap || 0) >= (x.m === 'bist' ? 1000 : 2000)); });
+    if (q) L = L.filter(x => x.s.includes(q) || String(x.n).toLocaleUpperCase('tr').includes(q));
+    return L.map(x => ({ x, s: x.s, n: cleanCo(x.n), dy: dy(x), p: x.p, r1y: rowPer(x, '1Y'), cap: x.t === 'H' ? x.cap : x.aum, sec: x.t === 'H' ? secTr(x) : (x.m === 'bist' ? 'Borsa İstanbul' : 'ABD') }));
+  }
+  if (!tf || !tf.j) return [];
+  const S = tf.sum || {};
+  return tf.j.f.filter(r => r[6] === 'Y' && (r[4] === 'Temettü' || /TEMETTÜ/.test(r[1])) && (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)))
+    .map(r => { const s = S[r[0]] || []; return { r, s: r[0], n: r[1], kur: kurShort(tfKur(r)), v: s[1] ?? null, r1: s[3] ?? null, ry: s[4] ?? null, r12: s[5] ?? null, serb: !!r[5] }; });
+}
+const DV_COLS = {
+  stock: [['s', 'Hisse'], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Piyasa değeri', 1, 1], ['sec', 'Sektör', 0, 1]],
+  etf: [['s', 'ETF / BYF'], ['sec', 'Piyasa', 0, 1], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Fon büyüklüğü', 1, 1]],
+  fon: [['s', 'Kod'], ['n', 'Fon adı'], ['kur', 'Kurucu', 0, 1], ['v', 'Büyüklük', 1, 1], ['r1', '1 ay', 1, 1], ['ry', 'Yılbaşı', 1, 1], ['r12', '1 yıl', 1]],
+};
+function dvRender() {
+  if (!dv) return;
+  const kind = dv.t === 'f' ? 'fon' : dv.t === 'e' ? 'etf' : 'stock', cols = DV_COLS[kind];
+  if (!cols.some(c => c[0] === dv.sort)) { dv.sort = kind === 'fon' ? 'v' : 'dy'; dv.dir = -1; }
+  $('#dvHead').innerHTML = `<tr>${cols.map(([k, l, n, h]) => `<th data-s="${k}" class="${n ? 'num ' : ''}${h ? 'dv-h ' : ''}${dv.sort === k ? 'on' : ''}" data-dir="${dv.sort === k ? (dv.dir > 0 ? '▲' : '▼') : ''}">${l}</th>`).join('')}</tr>`;
+  $('#dvMin').hidden = kind === 'fon';
+  const usOk = !!(mkt.fund && mkt.rows.length), bOk = !!(mkt.bfund && mkt.brows.length);
+  const ready = kind === 'fon' ? !!(tf && tf.j) : dv.t === 'b' ? bOk : dv.t === 'u' ? usOk : usOk || bOk;
+  let L = dvRows();
+  const k = dv.sort, d = dv.dir;
+  L.sort((a, b) => { const x = a[k], y = b[k]; if (x == null || x === '') return y == null || y === '' ? 0 : 1; if (y == null || y === '') return -1; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'tr')) * d; });
+  $('#dvCnt').textContent = ready ? `${L.length.toLocaleString('tr-TR')} ${kind === 'fon' ? 'temettü fonu' : kind === 'etf' ? 'temettü dağıtan fon' : 'temettü veren hisse'}` : '';
+  const show = L.slice(0, dv.n);
+  const pc = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
+  $('#dvBody').innerHTML = !ready ? `<tr><td colspan="${cols.length}" class="note">Veriler yükleniyor…</td></tr>` : show.map(o => {
+    if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-code">${esc(o.s)}</span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td></tr>`;
+    const x = o.x;
+    const name = `<td><span class="asset">${rowLogo(x)}<span><b>${esc(o.s)}</b><small>${esc(o.n)}</small></span></span></td>`;
+    const dyc = `<td class="num"><b class="dv-y">%${F[2].format(o.dy)}</b></td>`;
+    return `<tr data-s="${esc(o.s)}" data-m="${x.m}" tabindex="0">${name}${kind === 'etf' ? `<td class="tf-k dv-h">${esc(o.sec)}</td>` : ''}<td class="num dv-h">${fmtPx(o.p)} ${curOf(x)}</td>${dyc}<td class="num">${pc(o.r1y)}</td><td class="num dv-h">${fmtMet(kind === 'etf' ? 'aum' : 'cap', o.cap, x)}</td>${kind === 'stock' ? `<td class="tf-k dv-h">${esc(o.sec || '')}</td>` : ''}</tr>`;
+  }).join('') || `<tr><td colspan="${cols.length}" class="note">Bu süzgeçlere uyan kayıt yok.</td></tr>`;
+  $('#dvMore').hidden = !ready || L.length <= dv.n;
+  $('#dvNote').textContent = kind === 'fon'
+    ? 'Temettü fonları, KAP’ta “temettü” kategorisinde ya da adında temettü geçen yatırım fonlarıdır; portföylerinde temettü veren hisseler taşırlar. Büyüklük ve getiriler son aylık rapora (ay sonu) göredir.'
+    : 'Temettü verimi: son 12 ayda dağıtılan temettünün güncel fiyata oranı. Kaynak: TradingView (gecikmeli). Geçmiş temettü gelecekte de ödeneceği anlamına gelmez; yatırım tavsiyesi değildir.';
+  $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === dv.t));
+}
+function dvInit() {
+  if (dv && dv.started) return;
+  if (!dv) dv = { t: 'b', q: '', min: '0', sort: 'dy', dir: -1, n: DV_PAGE };
+  dv.started = true;
+  const a = document.body.dataset.area; dv.t = a === 'us' ? 'u' : a === 'etf' ? 'e' : 'b';
+  bvStart();
+  usReady.then(() => { loadLive().then(dvRender); loadFund('us').then(dvRender); });
+  loadBist().then(dvRender); loadFund('bist').then(dvRender);
+  tfInit().then(dvRender);
+  dvRender();
+}
+$('#dvTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; dv.t = b.dataset.t; dv.n = DV_PAGE; dv.sort = ''; if (dv.t === 'f') tfInit().then(dvRender); dvRender(); });
+$('#dvQ').addEventListener('input', e => { dv.q = e.target.value; dv.n = DV_PAGE; dvRender(); });
+$('#dvMin').addEventListener('change', e => { dv.min = e.target.value; dv.n = DV_PAGE; dvRender(); });
+$('#dvMore').addEventListener('click', () => { dv.n += DV_PAGE * 2; dvRender(); });
+$('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
+function dvOpen(tr) {
+  if (tr.dataset.f) return openFund(tr.dataset.f);
+  if (tr.dataset.m === 'bist') openBist(tr.dataset.s); else openSym(tr.dataset.s);
+}
+$('#dvBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-s],tr[data-f]'); if (tr) dvOpen(tr); });
+$('#dvBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-s],tr[data-f]'); if (tr) dvOpen(tr); } });
+document.addEventListener('pvx:live', () => { if (dv && dv.started && dv.t !== 'b') dvRender(); });
+document.addEventListener('pvx:bist', () => { if (dv && dv.started && (dv.t === 'b' || dv.t === 'e')) dvRender(); });
+{ const el = $('#temettu'); if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); dvInit(); } }, { rootMargin: '600px' }); io.observe(el); } else dvInit(); }
+// menüdeki "Temettü": kripto alanındaysa Borsa İstanbul'a geçer, sekmeyi alana göre seçer, bölüme gider
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href="#temettu"]'); if (!l) return;
+  e.preventDefault();
+  if (document.body.dataset.area === 'kripto') setArea('bist');
+  const t = $('#temettu');
+  dvInit(); if (l.dataset.dt) { dv.t = l.dataset.dt; dv.sort = ''; dv.n = DV_PAGE; dvRender(); }
+  setTimeout(() => t.scrollIntoView({ block: 'start' }), 60);
+  let y0 = null;
+  for (const ms of [900, 1700, 2600]) setTimeout(() => { const y = t.getBoundingClientRect().top; if (y0 === null) y0 = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; if (Math.abs(y - y0) > 40) t.scrollIntoView({ block: 'start', behavior: 'instant' }); }, ms);
+}, true);
 }

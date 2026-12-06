@@ -1079,3 +1079,14 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 .fp-sym small{max-width:none;flex:1;min-width:0}
 @media (max-width:900px){.fp-more{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.fp-pos .fp-sym small{display:none}.fp-pos .fp-t th:nth-child(3),.fp-pos .fp-t td:nth-child(3){width:104px}}
+
+/* temettü */
+.dv-bar{grid-template-columns:minmax(220px,2fr) minmax(180px,1fr)}
+.dv-bar select[hidden]{display:none}
+.dv-table td.num,.dv-table th.num{text-align:right;white-space:nowrap}
+.dv-table tbody tr{cursor:pointer}
+.dv-table tbody tr:hover,.dv-table tbody tr:focus{background:var(--rose2);outline:0}
+.dv-table .asset small{display:block;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dv-y{color:var(--bord);font-weight:800}
+@media (max-width:1000px){.dv-bar{grid-template-columns:1fr 1fr}.dv-bar input[type=search]{grid-column:auto}}
+@media (max-width:640px){.dv-bar{grid-template-columns:1fr}.dv-table .dv-h{display:none}.dv-table .asset small{max-width:150px}}
