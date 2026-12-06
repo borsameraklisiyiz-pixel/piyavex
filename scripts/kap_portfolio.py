@@ -524,7 +524,9 @@ def sample(out_root, codes, days):
         if not r:
             print('rapor yok:', c, file=sys.stderr)
             continue
-        for k, f in enumerate(pick_main(attachments(r['disclosureIndex']), c)[:2]):
+        att = attachments(r['disclosureIndex'])
+        print('ekler:', c, [(f.get('fileName'), f.get('fileExtension')) for f in att], file=sys.stderr)
+        for k, f in enumerate(pick_main(att, c)[:2]):
             b = req(BASE + 'file/download/' + f['objId'])
             txt = pdf_text(b) if (f.get('fileExtension') or '').lower() == 'pdf' else b[:200000].decode('utf-8', 'replace')
             (out / f'{c}_{k}.txt').write_text(f"# {f.get('fileName')} {r['publishDate']} {r.get('ruleType')}\n" + txt)

@@ -10,6 +10,10 @@ on:
         description: 'Portföy raporları için en fazla dakika (boş = 20)'
         required: false
         default: ''
+      codes:
+        description: 'Yalnızca örnek: bu fonların son rapor metnini fon/pfx altına yaz (virgülle)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -38,6 +42,7 @@ jobs:
           fi
           ls fon | head; ls fon/fd 2>/dev/null | wc -l; ls fon/fp 2>/dev/null | wc -l
       - name: KAP fon listesi ve fon bilgileri
+        if: inputs.codes == ''
         continue-on-error: true
         timeout-minutes: 10
         run: python3 -I scripts/kap_funds.py --out fon --details --budget 6
@@ -46,8 +51,10 @@ jobs:
         timeout-minutes: 28
         env:
           BUDGET: ${{ inputs.budget }}
+          CODES: ${{ inputs.codes }}
         run: |
           pip install -q pdfplumber
+          if [ -n "$CODES" ]; then python3 -I scripts/kap_portfolio.py --out fon --sample "$CODES" --days 14; exit 0; fi
           python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-20}"
       - name: fon dalına yükle
         env:
