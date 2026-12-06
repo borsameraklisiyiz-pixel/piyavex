@@ -1,0 +1,265 @@
+"""KAP'ın herkese açık fon listelerinden (yatırım fonları, emeklilik fonları) tüm fonları ve fon sayfalarındaki ayrıntıları toplar.
+
+Çıktılar:
+  funds.json      {t, k: [kurucular], f: [[kod, ad, kurucu_no, şemsiye/tür, kategori, serbest(0/1), grup('Y'|'E'), kap_adresi], ...]}
+  fd/<KOD>.json   fonun KAP sayfasındaki bilgiler (yönetim ücreti, risk değeri, strateji, yöneticiler, alım-satım esasları …)
+Fiyat ve getiri KAP'ta yok (yalnızca TEFAS'ta).
+"""
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = 'https://www.kap.org.tr'
+LISTS = [('YF', 'Y'), ('EYF', 'E'), ('OKS', 'E')]
+UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+TR_ASCII = str.maketrans({'ç': 'c', 'Ç': 'c', 'ğ': 'g', 'Ğ': 'g', 'ı': 'i', 'I': 'i', 'İ': 'i', 'ö': 'o', 'Ö': 'o', 'ş': 's', 'Ş': 's',
+                          'ü': 'u', 'Ü': 'u', 'â': 'a', 'Â': 'a', 'î': 'i', 'Î': 'i', 'û': 'u', 'Û': 'u'})
+TR_UP = str.maketrans('iı', 'İI')
+
+
+def up(s):
+    return (s or '').translate(TR_UP).upper()
+
+
+def slug(code, name):
+    s = (code + ' ' + (name or '')).translate(TR_ASCII).lower()
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')
+
+
+SEMSIYE = [
+    ('PARA PİYASASI', 'Para Piyasası'), ('BORÇLANMA ARAÇLARI', 'Borçlanma Araçları'), ('HİSSE SENEDİ', 'Hisse Senedi'),
+    ('DEĞİŞKEN', 'Değişken'), ('KARMA', 'Karma'), ('FON SEPETİ', 'Fon Sepeti'), ('KIYMETLİ MADEN', 'Kıymetli Madenler'),
+    ('KATILIM', 'Katılım'), ('SERBEST', 'Serbest'), ('GAYRİMENKUL', 'Gayrimenkul'), ('GİRİŞİM', 'Girişim'),
+]
+EMEKLILIK = [
+    ('OKS', 'OKS (Otomatik Katılım)'), ('OTOMATİK KATILIM', 'OKS (Otomatik Katılım)'), ('KATKI', 'Katkı'), ('BAŞLANGIÇ', 'Başlangıç'),
+    ('STANDART', 'Standart'), ('KATILIM', 'Katılım'), ('PARA PİYASASI', 'Para Piyasası'), ('ALTIN', 'Altın'),
+    ('HİSSE', 'Hisse Senedi'), ('BORÇLANMA', 'Borçlanma Araçları'), ('KAMU', 'Borçlanma Araçları'), ('DÖVİZ', 'Döviz'),
+    ('EUROBOND', 'Döviz'), ('ENDEKS', 'Endeks'), ('DEĞİŞKEN', 'Değişken'), ('KARMA', 'Karma'), ('FON SEPETİ', 'Fon Sepeti'),
+]
+KATEGORI = [
+    ('PARA PİYASASI', 'Para Piyasası'), ('KİRA SERTİFİKA', 'Kira Sertifikası'), ('EUROBOND', 'Eurobond'),
+    ('GÜMÜŞ', 'Gümüş'), ('ALTIN', 'Altın'), ('KIYMETLİ MADEN', 'Kıymetli Madenler'),
+    ('TEKNOLOJİ', 'Teknoloji'), ('BANKA', 'Bankacılık'), ('TEMETTÜ', 'Temettü'), ('SÜRDÜRÜLEBİLİR', 'Sürdürülebilirlik'),
+    ('ENERJİ', 'Enerji'), ('SAĞLIK', 'Sağlık'), ('SPOR', 'Spor'), ('İHRACAT', 'İhracatçı Şirketler'),
+    ('ARBİTRAJ', 'Arbitraj'), ('ENDEKS', 'Endeks'), ('BIST 30', 'Endeks'), ('BIST 100', 'Endeks'),
+    ('YABANCI', 'Yabancı'), ('DÖVİZ', 'Döviz'), ('KISA VADELİ', 'Kısa Vadeli Borçlanma'), ('UZUN VADELİ', 'Uzun Vadeli Borçlanma'),
+    ('FON SEPETİ', 'Fon Sepeti'), ('KATILIM', 'Katılım'), ('HİSSE', 'Hisse Senedi'), ('BORÇLANMA', 'Borçlanma Araçları'),
+    ('DEĞİŞKEN', 'Değişken'), ('KARMA', 'Karma'),
+]
+
+
+def classify(table, text, default=''):
+    for k, v in table:
+        if k in text:
+            return v
+    return default
+
+
+def get(url, timeout=60):
+    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html', 'Accept-Language': 'tr'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def flight(html):
+    """Next.js sayfasındaki self.__next_f.push([1,"…"]) parçalarını birleştirip çözer."""
+    out = []
+    for m in re.finditer(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', html):
+        try:
+            out.append(json.loads('"' + m.group(1) + '"'))
+        except Exception:  # noqa: BLE001
+            pass
+    return ''.join(out) + '\n' + html.replace('\\"', '"')
+
+
+def fix(s):
+    if not isinstance(s, str):
+        return s
+    s = re.sub(r'(?<=[\w)])\?(?=\w)', '’', s)  # KAP verisinde kesme işareti "?" olarak geliyor
+    return re.sub(r'[ \t]+', ' ', s.replace('\\n', '\n')).strip()
+
+
+# ---------------------------------------------------------------- liste
+def fund_list(out: Path, max_age):
+    f = out / 'funds.json'
+    if f.exists() and time.time() - f.stat().st_mtime < max_age * 3600:
+        try:
+            old = json.loads(f.read_text())
+            if old.get('f') and len(old['f'][0]) >= 8:
+                print('fon listesi güncel, atlandı', file=sys.stderr)
+                return old
+        except Exception:  # noqa: BLE001
+            pass
+    recs = {}
+    for path, grp in LISTS:
+        try:
+            t = flight(get(f'{BASE}/tr/YatirimFonlari/{path}'))
+        except Exception as e:  # noqa: BLE001
+            print(f'KAP {path} listesi açılmadı:', repr(e)[:200], file=sys.stderr)
+            continue
+        n = 0
+        for o in re.findall(r'\{[^{}]*?"fundCode":"[A-Z0-9]+"[^{}]*\}', t):
+            try:
+                j = json.loads(o)
+            except Exception:  # noqa: BLE001
+                continue
+            if j.get('fundState', 'Y') != 'Y' or j['fundCode'] in recs or not (j.get('fundName') or '').strip():
+                continue
+            j['_grp'], j['_list'] = grp, path
+            recs[j['fundCode']] = j
+            n += 1
+        print(f'KAP {path}: {n} fon', file=sys.stderr)
+    if len(recs) < 300:
+        print('KAP fon listesi beklenenden kısa:', len(recs), '— funds.json korunuyor', file=sys.stderr)
+        return json.loads(f.read_text()) if f.exists() else None
+    kur, kix, rows = [], {}, []
+    for code in sorted(recs):
+        j = recs[code]
+        name = re.sub(r'\s+', ' ', j.get('fundName') or '').strip()
+        mem = re.sub(r'\s+', ' ', j.get('fundMemberTitle') or j.get('umbMemberTitle') or '').strip()
+        if mem not in kix:
+            kix[mem] = len(kur)
+            kur.append(mem)
+        umb, nm = up(j.get('umbFundName')), up(name)
+        if j['_grp'] == 'E':
+            sem = 'OKS (Otomatik Katılım)' if j['_list'] == 'OKS' else classify(EMEKLILIK, nm, 'Diğer')
+            serbest = 0
+        else:
+            sem = classify(SEMSIYE, umb) or classify(SEMSIYE, nm, 'Diğer')
+            serbest = 1 if (j.get('fundClass') == 'SF' or 'SERBEST' in umb or 'SERBEST' in nm) else 0
+        kat = classify(KATEGORI, nm, sem)
+        rows.append([code, name, kix[mem], sem, kat, serbest, j['_grp'], slug(code, name)])
+    data = {'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'k': kur, 'f': rows}
+    f.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
+    print('KAP fon listesi:', len(rows), 'fon,', len(kur), 'kurucu', file=sys.stderr)
+    return data
+
+
+# ---------------------------------------------------------------- fon sayfası
+def first(v):
+    return v[0] if isinstance(v, list) and v and isinstance(v[0], dict) else {}
+
+
+def detail(code, sl):
+    t = flight(get(f'{BASE}/tr/fon-bilgileri/genel/{sl}', timeout=40))
+    dec = json.JSONDecoder()
+    it = {}
+    for m in re.finditer(r'\{"itemName":"((?:[^"\\]|\\.)*)","itemKey":"(\w+)","value":', t):
+        try:
+            v, _ = dec.raw_decode(t, m.end())
+        except Exception:  # noqa: BLE001
+            continue
+        it[m.group(2)] = (fix(m.group(1)), v)
+    if not it:
+        return None
+    g = lambda k: it.get(k, ('', None))[1]  # noqa: E731
+    d = {'c': code}
+    u = first(g('kpy81_acc2_fon_ucret_kom_info'))
+    if u:
+        d['ucret'] = u.get('uygulananYonetimUcretiOranYillikYuzde') or u.get('uygulananYonetimUcretiOraniYillikYuzde') or u.get('ictuzukteYerAlanYonetimUcretiOraniYillikYuzde')
+        for k, kk in (('giris', 'girisKomisyonu'), ('cikis', 'cikisKomisyonu'), ('perf', 'performansUcretiOrani'), ('cikisAc', 'cikisKomisyonunaIliskinAciklama')):
+            if u.get(kk):
+                d[k] = fix(u[kk])
+    st = first(g('kpy81_acc1_amac_strateji'))
+    if st:
+        d['strateji'] = fix(st.get('fonunYatirimAmaci') or '')
+        if st.get('riskDegeri'):
+            d['risk'] = st['riskDegeri']
+    rv = g('kpy81_acc1_fonun_risk_degeri')
+    if rv and not d.get('risk'):
+        d['risk'] = rv if isinstance(rv, str) else first(rv).get('riskDegeri')
+    ol = g('kpy81_acc1_fon_karsilastirma') or g('kpy81_acc1_fon_karsilastirma_2')
+    if isinstance(ol, list):
+        d['olcut'] = [[fix(x.get('karsilastirmaOlcutu') or ''), x.get('karsilastirmaOlcutununOrani') or ''] for x in ol if isinstance(x, dict) and x.get('karsilastirmaOlcutu')]
+    al = first(g('kpy81_acc1_temel_alim_satim_info')) or first(g('kpy81_acc1_temel_alim_satim_info_2'))
+    if al:
+        d['alim'] = {k: fix(al[k]) for k in ('alimSatimSaatleri', 'alimSatimYerleri', 'alinabilecekAsgariPayAdedi', 'digerOnemliBilgiler') if al.get(k)}
+    for k, kk in (('isin', 'kpy81_acc1_ISIN'), ('sure', 'kpy81_acc1_fon_sure'), ('sem', 'kpy81_acc1_fon_sem_unvan'), ('kurucu', 'kpy81_acc1_kurucu_unvan'),
+                  ('denetim', 'kpy81_acc1_bdk'), ('tur', 'kpy81_acc1_fon_tur')):
+        v = g(kk)
+        if isinstance(v, str) and v.strip():
+            d[k] = fix(v)
+    ha = first(g('kpy81_acc1_halka_arz2')) or first(g('kpy81_acc1_halka_arz1'))
+    if ha:
+        v = str(ha.get('halkaArzTarihleri') or ha.get('halkaArzTarihi') or '')
+        if re.match(r'\d{8}', v):
+            d['arz'] = f'{v[6:8]}.{v[4:6]}.{v[0:4]}'
+    web = first(g('kpy81_acc1_fon_portfoy_info')).get('fonBilgilerineErisilebilecekInternetAdresi')
+    if web:
+        d['web'] = web.strip()
+    yon = g('kpy81_acc3_fon_yonetici') or g('kpy81_acc11_fon_portfoy_yoneticileri')
+    if isinstance(yon, list):
+        d['yonetici'] = [fix(x.get('adSoyad') or '') for x in yon if isinstance(x, dict) and x.get('adSoyad')]
+    md = g('kpy81_acc3_fon_mudur') or g('kpy81_acc11_fon_mudur')
+    if isinstance(md, list):
+        d['mudur'] = [fix(x.get('adSoyad') or '') for x in md if isinstance(x, dict) and x.get('adSoyad')]
+    band = g('kpy81_acc1_fon_yatirim_bant_info') or g('kpy81_acc1_fon_yatirim_bant_info_2') or g('kpy81_acc1_portfoy_dagilim')
+    if isinstance(band, list) and band and isinstance(band[0], dict):
+        d['bant'] = [{k: fix(v) for k, v in x.items() if v not in (None, '') and k != 'ihracSiraNumarasi'} for x in band[:40]]
+    return d
+
+
+def details(out: Path, data, budget_min, max_age_days):
+    fd = out / 'fd'
+    fd.mkdir(exist_ok=True)
+    now = time.time()
+    todo = []
+    for r in data['f']:
+        p = fd / f'{r[0]}.json'
+        age = now - p.stat().st_mtime if p.exists() else 1e12
+        if age > max_age_days * 86400:
+            todo.append((r[5], -age, r))  # önce herkese açık fonlar, sonra en eski dosyalar
+    todo.sort(key=lambda x: (x[0], x[1]))
+    end = now + budget_min * 60
+    done = fail = 0
+
+    def one(r):
+        if time.time() > end:
+            return None
+        try:
+            d = detail(r[0], r[7])
+        except Exception as e:  # noqa: BLE001
+            return ('err', r[0], repr(e)[:120])
+        if not d:
+            return ('err', r[0], 'boş sayfa')
+        d['t'] = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+        (fd / f'{r[0]}.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')))
+        return ('ok', r[0], '')
+
+    with ThreadPoolExecutor(4) as ex:
+        for res in ex.map(one, [x[2] for x in todo]):
+            if res is None:
+                continue
+            if res[0] == 'ok':
+                done += 1
+            else:
+                fail += 1
+                if fail <= 15:
+                    print('fon sayfası alınamadı:', res[1], res[2], file=sys.stderr)
+    print(f'fon ayrıntıları: {done} güncellendi, {fail} hata, {max(0, len(todo) - done - fail)} sonraya kaldı', file=sys.stderr)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default='live')
+    ap.add_argument('--max-age', type=float, default=20, help='liste için saat')
+    ap.add_argument('--details', action='store_true')
+    ap.add_argument('--budget', type=float, default=10, help='ayrıntılar için en fazla dakika')
+    ap.add_argument('--detail-age', type=float, default=7, help='ayrıntı dosyası kaç günde bir yenilenir')
+    a = ap.parse_args()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    data = fund_list(out, a.max_age)
+    if data and a.details:
+        details(out, data, a.budget, a.detail_age)
+
+
+if __name__ == '__main__':
+    main()
