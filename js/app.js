@@ -3315,14 +3315,20 @@ function hmOpen(on, scroll) {
 $('#hmTg').addEventListener('click', () => hmOpen(!$('#piyasalar').classList.contains('hm-on'), true));
 document.addEventListener('click', e => { const l = e.target.closest('a[href="#bist-harita"],a[href="#etf-harita"]'); if (l) hmOpen(true, false); }, true);
 
-/* ======================= Tüm fonlar (KAP listesi: live/funds.json) ve fon sayfası (live/fd/KOD.json) ======================= */
+/* ======================= Tüm fonlar (KAP listesi: fon/funds.json) ve fon sayfası (fon/fd/KOD.json, fon/fp/KOD.json) ======================= */
+const FON_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/fon/';
+async function fonGet(f, bucketMs) {
+  try { const r = await fetchT(`${FON_RAW}${f}?v=${Math.floor(Date.now() / bucketMs)}`, 20000); if (r.ok) return await r.json(); } catch { /* yok */ }
+  return f.startsWith('fp/') ? null : liveGet(f, bucketMs);
+}
 var tf = null;
 const TF_PAGE = 60;
 function tfInit() {
   if (tf && tf.p) return tf.p;
   if (!tf) tf = { j: null, by: new Map(), g: 'Y', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
-  tf.p = liveGet('funds.json', 36e5).then(j => {
+  if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
+  tf.p = fonGet('funds.json', 36e5).then(j => {
     if (j && Array.isArray(j.f)) { tf.j = j; for (const r of j.f) tf.by.set(r[0], r); } else { tf.err = true; tf.p = null; }
     tfOpts(); tfRender(); return j;
   });
@@ -3346,17 +3352,25 @@ function tfRows() {
   let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) &&
     (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) &&
     (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)));
+  const NK = { v: 1, r1: 3, ry: 4, r12: 5 }[tf.sort];
+  if (NK) { const S = tf.sum || {}, v = r => (S[r[0]] ? S[r[0]][NK] : null); return L.sort((a, b) => { const x = v(a), y = v(b); return x == null ? (y == null ? a[0].localeCompare(b[0]) : 1) : y == null ? -1 : (x - y) * tf.dir; }); }
   const key = { c: r => r[0], n: r => r[1], s: r => r[3], k: r => r[4], u: r => tfKur(r) }[tf.sort] || (r => r[0]);
   return L.sort((a, b) => key(a).localeCompare(key(b), 'tr') * tf.dir);
+}
+function tfNums(r) {
+  const x = tf.sum && tf.sum[r[0]];
+  if (!x) return '<td class="num tf-v"><span class="mute">—</span></td><td class="num"><span class="mute">—</span></td><td class="num"><span class="mute">—</span></td><td class="num"><span class="mute">—</span></td>';
+  const p = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
+  return `<td class="num tf-v">${x[1] == null ? '—' : '₺' + fmtBig(x[1])}</td><td class="num">${p(x[3])}</td><td class="num">${p(x[4])}</td><td class="num">${p(x[5])}</td>`;
 }
 function tfRender() {
   if (!tf) return;
   const body = $('#tfBody'); if (!body) return;
-  if (!tf.j) { body.innerHTML = `<tr><td colspan="5" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
+  if (!tf.j) { body.innerHTML = `<tr><td colspan="9" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
   const L = tfRows(), show = L.slice(0, tf.n);
   $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} fon` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
-  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td></tr>`).join('') ||
-    '<tr><td colspan="5" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
+  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}</tr>`).join('') ||
+    '<tr><td colspan="9" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
   $('#tfMore').hidden = L.length <= tf.n;
   $$('#tfHead th[data-s]').forEach(th => { th.classList.toggle('on', th.dataset.s === tf.sort); th.dataset.dir = th.dataset.s === tf.sort ? (tf.dir > 0 ? '▲' : '▼') : ''; });
 }
@@ -3367,7 +3381,7 @@ $('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF
 $('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfSerb').addEventListener('change', e => { tf.serb = e.target.checked; tf.n = TF_PAGE; tfOpts(); tfRender(); });
 $('#tfMore').addEventListener('click', () => { tf.n += TF_PAGE * 2; tfRender(); });
-$('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = 1; } tfRender(); });
+$('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = /^(v|r1|ry|r12)$/.test(tf.sort) ? -1 : 1; } tfRender(); });
 $('#tfBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); });
 $('#tfBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); } });
 // menüdeki "Yatırım fonları" / "Emeklilik fonları" bağlantıları sekmeyi seçer
@@ -3387,11 +3401,186 @@ function riskBar(v) {
   const n = +v; if (!(n >= 1 && n <= 7)) return esc(v || '—');
   return `<span class="fs-risk">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i === n ? 'on' : ''}">${i}</i>`).join('')}</span>`;
 }
-function fundHtml(r, d) {
+const closeFund = () => { fSheet.hidden = true; document.body.classList.remove('noscroll'); };
+$('#fClose').addEventListener('click', closeFund);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fSheet.hidden) closeFund(); });
+$('#fBody').addEventListener('click', e => { const c = e.target.closest('.fs-chip'); if (c) openFund(c.dataset.f); });
+/* ---- fon sayfası: KAP aylık portföy raporlarından (fon/fp/KOD.json) fiyat, getiri, büyüklük ve pozisyonlar ---- */
+const fpCache = {};
+const loadFP = c => fpCache[c] || (fpCache[c] = fonGet(`fp/${c}.json`, 36e5));
+const AY_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ayAd = (k, short) => { const [y, m] = k.split('-').map(Number); return short ? AY_TR[m - 1].slice(0, 3) + ' ' + String(y).slice(2) : AY_TR[m - 1] + ' ' + y; };
+const ayEnd = k => { const [y, m] = k.split('-').map(Number); return Math.floor(Date.UTC(y, m, 0) / 864e5); };
+const ayAdd = (k, d) => { const [y, m] = k.split('-').map(Number); const t = y * 12 + m - 1 + d; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+const FP_RNG = [['1A', '1 Ay', 1], ['3A', '3 Ay', 3], ['6A', '6 Ay', 6], ['YB', 'Yılbaşı', 0], ['1Y', '1 Yıl', 12], ['3Y', '3 Yıl', 36], ['5Y', '5 Yıl', 60]];
+const FP_CMP = [['XU100', 'BIST 100'], ['USDTRY', 'Dolar'], ['EURTRY', 'Euro'], ['XAUTRY', 'Gram altın']];
+const FP_COL = { F: '#6e0d25', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
+const DAG_COL = ['#6e0d25', '#1d6fd6', '#0f8a5f', '#d99a00', '#7a4bd1', '#e0662b', '#0a8fa3', '#b8577a', '#6b7a8f', '#9c8a2e'];
+const tl = v => v == null ? '—' : '₺' + fmtBig(v);
+const pctS = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
+let fst = null;
+
+function fpRows(fp) { return (fp && fp.m || []).filter(x => x[3] != null); }
+function fpBase(fp, rng) {
+  const M = fpRows(fp); if (!M.length) return null;
+  const last = M[M.length - 1][0], r = FP_RNG.find(x => x[0] === rng);
+  return r[2] ? ayAdd(last, -r[2]) : `${+last.slice(0, 4) - 1}-12`;
+}
+// fonun seçili dönemdeki getirisi: önce raporun kendi verdiği oranlar, yoksa ay sonu fiyatlarından
+function fpRet(fp, rng) {
+  const M = fpRows(fp); if (!M.length) return null;
+  const L = M[M.length - 1];
+  if (rng === '1A' && L[4] != null) return L[4];
+  if (rng === 'YB' && L[5] != null) return L[5];
+  if (rng === '1Y' && L[6] != null) return L[6];
+  const b = M.find(x => x[0] === fpBase(fp, rng));
+  return b && b[3] ? (L[3] / b[3] - 1) * 100 : null;
+}
+function bhAt(h, t) {
+  if (!h || !h.t.length || h.t[0] > t) return null;
+  let lo = 0, hi = h.t.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (h.t[mid] <= t) lo = mid; else hi = mid - 1; }
+  return h.c[lo];
+}
+function cmpRet(s, fp, rng) {
+  const h = fst && fst.bh[s], M = fpRows(fp); if (!h || !M.length) return null;
+  const a = bhAt(h, ayEnd(fpBase(fp, rng))), b = bhAt(h, ayEnd(M[M.length - 1][0]));
+  return a && b && h.t[0] <= ayEnd(fpBase(fp, rng)) ? (b / a - 1) * 100 : null;
+}
+
+function fpChart() {
+  const box = $('#fpChart'); if (!box || !fst || !fst.fp) return;
+  const fp = fst.fp, M = fpRows(fp);
+  const base = fpBase(fp, fst.rng), last = M.length ? M[M.length - 1][0] : null;
+  const pts = M.filter(x => x[0] >= base).map(x => [ayEnd(x[0]), x[3]]);
+  if (pts.length < 2) {
+    box.innerHTML = `<p class="note fp-wait">${M.length < 2 ? 'Grafik için en az iki aylık rapor gerekiyor. Fonun geçmiş aylardaki raporları KAP’tan sırayla aktarılıyor; birkaç gün içinde grafik dolacak.' : 'Bu dönem için yeterli aylık rapor yok. Daha kısa bir dönem seçin.'}</p>`;
+    return;
+  }
+  const cmp = [...fst.cmp].filter(s => fst.bh[s]);
+  const pct = cmp.length > 0;
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+  const ser = [{ s: 'F', col: FP_COL.F, v: pts.map(([t, p]) => [t, pct ? (p / pts[0][1] - 1) * 100 : p]), dots: true }];
+  for (const s of cmp) {
+    const h = fst.bh[s], b = bhAt(h, t0); if (!b) continue;
+    const v = [[t0, 0]]; for (let k = 0; k < h.t.length; k++) if (h.t[k] > t0 && h.t[k] <= t1) v.push([h.t[k], (h.c[k] / b - 1) * 100]);
+    if (v.length > 1) ser.push({ s, col: FP_COL[s], v });
+  }
+  const W = Math.max(280, box.clientWidth || 600), H = 280, L = 8, R = 70, T = 12, B = 26;
+  let mn = Infinity, mx = -Infinity; ser.forEach(x => x.v.forEach(([, v]) => { if (v < mn) mn = v; if (v > mx) mx = v; }));
+  const pad = (mx - mn) * 0.08 || Math.abs(mx) * 0.03 || 1; mn -= pad; mx += pad;
+  const X = t => L + (t - t0) / ((t1 - t0) || 1) * (W - L - R), Y = v => T + (mx - v) / (mx - mn) * (H - T - B);
+  const fmtY = v => pct ? (v > 0 ? '+' : '') + F[0].format(v) + '%' : fmtPx(v);
+  let g = niceTicks(mn, mx).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bc-grid"/><text x="${W - R + 6}" y="${(Y(v) + 4).toFixed(1)}" class="bc-ax">${esc(fmtY(v))}</text>`).join('');
+  const step = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor((W - L - R) / 70))));
+  pts.forEach(([t], i) => { if (i % step === 0 || i === pts.length - 1) { const k = M.find(x => ayEnd(x[0]) === t)[0]; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" class="bc-ax" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${esc(ayAd(k, true))}</text>`; } });
+  if (pct) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-zero"/>`;
+  else { const up = pts[pts.length - 1][1] >= pts[0][1]; g += `<polygon points="${X(t0).toFixed(1)},${H - B} ${ser[0].v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')} ${X(t1).toFixed(1)},${H - B}" class="bc-area ${up ? 'up' : 'down'}"/>`; }
+  ser.slice().reverse().forEach(x => {
+    g += `<polyline points="${x.v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${x.col}" stroke-width="${x.s === 'F' ? 2.4 : 1.5}" stroke-linejoin="round"/>`;
+    if (x.dots) g += x.v.map(([t, v]) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.2" fill="#fff" stroke="${x.col}" stroke-width="2"/>`).join('');
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(fst.code)} ay sonu pay fiyatı">${g}</svg>`;
+  $('#fpLeg').innerHTML = pct ? ser.map(x => { const r = (x.v[x.v.length - 1][1]); return `<span><i style="background:${x.col}"></i>${esc(x.s === 'F' ? fst.code : FP_CMP.find(c => c[0] === x.s)[1])} <b class="${r >= 0 ? 'up-t' : 'down-t'}">${fmtPct(r)}</b></span>`; }).join('') : '';
+}
+
+function fpBars() {
+  const box = $('#fpBars'); if (!box || !fst || !fst.fp) return;
+  const M = (fst.fp.m || []).slice(-13);
+  let D;
+  if (fst.bar === 'f') { D = []; for (let i = 1; i < M.length; i++) { const a = M[i - 1], b = M[i]; if (a[2] != null && b[2] != null && a[3] && b[3]) D.push([b[0], (b[2] - a[2]) * (a[3] + b[3]) / 2]); } }
+  else D = M.filter(x => x[fst.bar === 'n' ? 2 : 1] != null).map(x => [x[0], x[fst.bar === 'n' ? 2 : 1]]);
+  D = D.slice(-12);
+  if (!D.length) { box.innerHTML = '<p class="note fp-wait">Bu grafik için en az iki aylık rapor gerekiyor; geçmiş aylar aktarılıyor.</p>'; return; }
+  const mx = Math.max(0, ...D.map(d => d[1])), mn = Math.min(0, ...D.map(d => d[1])), span = (mx - mn) || 1;
+  const W = Math.max(280, box.clientWidth || 600), H = 220, T = 22, B = 26 + (mn < 0 ? 18 : 0), L = 4, R = 4;
+  const Y = v => T + (mx - v) / span * (H - T - B), bw = (W - L - R) / D.length;
+  const fmt = v => fst.bar === 'n' ? fmtBig(v) : tl(v);
+  const lstep = Math.max(1, Math.ceil(D.length / Math.max(1, Math.floor(W / 52))));
+  let g = `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-grid"/>`;
+  D.forEach(([k, v], i) => {
+    const x = L + i * bw + bw * 0.18, w = bw * 0.64, y = Math.min(Y(v), Y(0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
+    const cls = fst.bar === 'f' ? (v >= 0 ? 'up' : 'down') : '';
+    g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="fp-bar ${cls}"><title>${esc(ayAd(k))}: ${esc(fmt(v))}</title></rect>`;
+    if (D.length <= 13 && bw > 34) g += `<text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 5 : y + h + 12).toFixed(1)}" text-anchor="middle" class="bc-ax fp-bv">${esc(fmt(v).replace('₺', ''))}</text>`;
+    if ((D.length - 1 - i) % lstep === 0) g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="bc-ax">${esc(ayAd(k, true))}</text>`;
+  });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">${g}</svg>`;
+}
+
+function fpRetCmp() {
+  const box = $('#fpRc'); if (!box || !fst || !fst.fp) return;
+  const r = FP_RNG.find(x => x[0] === fst.rng);
+  const L = [[fst.code, fpRet(fst.fp, fst.rng), FP_COL.F], ...FP_CMP.map(([s, n]) => [n, cmpRet(s, fst.fp, fst.rng), FP_COL[s]])].filter(x => x[1] != null);
+  if (!L.length) { box.innerHTML = '<p class="note">Bu dönem için veri yok.</p>'; return; }
+  const mx = Math.max(...L.map(x => Math.abs(x[1])), 1);
+  box.innerHTML = `<p class="fp-rc-t">${esc(fpLbl(r))} getirisi</p>` + L.map(([n, v, c]) => `<div class="fp-rc"><span>${esc(n)}</span><i><b style="width:${(Math.abs(v) / mx * 100).toFixed(1)}%;background:${c}" class="${v < 0 ? 'neg' : ''}"></b></i><em class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</em></div>`).join('');
+}
+const fpLbl = r => r[0] === 'YB' ? (fst && fpRows(fst.fp).length ? fpRows(fst.fp).slice(-1)[0][0].slice(0, 4) + ' yılbaşından beri' : 'Yılbaşından beri') : r[1];
+
+function fpRngHtml() {
+  return FP_RNG.map(r => { const v = fst.fp ? fpRet(fst.fp, r[0]) : null; const yb = r[0] === 'YB' && fpRows(fst.fp).length ? fpRows(fst.fp).slice(-1)[0][0].slice(0, 4) : r[1];
+    return `<button type="button" data-r="${r[0]}" class="${fst.rng === r[0] ? 'on' : ''}"><small>${esc(yb)}</small>${pctS(v)}</button>`; }).join('');
+}
+
+function fpPosRows(L, kind) {
+  if (!L.length) return `<tr><td colspan="3" class="note">${kind === 'top' ? 'Pozisyon yok.' : 'Değişiklik yok.'}</td></tr>`;
+  return L.map(x => `<tr${x.f ? ` data-f="${esc(x.s)}" class="fp-go" tabindex="0"` : ''}><td><span class="fp-sym">${x.logo || ''}<b>${esc(x.lbl)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></td><td class="num">%${F[2].format(x.w)}</td><td class="num">${x.ch}</td></tr>`).join('');
+}
+function fpPos(son, once) {
+  const nm = s => { const n = mkt.bist?.n?.[s]; return n ? n[0].replace(/\s+(A\.?\s?[SŞ]\.?|T\.?A\.?[SŞ]\.?|Class [A-Z]|AS|AO)\b.*$/i, '') : ''; };
+  const desc = (h) => {
+    const [s, c, w, , n] = h, f = c.includes('fonu') && tf.by.get(s);
+    const o = { s, c, w, f: !!f, lbl: s, sub: '' };
+    if (c === 'Hisse senedi') { o.sub = nm(s); const b = mkt.bist?.n?.[s]; if (b) o.logo = bLogo(s, b[2], 'sm'); }
+    else if (f) o.sub = f[1].length > 42 ? f[1].slice(0, 40) + '…' : f[1];
+    else if (s !== c) { o.sub = c + (n ? ' · ' + n : ''); }
+    return o;
+  };
+  const real = h => h[0] !== h[1];
+  const cur = (son.h || []).filter(real);
+  const top = cur.slice(0, 10).map(h => { const o = desc(h); const p = once && (once.h || []).find(x => x[0] === h[0] && x[1] === h[1]); o.ch = !once ? '' : p ? pctS(h[2] - p[2]).replace('%', ' puan') : '<span class="fp-new">Yeni</span>'; return o; });
+  let inc = [], dec = [];
+  if (once) {
+    const prev = new Map((once.h || []).filter(real).map(h => [h[1] + '|' + h[0], h]));
+    const seen = new Set();
+    for (const h of cur) {
+      const k = h[1] + '|' + h[0]; seen.add(k); const p = prev.get(k), o = desc(h);
+      if (!p) { o.ch = '<span class="fp-new">Yeni</span>'; o.k = h[2] + 100; inc.push(o); continue; }
+      const dn = h[3] != null && p[3] ? h[3] / p[3] - 1 : null, dw = h[2] - p[2];
+      if (dn != null ? dn > 0.005 : dw > 0.1) { o.ch = dn != null ? `<span class="up-t">Adet ${fmtPct(dn * 100)}</span>` : pctS(dw).replace('%', ' puan'); o.k = dn != null ? h[2] * dn : dw; inc.push(o); }
+      else if (dn != null ? dn < -0.005 : dw < -0.1) { o.ch = dn != null ? `<span class="down-t">Adet ${fmtPct(dn * 100)}</span>` : pctS(dw).replace('%', ' puan'); o.k = dn != null ? p[2] * dn : dw; dec.push(o); }
+    }
+    for (const [k, p] of prev) if (!seen.has(k)) { const o = desc(p); o.w = 0; o.ch = '<span class="fp-out">Çıkarıldı</span>'; o.k = -p[2] - 100; dec.push(o); }
+    inc = inc.sort((a, b) => b.k - a.k).slice(0, 10); dec = dec.sort((a, b) => a.k - b.k).slice(0, 10);
+  }
+  const tbl = (t, L, kind, ch) => `<section class="panel fp-pos"><h3>${t}</h3><table class="pf-table fp-t"><thead><tr><th>Varlık</th><th class="num">Ağırlık</th><th class="num">${ch}</th></tr></thead><tbody>${fpPosRows(L, kind)}</tbody></table></section>`;
+  const ay = son.ay ? ayAd(son.ay) : '', pay = once && once.ay ? ayAd(once.ay) : '';
+  let html = `<div class="fp-pos3">${tbl('En büyük pozisyonlar', top, 'top', pay ? 'Değişim' : '')}`;
+  html += once ? tbl('Artırılan pozisyonlar', inc, 'inc', 'Değişim') + tbl('Azaltılan pozisyonlar', dec, 'dec', 'Değişim') :
+    `<section class="panel fp-pos"><h3>Artırılan ve azaltılan pozisyonlar</h3><p class="note">Bir önceki ayın raporu aktarıldığında ${esc(ay)} ile karşılaştırma burada görünecek.</p></section>`;
+  html += '</div>';
+  if (cur.length > 10) html += `<details class="panel fp-all"><summary>Bütün pozisyonlar (${cur.length})</summary><div class="scroll"><table class="pf-table fp-t"><thead><tr><th>Varlık</th><th>Tür</th><th class="num">Ağırlık</th></tr></thead><tbody>${cur.map(h => { const o = desc(h); return `<tr${o.f ? ` data-f="${esc(o.s)}" class="fp-go" tabindex="0"` : ''}><td><span class="fp-sym">${o.logo || ''}<b>${esc(o.lbl)}</b>${o.sub && o.c === 'Hisse senedi' ? `<small>${esc(o.sub)}</small>` : ''}</span></td><td class="tf-k">${esc(h[1])}</td><td class="num">%${F[2].format(h[2])}</td></tr>`; }).join('')}</tbody></table></div></details>`;
+  if (pay) html += `<p class="note">Değişim: ${esc(pay)} raporuna göre. “Adet” pozisyondaki pay/nominal miktarın değişimidir; “puan” fon içindeki ağırlığın yüzde puan olarak değişimidir.</p>`;
+  return html;
+}
+
+function fpDag(son) {
+  const D = Object.entries(son.dag || {}).filter(([, v]) => v > 0.004);
+  if (!D.length) return '';
+  const tot = D.reduce((a, [, v]) => a + v, 0) || 1;
+  return `<div class="fp-stack">${D.map(([k, v], i) => `<i style="width:${(v / tot * 100).toFixed(2)}%;background:${DAG_COL[i % DAG_COL.length]}" title="${esc(k)} %${F[2].format(v)}"></i>`).join('')}</div>
+    <ul class="fp-dag">${D.map(([k, v], i) => `<li><span><i style="background:${DAG_COL[i % DAG_COL.length]}"></i>${esc(k)}</span><b>%${F[2].format(v)}</b></li>`).join('')}</ul>`;
+}
+
+function fundHtml(r, d, fp) {
   const kur = tfKur(r);
+  const M = fpRows(fp), L = M.length ? M[M.length - 1] : null, son = fp && fp.son;
   const facts = [['Kurucu', esc(kur)], [r[6] === 'E' ? 'Fon türü' : 'Şemsiye', esc(r[3])], ['Kategori', esc(r[4])]];
+  if (L && L[1] != null) facts.push(['Fon büyüklüğü', tl(L[1]) + ` <small class="mute">(${esc(ayAd(L[0], true))})</small>`]);
+  if (L && L[2] != null) facts.push(['Tedavüldeki pay', fmtBig(L[2])]);
   if (d) {
     if (d.ucret) facts.push(['Yıllık yönetim ücreti', '%' + esc(d.ucret)]);
+    if (son && son.gider != null) facts.push(['Aylık toplam gider oranı', '%' + F[2].format(son.gider)]);
     if (d.risk) facts.push(['Risk değeri (1–7)', riskBar(d.risk)]);
     if (d.giris) facts.push(['Giriş komisyonu', esc(d.giris)]);
     if (d.cikis) facts.push(['Çıkış komisyonu', esc(d.cikis)]);
@@ -3399,54 +3588,96 @@ function fundHtml(r, d) {
     if (d.alim && d.alim.alinabilecekAsgariPayAdedi) facts.push(['En az alım', esc(d.alim.alinabilecekAsgariPayAdedi) + ' pay']);
     if (d.isin) facts.push(['ISIN', esc(d.isin)]);
     if (d.arz) facts.push(['Halka arz tarihi', esc(d.arz)]);
-    if (d.sure) facts.push(['Süre', esc(d.sure.charAt(0) + d.sure.slice(1).toLocaleLowerCase('tr'))]);
     if (d.denetim) facts.push(['Bağımsız denetim', esc(d.denetim)]);
   }
   facts.push(['Yatırımcı', r[5] ? 'Yalnızca nitelikli yatırımcı (serbest fon)' : 'Herkese açık']);
   const same = tf.j.f.filter(x => x[2] === r[2] && x[0] !== r[0] && x[6] === r[6] && (r[5] || !x[5]) && x[4] === r[4]).slice(0, 12);
   const kat = tf.j.f.filter(x => x[4] === r[4] && x[2] !== r[2] && x[6] === r[6] && !x[5]).slice(0, 12);
-  const chips = L => L.map(x => `<button type="button" class="fs-chip" data-f="${esc(x[0])}" title="${esc(x[1])}"><b>${esc(x[0])}</b>${esc(kurShort(tfKur(x)))}</button>`).join('');
+  const chips = L2 => L2.map(x => `<button type="button" class="fs-chip" data-f="${esc(x[0])}" title="${esc(x[1])}"><b>${esc(x[0])}</b>${esc(kurShort(tfKur(x)))}</button>`).join('');
   const card = (t, inner, cls = '') => `<section class="panel fs-card ${cls}"><h3>${t}</h3>${inner}</section>`;
   let main = '';
-  if (d && d.strateji) main += card('Yatırım stratejisi', `<p class="fs-txt">${esc(d.strateji)}</p>`);
-  if (d && d.olcut && d.olcut.length) main += card('Karşılaştırma ölçütü', `<ul class="fs-ol">${d.olcut.map(([n, o]) => `<li><span>${esc(n)}</span><b>${o ? '%' + esc(o) : ''}</b></li>`).join('')}</ul>`);
+  // fiyat ve getiri
+  if (fp === undefined) main += card('Fiyat ve getiri', '<p class="note fp-wait">Aylık rapor verisi yükleniyor…</p>');
+  else if (!M.length) main += card('Fiyat ve getiri', `<p class="fs-txt">Bu fonun aylık portföy raporu henüz sitemize aktarılmadı. Raporlar KAP’tan her saat sırayla aktarılıyor; birkaç saat içinde fiyat, getiri, pozisyonlar ve varlık dağılımı burada görünecek.</p><a class="btn ghost-d small" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP’ta fon bildirimleri ↗</a>`);
+  else {
+    main += `<section class="panel fs-card fp-px"><div class="fp-rng" id="fpRng">${fpRngHtml()}</div>
+      <div class="fp-cmp" id="fpCmp"><span>Karşılaştır:</span>${FP_CMP.map(([s, n]) => `<button type="button" data-c="${s}" class="${fst.cmp.has(s) ? 'on' : ''}"><i style="background:${FP_COL[s]}"></i>${esc(n)}</button>`).join('')}</div>
+      <div id="fpChart" class="fp-chart"></div><div class="bc-leg" id="fpLeg"></div>
+      <p class="note">Ay sonu pay fiyatları (KAP aylık raporları). Günlük fiyat yalnızca TEFAS’ta yayımlanır: <a href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">TEFAS’ta ${esc(r[0])} ↗</a></p></section>`;
+    main += `<section class="panel fs-card"><div class="fp-tabs" id="fpBarT"><button type="button" data-b="v" class="${fst.bar === 'v' ? 'on' : ''}">Fon toplam değeri</button><button type="button" data-b="n" class="${fst.bar === 'n' ? 'on' : ''}">Pay sayısı</button><button type="button" data-b="f" class="${fst.bar === 'f' ? 'on' : ''}">Nakit giriş-çıkışı</button></div>
+      <div id="fpBars" class="fp-bars"></div><p class="note" id="fpBarN">${fst.bar === 'f' ? 'Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir.' : fst.bar === 'n' ? 'Ay sonunda yatırımcıların elindeki toplam pay sayısı. Yatırımcı sayısı yalnızca TEFAS’ta yayımlanır.' : 'Ay sonundaki fon toplam değeri (net varlık değeri).'}</p></section>`;
+  }
+  let pos = '', more = '';
+  if (son && son.h) {
+    pos += `<p class="fp-src">Bu sayfadaki portföy verileri ${esc(r[0])} fonunun KAP’ta ${esc(son.tarih || '')} tarihinde yayımlanan <b>${esc(ayAd(son.ay))}</b> portföy dağılım raporuna dayanır. <a href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP ↗</a></p>`;
+    pos += fpPos(son, fp.once && fp.once.h ? fp.once : null);
+  }
+  if (d && d.strateji) more += card('Yatırım stratejisi', `<p class="fs-txt">${esc(d.strateji)}</p>`);
+  if (d && d.olcut && d.olcut.length) more += card('Karşılaştırma ölçütü', `<ul class="fs-ol">${d.olcut.map(([n, o]) => `<li><span>${esc(n)}</span><b>${o ? '%' + esc(o) : ''}</b></li>`).join('')}</ul>`);
   if (d && d.bant && d.bant.length) {
     const keys = [...new Set(d.bant.flatMap(x => Object.keys(x)))].slice(0, 6);
-    main += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    more += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
-  main += card('Portföy dağılımı', `<p class="fs-txt">Fonun elindeki hisseler, tahviller ve diğer varlıklar her ay KAP’ta “Portföy Dağılım Raporu” olarak yayımlanır. Bu raporları sitemize aktarma işi sürüyor; şimdilik en güncel raporu KAP’taki fon sayfasının <b>Bildirimler</b> bölümünde görebilirsiniz.</p><a class="btn ghost-d small" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP’ta fon bildirimleri ↗</a>`);
   if (d && d.alim) {
     const a = d.alim;
-    main += card('Alım-satım esasları ve valör', [a.alimSatimSaatleri && `<p class="fs-txt">${esc(a.alimSatimSaatleri)}</p>`, a.alimSatimYerleri && `<p class="fs-txt">${esc(a.alimSatimYerleri)}</p>`,
+    more += card('Alım-satım esasları ve valör', [a.alimSatimSaatleri && `<p class="fs-txt">${esc(a.alimSatimSaatleri)}</p>`, a.alimSatimYerleri && `<p class="fs-txt">${esc(a.alimSatimYerleri)}</p>`,
       a.digerOnemliBilgiler && `<details class="fs-more"><summary>Diğer önemli bilgiler</summary><p class="fs-txt">${esc(a.digerOnemliBilgiler)}</p></details>`].filter(Boolean).join(''));
   }
   const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])];
-  if (ppl.length) main += card('Fonu yönetenler', `<ul class="fs-ol">${ppl.map(([n, g]) => `<li><span>${esc(n)}</span><small>${g}</small></li>`).join('')}</ul>`);
-  if (same.length) main += card('Aynı kurucunun bu kategorideki diğer fonları', `<div class="fs-chips">${chips(same)}</div>`);
-  if (kat.length) main += card(`Diğer ${esc(r[4].toLocaleLowerCase('tr'))} fonları`, `<div class="fs-chips">${chips(kat)}</div>`);
+  if (ppl.length) more += card('Fonu yönetenler', `<ul class="fs-ol">${ppl.map(([n, g]) => `<li><span>${esc(n)}</span><small>${g}</small></li>`).join('')}</ul>`);
+  if (same.length) more += card('Aynı kurucunun bu kategorideki diğer fonları', `<div class="fs-chips">${chips(same)}</div>`);
+  if (kat.length) more += card(`Diğer ${esc(r[4].toLocaleLowerCase('tr'))} fonları`, `<div class="fs-chips">${chips(kat)}</div>`);
+
+  let side = card('Fon bilgileri', `<dl class="fs-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${d ? `<p class="note">Kaynak: KAP, ${esc(d.t || '')}</p>` : '<p class="note">Ayrıntılar yükleniyor ya da henüz alınmadı.</p>'}`);
+  if (son && son.dag) side += card(`Varlık dağılımı <small>${esc(ayAd(son.ay))} sonu</small>`, fpDag(son));
+  if (M.length) side += card('Getiri karşılaştırma', '<div id="fpRc"></div>');
   const links = `<div class="fs-links">
-      <a class="btn" href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">Fiyat ve getiri — TEFAS ↗</a>
+      <a class="btn" href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">TEFAS ↗</a>
       <a class="btn ghost-d" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP fon sayfası ↗</a>
-      ${d && d.web && /^https?:\/\//.test(d.web) ? `<a class="btn ghost-d" href="${esc(d.web)}" target="_blank" rel="noopener">Kurucunun fon sayfası ↗</a>` : ''}
+      ${d && d.web && /^https?:\/\//.test(d.web) ? `<a class="btn ghost-d" href="${esc(d.web)}" target="_blank" rel="noopener">Kurucunun sayfası ↗</a>` : ''}
     </div>`;
-  return `<header class="fs-head"><div><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])}</p><h2 id="fTitle">${esc(r[0])}</h2><p class="fs-name">${esc(r[1])}</p></div>${links}</header>
-    <div class="fs-grid"><div class="fs-main">${main}</div>
-    <aside class="fs-side">${card('Fon bilgileri', `<dl class="fs-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${d ? `<p class="note">Kaynak: KAP, ${esc(d.t || '')}</p>` : '<p class="note">Ayrıntılar yükleniyor ya da henüz alınmadı.</p>'}`)}</aside></div>`;
+  const px = L ? `<div class="fp-hpx"><span>${esc(ayAd(L[0]))} sonu pay fiyatı</span><b>₺${fmtPx(L[3])}</b>${L[4] != null ? `<em class="chg ${L[4] >= 0 ? 'up' : 'down'}">${fmtPct(L[4])}</em>` : ''}</div>` : '';
+  return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
+    <div class="fs-grid"><div class="fs-main">${main}</div><aside class="fs-side">${side}</aside></div>
+    ${pos ? `<div class="fp-posw">${pos}</div>` : ''}${more ? `<div class="fp-more">${more}</div>` : ''}`;
+}
+function fpDraw() { fpChart(); fpBars(); fpRetCmp(); }
+function fpRender() {
+  if (!fst || fCode !== fst.code || fSheet.hidden) return;
+  $('#fBody').innerHTML = fundHtml(fst.r, fst.d, fst.fp);
+  fpDraw();
 }
 async function openFund(code) {
   await tfInit();
   const r = tf.by.get(code); if (!r) { open(tefasUrl(code), '_blank', 'noopener'); return; }
   fCode = code;
+  fst = { code, r, d: null, fp: undefined, rng: '1Y', cmp: new Set(fst ? fst.cmp : []), bh: fst ? fst.bh : {}, bar: 'v' };
   if (document.body.dataset.area !== 'fon') setArea('fon', { keepChart: true });
-  $('#fBody').innerHTML = fundHtml(r, null);
+  $('#fBody').innerHTML = fundHtml(r, null, undefined);
   fSheet.hidden = false; document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
-  const d = await liveGet(`fd/${code}.json`, 864e5);
-  if (fCode === code && !fSheet.hidden) $('#fBody').innerHTML = fundHtml(r, d);
+  if (!mkt.bist) loadBist();
+  const st = fst;
+  const [d, fp] = await Promise.all([fonGet(`fd/${code}.json`, 864e5), loadFP(code)]);
+  if (fst !== st) return;
+  st.d = d; st.fp = fp || null;
+  if (fp && !fpRows(fp).find(x => x[0] === fpBase(fp, st.rng))) {
+    // 1 yıllık veri yoksa elde olan en uzun dönemi seç
+    const ok = FP_RNG.filter(x => fpRows(fp).find(m => m[0] === fpBase(fp, x[0])));
+    if (ok.length) st.rng = ok[ok.length - 1][0]; else if (fpRet(fp, '1Y') != null) st.rng = '1Y';
+  }
+  fpRender();
+  // karşılaştırma için endeks ve kur geçmişi (getiri karşılaştırma kartı da kullanır)
+  Promise.all(FP_CMP.map(([s]) => st.bh[s] ? null : loadBH(s).then(h => { if (h) st.bh[s] = h; }))).then(() => { if (fst === st) { fpChart(); fpRetCmp(); } });
 }
-const closeFund = () => { fSheet.hidden = true; document.body.classList.remove('noscroll'); };
-$('#fClose').addEventListener('click', closeFund);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fSheet.hidden) closeFund(); });
-$('#fBody').addEventListener('click', e => { const c = e.target.closest('.fs-chip'); if (c) openFund(c.dataset.f); });
+$('#fBody').addEventListener('click', e => {
+  if (!fst) return;
+  const rb = e.target.closest('#fpRng [data-r]'); if (rb) { fst.rng = rb.dataset.r; $('#fpRng').innerHTML = fpRngHtml(); fpChart(); fpRetCmp(); return; }
+  const cb = e.target.closest('#fpCmp [data-c]'); if (cb) { const s = cb.dataset.c; if (fst.cmp.has(s)) fst.cmp.delete(s); else fst.cmp.add(s); cb.classList.toggle('on', fst.cmp.has(s)); fpChart(); return; }
+  const bb = e.target.closest('#fpBarT [data-b]'); if (bb) { fst.bar = bb.dataset.b; $$('#fpBarT [data-b]').forEach(b => b.classList.toggle('on', b === bb)); $('#fpBarN').textContent = fst.bar === 'f' ? 'Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir.' : fst.bar === 'n' ? 'Ay sonunda yatırımcıların elindeki toplam pay sayısı. Yatırımcı sayısı yalnızca TEFAS’ta yayımlanır.' : 'Ay sonundaki fon toplam değeri (net varlık değeri).'; fpBars(); return; }
+  const go = e.target.closest('tr.fp-go[data-f]'); if (go) openFund(go.dataset.f);
+});
+$('#fBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const go = e.target.closest('tr.fp-go[data-f]'); if (go) openFund(go.dataset.f); } });
+{ let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (fst && !fSheet.hidden) fpDraw(); }, 150); }); }
 $('#fPf').addEventListener('click', () => {
   const r = tf && tf.by.get(fCode); if (!r) return;
   closeFund();
