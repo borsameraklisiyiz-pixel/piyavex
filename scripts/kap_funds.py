@@ -317,7 +317,7 @@ def main():
                     v, _ = dec.raw_decode(t, m.end())
                 except Exception:  # noqa: BLE001
                     continue
-                print(f'{m.group(2)} | {m.group(1)[:50]} | {json.dumps(walk(v), ensure_ascii=False)[:600]}')
+                print(f'{m.group(2)} | {m.group(1)[:50]} | {json.dumps(walk(v), ensure_ascii=False)[:4000 if "alim" in m.group(2) or "ucret" in m.group(2) else 300]}')
             time.sleep(1.5)
         return
     out.mkdir(parents=True, exist_ok=True)
