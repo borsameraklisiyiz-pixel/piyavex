@@ -1009,3 +1009,4 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 @media (max-width:900px){.fs-grid{grid-template-columns:minmax(0,1fr)}.fs-side{order:-1}.fs-head h2{font-size:30px}}
 .tf-chk input{flex:none;width:18px!important;height:18px!important;min-height:0!important;margin:0;accent-color:var(--bord)}
 @media (max-width:1000px){.tf-chk{grid-column:1/-1}}
+.tf-scroll{height:min(720px,72vh)}

@@ -3455,4 +3455,17 @@ $('#fPf').addEventListener('click', () => {
   $('#fMsg').textContent = `${r[0]}: adet, alış fiyatı ve TEFAS’taki güncel fiyatı (₺) girin.`;
   $('#portfoy').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#fQty').focus({ preventScroll: true }), 500);
 });
+
+/* alan değiştiren bağlantılar (ör. her alandan "Fonlar" menüsü): önce alanı aç, sonra bölüme git */
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[data-to]'); if (!l) return;
+  if (document.body.dataset.area !== l.dataset.to) setArea(l.dataset.to);
+  const t = document.querySelector(l.getAttribute('href'));
+  if (t) {
+    e.preventDefault(); setTimeout(() => t.scrollIntoView({ block: 'start' }), 60);
+    // sonradan yüklenen bölümler sayfayı kaydırırsa hedefe yeniden hizala
+    let y0 = null;
+    for (const ms of [900, 1700, 2600]) setTimeout(() => { const y = t.getBoundingClientRect().top; if (y0 === null) y0 = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; if (Math.abs(y - y0) > 40) t.scrollIntoView({ block: 'start', behavior: 'instant' }); }, ms);
+  }
+}, true);
 }
