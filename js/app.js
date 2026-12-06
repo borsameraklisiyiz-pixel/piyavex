@@ -436,8 +436,8 @@ const hero = (() => {
       out += `<path d="${d}L${lx},${H}L${x0},${H}Z" fill="url(#hg)"/>`;
       out += `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
       out += `<circle cx="${lx}" cy="${ly}" r="14" fill="#fff" opacity=".18"><animate attributeName="r" values="8;18;8" dur="2s" repeatCount="indefinite"/></circle><circle cx="${lx}" cy="${ly}" r="5" fill="#fff"/>`;
-      out += `<text x="${lx + 12}" y="${ly - 12}" fill="#fff" font-size="15" font-weight="700" font-family="Inter,sans-serif" style="paint-order:stroke;stroke:#4a0717;stroke-width:4px">$${esc(fmtPx(pts[pts.length - 1][1]))}</text>`;
-      out += `<text x="${x0}" y="${top - 14}" fill="#f4b9c6" font-size="13" font-family="Inter,sans-serif">Bitcoin · son 12 saat, canlı</text>`;
+      out += `<text x="${lx + 12}" y="${ly - 12}" fill="#fff" font-size="15" font-weight="700" font-family="'Plus Jakarta Sans',sans-serif" style="paint-order:stroke;stroke:#4a0717;stroke-width:4px">$${esc(fmtPx(pts[pts.length - 1][1]))}</text>`;
+      out += `<text x="${x0}" y="${top - 14}" fill="#f4b9c6" font-size="13" font-family="'Plus Jakarta Sans',sans-serif">Bitcoin · son 12 saat, canlı</text>`;
     }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out;
@@ -2240,18 +2240,25 @@ $('#dFav').innerHTML = favStar('u:' + (us.sel || 'AAPL'));
 function favInfo(k) {
   const [t, s] = [k.slice(0, 1), k.slice(2)];
   if (t === 'b' || t === 'f') { const x = mkt.brows.find(r => r.s === s); return { g: t === 'f' ? 'Endeksler ve döviz' : 'Borsa İstanbul', s, n: x ? cleanCo(x.n) : '', icon: x ? rowLogo(x) : bLogo(s, ''), p: x?.p, c: x?.c, cur: t === 'f' ? '' : '₺', t: mkt.bist?.t }; }
+  if (t === 't') {
+    // TEFAS/KAP fonu: son aylık rapordaki pay fiyatı ve 1 aylık getiri
+    const r = tf && tf.by.get(s), m = tf && tf.sum && tf.sum[s];
+    if (!r && !favTfAsked) { favTfAsked = true; tfInit().then(() => { renderFav(); }); }
+    return { g: 'Fonlar', s, n: r ? r[1] : '', icon: `<span class="fav-fon">${esc(s.slice(0, 3))}</span>`, p: m ? m[2] : null, c: m ? m[3] : null, cur: '₺', sub: m ? 'ay sonu' : '' };
+  }
   if (t === 'x') { const v = mkt.bist?.fx?.[s]; return { g: 'Endeksler ve döviz', s: FX_NAME[s] || s, n: s, icon: bLogo(s, ''), p: v?.[0], c: v?.[1], cur: '', t: mkt.bist?.t }; }
   if (t === 'u') { const v = mkt.live?.q?.[s], r = us.bySym.get(s); return { g: 'ABD borsası', s, n: r ? cleanCo(r[1]) : '', icon: logo(s, false, 'sm'), p: v?.[0], c: v?.[1], cur: '$', t: mkt.live?.t }; }
   const c = prices[s]; return { g: 'Kripto', s, n: coinName(s), icon: logo(s, true, 'sm'), p: c?.p, c: c?.c, cur: '$', live: true };
 }
-const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'ABD borsası', 'Kripto'];
+let favTfAsked = false;
+const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
 function renderFav() {
   const box = $('#favList'); if (!box) return;
   const items = favs.map(k => ({ k, ...favInfo(k) }));
   const hm = t => t ? new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
   box.innerHTML = FAV_G.map(g => {
     const it = items.filter(x => x.g === g); if (!it.length) return '';
-    return `<li class="fav-g">${esc(g)}</li>` + it.map(x => `<li class="fav-i" data-k="${esc(x.k)}">${x.icon}<span class="fav-n"><b>${esc(x.s)}</b><small>${x.live ? 'canlı' : esc(hm(x.t))}</small></span>
+    return `<li class="fav-g">${esc(g)}</li>` + it.map(x => `<li class="fav-i" data-k="${esc(x.k)}">${x.icon}<span class="fav-n"><b>${esc(x.s)}</b><small>${x.live ? 'canlı' : x.g === 'Fonlar' ? esc(x.sub || '') : esc(hm(x.t))}</small></span>
       <span class="fav-p">${x.p == null ? '—' : (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '')}</span>
       ${favEdit ? `<button type="button" class="fav-del" data-del="${esc(x.k)}" aria-label="${esc(x.s)} favorilerden çıkar">×</button>` : `<span class="chg ${x.c == null ? '' : x.c >= 0 ? 'up' : 'down'}">${x.c == null ? '—' : fmtPct(x.c)}</span>`}</li>`).join('');
   }).join('') || '<li class="note">Listeniz boş. Kalem simgesine basıp sembol ekleyin ya da tablolardaki ☆ işaretine basın.</li>';
@@ -2264,6 +2271,7 @@ function favCands(q) {
   for (const x of mkt.brows) if (x.s.startsWith(q) || String(x.n).toLocaleUpperCase('tr').includes(q)) out.push([favKey(x), x.s, 'BIST · ' + cleanCo(x.n)]);
   for (const r of us.data) { if (out.length > 40) break; if (r[0].startsWith(q)) out.push(['u:' + r[0], r[0], 'ABD · ' + cleanCo(r[1])]); }
   for (const s of Object.keys(prices)) if (s.startsWith(q) && rankOf(s) <= 300) out.push(['c:' + s, s, 'Kripto · ' + coinName(s)]);
+  if (tf && tf.j) { let n = 0; for (const r of tf.j.f) { if (n >= 8) break; if (r[0].startsWith(q) || (q.length > 2 && r[1].includes(q))) { out.push(['t:' + r[0], r[0], 'Fon · ' + r[1]]); n++; } } } else tfInit();
   return out.filter(c => !favs.includes(c[0])).slice(0, 12);
 }
 $('#favSearch').addEventListener('input', e => {
@@ -2275,7 +2283,8 @@ $('#favPanel').addEventListener('click', e => {
   if (d) { favToggle(d.dataset.del); return; }
   if (it) {
     const k = it.dataset.k, t = k[0], s = k.slice(2);
-    if (t === 'b' || t === 'f') openBist(s);
+    if (t === 't') openFund(s);
+    else if (t === 'b' || t === 'f') openBist(s);
     else if (t === 'u') openSym(s);
     else if (t === 'c') openChart(`BINANCE:${s}USDT`);
     else openChart((FX_TV[s] || 'FX_IDC:') + s);
@@ -2396,7 +2405,7 @@ function fbSave(now) {
     .then(() => fbSyncSet(true), e => { console.warn('Firestore kayıt', e); fbSyncSet(false, e); })), now ? 0 : 600);
 }
 function favSet(list) {
-  favs = list.filter(k => typeof k === 'string' && /^[bfxuc]:[\w.\-]{1,20}$/.test(k)).slice(0, 200);
+  favs = list.filter(k => typeof k === 'string' && /^[bfxuct]:[\w.\-]{1,20}$/.test(k)).slice(0, 200);
   try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ }
   $$('.fav-star[data-fav]').forEach(b => { const on = favs.includes(b.dataset.fav); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; });
   renderFav();
@@ -3386,7 +3395,7 @@ function tfRender() {
   if (!tf.j) { body.innerHTML = `<tr><td colspan="11" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
   const L = tfRows(), show = L.slice(0, tf.n);
   $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
-  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${isKat(r) ? ' <em class="tf-kt" title="Faizsiz, katılım finansı ilkelerine uygun fon">Katılım</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}${tfFeeTax(r)}</tr>`).join('') ||
+  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${isKat(r) ? ' <em class="tf-kt" title="Faizsiz, katılım finansı ilkelerine uygun fon">Katılım</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}${tfFeeTax(r)}</tr>`).join('') ||
     '<tr><td colspan="11" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
   $('#tfMore').hidden = L.length <= tf.n;
   $$('#tfHead th[data-s]').forEach(th => { th.classList.toggle('on', th.dataset.s === tf.sort); th.dataset.dir = th.dataset.s === tf.sort ? (tf.dir > 0 ? '▲' : '▼') : ''; });
@@ -3701,7 +3710,7 @@ function fundHtml(r, d, fp) {
       ${d && d.web && /^https?:\/\//.test(d.web) ? `<a class="btn ghost-d" href="${esc(d.web)}" target="_blank" rel="noopener">Kurucunun sayfası ↗</a>` : ''}
     </div>`;
   const px = L ? `<div class="fp-hpx"><span>${esc(ayAd(L[0]))} sonu pay fiyatı</span><b>₺${fmtPx(L[3])}</b>${L[4] != null ? `<em class="chg ${L[4] >= 0 ? 'up' : 'down'}">${fmtPct(L[4])}</em>` : ''}</div>` : '';
-  return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
+  return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])} ${favStar('t:' + r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
     <div class="fs-grid"><div class="fs-main">${main}</div><aside class="fs-side">${side}</aside></div>
     ${pos ? `<div class="fp-posw">${pos}</div>` : ''}${more ? `<div class="fp-more">${more}</div>` : ''}${sim ? `<section class="panel fs-card fp-sim"><h3>Benzer fonlar</h3>${sim}</section>` : ''}`;
 }
@@ -3807,7 +3816,7 @@ function dvRender() {
   const show = L.slice(0, dv.n);
   const pc = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
   $('#dvBody').innerHTML = !ready ? `<tr><td colspan="${cols.length}" class="note">Veriler yükleniyor…</td></tr>` : show.map(o => {
-    if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-code">${esc(o.s)}</span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}${o.kat ? ' <em class="tf-kt">Katılım</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td><td class="num dv-h">${o.fee == null ? '<span class="mute">—</span>' : '%' + F[2].format(o.fee)}</td><td class="num"><span class="tf-tax ${o.tax === '%0' ? 'z' : ''}">${o.tax}</span></td></tr>`;
+    if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + o.s)}<span class="tf-code">${esc(o.s)}</span></span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}${o.kat ? ' <em class="tf-kt">Katılım</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td><td class="num dv-h">${o.fee == null ? '<span class="mute">—</span>' : '%' + F[2].format(o.fee)}</td><td class="num"><span class="tf-tax ${o.tax === '%0' ? 'z' : ''}">${o.tax}</span></td></tr>`;
     const x = o.x;
     const name = `<td><span class="asset">${rowLogo(x)}<span><b>${esc(o.s)}</b><small>${esc(o.n)}</small></span></span></td>`;
     const dyc = `<td class="num"><b class="dv-y">%${F[2].format(o.dy)}</b></td>`;
