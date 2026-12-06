@@ -1094,3 +1094,5 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 @media (max-width:480px){.top-in>*{flex:none}.logo{min-width:0;flex:0 1 auto}.acct-btn{padding:0 10px;font-size:13px}.acct-btn:not(.in) span{display:none}.acct-btn:not(.in)::after{content:"Giriş"}.top-in{gap:6px}}
 @media (max-width:400px){.logo b{font-size:15px;letter-spacing:0}.logo svg{width:30px;height:30px}.logo{gap:6px}.gs-btn,.pf-btn{width:38px!important;height:38px!important}}
 @media (max-width:370px){.logo b{font-size:13.5px}.top-in{gap:5px}.acct-btn{padding:0 8px}}
+.fp-span2{grid-column:span 2}@media (max-width:1100px){.fp-span2{grid-column:auto}}
+.fp-rc{grid-template-columns:110px 1fr 80px}

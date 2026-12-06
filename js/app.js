@@ -3493,12 +3493,13 @@ function fpBars() {
   if (!D.length) { box.innerHTML = '<p class="note fp-wait">Bu grafik için en az iki aylık rapor gerekiyor; geçmiş aylar aktarılıyor.</p>'; return; }
   const mx = Math.max(0, ...D.map(d => d[1])), mn = Math.min(0, ...D.map(d => d[1])), span = (mx - mn) || 1;
   const W = Math.max(280, box.clientWidth || 600), H = 220, T = 22, B = 26 + (mn < 0 ? 18 : 0), L = 4, R = 4;
-  const Y = v => T + (mx - v) / span * (H - T - B), bw = (W - L - R) / D.length;
+  const bw = Math.min((W - L - R) / D.length, 90), L0 = L + ((W - L - R) - bw * D.length) / 2;
+  const Y = v => T + (mx - v) / span * (H - T - B);
   const fmt = v => fst.bar === 'n' ? fmtBig(v) : tl(v);
   const lstep = Math.max(1, Math.ceil(D.length / Math.max(1, Math.floor(W / 52))));
   let g = `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-grid"/>`;
   D.forEach(([k, v], i) => {
-    const x = L + i * bw + bw * 0.18, w = bw * 0.64, y = Math.min(Y(v), Y(0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
+    const x = L0 + i * bw + bw * 0.18, w = bw * 0.64, y = Math.min(Y(v), Y(0)), h = Math.max(1, Math.abs(Y(v) - Y(0)));
     const cls = fst.bar === 'f' ? (v >= 0 ? 'up' : 'down') : '';
     g += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="fp-bar ${cls}"><title>${esc(ayAd(k))}: ${esc(fmt(v))}</title></rect>`;
     if (D.length <= 13 && bw > 34) g += `<text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 5 : y + h + 12).toFixed(1)}" text-anchor="middle" class="bc-ax fp-bv">${esc(fmt(v).replace('₺', ''))}</text>`;
@@ -3533,7 +3534,7 @@ function fpPos(son, once) {
     const o = { s, c, w, f: !!f, lbl: s, sub: '' };
     if (c === 'Hisse senedi') { o.sub = nm(s); const b = mkt.bist?.n?.[s]; if (b) o.logo = bLogo(s, b[2], 'sm'); }
     else if (f) o.sub = f[1].length > 42 ? f[1].slice(0, 40) + '…' : f[1];
-    else if (s !== c) { o.sub = c + (n ? ' · ' + n : ''); }
+    else if (s !== c) { const isin = /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(s); if (isin && n) { o.lbl = n.length > 26 ? n.slice(0, 25) + '…' : n; o.sub = s; } else o.sub = c + (n ? ' · ' + n : ''); }
     return o;
   };
   const real = h => h[0] !== h[1];
@@ -3557,9 +3558,9 @@ function fpPos(son, once) {
   const ay = son.ay ? ayAd(son.ay) : '', pay = once && once.ay ? ayAd(once.ay) : '';
   let html = `<div class="fp-pos3">${tbl('En büyük pozisyonlar', top, 'top', pay ? 'Değişim' : '')}`;
   html += once ? tbl('Artırılan pozisyonlar', inc, 'inc', 'Değişim') + tbl('Azaltılan pozisyonlar', dec, 'dec', 'Değişim') :
-    `<section class="panel fp-pos"><h3>Artırılan ve azaltılan pozisyonlar</h3><p class="note">Bir önceki ayın raporu aktarıldığında ${esc(ay)} ile karşılaştırma burada görünecek.</p></section>`;
+    `<section class="panel fp-pos fp-span2"><h3>Artırılan ve azaltılan pozisyonlar</h3><p class="note">Bir önceki ayın raporu aktarıldığında ${esc(ay)} ile karşılaştırma burada görünecek.</p></section>`;
   html += '</div>';
-  if (cur.length > 10) html += `<details class="panel fp-all"><summary>Bütün pozisyonlar (${cur.length})</summary><div class="scroll"><table class="pf-table fp-t"><thead><tr><th>Varlık</th><th>Tür</th><th class="num">Ağırlık</th></tr></thead><tbody>${cur.map(h => { const o = desc(h); return `<tr${o.f ? ` data-f="${esc(o.s)}" class="fp-go" tabindex="0"` : ''}><td><span class="fp-sym">${o.logo || ''}<b>${esc(o.lbl)}</b>${o.sub && o.c === 'Hisse senedi' ? `<small>${esc(o.sub)}</small>` : ''}</span></td><td class="tf-k">${esc(h[1])}</td><td class="num">%${F[2].format(h[2])}</td></tr>`; }).join('')}</tbody></table></div></details>`;
+  if (cur.length > 10) html += `<details class="panel fp-all"><summary>Bütün pozisyonlar (${cur.length})</summary><div class="scroll"><table class="pf-table fp-t"><thead><tr><th>Varlık</th><th>Tür</th><th class="num">Ağırlık</th></tr></thead><tbody>${cur.map(h => { const o = desc(h); return `<tr${o.f ? ` data-f="${esc(o.s)}" class="fp-go" tabindex="0"` : ''}><td><span class="fp-sym">${o.logo || ''}<b>${esc(o.lbl)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span></td><td class="tf-k">${esc(h[1])}</td><td class="num">%${F[2].format(h[2])}</td></tr>`; }).join('')}</tbody></table></div></details>`;
   if (pay) html += `<p class="note">Değişim: ${esc(pay)} raporuna göre. “Adet” pozisyondaki pay/nominal miktarın değişimidir; “puan” fon içindeki ağırlığın yüzde puan olarak değişimidir.</p>`;
   return html;
 }
@@ -3606,6 +3607,7 @@ function fundHtml(r, d, fp) {
       <p class="note">Ay sonu pay fiyatları (KAP aylık raporları). Günlük fiyat yalnızca TEFAS’ta yayımlanır: <a href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">TEFAS’ta ${esc(r[0])} ↗</a></p></section>`;
     main += `<section class="panel fs-card"><div class="fp-tabs" id="fpBarT"><button type="button" data-b="v" class="${fst.bar === 'v' ? 'on' : ''}">Fon toplam değeri</button><button type="button" data-b="n" class="${fst.bar === 'n' ? 'on' : ''}">Pay sayısı</button><button type="button" data-b="f" class="${fst.bar === 'f' ? 'on' : ''}">Nakit giriş-çıkışı</button></div>
       <div id="fpBars" class="fp-bars"></div><p class="note" id="fpBarN">${fst.bar === 'f' ? 'Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir.' : fst.bar === 'n' ? 'Ay sonunda yatırımcıların elindeki toplam pay sayısı. Yatırımcı sayısı yalnızca TEFAS’ta yayımlanır.' : 'Ay sonundaki fon toplam değeri (net varlık değeri).'}</p></section>`;
+    main += card('Getiri karşılaştırma', '<div id="fpRc"></div>');
   }
   let pos = '', more = '';
   if (son && son.h) {
@@ -3630,7 +3632,6 @@ function fundHtml(r, d, fp) {
 
   let side = card('Fon bilgileri', `<dl class="fs-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${d ? `<p class="note">Kaynak: KAP, ${esc(d.t || '')}</p>` : '<p class="note">Ayrıntılar yükleniyor ya da henüz alınmadı.</p>'}`);
   if (son && son.dag) side += card(`Varlık dağılımı <small>${esc(ayAd(son.ay))} sonu</small>`, fpDag(son));
-  if (M.length) side += card('Getiri karşılaştırma', '<div id="fpRc"></div>');
   const links = `<div class="fs-links">
       <a class="btn" href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">TEFAS ↗</a>
       <a class="btn ghost-d" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP fon sayfası ↗</a>
