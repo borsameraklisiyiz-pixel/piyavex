@@ -3413,8 +3413,10 @@ const ayAd = (k, short) => { const [y, m] = k.split('-').map(Number); return sho
 const ayEnd = k => { const [y, m] = k.split('-').map(Number); return Math.floor(Date.UTC(y, m, 0) / 864e5); };
 const ayAdd = (k, d) => { const [y, m] = k.split('-').map(Number); const t = y * 12 + m - 1 + d; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
 const FP_RNG = [['1A', '1 Ay', 1], ['3A', '3 Ay', 3], ['6A', '6 Ay', 6], ['YB', 'Yılbaşı', 0], ['1Y', '1 Yıl', 12], ['3Y', '3 Yıl', 36], ['5Y', '5 Yıl', 60]];
-const FP_CMP = [['XU100', 'BIST 100'], ['USDTRY', 'Dolar'], ['EURTRY', 'Euro'], ['XAUTRY', 'Gram altın']];
-const FP_COL = { F: '#6e0d25', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
+const FP_CMP = [['TUFE', 'Enflasyon'], ['XU100', 'BIST 100'], ['USDTRY', 'Dolar'], ['EURTRY', 'Euro'], ['XAUTRY', 'Gram altın']];
+let tufeP = null;
+const loadTufe = () => tufeP || (tufeP = fonGet('tufe.json', 6 * 36e5).then(j => j && j.m && j.m.length ? { src: j.src, last: j.m[j.m.length - 1][0], by: new Map(j.m) } : null));
+const FP_COL = { F: '#6e0d25', TUFE: '#e0662b', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
 const DAG_COL = ['#6e0d25', '#1d6fd6', '#0f8a5f', '#d99a00', '#7a4bd1', '#e0662b', '#0a8fa3', '#b8577a', '#6b7a8f', '#9c8a2e'];
 const tl = v => v == null ? '—' : '₺' + fmtBig(v);
 const pctS = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
@@ -3441,7 +3443,15 @@ function bhAt(h, t) {
   let lo = 0, hi = h.t.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (h.t[mid] <= t) lo = mid; else hi = mid - 1; }
   return h.c[lo];
 }
+// enflasyon: aynı aylar arasında TÜFE değişimi; son ayın TÜFE’si henüz açıklanmadıysa aynı uzunlukta ve en son açıklanan aya kadar
+function tufeSpan(fp, rng) {
+  const T = fst && fst.tufe, M = fpRows(fp); if (!T || !M.length) return null;
+  let e = M[M.length - 1][0], b = fpBase(fp, rng);
+  if (!T.by.has(e) && T.last < e) { const d = (+e.slice(0, 4) * 12 + +e.slice(5)) - (+b.slice(0, 4) * 12 + +b.slice(5)); e = T.last; b = ayAdd(e, -d); }
+  return T.by.has(e) && T.by.has(b) ? { b, e, v: (T.by.get(e) / T.by.get(b) - 1) * 100 } : null;
+}
 function cmpRet(s, fp, rng) {
+  if (s === 'TUFE') { const x = tufeSpan(fp, rng); return x ? x.v : null; }
   const h = fst && fst.bh[s], M = fpRows(fp); if (!h || !M.length) return null;
   const a = bhAt(h, ayEnd(fpBase(fp, rng))), b = bhAt(h, ayEnd(M[M.length - 1][0]));
   return a && b && h.t[0] <= ayEnd(fpBase(fp, rng)) ? (b / a - 1) * 100 : null;
@@ -3456,11 +3466,12 @@ function fpChart() {
     box.innerHTML = `<p class="note fp-wait">${M.length < 2 ? 'Grafik için en az iki aylık rapor gerekiyor. Fonun geçmiş aylardaki raporları KAP’tan sırayla aktarılıyor; birkaç gün içinde grafik dolacak.' : 'Bu dönem için yeterli aylık rapor yok. Daha kısa bir dönem seçin.'}</p>`;
     return;
   }
-  const cmp = [...fst.cmp].filter(s => fst.bh[s]);
+  const cmp = [...fst.cmp].filter(s => s === 'TUFE' ? fst.tufe : fst.bh[s]);
   const pct = cmp.length > 0;
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
   const ser = [{ s: 'F', col: FP_COL.F, v: pts.map(([t, p]) => [t, pct ? (p / pts[0][1] - 1) * 100 : p]), dots: true }];
   for (const s of cmp) {
+    if (s === 'TUFE') { const T = fst.tufe, k0 = M.find(x => ayEnd(x[0]) === t0)[0], b = T.by.get(k0); if (!b) continue; const v = M.filter(x => x[0] >= k0 && x[0] <= last && T.by.has(x[0])).map(x => [ayEnd(x[0]), (T.by.get(x[0]) / b - 1) * 100]); if (v.length > 1) ser.push({ s, col: FP_COL.TUFE, v, dash: 1 }); continue; }
     const h = fst.bh[s], b = bhAt(h, t0); if (!b) continue;
     const v = [[t0, 0]]; for (let k = 0; k < h.t.length; k++) if (h.t[k] > t0 && h.t[k] <= t1) v.push([h.t[k], (h.c[k] / b - 1) * 100]);
     if (v.length > 1) ser.push({ s, col: FP_COL[s], v });
@@ -3472,11 +3483,11 @@ function fpChart() {
   const fmtY = v => pct ? (v > 0 ? '+' : '') + F[0].format(v) + '%' : fmtPx(v);
   let g = niceTicks(mn, mx).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bc-grid"/><text x="${W - R + 6}" y="${(Y(v) + 4).toFixed(1)}" class="bc-ax">${esc(fmtY(v))}</text>`).join('');
   const step = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor((W - L - R) / 70))));
-  pts.forEach(([t], i) => { if (i % step === 0 || i === pts.length - 1) { const k = M.find(x => ayEnd(x[0]) === t)[0]; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" class="bc-ax" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${esc(ayAd(k, true))}</text>`; } });
+  pts.forEach(([t], i) => { if ((i % step === 0 && pts.length - 1 - i >= step * 0.6) || i === pts.length - 1) { const k = M.find(x => ayEnd(x[0]) === t)[0]; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" class="bc-ax" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${esc(ayAd(k, true))}</text>`; } });
   if (pct) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-zero"/>`;
   else { const up = pts[pts.length - 1][1] >= pts[0][1]; g += `<polygon points="${X(t0).toFixed(1)},${H - B} ${ser[0].v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')} ${X(t1).toFixed(1)},${H - B}" class="bc-area ${up ? 'up' : 'down'}"/>`; }
   ser.slice().reverse().forEach(x => {
-    g += `<polyline points="${x.v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${x.col}" stroke-width="${x.s === 'F' ? 2.4 : 1.5}" stroke-linejoin="round"/>`;
+    g += `<polyline points="${x.v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${x.col}" stroke-width="${x.s === 'F' ? 2.4 : 1.8}"${x.dash ? ' stroke-dasharray="6 4"' : ''} stroke-linejoin="round"/>`;
     if (x.dots) g += x.v.map(([t, v]) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.2" fill="#fff" stroke="${x.col}" stroke-width="2"/>`).join('');
   });
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(fst.code)} ay sonu pay fiyatı">${g}</svg>`;
@@ -3529,7 +3540,9 @@ function fpRetCmp() {
     g += `<text x="${(x + w / 2).toFixed(1)}" y="${(v >= 0 ? y - 7 : y + h + 15).toFixed(1)}" text-anchor="middle" class="fp-rcv ${v >= 0 ? 'up' : 'down'}">${esc(fmtPct(v))}</text>`;
     g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="bc-ax fp-rcn${me ? ' me' : ''}">${esc(bw < 76 ? ({ 'BIST 100': 'BIST', 'Gram altın': 'Altın' }[n] || n) : n)}</text>`;
   });
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Getiri karşılaştırma">${g}</svg>`;
+  const ts = tufeSpan(fst.fp, rng), M2 = fpRows(fst.fp);
+  const tn = ts ? `<p class="note">Enflasyon: TÜİK TÜFE, ${esc(ayAd(ts.b))} – ${esc(ayAd(ts.e))}${M2.length && ts.e !== M2[M2.length - 1][0] ? ` (${esc(ayAd(M2[M2.length - 1][0]))} enflasyonu henüz veri servisine düşmedi; aynı uzunlukta son açıklanan döneme göre)` : ''}.</p>` : '';
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Getiri karşılaştırma">${g}</svg>${tn}`;
 }
 const fpRcSel = () => `<select id="fpRcR" class="fp-sel" aria-label="Dönem">${FP_RNG.map(r => `<option value="${r[0]}"${(fst.rc || fst.rng) === r[0] ? ' selected' : ''}>${esc(r[0] === 'YB' ? 'Yılbaşından beri' : r[1])}</option>`).join('')}</select>`;
 
@@ -3667,7 +3680,7 @@ async function openFund(code) {
   await tfInit();
   const r = tf.by.get(code); if (!r) { open(tefasUrl(code), '_blank', 'noopener'); return; }
   fCode = code;
-  fst = { code, r, d: null, fp: undefined, rng: '1Y', cmp: new Set(fst ? fst.cmp : []), bh: fst ? fst.bh : {}, rc: '' };
+  fst = { code, r, d: null, fp: undefined, rng: '1Y', cmp: new Set(fst ? fst.cmp : []), bh: fst ? fst.bh : {}, rc: '', tufe: null };
   if (document.body.dataset.area !== 'fon') setArea('fon', { keepChart: true });
   $('#fBody').innerHTML = fundHtml(r, null, undefined);
   fSheet.hidden = false; document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
@@ -3683,7 +3696,8 @@ async function openFund(code) {
   }
   fpRender();
   // karşılaştırma için endeks ve kur geçmişi (getiri karşılaştırma kartı da kullanır)
-  Promise.all(FP_CMP.map(([s]) => st.bh[s] ? null : loadBH(s).then(h => { if (h) st.bh[s] = h; }))).then(() => { if (fst === st) { fpChart(); fpRetCmp(); } });
+  loadTufe().then(t => { if (fst === st && t) { st.tufe = t; fpChart(); fpRetCmp(); } });
+  Promise.all(FP_CMP.filter(([s]) => s !== 'TUFE').map(([s]) => st.bh[s] ? null : loadBH(s).then(h => { if (h) st.bh[s] = h; }))).then(() => { if (fst === st) { fpChart(); fpRetCmp(); } });
 }
 $('#fBody').addEventListener('click', e => {
   if (!fst) return;
