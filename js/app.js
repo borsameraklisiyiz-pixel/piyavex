@@ -3327,9 +3327,10 @@ var tf = null;
 const TF_PAGE = 60;
 function tfInit() {
   if (tf && tf.p) return tf.p;
-  if (!tf) tf = { j: null, by: new Map(), g: 'Y', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
+  if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
   if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
+  if (!tf.fd) fonGet('fd/_sum.json', 36e5).then(j => { tf.fd = (j && j.f) || {}; tfRender(); if (typeof dv !== 'undefined' && dv && dv.started) dvRender(); });
   tf.p = fonGet('funds.json', 36e5).then(j => {
     if (j && Array.isArray(j.f)) { tf.j = j; for (const r of j.f) tf.by.set(r[0], r); } else { tf.err = true; tf.p = null; }
     tfOpts(); tfRender(); return j;
@@ -3337,6 +3338,13 @@ function tfInit() {
   return tf.p;
 }
 const tfKur = r => (tf.j && tf.j.k[r[2]]) || '';
+// katılım fonu: faizsiz (İslami finans ilkelerine uygun) fonlar
+const isKat = r => /KATILIM/.test(r[1]) || r[3] === 'Katılım' || r[4] === 'Katılım';
+// stopaj (gelir vergisi kesintisi), bireysel yatırımcı ve 2026 itibarıyla yeni alımlar: hisse senedi yoğun fonlar %0, diğerleri %17,5.
+// Emeklilik (BES) fonlarında fon kazancından stopaj kesilmez; vergi BES’ten ayrılırken BES kurallarına göre hesaplanır.
+const fonTax = r => r[6] === 'E' ? ['BES', 'BES kurallarına göre (fonda stopaj yok)'] : (/HİSSE SENEDİ YOĞUN/.test(r[1]) && !r[5]) ? ['%0', 'Hisse senedi yoğun fon: stopaj %0'] : ['%17,5', 'Stopaj %17,5'];
+const fonFee = c => { const x = tf && tf.fd && tf.fd[c]; return x && x[0] != null ? x[0] : null; };
+const isDiv = r => r[4] === 'Temettü' || /TEMETTÜ|KA?R PAYI ÖDEYEN|KÂR PAYI ÖDEYEN/.test(r[1]);
 const kurShort = s => s.replace(/\s+(PORTFÖY|EMEKLİLİK|HAYAT).*$/i, m => ' ' + m.trim().split(/\s+/)[0]).replace(/\s+A\.?\s?Ş\.?$/i, '');
 function tfOpts() {
   if (!tf.j) return;
@@ -3351,13 +3359,19 @@ function tfOpts() {
 }
 function tfRows() {
   const q = tf.q.toLocaleUpperCase('tr').trim();
-  let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) &&
+  let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) && (!tf.ki || (tf.ki === 'k') === isKat(r)) &&
     (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) &&
     (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)));
+  if (tf.sort === 'fee') return L.sort((a, b) => { const x = fonFee(a[0]), y = fonFee(b[0]); return x == null ? (y == null ? a[0].localeCompare(b[0]) : 1) : y == null ? -1 : (x - y) * tf.dir; });
+  if (tf.sort === 'tax') { const t = r => ({ '%0': 0, '%17,5': 17.5 })[fonTax(r)[0]] ?? 99; return L.sort((a, b) => (t(a) - t(b)) * tf.dir || a[0].localeCompare(b[0])); }
   const NK = { v: 1, r1: 3, ry: 4, r12: 5 }[tf.sort];
   if (NK) { const S = tf.sum || {}, v = r => (S[r[0]] ? S[r[0]][NK] : null); return L.sort((a, b) => { const x = v(a), y = v(b); return x == null ? (y == null ? a[0].localeCompare(b[0]) : 1) : y == null ? -1 : (x - y) * tf.dir; }); }
   const key = { c: r => r[0], n: r => r[1], s: r => r[3], k: r => r[4], u: r => tfKur(r) }[tf.sort] || (r => r[0]);
   return L.sort((a, b) => key(a).localeCompare(key(b), 'tr') * tf.dir);
+}
+function tfFeeTax(r) {
+  const f = fonFee(r[0]), t = fonTax(r);
+  return `<td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td>`;
 }
 function tfNums(r) {
   const x = tf.sum && tf.sum[r[0]];
@@ -3368,11 +3382,11 @@ function tfNums(r) {
 function tfRender() {
   if (!tf) return;
   const body = $('#tfBody'); if (!body) return;
-  if (!tf.j) { body.innerHTML = `<tr><td colspan="9" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
+  if (!tf.j) { body.innerHTML = `<tr><td colspan="11" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
   const L = tfRows(), show = L.slice(0, tf.n);
-  $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} fon` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
-  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}</tr>`).join('') ||
-    '<tr><td colspan="9" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
+  $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
+  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${isKat(r) ? ' <em class="tf-kt" title="Faizsiz, katılım finansı ilkelerine uygun fon">Katılım</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}${tfFeeTax(r)}</tr>`).join('') ||
+    '<tr><td colspan="11" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
   $('#tfMore').hidden = L.length <= tf.n;
   $$('#tfHead th[data-s]').forEach(th => { th.classList.toggle('on', th.dataset.s === tf.sort); th.dataset.dir = th.dataset.s === tf.sort ? (tf.dir > 0 ? '▲' : '▼') : ''; });
 }
@@ -3381,9 +3395,11 @@ $('#tfQ').addEventListener('input', e => { tf.q = e.target.value; tf.n = TF_PAGE
 $('#tfKur').addEventListener('change', e => { tf.kur = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfKi').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; tf.ki = b.dataset.ki; tf.n = TF_PAGE; $$('#tfKi [data-ki]').forEach(x => x.classList.toggle('on', x === b)); tfRender(); });
 $('#tfSerb').addEventListener('change', e => { tf.serb = e.target.checked; tf.n = TF_PAGE; tfOpts(); tfRender(); });
 $('#tfMore').addEventListener('click', () => { tf.n += TF_PAGE * 2; tfRender(); });
 $('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = /^(v|r1|ry|r12)$/.test(tf.sort) ? -1 : 1; } tfRender(); });
+
 $('#tfBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); });
 $('#tfBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); } });
 // menüdeki "Yatırım fonları" / "Emeklilik fonları" bağlantıları sekmeyi seçer
@@ -3766,13 +3782,13 @@ function dvRows() {
   }
   if (!tf || !tf.j) return [];
   const S = tf.sum || {};
-  return tf.j.f.filter(r => r[6] === 'Y' && (r[4] === 'Temettü' || /TEMETTÜ/.test(r[1])) && (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)))
-    .map(r => { const s = S[r[0]] || []; return { r, s: r[0], n: r[1], kur: kurShort(tfKur(r)), v: s[1] ?? null, r1: s[3] ?? null, ry: s[4] ?? null, r12: s[5] ?? null, serb: !!r[5] }; });
+  return tf.j.f.filter(r => r[6] === 'Y' && !r[5] && isDiv(r) && (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)))
+    .map(r => { const s = S[r[0]] || []; return { r, s: r[0], n: r[1], kur: kurShort(tfKur(r)), v: s[1] ?? null, r1: s[3] ?? null, ry: s[4] ?? null, r12: s[5] ?? null, fee: fonFee(r[0]), tax: fonTax(r)[0], kat: isKat(r), serb: !!r[5] }; });
 }
 const DV_COLS = {
   stock: [['s', 'Hisse'], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Piyasa değeri', 1, 1], ['sec', 'Sektör', 0, 1]],
   etf: [['s', 'ETF / BYF'], ['sec', 'Piyasa', 0, 1], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Fon büyüklüğü', 1, 1]],
-  fon: [['s', 'Kod'], ['n', 'Fon adı'], ['kur', 'Kurucu', 0, 1], ['v', 'Büyüklük', 1, 1], ['r1', '1 ay', 1, 1], ['ry', 'Yılbaşı', 1, 1], ['r12', '1 yıl', 1]],
+  fon: [['s', 'Kod'], ['n', 'Fon adı'], ['kur', 'Kurucu', 0, 1], ['v', 'Büyüklük', 1, 1], ['r1', '1 ay', 1, 1], ['ry', 'Yılbaşı', 1, 1], ['r12', '1 yıl', 1], ['fee', 'Yönetim ücreti', 1, 1], ['tax', 'Stopaj', 1]],
 };
 function dvRender() {
   if (!dv) return;
@@ -3789,7 +3805,7 @@ function dvRender() {
   const show = L.slice(0, dv.n);
   const pc = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
   $('#dvBody').innerHTML = !ready ? `<tr><td colspan="${cols.length}" class="note">Veriler yükleniyor…</td></tr>` : show.map(o => {
-    if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-code">${esc(o.s)}</span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td></tr>`;
+    if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-code">${esc(o.s)}</span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}${o.kat ? ' <em class="tf-kt">Katılım</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td><td class="num dv-h">${o.fee == null ? '<span class="mute">—</span>' : '%' + F[2].format(o.fee)}</td><td class="num"><span class="tf-tax ${o.tax === '%0' ? 'z' : ''}">${o.tax}</span></td></tr>`;
     const x = o.x;
     const name = `<td><span class="asset">${rowLogo(x)}<span><b>${esc(o.s)}</b><small>${esc(o.n)}</small></span></span></td>`;
     const dyc = `<td class="num"><b class="dv-y">%${F[2].format(o.dy)}</b></td>`;
@@ -3797,7 +3813,7 @@ function dvRender() {
   }).join('') || `<tr><td colspan="${cols.length}" class="note">Bu süzgeçlere uyan kayıt yok.</td></tr>`;
   $('#dvMore').hidden = !ready || L.length <= dv.n;
   $('#dvNote').textContent = kind === 'fon'
-    ? 'Temettü fonları, KAP’ta “temettü” kategorisinde ya da adında temettü geçen yatırım fonlarıdır; portföylerinde temettü veren hisseler taşırlar. Büyüklük ve getiriler son aylık rapora (ay sonu) göredir.'
+    ? 'Temettü fonları: KAP’ta “temettü” kategorisindeki ya da adında “temettü” veya “kâr payı ödeyen” geçen herkese açık yatırım fonları. Büyüklük ve getiriler son aylık rapora (ay sonu) göredir. Stopaj bireysel yatırımcı içindir: hisse senedi yoğun fonlarda %0, diğerlerinde %17,5.'
     : 'Temettü verimi: son 12 ayda dağıtılan temettünün güncel fiyata oranı. Kaynak: TradingView (gecikmeli). Geçmiş temettü gelecekte de ödeneceği anlamına gelmez; yatırım tavsiyesi değildir.';
   $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === dv.t));
 }

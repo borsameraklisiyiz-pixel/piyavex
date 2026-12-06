@@ -290,6 +290,30 @@ def details(out: Path, data, budget_min, max_age_days):
                 print('fon sayfası alınamadı:', r[0], err, file=sys.stderr)
         time.sleep(1.2)
     print(f'fon ayrıntıları: {done} güncellendi, {fail} hata, {max(0, len(todo) - done - fail)} sonraya kaldı', file=sys.stderr)
+    write_sum(fd)
+
+
+def pf(v):
+    try:
+        x = float(str(v).replace('%', '').replace(',', '.').strip())
+        return x if 0 <= x < 30 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def write_sum(fd: Path):
+    """Liste için özet: fd/_sum.json = {t, f: {KOD: [yıllık yönetim ücreti %, giriş komisyonu, çıkış komisyonu, risk]}}"""
+    S = {}
+    for p in fd.glob('*.json'):
+        if p.name.startswith('_'):
+            continue
+        try:
+            d = json.loads(p.read_text())
+        except Exception:  # noqa: BLE001
+            continue
+        S[p.stem] = [pf(d.get('ucret')), d.get('giris') or None, d.get('cikis') or None, d.get('risk') or None]
+    (fd / '_sum.json').write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'f': S}, ensure_ascii=False, separators=(',', ':')))
+    print(f'fon ayrıntı özeti: {len(S)} fon', file=sys.stderr)
 
 
 def main():

@@ -1168,3 +1168,9 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 .fp-ppl small.on{color:var(--bord);border-color:var(--rose)}
 .fp-sim{margin-top:0}
 .fp-sim .fs-chips{margin-bottom:4px}
+/* fon listesi: katılım süzgeci, katılım etiketi, stopaj */
+.tf-ki button{padding:7px 12px;font-size:13.5px}
+.tf-kt{font-style:normal;font-size:11px;font-weight:700;color:#0f6b4a;background:#e3f4ec;border-radius:999px;padding:2px 7px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+.tf-tax{display:inline-block;font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.tf-tax.z{background:#e3f4ec;color:#0f6b4a}
+.tf-tax.b{background:#eef1fb;color:#3a4a8a}

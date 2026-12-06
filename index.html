@@ -31,7 +31,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ef5b7f88">
+<link rel="stylesheet" href="css/style.css?v=53d96ac7">
 </head>
 <body>
 
@@ -314,17 +314,19 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <select id="tfKur" aria-label="Kurucu"><option value="">Kurucu: Tümü</option></select>
       <select id="tfSem" aria-label="Şemsiye"><option value="">Şemsiye: Tümü</option></select>
       <select id="tfKat" aria-label="Kategori"><option value="">Kategori: Tümü</option></select>
+      <div class="seg2 tf-ki" id="tfKi" role="group" aria-label="Katılım"><button type="button" data-ki="" class="on">Tümü</button><button type="button" data-ki="k">Katılım fonları</button><button type="button" data-ki="n">Katılım dışı</button></div>
       <label class="tf-chk" id="tfSerbL"><input type="checkbox" id="tfSerb"> Serbest fonları da göster</label>
     </div>
     <p class="tf-cnt" id="tfCnt"></p>
     <div class="scroll tf-scroll">
       <table class="pf-table tf-table">
-        <thead id="tfHead"><tr><th data-s="c">Kod</th><th data-s="n">Fon adı</th><th data-s="s">Şemsiye</th><th data-s="k">Kategori</th><th data-s="u">Kurucu</th><th data-s="v" class="num">Büyüklük</th><th data-s="r1" class="num">1 ay</th><th data-s="ry" class="num">Yılbaşı</th><th data-s="r12" class="num">1 yıl</th></tr></thead>
+        <thead id="tfHead"><tr><th data-s="c">Kod</th><th data-s="n">Fon adı</th><th data-s="s">Şemsiye</th><th data-s="k">Kategori</th><th data-s="u">Kurucu</th><th data-s="v" class="num">Büyüklük</th><th data-s="r1" class="num">1 ay</th><th data-s="ry" class="num">Yılbaşı</th><th data-s="r12" class="num">1 yıl</th><th data-s="fee" class="num" title="Yıllık yönetim ücreti">Yön. ücreti</th><th data-s="tax" class="num" title="Bireysel yatırımcı için stopaj (gelir vergisi kesintisi)">Stopaj</th></tr></thead>
         <tbody id="tfBody"><tr><td colspan="9" class="note">Fon listesi yükleniyor…</td></tr></tbody>
       </table>
     </div>
     <div class="nw-more"><button class="btn ghost-d small" id="tfMore" type="button" hidden>Daha fazla fon göster</button></div>
     <p class="note">Fon listesi, fon bilgileri ve fonların aylık portföy raporları KAP’tan (Kamuyu Aydınlatma Platformu) alınır. Büyüklük ve getiriler son aylık rapora (ay sonu) göredir; günlük fiyat için fon sayfasındaki TEFAS bağlantısını kullanın. Serbest fonlar yalnızca nitelikli yatırımcılara satılır.</p>
+    <p class="note"><b>Stopaj</b>, bireysel yatırımcının fon kazancından kesilen gelir vergisidir: hisse senedi yoğun fonlarda %0, diğer fonlarda %17,5 (2026 itibarıyla yeni alımlar; alım tarihine göre farklı oranlar olabilir). Emeklilik (BES) fonlarında fonda stopaj yoktur, vergi BES kurallarına göre hesaplanır. <b>Katılım fonları</b> faizsiz finans ilkelerine göre yönetilir. Yönetim ücreti fonun KAP sayfasından alınır. Alış ve satış valörü fonun izahnamesinde ve TEFAS’ta yer alır.</p>
   </div>
 </section>
 
@@ -862,6 +864,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=1b66fd78"></script>
+<script src="js/app.min.js?v=2e7a523a"></script>
 </body>
 </html>
