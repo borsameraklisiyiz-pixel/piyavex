@@ -3,11 +3,11 @@ name: 'Fon verisi (KAP fon listesi, fon bilgileri ve aylık portföy raporları)
 # Fon verisi "fon" dalında tutulur; canlı piyasa verisini (live dalı) bekletmemek için ayrı iş akışıdır.
 on:
   schedule:
-    - cron: '41 * * * *'           # her saat
+    - cron: '11,41 * * * *'        # yarım saatte bir
   workflow_dispatch:
     inputs:
       budget:
-        description: 'Portföy raporları için en fazla dakika (boş = 28)'
+        description: 'Portföy raporları için en fazla dakika (boş = 20)'
         required: false
         default: ''
 
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   funds:
     runs-on: ubuntu-latest
-    timeout-minutes: 58
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,16 +39,16 @@ jobs:
           ls fon | head; ls fon/fd 2>/dev/null | wc -l; ls fon/fp 2>/dev/null | wc -l
       - name: KAP fon listesi ve fon bilgileri
         continue-on-error: true
-        timeout-minutes: 16
-        run: python3 -I scripts/kap_funds.py --out fon --details --budget 12
+        timeout-minutes: 10
+        run: python3 -I scripts/kap_funds.py --out fon --details --budget 6
       - name: Aylık portföy raporları
         continue-on-error: true
-        timeout-minutes: 36
+        timeout-minutes: 28
         env:
           BUDGET: ${{ inputs.budget }}
         run: |
           pip install -q pdfplumber
-          python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-28}"
+          python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-20}"
       - name: fon dalına yükle
         env:
           TOKEN: ${{ github.token }}

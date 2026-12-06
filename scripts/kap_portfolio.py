@@ -14,6 +14,7 @@ aylık / yılbaşından beri / yıllık getiri, aylık ortalama varlık dağıl�
 --sample KOD,KOD,... : yalnızca bu fonların son raporlarının metnini <out>/pfx/ altına yazar (biçim incelemesi için)
 """
 import argparse
+import concurrent.futures as cf
 import io
 import json
 import re
@@ -278,12 +279,18 @@ def load(p, default):
         return default
 
 
+MONTH_RE = re.compile(r'^\d{4}-(0[1-9]|1[0-2])$')
+
+
 def month_key(r):
-    y, p = r.get('year'), r.get('period')
-    if not y or not p:
+    """Yalnızca aylık raporlar ("11. Ay"); bazı fonların haftalık raporları atlanır"""
+    m = re.match(r'\s*(\d{1,2})\s*\.\s*Ay\b', r.get('ruleType') or '')
+    y = r.get('year')
+    if not m or not y:
         return None
+    mo = int(m.group(1))
     try:
-        return f'{int(y)}-{int(p):02d}'
+        return f'{int(y)}-{mo:02d}' if 1 <= mo <= 12 else None
     except (TypeError, ValueError):
         return None
 
@@ -324,24 +331,28 @@ def pick_main(att, code):
     return sorted(att, key=score)
 
 
-def fetch_parse(code, idx, head_only=False):
+def download(code, idx):
+    """Asıl rapor PDF'ini indir: (dosya adı, bayt) ya da None"""
     att = attachments(idx)
     time.sleep(SLEEP)
-    for f in pick_main(att, code)[:3]:
+    for f in pick_main(att, code)[:1]:
         if (f.get('fileExtension') or '').lower() != 'pdf':
-            continue
+            return None
         b = req(BASE + 'file/download/' + f['objId'], timeout=90)
         time.sleep(SLEEP)
-        try:
-            txt = pdf_text(b, 1 if head_only else 40)
-        except Exception as e:  # noqa: BLE001
-            print('pdf okunamadı:', code, f.get('fileName'), repr(e)[:120], file=sys.stderr)
-            continue
-        r = parse(txt, code, head_only)
-        if r:
-            r['kaynak'] = f.get('fileName')
-            return r
+        return f.get('fileName'), b
     return None
+
+
+def parse_pdf(b, code, head_only, fname):
+    """Ayrı süreçte çalışır (PDF okuma yavaş; indirmeyle paralel yürür)"""
+    try:
+        r = parse(pdf_text(b, 1 if head_only else 40), code, head_only)
+    except Exception as e:  # noqa: BLE001
+        return None, f'pdf okunamadı: {code} {fname} {repr(e)[:120]}'
+    if r:
+        r['kaynak'] = fname
+    return r, None
 
 
 def write_fund(out, code, months, latest, prev):
@@ -370,6 +381,28 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
     (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
 
     done = st.setdefault('done', {})    # KOD -> {ay: disclosureIndex}
+    # eski sürümün ay sandığı haftalık rapor kayıtlarını temizle
+    for key in ('idx', 'done', 'bad'):
+        for c, d in list(st.get(key, {}).items()):
+            for k in [k for k in d if not MONTH_RE.match(k)]:
+                d.pop(k)
+            if not d:
+                st[key].pop(c)
+    for pth in out.glob('.*.raw.json'):
+        raw = load(pth, {})
+        badk = [k for k in raw if not MONTH_RE.match(k)]
+        if badk:
+            for k in badk:
+                raw.pop(k)
+            c = pth.name[1:-9]
+            if raw:
+                pth.write_text(json.dumps(raw, ensure_ascii=False, separators=(',', ':')))
+                ks = sorted(raw)
+                write_fund(out, c, raw, raw[ks[-1]] if raw[ks[-1]].get('h') is not None else None,
+                           raw[ks[-2]] if len(ks) > 1 and raw[ks[-2]].get('h') is not None else None)
+            else:
+                pth.unlink()
+                (out / f'{c}.json').unlink(missing_ok=True)
     bad = st.setdefault('bad', {})      # KOD -> {ay: disclosureIndex} (ayrıştırılamadı)
     idx = st.get('idx', {})
     prio = {c: i for i, c in enumerate(prio_codes)}
@@ -383,32 +416,16 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
     todo.sort(key=lambda x: (-int(x[0].replace('-', '')), prio.get(x[1], 10 ** 6), x[1]))
     print('işlenecek rapor:', len(todo), file=sys.stderr)
     cache = {}
-    ok = err = 0
-    strikes = 0
-    for mk, c, di, pd in todo:
-        if time.time() - t0 > budget_min * 60:
-            break
-        # pozisyonlar yalnızca fonun en yeni iki ayı için gerekir; daha eski aylarda ilk sayfa (başlık değerleri) yeter
-        newest = sorted(idx.get(c, {}))[-2:]
-        try:
-            r = fetch_parse(c, di, mk not in newest)
-            strikes = 0
-        except Throttled:
-            strikes += 1
-            print('KAP istek sınırı; bekleniyor', file=sys.stderr)
-            if strikes >= 3:
-                break
-            time.sleep(120)
-            continue
-        except Exception as e:  # noqa: BLE001
-            err += 1
-            print('hata:', c, mk, repr(e)[:160], file=sys.stderr)
-            bad.setdefault(c, {})[mk] = di
-            continue
+    cnt = {'ok': 0, 'err': 0}
+
+    def store(item, r, msg):
+        mk, c, di, pd = item
         if not r:
             bad.setdefault(c, {})[mk] = di
-            err += 1
-            continue
+            cnt['err'] += 1
+            if msg:
+                print(msg, file=sys.stderr)
+            return
         r['tarih'] = pd
         r['ay'] = mk
         if c not in cache:
@@ -428,9 +445,56 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
         write_fund(out, c, raw, raw[ks[-1]] if raw[ks[-1]].get('h') is not None else None,
                    raw[ks[-2]] if len(ks) > 1 and raw[ks[-2]].get('h') is not None else None)
         done.setdefault(c, {})[mk] = di
-        ok += 1
-        if ok % 25 == 0:
+        cnt['ok'] += 1
+        if cnt['ok'] % 25 == 0:
             (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
+
+    strikes = 0
+    pending = {}
+
+    def drain(block=False, limit=0):
+        while pending and (block or len(pending) > limit or any(f.done() for f in pending)):
+            fs = [f for f in pending if f.done()]
+            if not fs:
+                f = next(iter(cf.wait(list(pending), return_when=cf.FIRST_COMPLETED)[0]))
+                fs = [f]
+            for f in fs:
+                item = pending.pop(f)
+                try:
+                    r, msg = f.result()
+                except Exception as e:  # noqa: BLE001
+                    r, msg = None, f'ayrıştırma hatası: {item[1]} {repr(e)[:120]}'
+                store(item, r, msg)
+            if not block and len(pending) <= limit:
+                break
+
+    with cf.ProcessPoolExecutor(max_workers=3) as pool:
+        for item in todo:
+            mk, c, di, pd = item
+            if time.time() - t0 > budget_min * 60:
+                break
+            # pozisyonlar yalnızca fonun en yeni iki ayı için gerekir; daha eski aylarda ilk sayfa (başlık değerleri) yeter
+            newest = sorted(idx.get(c, {}))[-2:]
+            try:
+                got = download(c, di)
+                strikes = 0
+            except Throttled:
+                strikes += 1
+                print('KAP istek sınırı; bekleniyor', file=sys.stderr)
+                if strikes >= 3:
+                    break
+                time.sleep(120)
+                continue
+            except Exception as e:  # noqa: BLE001
+                store(item, None, f'hata: {c} {mk} {repr(e)[:160]}')
+                continue
+            if not got:
+                store(item, None, f'PDF yok: {c} {mk}')
+                continue
+            pending[pool.submit(parse_pdf, got[1], c, mk not in newest, got[0])] = item
+            drain(limit=6)
+        drain(block=True)
+    ok, err = cnt['ok'], cnt['err']
     (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
     # özet: fon listesi sütunları
     summ = {}
