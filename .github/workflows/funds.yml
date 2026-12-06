@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       budget:
-        description: 'Portföy raporları için en fazla dakika (boş = 20)'
+        description: 'Portföy raporları için en fazla dakika (boş = 14)'
         required: false
         default: ''
       codes:
@@ -44,8 +44,8 @@ jobs:
       - name: KAP fon listesi ve fon bilgileri
         if: inputs.codes == ''
         continue-on-error: true
-        timeout-minutes: 10
-        run: python3 -I scripts/kap_funds.py --out fon --details --budget 6
+        timeout-minutes: 16
+        run: python3 -I scripts/kap_funds.py --out fon --details --budget 12
       - name: Enflasyon (TÜFE aylık endeksi)
         if: inputs.codes == ''
         continue-on-error: true
@@ -60,7 +60,7 @@ jobs:
         run: |
           pip install -q pdfplumber
           if [ -n "$CODES" ]; then python3 -I scripts/kap_funds.py --out fon --dump "$CODES" || true; python3 -I scripts/kap_portfolio.py --out fon --sample "$CODES" --days 14; exit 0; fi
-          python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-20}"
+          python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-14}"
       - name: fon dalına yükle
         env:
           TOKEN: ${{ github.token }}
