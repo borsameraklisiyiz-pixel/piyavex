@@ -79,6 +79,38 @@ def flight(html):
     return ''.join(out) + '\n' + html.replace('\\"', '"')
 
 
+REF = re.compile(r'^\$([0-9a-f]{1,6})$')
+
+
+def resolver(t):
+    """Next.js RSC akışında uzun metinler ayrı satırda durur ("3f:T1a2,<metin>"); değerde yalnızca "$3f" görünür."""
+    cache = {}
+
+    def text(ref):
+        if ref not in cache:
+            m = re.search(r'(?:^|\n|\])' + ref + r':T([0-9a-f]+),', t)
+            if not m:
+                cache[ref] = None
+            else:
+                n = int(m.group(1), 16)
+                cache[ref] = t[m.end():m.end() + n * 2].encode('utf-8')[:n].decode('utf-8', 'ignore')
+        return cache[ref]
+
+    def walk(v):
+        if isinstance(v, str):
+            m = REF.match(v)
+            if m:
+                r = text(m.group(1))
+                return r if r is not None else ''
+            return v
+        if isinstance(v, list):
+            return [walk(x) for x in v]
+        if isinstance(v, dict):
+            return {k: walk(x) for k, x in v.items()}
+        return v
+    return walk
+
+
 def fix(s):
     if not isinstance(s, str):
         return s
@@ -159,7 +191,8 @@ def detail(code, sl):
         it[m.group(2)] = (fix(m.group(1)), v)
     if not it:
         return None
-    g = lambda k: it.get(k, ('', None))[1]  # noqa: E731
+    walk = resolver(t)
+    g = lambda k: walk(it.get(k, ('', None))[1])  # noqa: E731
     d = {'c': code}
     u = first(g('kpy81_acc2_fon_ucret_kom_info'))
     if u:
@@ -213,7 +246,16 @@ def details(out: Path, data, budget_min, max_age_days):
     todo = []
     for r in data['f']:
         p = fd / f'{r[0]}.json'
-        age = now - p.stat().st_mtime if p.exists() else 1e12
+        age = 1e12
+        if p.exists():
+            try:
+                raw = p.read_text()
+                j = json.loads(raw)
+                age = now - datetime.strptime(j.get('t', '2000-01-01'), '%Y-%m-%d').replace(tzinfo=timezone.utc).timestamp()
+                if re.search(r'":"\$[0-9a-f]{1,6}"', raw):
+                    age = 1e11
+            except Exception:  # noqa: BLE001
+                pass
         if age > max_age_days * 86400:
             todo.append((r[5], -age, r))  # önce herkese açık fonlar, sonra en eski dosyalar
     todo.sort(key=lambda x: (x[0], x[1]))

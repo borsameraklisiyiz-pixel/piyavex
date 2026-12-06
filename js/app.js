@@ -3611,10 +3611,7 @@ function fundHtml(r, d, fp) {
     if (d.ucret) facts.push(['Yıllık yönetim ücreti', '%' + esc(d.ucret)]);
     if (son && son.gider != null) facts.push(['Aylık toplam gider oranı', '%' + F[2].format(son.gider)]);
     if (d.risk) facts.push(['Risk değeri (1–7)', riskBar(d.risk)]);
-    if (d.giris) facts.push(['Giriş komisyonu', esc(d.giris)]);
-    if (d.cikis) facts.push(['Çıkış komisyonu', esc(d.cikis)]);
     if (d.perf) facts.push(['Performans ücreti', '%' + esc(d.perf)]);
-    if (d.alim && d.alim.alinabilecekAsgariPayAdedi) facts.push(['En az alım', esc(d.alim.alinabilecekAsgariPayAdedi) + ' pay']);
     if (d.isin) facts.push(['ISIN', esc(d.isin)]);
     if (d.arz) facts.push(['Halka arz tarihi', esc(d.arz)]);
     if (d.denetim) facts.push(['Bağımsız denetim', esc(d.denetim)]);
@@ -3642,21 +3639,40 @@ function fundHtml(r, d, fp) {
     pos += `<p class="fp-src">Bu sayfadaki portföy verileri ${esc(r[0])} fonunun KAP’ta ${esc(son.tarih || '')} tarihinde yayımlanan <b>${esc(ayAd(son.ay))}</b> portföy dağılım raporuna dayanır. <a href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP ↗</a></p>`;
     pos += fpPos(son, fp.once && fp.once.h ? fp.once : null);
   }
-  if (d && d.strateji) more += card('Yatırım stratejisi', `<p class="fs-txt">${esc(d.strateji)}</p>`);
-  if (d && d.olcut && d.olcut.length) more += card('Karşılaştırma ölçütü', `<ul class="fs-ol">${d.olcut.map(([n, o]) => `<li><span>${esc(n)}</span><b>${o ? '%' + esc(o) : ''}</b></li>`).join('')}</ul>`);
+  // KAP'tan çözülmeden gelen "$3f" gibi iç kayıt numaraları gösterilmez
+  const ok = v => typeof v === 'string' && v.trim() && !/^\$[0-9a-f]{1,6}$/.test(v.trim());
+  const tcase = v => v.toLocaleLowerCase('tr').replace(/(^|[\s.'-])(\S)/g, (m, a, b) => a + b.toLocaleUpperCase('tr'));
+  const olc = d && d.olcut && d.olcut.filter(x => ok(x[0]));
+  if ((d && ok(d.strateji)) || (olc && olc.length)) {
+    let h = '';
+    if (d && ok(d.strateji)) { const t = d.strateji.trim(); h += t.length > 420 ? `<p class="fs-txt fp-clamp">${esc(t)}</p><button type="button" class="fp-more-btn">Devamını oku</button>` : `<p class="fs-txt">${esc(t)}</p>`; }
+    if (olc && olc.length) {
+      h += `${d && ok(d.strateji) ? '<h4 class="fp-sub">Karşılaştırma ölçütü</h4>' : ''}<ul class="fp-olc">${olc.map(([n, o]) => { const w = parseFloat(String(o).replace(',', '.')); return `<li><div><span>${esc(n)}</span><b>${o ? '%' + esc(o) : ''}</b></div>${w > 0 ? `<i><b style="width:${Math.min(100, w)}%"></b></i>` : ''}</li>`; }).join('')}</ul>`;
+    }
+    more += card(d && ok(d.strateji) ? 'Yatırım stratejisi' : 'Karşılaştırma ölçütü', h);
+  }
+  if (d && d.alim) {
+    const a = d.alim, rows = [];
+    const saat = ok(a.alimSatimSaatleri) ? a.alimSatimSaatleri.trim() : '';
+    if (saat && saat.length <= 60) rows.push(['İşlem saati', esc(saat)]);
+    if (ok(a.alinabilecekAsgariPayAdedi)) rows.push(['En az alım', esc(a.alinabilecekAsgariPayAdedi) + ' pay']);
+    if (d.giris) rows.push(['Giriş komisyonu', esc(d.giris)]);
+    if (d.cikis) rows.push(['Çıkış komisyonu', esc(d.cikis)]);
+    let h = rows.length ? `<dl class="fs-facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : '';
+    if (saat.length > 60) h += `<h4 class="fp-sub">İşlem saati ve valör</h4>${saat.length > 300 ? `<p class="fs-txt fp-small fp-clamp">${esc(saat)}</p><button type="button" class="fp-more-btn">Devamını oku</button>` : `<p class="fs-txt fp-small">${esc(saat)}</p>`}`;
+    if (ok(a.alimSatimYerleri)) h += `<h4 class="fp-sub">Nereden alınır</h4><p class="fs-txt fp-small">${esc(a.alimSatimYerleri.trim().replace(/\s*,\s*$/, '').replace(/\s+,/g, ','))}</p>`;
+    if (ok(a.digerOnemliBilgiler)) h += `<details class="fs-more"><summary>Diğer önemli bilgiler</summary><p class="fs-txt fp-small">${esc(a.digerOnemliBilgiler)}</p></details>`;
+    if (h) more += card('Alım-satım', h);
+  }
   if (d && d.bant && d.bant.length) {
     const keys = [...new Set(d.bant.flatMap(x => Object.keys(x)))].slice(0, 6);
     more += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
-  if (d && d.alim) {
-    const a = d.alim;
-    more += card('Alım-satım esasları ve valör', [a.alimSatimSaatleri && `<p class="fs-txt">${esc(a.alimSatimSaatleri)}</p>`, a.alimSatimYerleri && `<p class="fs-txt">${esc(a.alimSatimYerleri)}</p>`,
-      a.digerOnemliBilgiler && `<details class="fs-more"><summary>Diğer önemli bilgiler</summary><p class="fs-txt">${esc(a.digerOnemliBilgiler)}</p></details>`].filter(Boolean).join(''));
-  }
-  const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])];
-  if (ppl.length) more += card('Fonu yönetenler', `<ul class="fs-ol">${ppl.map(([n, g]) => `<li><span>${esc(n)}</span><small>${g}</small></li>`).join('')}</ul>`);
-  if (same.length) more += card('Aynı kurucunun bu kategorideki diğer fonları', `<div class="fs-chips">${chips(same)}</div>`);
-  if (kat.length) more += card(`Diğer ${esc(r[4].toLocaleLowerCase('tr'))} fonları`, `<div class="fs-chips">${chips(kat)}</div>`);
+  const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])].filter(x => ok(x[0]));
+  if (ppl.length) more += card('Fonu yönetenler', `<ul class="fp-ppl">${ppl.map(([n, g]) => { const t = tcase(n.trim()); const ini = t.split(/\s+/).filter(Boolean); return `<li><i>${esc((ini[0] || '')[0] || '')}${esc((ini[ini.length - 1] || '')[0] || '')}</i><span>${esc(t)}</span><small class="${g === 'Fon müdürü' ? 'on' : ''}">${g}</small></li>`; }).join('')}</ul>`);
+  let sim = '';
+  if (same.length) sim += `<h4 class="fp-sub">${esc(kurShort(kur))} ${esc(r[4].toLocaleLowerCase('tr'))} fonları</h4><div class="fs-chips">${chips(same)}</div>`;
+  if (kat.length) sim += `<h4 class="fp-sub">Diğer kurucuların ${esc(r[4].toLocaleLowerCase('tr'))} fonları</h4><div class="fs-chips">${chips(kat)}</div>`;
 
   let side = card('Fon bilgileri', `<dl class="fs-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${d ? `<p class="note">Kaynak: KAP, ${esc(d.t || '')}</p>` : '<p class="note">Ayrıntılar yükleniyor ya da henüz alınmadı.</p>'}`);
   if (son && son.dag) side += card(`Varlık dağılımı <small>${esc(ayAd(son.ay))} sonu</small>`, fpDag(son));
@@ -3668,7 +3684,7 @@ function fundHtml(r, d, fp) {
   const px = L ? `<div class="fp-hpx"><span>${esc(ayAd(L[0]))} sonu pay fiyatı</span><b>₺${fmtPx(L[3])}</b>${L[4] != null ? `<em class="chg ${L[4] >= 0 ? 'up' : 'down'}">${fmtPct(L[4])}</em>` : ''}</div>` : '';
   return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
     <div class="fs-grid"><div class="fs-main">${main}</div><aside class="fs-side">${side}</aside></div>
-    ${pos ? `<div class="fp-posw">${pos}</div>` : ''}${more ? `<div class="fp-more">${more}</div>` : ''}`;
+    ${pos ? `<div class="fp-posw">${pos}</div>` : ''}${more ? `<div class="fp-more">${more}</div>` : ''}${sim ? `<section class="panel fs-card fp-sim"><h3>Benzer fonlar</h3>${sim}</section>` : ''}`;
 }
 function fpDraw() { fpChart(); fpBars(); fpRetCmp(); }
 function fpRender() {
@@ -3703,6 +3719,7 @@ $('#fBody').addEventListener('click', e => {
   if (!fst) return;
   const rb = e.target.closest('#fpRng [data-r]'); if (rb) { fst.rng = rb.dataset.r; $('#fpRng').innerHTML = fpRngHtml(); if (!fst.rc && $('#fpRcR')) $('#fpRcR').value = fst.rng; fpChart(); fpRetCmp(); return; }
   const cb = e.target.closest('#fpCmp [data-c]'); if (cb) { const s = cb.dataset.c; if (fst.cmp.has(s)) fst.cmp.delete(s); else fst.cmp.add(s); cb.classList.toggle('on', fst.cmp.has(s)); cb.querySelector('i').textContent = fst.cmp.has(s) ? '✓' : '+'; fpChart(); return; }
+  const mb = e.target.closest('.fp-more-btn'); if (mb) { const p = mb.previousElementSibling; const o = p.classList.toggle('fp-clamp'); mb.textContent = o ? 'Devamını oku' : 'Daha az göster'; return; }
   const go = e.target.closest('tr.fp-go[data-f]'); if (go) openFund(go.dataset.f);
 });
 $('#fBody').addEventListener('change', e => { if (fst && e.target.id === 'fpRcR') { fst.rc = e.target.value; fpRetCmp(); } });

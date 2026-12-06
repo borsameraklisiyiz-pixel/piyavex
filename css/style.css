@@ -1145,3 +1145,26 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 .btn.ghost{box-shadow:0 3px 0 rgba(0,0,0,.22)}
 .fp-sel{min-height:0;height:34px;width:auto;flex:none;padding:0 10px}
 .fp-ch .fp-sel{width:auto!important;max-width:170px}
+/* fon sayfası alt kartlar: boşluksuz iki sütun, strateji + ölçüt, alım-satım, yöneticiler, benzer fonlar */
+.fp-more{display:block;columns:2;column-gap:16px}
+.fp-more>.fs-card{break-inside:avoid;margin:0 0 16px;display:inline-block;width:100%}
+@media (max-width:900px){.fp-more{columns:1}}
+.fp-sub{margin:16px 0 8px;font:700 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fs-card h3+.fp-sub{margin-top:0}
+.fp-clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.fp-more-btn{border:0;background:none;padding:0;margin:-4px 0 4px;color:var(--bord);font:700 14px Inter,sans-serif;cursor:pointer}
+.fp-small{font-size:14px;color:var(--mute)}
+.fp-olc{list-style:none;margin:0;padding:0}
+.fp-olc li{padding:7px 0}
+.fp-olc li div{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;margin-bottom:5px}
+.fp-olc li>i{display:block;height:6px;border-radius:999px;background:var(--soft);overflow:hidden}
+.fp-olc li>i b{display:block;height:100%;border-radius:999px;background:var(--bord)}
+.fp-ppl{list-style:none;margin:0;padding:0}
+.fp-ppl li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fp-ppl li:last-child{border-bottom:0}
+.fp-ppl i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--rose2);color:var(--bord);font:800 12.5px Inter,sans-serif;font-style:normal}
+.fp-ppl span{flex:1;font-weight:600}
+.fp-ppl small{flex:none;font-size:12px;font-weight:700;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.fp-ppl small.on{color:var(--bord);border-color:var(--rose)}
+.fp-sim{margin-top:0}
+.fp-sim .fs-chips{margin-bottom:4px}
