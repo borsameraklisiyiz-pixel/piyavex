@@ -1,0 +1,63 @@
+name: 'Fon verisi (KAP fon listesi, fon bilgileri ve aylık portföy raporları)'
+
+# Fon verisi "fon" dalında tutulur; canlı piyasa verisini (live dalı) bekletmemek için ayrı iş akışıdır.
+on:
+  schedule:
+    - cron: '41 * * * *'           # her saat
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: 'Portföy raporları için en fazla dakika (boş = 28)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fon-data
+  cancel-in-progress: false
+
+jobs:
+  funds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Önceki veriyi al (fon dalı)
+        run: |
+          mkdir -p fon
+          if git fetch -q --depth 1 origin fon; then
+            git archive FETCH_HEAD | tar -x -C fon
+          elif git fetch -q --depth 1 origin live; then
+            # ilk çalışma: live dalındaki fon listesi ve fon bilgileriyle başla
+            git archive FETCH_HEAD funds.json fd | tar -x -C fon || true
+          fi
+          ls fon | head; ls fon/fd 2>/dev/null | wc -l; ls fon/fp 2>/dev/null | wc -l
+      - name: KAP fon listesi ve fon bilgileri
+        continue-on-error: true
+        timeout-minutes: 16
+        run: python3 -I scripts/kap_funds.py --out fon --details --budget 12
+      - name: Aylık portföy raporları
+        continue-on-error: true
+        timeout-minutes: 36
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: |
+          pip install -q pdfplumber
+          python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-28}"
+      - name: fon dalına yükle
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd fon
+          git init -q -b fon
+          git config user.name "PIYAVEX veri"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Fon verisi $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" fon

@@ -9,15 +9,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'live, perf, both, bisthist, news ya da funds'
+        description: 'live, perf, both, bisthist ya da news'
         required: false
         default: 'both'
       limit:
         description: 'Geçmiş doldurma için en fazla dakika (boş = 30)'
-        required: false
-        default: ''
-      codes:
-        description: 'pfsample için fon kodları (virgülle)'
         required: false
         default: ''
 
@@ -41,6 +37,7 @@ jobs:
         run: |
           mkdir -p live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar -x -C live; fi
+          rm -rf live/pfx
           ls -la live
       - name: Verileri topla
         env:
@@ -49,7 +46,7 @@ jobs:
           LIMIT: ${{ inputs.limit }}
         run: |
           args=""
-          if [ "$MODE" = "news" ] || [ "$MODE" = "funds" ] || [ "$MODE" = "pfsample" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler ve fonlar"; exit 0; fi
+          if [ "$MODE" = "news" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler"; exit 0; fi
           if [ -n "$MODE" ]; then
             case "$MODE" in live) args="--live";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
           elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
@@ -64,27 +61,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python3 -I scripts/news_feed.py --out live
-      - name: KAP fon listesi ve fon bilgileri
-        continue-on-error: true
-        timeout-minutes: 20
-        env:
-          SCHED: ${{ github.event.schedule }}
-          MODE: ${{ inputs.mode }}
-        run: |
-          if [ "$SCHED" = "21 * * * *" ] || [ "$MODE" = "news" ] || [ "$MODE" = "funds" ]; then
-            python3 -I scripts/kap_funds.py --out live --details --budget 14
-          else
-            python3 -I scripts/kap_funds.py --out live
-          fi
-      - name: Fon portföy raporu örnekleri
-        if: inputs.mode == 'pfsample'
-        continue-on-error: true
-        timeout-minutes: 15
-        env:
-          CODES: ${{ inputs.codes }}
-        run: |
-          pip install -q pdfplumber
-          python3 -I scripts/kap_portfolio.py --out live --sample "$CODES"
       - name: live dalına yükle
         env:
           TOKEN: ${{ github.token }}

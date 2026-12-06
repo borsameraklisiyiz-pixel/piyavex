@@ -1,6 +1,17 @@
-"""KAP'taki aylık "Portföy Dağılım Raporu" bildirimlerini bulur ve ekli PDF'leri indirir.
+"""KAP'taki aylık "Portföy Dağılım Raporu" bildirimlerinden fon sayfası verisi üretir.
 
---sample KOD,KOD,...  : bu fonların son raporlarının metnini <out>/pfx/KOD.txt olarak yazar (biçim incelemesi için)
+Her fonun aylık raporu (SPK'nın standart biçimi) şunları içerir: toplam değer, pay sayısı, ay sonu pay fiyatı,
+aylık / yılbaşından beri / yıllık getiri, aylık ortalama varlık dağılımı ve ay sonundaki bütün pozisyonlar
+(hisse, tahvil, fon, repo, mevduat …; fon toplam değerine göre ağırlıklarıyla).
+
+Çıktılar (<out>/fp/):
+  <KOD>.json   {t, m: [[ay, toplam_değer, pay_sayısı, pay_fiyatı, aylık%, yb%, yıllık%], ...] (eskiden yeniye),
+                son: {ay, kaynak, tarih, dag: {sınıf: %}, ort: {sınıf: %}, gider, h: [[sembol, sınıf, %, nominal, ad]]},
+                once: {ay, h: [...]}  (bir önceki ayın pozisyonları: artırılan/azaltılan için)}
+  _sum.json    {t, f: {KOD: [ay, toplam_değer, pay_fiyatı, aylık%, yb%, yıllık%]}}  (fon listesindeki sütunlar için)
+  _state.json  bulunan bildirimler ve tarama imleçleri
+
+--sample KOD,KOD,... : yalnızca bu fonların son raporlarının metnini <out>/pfx/ altına yazar (biçim incelemesi için)
 """
 import argparse
 import io
@@ -10,11 +21,18 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 BASE = 'https://www.kap.org.tr/tr/api/'
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+KEEP_MONTHS = 61   # en çok 5 yıl + 1 ay geriye
+SLEEP = 1.3
+AYLAR_K = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+
+
+class Throttled(Exception):
+    pass
 
 
 def req(url, body=None, timeout=60, tries=3):
@@ -27,15 +45,25 @@ def req(url, body=None, timeout=60, tries=3):
             with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=timeout) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
-            if e.code == 429 and i < tries - 1:
-                time.sleep(60 * (i + 1))
+            if e.code == 429:
+                if i < tries - 1:
+                    time.sleep(60 * (i + 1))
+                    continue
+                raise Throttled() from e
+            if e.code >= 500 and i < tries - 1:
+                time.sleep(5)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError):
+            if i < tries - 1:
+                time.sleep(5)
                 continue
             raise
 
 
 def reports(d0: date, d1: date):
     """[d0, d1] aralığındaki portföy dağılım raporu bildirimleri (KAP tek sorguda en çok 2000 kayıt verir; aralık bölünür)"""
-    out, step = {}, 3
+    out, step = [], 3
     d = d0
     while d <= d1:
         e = min(d1, d + timedelta(days=step - 1))
@@ -44,11 +72,12 @@ def reports(d0: date, d1: date):
             step = 1
             continue
         for r in rows:
-            if (r.get('subject') or '').strip() == 'Portföy Dağılım Raporu' and r.get('attachmentCount'):
-                out[r['disclosureIndex']] = r
+            if (r.get('subject') or '').strip() == 'Portföy Dağılım Raporu' and r.get('attachmentCount') and r.get('fundCode'):
+                out.append(r)
         d = e + timedelta(days=1)
-        time.sleep(1)
-    return list(out.values())
+        step = 3
+        time.sleep(SLEEP)
+    return out
 
 
 def attachments(idx):
@@ -59,13 +88,383 @@ def attachments(idx):
     return att
 
 
-def pdf_text(b):
+def pdf_text(b, max_pages=40):
+    """Raporun I-IV. bölümlerinin metni (V. bölüme gelince durur)"""
     import pdfplumber
     pages = []
     with pdfplumber.open(io.BytesIO(b)) as pdf:
-        for p in pdf.pages[:12]:
-            pages.append(p.extract_text(layout=True) or '')
+        for p in pdf.pages[:max_pages]:
+            t = p.extract_text(layout=True) or ''
+            pages.append(t)
+            if 'VI-A-' in t or 'VII-' in t:
+                break
     return '\n\f\n'.join(pages)
+
+
+# ---------- ayrıştırma ----------
+NUM = r'-?[\d.]+,\d+'
+
+
+def num(s):
+    s = (s or '').strip()
+    if not s:
+        return None
+    if ',' in s:
+        s = s.replace('.', '').replace(',', '.')
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def field(t, pat):
+    m = re.search(pat + r'\s*:\s*(' + NUM + r'|-?\d+(?:\.\d+)?)', t)
+    return num(m.group(1)) if m else None
+
+
+ORT = [('Hisse Senedi', 'Hisse senedi'), ('Hazine Bonosu', 'Hazine bonosu'), ('Devlet Tahvili', 'Devlet tahvili'),
+       ('Özel Sektör Tahvili', 'Özel sektör tahvili'), ('Kira Sertifikaları', 'Kira sertifikası'), ('Finansman Bonusu', 'Finansman bonosu'),
+       ('TPP-TPP Borçlanma', 'Takasbank para piyasası'), ('BPP-BPP Borçlanma', 'Borsa para piyasası'), ('Opsiyon', 'Opsiyon'), ('Varant', 'Varant'),
+       ('Değerli Maden', 'Kıymetli maden'), ('Mevduat', 'Mevduat'), ('Katilim Hesabı', 'Katılım hesabı'), ('Diğer', 'Diğer'),
+       ('Teminat', 'Teminat'), ('Yatırım Fonu', 'Yatırım fonu'), ('Borsa Yatırım Fonu', 'Borsa yatırım fonu'), ('Repo-Trepo', 'Repo / ters repo'),
+       ('Taahhütlü Alış-Satış İşlemleri', 'Taahhütlü işlemler'), ('Vaad Sözleşmesi İşlemleri', 'Vaad sözleşmesi')]
+
+# alt başlık → (sınıf adı, tür)  tür: h=hisse, f=fon, b=borçlanma/diğer menkul, x=toplu gösterilen (repo, mevduat …), -=atla
+CLS = [
+    (r'Hisse\s+Yabanc', ('Yabancı hisse', 'h')), (r'^Hisse|HİSSE', ('Hisse senedi', 'h')), (r'Ödünç', ('Ödünç verilen', '-')),
+    (r'Borsa\s+Y\.?\s*Fon|BORSA YATIRIM', ('Borsa yatırım fonu', 'f')), (r'Y\.\s*Fonu|Yatırım Fon|YATIRIM FON|Gayrimenkul Y|Girişim Serm', ('Yatırım fonu', 'f')),
+    (r'Eurobond|EUROBOND', ('Eurobond', 'b')), (r'Kira Sert|KİRA SERT|Sukuk', ('Kira sertifikası', 'b')),
+    (r'Hazine Bonosu|HAZİNE BONO', ('Hazine bonosu', 'b')), (r'Devlet Tahvil|DEVLET TAHV|Kamu|KAMU|DİBS', ('Devlet tahvili', 'b')),
+    (r'Özel Sektör|ÖZEL SEKTÖR|Finansman Bono|Banka Bono|Varlığa Dayalı|İpoteğe|Yapılandırılmış|ÖST', ('Özel sektör borçlanma', 'b')),
+    (r'Altın|ALTIN|Gümüş|GÜMÜŞ|Değerli Maden|DEĞERLİ MADEN|Kıymetli|KIYMETLİ', ('Kıymetli maden', 'b')),
+    (r'REPO|Repo', ('Repo / ters repo', 'x')), (r'^TPP|^BPP|Para Piyasası|PARA PİYASASI', ('Takasbank para piyasası', 'x')),
+    (r'MEVDUAT|Mevduat', ('Mevduat', 'x')), (r'KATILIM|Katılım Hesab', ('Katılım hesabı', 'x')),
+    (r'VIOP|VİOP|Teminat|TEMİNAT', ('VİOP teminatı', 'x')), (r'Döviz|DÖVİZ', ('Döviz', 'x')),
+    (r'TÜREV|Futures|Opsiyon|OPSİYON|Varant|VARANT|^Uzun$|^Kısa$|Forward|Swap', ('Türev', '-')),
+    (r'^DİĞER$|^BORÇLANMA SENETLERİ$', None),
+]
+CUR = {'TL', 'TRY', 'USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'SEK', 'NOK', 'DKK', 'CNY', 'SAR', 'RUB', 'KWD', 'AED', 'QAR', 'XAU', 'XAG'}
+ISIN = re.compile(r'^[A-Z]{2}[A-Z0-9]{9}\d$')
+SKIP_HDR = ('VADEYE', 'DÖVİZ İHRAÇCI', 'MENKUL KIYMET', 'CİNSİ', 'GÜN ORANI', 'GRUP TOPLAMI', 'FON PORTFÖY DEĞERİ')
+
+
+def classify(h):
+    for pat, v in CLS:
+        if re.search(pat, h):
+            return v if v else ('Diğer', 'b')
+    return None
+
+
+def parse(text, code, head_only=False):
+    t = text.replace('\f', '\n')
+    if 'Toplam Değer' not in t or not head_only and 'III-FON PORTF' not in t:
+        return None
+    lines = [ln for ln in t.split('\n')]
+    flat = re.sub(r'\s+', ' ', t)
+    head = flat[:6000]
+    m = re.search(r'(' + '|'.join(AYLAR_K) + r')\s*-\s*(\d{4})', head)
+    ay = f'{m.group(2)}-{AYLAR_K.index(m.group(1)) + 1:02d}' if m else None
+    r = {
+        'ay': ay,
+        'v': field(head, r'Toplam Değer/Net Varlık Değeri'),
+        'n': field(head, r'Katılma Payı Sayısı'),
+        'p': field(head, r'Ay Sonu Pay Fiyatı \(TL\)'),
+        'pp': field(head, r'Önceki Ay Pay Fiyatı \(TL\)'),
+        'r1': field(head, r'Aylık Pay Fiyatı Artış Oranı \(TL\)'),
+        'ry': field(head, r'Yılbaşına Göre Fiyat Artış Oranı'),
+        'r12': field(head, r'Yıllık Pay Fiyatı Artış Oranı'),
+    }
+    fsec = flat.split('F-)Aylık Ortalama', 1)[-1].split('G-)Aylık Ortalama', 1)[0]
+    ort = {}
+    for k, lbl in ORT:
+        mm = re.search(r'[a-z]\d?-\)\s*' + re.escape(k) + r'\s*:\s*(' + NUM + r'|-?\d+\.\d+)', fsec)
+        v = num(mm.group(1)) if mm else None
+        if v:
+            ort[lbl] = round(v, 2)
+    r['ort'] = ort
+    if head_only:
+        return r
+    vsec = flat.split('V-AY İÇİNDE YAPILAN GİDERLER', 1)[-1].split('VI-', 1)[0] if 'V-AY İÇİNDE YAPILAN GİDERLER' in flat else ''
+    pairs = re.findall(r'(' + NUM + r')\s+(' + NUM + r')\s*%', vsec)
+    r['gider'] = num(pairs[-1][1]) if pairs else None
+
+    # III. bölüm: pozisyonlar
+    sec, on = [], False
+    for ln in lines:
+        if 'III-FON PORTF' in ln:
+            on = True
+            continue
+        if on and ('IV-FON TOPLAM' in ln or re.match(r'\s*FON PORTFÖY DEĞERİ', ln)):
+            break
+        if on:
+            sec.append(ln)
+    mt = re.search(r'A-\)Fonun Adı\s*:\s*(.+?)\s+B-\)', head)
+    title = mt.group(1).strip() if mt else '#'
+    cur = ('Hisse senedi', 'h')
+    agg, order = {}, []
+    rowre = re.compile(r'(' + NUM + r')\s+(' + NUM + r')(?:\s+(' + NUM + r'))?\s*$')
+    for ln in sec:
+        s = re.sub(r'\s+', ' ', ln).strip()
+        if not s or s == title or re.fullmatch(r'\S+-\d{4}', s) or s.startswith(SKIP_HDR):
+            continue
+        ind = len(ln) - len(ln.lstrip())
+        mrow = rowre.search(s)
+        if not mrow:
+            if ind <= 8 and not re.search(r'\d', s):
+                c = classify(s)
+                if c:
+                    cur = c
+            continue
+        if s.startswith('GRUP TOPLAMI'):
+            continue
+        if cur[1] == '-':
+            continue
+        nums = re.findall(NUM, s)
+        w = num(nums[-1])
+        if w is None:
+            continue
+        tok = s.split()
+        if cur[1] == 'x':
+            key = (cur[0], cur[0])
+            nm, nom = '', None
+        else:
+            ci = next((i for i, x in enumerate(tok[:5]) if x in CUR), None)
+            sym = tok[0]
+            if cur[1] == 'f':
+                sym = re.split(r'[-\s]', sym)[0]
+            first_num = next((x for x in tok[1:] if re.fullmatch(NUM, x)), None)
+            nom = num(first_num) if cur[1] in 'hf' else None
+            nm = ''
+            if ci is not None:
+                ws = []
+                for x in tok[ci + 1:]:
+                    if re.fullmatch(NUM, x) or re.fullmatch(r'[\d/]+', x) or ISIN.match(x):
+                        break
+                    ws.append(x)
+                nm = ' '.join(ws)[:40]
+            key = (cur[0], sym)
+        if key not in agg:
+            agg[key] = [key[1], cur[0], 0.0, None, nm]
+            order.append(key)
+        a = agg[key]
+        a[2] += w
+        if nom is not None:
+            a[3] = (a[3] or 0) + nom
+    hs = [agg[k] for k in order]
+    for a in hs:
+        a[2] = round(a[2], 2)
+        if a[3] is not None:
+            a[3] = round(a[3], 2)
+    dag = {}
+    for a in hs:
+        dag[a[1]] = round(dag.get(a[1], 0) + a[2], 2)
+    rest = round(100 - sum(dag.values()), 2)
+    if abs(rest) >= 0.05:
+        dag['Diğer (alacak, borç, nakit)'] = rest
+    r['dag'] = {k: v for k, v in sorted(dag.items(), key=lambda kv: -kv[1]) if abs(v) >= 0.01}
+    r['h'] = sorted([a for a in hs if a[1] not in ('Türev',) and abs(a[2]) >= 0.005], key=lambda a: -a[2])
+    return r
+
+
+# ---------- iş akışı ----------
+def now_iso():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+
+
+def load(p, default):
+    try:
+        return json.loads(p.read_text())
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def month_key(r):
+    y, p = r.get('year'), r.get('period')
+    if not y or not p:
+        return None
+    try:
+        return f'{int(y)}-{int(p):02d}'
+    except (TypeError, ValueError):
+        return None
+
+
+def discover(st, today, back_days):
+    """Yeni bildirimleri bul: son günler + geriye doğru (her çalışmada back_days gün)"""
+    idx = st.setdefault('idx', {})
+
+    def add(rows):
+        n = 0
+        for r in rows:
+            mk = month_key(r)
+            if not mk:
+                continue
+            d = idx.setdefault(r['fundCode'], {})
+            if mk not in d or r['disclosureIndex'] > d[mk][0]:
+                d[mk] = [r['disclosureIndex'], (r.get('publishDate') or '')[:10]]
+                n += 1
+        return n
+    fwd = date.fromisoformat(st.get('fwd') or (today - timedelta(days=8)).isoformat())
+    n = add(reports(min(fwd, today) - timedelta(days=2), today))
+    st['fwd'] = today.isoformat()
+    limit = today - timedelta(days=31 * KEEP_MONTHS + 10)
+    back = date.fromisoformat(st.get('back') or (today - timedelta(days=8)).isoformat())
+    if back > limit and back_days > 0:
+        b0 = max(limit, back - timedelta(days=back_days))
+        n += add(reports(b0, back - timedelta(days=1)))
+        st['back'] = b0.isoformat()
+    return n
+
+
+def pick_main(att, code):
+    """İki ek varsa (rapor + 'A' ekli alım-satım listesi) asıl raporu öne al"""
+    def score(f):
+        n = (f.get('fileName') or '').upper()
+        e = (f.get('fileExtension') or '').lower()
+        return (e != 'pdf', bool(re.search(r'\d{4}\.\d{2}[A-Z]\.PDF$', n)), n)
+    return sorted(att, key=score)
+
+
+def fetch_parse(code, idx, head_only=False):
+    att = attachments(idx)
+    time.sleep(SLEEP)
+    for f in pick_main(att, code)[:3]:
+        if (f.get('fileExtension') or '').lower() != 'pdf':
+            continue
+        b = req(BASE + 'file/download/' + f['objId'], timeout=90)
+        time.sleep(SLEEP)
+        try:
+            txt = pdf_text(b, 1 if head_only else 40)
+        except Exception as e:  # noqa: BLE001
+            print('pdf okunamadı:', code, f.get('fileName'), repr(e)[:120], file=sys.stderr)
+            continue
+        r = parse(txt, code, head_only)
+        if r:
+            r['kaynak'] = f.get('fileName')
+            return r
+    return None
+
+
+def write_fund(out, code, months, latest, prev):
+    m = [[k] + [months[k].get(x) for x in ('v', 'n', 'p', 'r1', 'ry', 'r12')] for k in sorted(months)]
+    j = {'t': now_iso(), 'm': m}
+    if latest:
+        j['son'] = {k: latest.get(k) for k in ('ay', 'kaynak', 'tarih', 'dag', 'ort', 'gider', 'h')}
+    if prev:
+        j['once'] = {'ay': prev.get('ay'), 'h': prev.get('h')}
+    (out / f'{code}.json').write_text(json.dumps(j, ensure_ascii=False, separators=(',', ':')))
+
+
+def run(out_root: Path, budget_min, back_days, prio_codes):
+    t0 = time.time()
+    out = out_root / 'fp'
+    out.mkdir(parents=True, exist_ok=True)
+    st = load(out / '_state.json', {})
+    today = datetime.now(timezone.utc).date()
+    try:
+        n = discover(st, today, back_days)
+        print('yeni/güncellenen bildirim:', n, file=sys.stderr)
+    except Throttled:
+        print('KAP istek sınırı (bildirim taraması)', file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print('bildirim taraması hatası:', repr(e)[:200], file=sys.stderr)
+    (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
+
+    done = st.setdefault('done', {})    # KOD -> {ay: disclosureIndex}
+    bad = st.setdefault('bad', {})      # KOD -> {ay: disclosureIndex} (ayrıştırılamadı)
+    idx = st.get('idx', {})
+    prio = {c: i for i, c in enumerate(prio_codes)}
+    todo = []
+    for c, ms in idx.items():
+        for mk, (di, pd) in ms.items():
+            if done.get(c, {}).get(mk) == di or bad.get(c, {}).get(mk) == di:
+                continue
+            todo.append((mk, c, di, pd))
+    # önce en yeni ay (bütün fonlar, herkese açık fonlar önce), sonra geriye doğru
+    todo.sort(key=lambda x: (-int(x[0].replace('-', '')), prio.get(x[1], 10 ** 6), x[1]))
+    print('işlenecek rapor:', len(todo), file=sys.stderr)
+    cache = {}
+    ok = err = 0
+    strikes = 0
+    for mk, c, di, pd in todo:
+        if time.time() - t0 > budget_min * 60:
+            break
+        # pozisyonlar yalnızca fonun en yeni iki ayı için gerekir; daha eski aylarda ilk sayfa (başlık değerleri) yeter
+        newest = sorted(idx.get(c, {}))[-2:]
+        try:
+            r = fetch_parse(c, di, mk not in newest)
+            strikes = 0
+        except Throttled:
+            strikes += 1
+            print('KAP istek sınırı; bekleniyor', file=sys.stderr)
+            if strikes >= 3:
+                break
+            time.sleep(120)
+            continue
+        except Exception as e:  # noqa: BLE001
+            err += 1
+            print('hata:', c, mk, repr(e)[:160], file=sys.stderr)
+            bad.setdefault(c, {})[mk] = di
+            continue
+        if not r:
+            bad.setdefault(c, {})[mk] = di
+            err += 1
+            continue
+        r['tarih'] = pd
+        r['ay'] = mk
+        if c not in cache:
+            cache[c] = load(out / f'.{c}.raw.json', {})
+        raw = cache[c]
+        raw[mk] = r
+        # yalnızca son iki ayın pozisyonları saklanır; eski aylarda başlık değerleri yeter
+        keep = sorted(raw)[-2:]
+        for k in raw:
+            if k not in keep:
+                for x in ('h', 'dag', 'ort', 'gider', 'kaynak'):
+                    raw[k].pop(x, None)
+        for k in sorted(raw)[:-KEEP_MONTHS]:
+            raw.pop(k)
+        (out / f'.{c}.raw.json').write_text(json.dumps(raw, ensure_ascii=False, separators=(',', ':')))
+        ks = sorted(raw)
+        write_fund(out, c, raw, raw[ks[-1]] if raw[ks[-1]].get('h') is not None else None,
+                   raw[ks[-2]] if len(ks) > 1 and raw[ks[-2]].get('h') is not None else None)
+        done.setdefault(c, {})[mk] = di
+        ok += 1
+        if ok % 25 == 0:
+            (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
+    (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
+    # özet: fon listesi sütunları
+    summ = {}
+    for p in out.glob('.*.raw.json'):
+        c = p.name[1:-9]
+        raw = load(p, {})
+        if not raw:
+            continue
+        k = max(raw)
+        x = raw[k]
+        summ[c] = [k, x.get('v'), x.get('p'), x.get('r1'), x.get('ry'), x.get('r12')]
+    (out / '_sum.json').write_text(json.dumps({'t': now_iso(), 'f': summ}, ensure_ascii=False, separators=(',', ':')))
+    print(f'portföy raporu: {ok} işlendi, {err} hata, kalan {max(0, len(todo) - ok - err)}, özet {len(summ)} fon', file=sys.stderr)
+
+
+def sample(out_root, codes, days):
+    out = out_root / 'pfx'
+    out.mkdir(parents=True, exist_ok=True)
+    rs = reports(date.today() - timedelta(days=days), date.today())
+    latest = {}
+    for r in rs:
+        c = r.get('fundCode')
+        if c and (c not in latest or r['disclosureIndex'] > latest[c]['disclosureIndex']):
+            latest[c] = r
+    for c in codes:
+        r = latest.get(c)
+        if not r:
+            print('rapor yok:', c, file=sys.stderr)
+            continue
+        for k, f in enumerate(pick_main(attachments(r['disclosureIndex']), c)[:2]):
+            b = req(BASE + 'file/download/' + f['objId'])
+            txt = pdf_text(b) if (f.get('fileExtension') or '').lower() == 'pdf' else b[:200000].decode('utf-8', 'replace')
+            (out / f'{c}_{k}.txt').write_text(f"# {f.get('fileName')} {r['publishDate']} {r.get('ruleType')}\n" + txt)
+            time.sleep(SLEEP)
 
 
 def main():
@@ -73,34 +472,22 @@ def main():
     ap.add_argument('--out', default='live')
     ap.add_argument('--sample', default='')
     ap.add_argument('--days', type=int, default=12)
+    ap.add_argument('--budget', type=float, default=25, help='en çok kaç dakika')
+    ap.add_argument('--back-days', type=int, default=24, help='her çalışmada geriye doğru kaç gün bildirim taranır')
+    ap.add_argument('--parse', default='', help='yerel metin dosyasını ayrıştırıp yazdır (deneme)')
     a = ap.parse_args()
-    out = Path(a.out) / 'pfx'
-    out.mkdir(parents=True, exist_ok=True)
-    want = [c.strip().upper() for c in a.sample.split(',') if c.strip()]
-    rs = reports(date.today() - timedelta(days=a.days), date.today())
-    print('portföy raporu bildirimi:', len(rs), file=sys.stderr)
-    latest = {}
-    for r in rs:
-        c = r.get('fundCode')
-        if c and (c not in latest or r['disclosureIndex'] > latest[c]['disclosureIndex']):
-            latest[c] = r
-    (out / 'index.json').write_text(json.dumps(sorted(latest), ensure_ascii=False))
-    for c in want:
-        r = latest.get(c)
-        if not r:
-            print('rapor yok:', c, file=sys.stderr)
-            continue
-        try:
-            att = attachments(r['disclosureIndex'])
-            for k, f in enumerate(att[:2]):
-                b = req(BASE + 'file/download/' + f['objId'])
-                ext = (f.get('fileExtension') or '').lower()
-                txt = pdf_text(b) if ext == 'pdf' else b[:200000].decode('utf-8', 'replace')
-                (out / f'{c}_{k}.txt').write_text(f"# {f.get('fileName')} {r['publishDate']} {r.get('ruleType')}\n" + txt)
-                print('örnek yazıldı:', c, f.get('fileName'), len(txt), file=sys.stderr)
-                time.sleep(1.5)
-        except Exception as e:  # noqa: BLE001
-            print('hata:', c, repr(e)[:200], file=sys.stderr)
+    if a.parse:
+        print(json.dumps(parse(Path(a.parse).read_text(), ''), ensure_ascii=False, indent=1))
+        return
+    root = Path(a.out)
+    if a.sample:
+        sample(root, [c.strip().upper() for c in a.sample.split(',') if c.strip()], a.days)
+        return
+    funds = load(root / 'funds.json', {})
+    # öncelik: herkese açık yatırım fonları, sonra emeklilik, en son serbest fonlar
+    rows = funds.get('f') or []
+    prio = [r[0] for r in rows if r[6] == 'Y' and not r[5]] + [r[0] for r in rows if r[6] == 'E'] + [r[0] for r in rows if r[6] == 'Y' and r[5]]
+    run(root, a.budget, a.back_days, prio)
 
 
 if __name__ == '__main__':
