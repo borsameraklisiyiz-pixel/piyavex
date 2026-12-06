@@ -2015,7 +2015,6 @@ function renderFilters() {
   $('#bvReset').disabled = !active.length;
 }
 function renderTabs() {
-  $('#tefasBox').hidden = !(bv.m === 'bist' && bv.tab === 'E');
   const at = typeof AREA_TABS !== 'undefined' && AREA_TABS ? AREA_TABS[document.body.dataset.area] : null;
   $('#bvTabs').innerHTML = TABS[bv.m].filter(([t]) => !at || at.includes(t)).map(([t, l]) => `<button type="button" data-t="${t}" class="${t === bv.tab ? 'on' : ''}">${l}</button>`).join('');
   $$('#bvPer button').forEach(b => b.classList.toggle('on', b.dataset.p === bv.per));
@@ -3042,13 +3041,6 @@ tv('tvEth', 'single-quote', { symbol: 'BINANCE:ETHUSDT', width: '100%', isTransp
 tv('tvEHeat', 'etf-heatmap', { dataSource: 'AllUSEtf', blockSize: 'aum', blockColor: 'change', grouping: 'asset_class', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, width: '100%', height: '100%' });
 tv('tvCHeat', 'crypto-coins-heatmap', { dataSource: 'Crypto', blockSize: 'market_cap_calc', blockColor: 'change', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, width: '100%', height: '100%' });
 
-/* TEFAS fonları: borsada işlem görmez; fon koduyla TEFAS'ın kendi sayfası açılır */
-$('#tefasGo').addEventListener('submit', e => {
-  e.preventDefault();
-  const k = $('#tefasCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (k.length < 3) { $('#tefasCode').focus(); return; }
-  openFund(k);
-});
 setInterval(() => { if (document.visibilityState === 'visible') { renderSideTop(); renderBistMovers(); } }, 30000);
 
 /* ======================= ALANLAR 2: haberler, metinler, BIST ısı haritası, BIST karşılaştırma ======================= */
