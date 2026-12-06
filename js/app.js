@@ -3650,7 +3650,7 @@ function fundHtml(r, d, fp) {
       <div class="fp-cmp" id="fpCmp">${FP_CMP.map(([s, n]) => `<button type="button" data-c="${s}" class="${fst.cmp.has(s) ? 'on' : ''}" style="--c:${FP_COL[s]}"><i>${fst.cmp.has(s) ? '✓' : '+'}</i>${esc(n)}</button>`).join('')}</div>
       <p class="note">Ay sonu pay fiyatları (KAP aylık raporları). Günlük fiyat yalnızca TEFAS’ta yayımlanır: <a href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">TEFAS’ta ${esc(r[0])} ↗</a></p></section>`;
     main += `<div class="fp-mini3">${FP_MINI.map(([k, t]) => `<section class="panel fp-mini"><h4>${t}</h4><div class="fp-mh" id="fpH${k}"></div><div class="fp-bars" id="fpB${k}"></div></section>`).join('')}</div>
-      <p class="note fp-mnote">Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir. Yatırımcı sayısı yalnızca TEFAS’ta yayımlanır.</p>`;
+      <p class="note fp-mnote">Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir. Fonun yatırımcı sayısı yalnızca TEFAS’ta yayımlanır: <a href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">${esc(r[0])} yatırımcı sayısı TEFAS’ta ↗</a></p>`;
     main += `<section class="panel fs-card"><div class="fp-ch"><h3>Getiri karşılaştırma</h3>${fpRcSel()}</div><div id="fpRc" class="fp-bars"></div></section>`;
   }
   let pos = '', more = '';
