@@ -1066,10 +1066,10 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
       <a href="#piyasalar" class="opt">Grafikler</a>
       <a href="#borsa" data-area="bist">Hisseler</a>
       <a href="#bist-karsilastir" data-area="bist">Karşılaştır</a>
-      <a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a>
-      <a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a>
-      <a href="#borsa" data-area="fon">Borsa yatırım fonları</a>
-      <a href="#bist-karsilastir" data-area="fon" class="opt">Fon karşılaştır</a>
+      <div class="nav-dd" data-area="fon">
+        <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
+        <div class="nav-dd-menu"><a href="#tum-fonlar" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-ft="E">Emeklilik fonları</a><a href="#borsa">Borsa yatırım fonları</a><a href="#bist-karsilastir">Fon karşılaştır</a></div>
+      </div>
       <a href="#borsa" data-area="etf">ETF’ler</a>
       <a href="#karsilastir" data-area="etf">Karşılaştır</a>
       <a href="#yatirsaydin" data-area="etf" class="opt">1000 $ yatırsaydım</a>
