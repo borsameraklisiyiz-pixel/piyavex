@@ -1,0 +1,16 @@
+{
+  "name": "Sinanla Finans",
+  "short_name": "Sinanla Finans",
+  "description": "Borsa İstanbul, fonlar, ABD borsası, ETF’ler ve kripto paralar tek ekranda.",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#6e0d25",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
