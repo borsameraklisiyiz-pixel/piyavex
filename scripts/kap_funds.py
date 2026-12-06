@@ -10,8 +10,8 @@ import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -219,30 +219,34 @@ def details(out: Path, data, budget_min, max_age_days):
     todo.sort(key=lambda x: (x[0], x[1]))
     end = now + budget_min * 60
     done = fail = 0
-
-    def one(r):
+    limited = 0
+    for _, _, r in todo:
         if time.time() > end:
-            return None
+            break
+        err = 'boş sayfa'
         try:
             d = detail(r[0], r[7])
-        except Exception as e:  # noqa: BLE001
-            return ('err', r[0], repr(e)[:120])
-        if not d:
-            return ('err', r[0], 'boş sayfa')
-        d['t'] = datetime.now(timezone.utc).strftime('%Y-%m-%d')
-        (fd / f'{r[0]}.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')))
-        return ('ok', r[0], '')
-
-    with ThreadPoolExecutor(4) as ex:
-        for res in ex.map(one, [x[2] for x in todo]):
-            if res is None:
+            limited = 0
+        except urllib.error.HTTPError as e:
+            if e.code == 429:  # KAP istek sınırı: bekle, üst üste olursa bu çalışmayı bitir
+                limited += 1
+                if limited >= 3:
+                    print('KAP istek sınırına takıldı, kalanlar sonraki çalışmaya', file=sys.stderr)
+                    break
+                time.sleep(60 * limited)
                 continue
-            if res[0] == 'ok':
-                done += 1
-            else:
-                fail += 1
-                if fail <= 15:
-                    print('fon sayfası alınamadı:', res[1], res[2], file=sys.stderr)
+            d, err = None, repr(e)[:120]
+        except Exception as e:  # noqa: BLE001
+            d, err = None, repr(e)[:120]
+        if d:
+            d['t'] = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+            (fd / f'{r[0]}.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')))
+            done += 1
+        else:
+            fail += 1
+            if fail <= 15:
+                print('fon sayfası alınamadı:', r[0], err, file=sys.stderr)
+        time.sleep(1.2)
     print(f'fon ayrıntıları: {done} güncellendi, {fail} hata, {max(0, len(todo) - done - fail)} sonraya kaldı', file=sys.stderr)
 
 
