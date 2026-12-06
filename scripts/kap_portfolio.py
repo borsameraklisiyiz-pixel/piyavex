@@ -156,8 +156,143 @@ def classify(h):
     return None
 
 
+def numx(s):
+    """Hem 1.234,56 hem 1,234.56 biçimini okur; %, boşluk ve eksi işaretinin yeri önemsiz"""
+    s = (s or '').replace('%', '').replace(' ', '').strip()
+    neg = s.startswith('-') or s.endswith('-') or '(' in s
+    s = s.strip('-()')
+    if not s or not re.fullmatch(r'[\d.,]+', s):
+        return None
+    if ',' in s and '.' in s:
+        s = s.replace('.', '').replace(',', '.') if s.rfind(',') > s.rfind('.') else s.replace(',', '')
+    elif ',' in s:
+        s = s.replace(',', '') if s.count(',') > 1 else s.replace(',', '.')
+    elif s.count('.') > 1:
+        s = s.replace('.', '')
+    try:
+        v = float(s)
+    except ValueError:
+        return None
+    return -v if neg else v
+
+
+CLS_B = [
+    (r'YABANCI HİSSE', ('Yabancı hisse', 'h')), (r'HİSSE', ('Hisse senedi', 'h')), (r'VARANT|OPSİYON|VİOP İŞLEM|SWAP|FORWARD', ('Türev', '-')),
+    (r'DEVLET TAHV|HAZİNE', ('Devlet tahvili', 'b')), (r'KİRA SERT', ('Kira sertifikası', 'b')), (r'YABANCI SABİT|EUROBOND', ('Eurobond', 'b')),
+    (r'BANKA BONO|FİNANSMAN BONO|ÖZEL SEKTÖR|VARLIĞA DAYALI|GELİR ORTAKLIĞI|GELİRE ENDEKS|DÖVİZE ENDEKS|İPOTEĞE', ('Özel sektör borçlanma', 'b')),
+    (r'ALTIN|KIYMETLİ MADEN|GÜMÜŞ', ('Kıymetli maden', 'b')), (r'KATILMA HESAB', ('Katılım hesabı', 'x')),
+    (r'BORSA YATIRIM FON', ('Borsa yatırım fonu', 'f')), (r'KATILMA BELGE|YATIRIM FON|GİRİŞİM|GAYRİMENKUL', ('Yatırım fonu', 'f')),
+    (r'VİOP NAKİT|TEMİNAT', ('VİOP teminatı', 'x')), (r'REPO', ('Repo / ters repo', 'x')), (r'PARA PİYASASI', ('Takasbank para piyasası', 'x')),
+    (r'MEVDUAT', ('Mevduat', 'x')), (r'DÖVİZ', ('Döviz', 'x')), (r'DİĞER', ('Diğer', 'b')),
+]
+ORT_B = [('Hisse Senedi', 'Hisse senedi'), ('Devlet Tahvili Repo', 'Repo / ters repo'), ('Hazine Bonosu Repo', 'Repo / ters repo'), ('Devlet Tahvili', 'Devlet tahvili'),
+         ('Özel Sektör Tahvili', 'Özel sektör tahvili'), ('Finansman Bonosu', 'Finansman bonosu'), ('Banka Bonosu', 'Banka bonosu'), ('Hazine Bonosu', 'Hazine bonosu'),
+         ('Varlığa Dayalı Menkuller', 'Varlığa dayalı menkul'), ('Katılma Hesabı', 'Katılım hesabı'), ('Katılma Belgesi', 'Yatırım fonu'),
+         ('Takasbank Para Piyasası', 'Takasbank para piyasası'), ('Kıymetli Madenler', 'Kıymetli maden'), ('VİOP Nakit Teminat İşlemleri', 'Teminat'),
+         ('Euro Bond (Euro Tahvil Türk)', 'Eurobond'), ('Yabancı Hisse Senetleri', 'Yabancı hisse'), ('Vadeli Mevduat Döviz', 'Mevduat'),
+         ('Borsa Yatırım Fonu', 'Borsa yatırım fonu'), ('Kira Sertifikası', 'Kira sertifikası'), ('Mevduat', 'Mevduat')]
+NUMX = r'-?%?-?[\d.,]*\d%?'
+
+
+def parse_b(t, code, head_only=False):
+    """İkinci yaygın şablon ("1- FONU TANITICI BİLGİLER", "3- FON PORTFÖY DEĞERİ TABLOSU")"""
+    flat = re.sub(r'\s+', ' ', t)
+    head = flat[:8000]
+
+    def f(pat):
+        m = re.search(pat + r'\s*:\s*(' + NUMX + ')', head)
+        return numx(m.group(1)) if m else None
+    r = {'ay': None, 'v': f(r'TOPLAM DEĞER\s*/\s*NET VARLIK DEĞERİ'), 'n': f(r'KATILMA PAYI SAYISI'),
+         'p': f(r'AY SONU KATILMA PAYI FİYATI'), 'pp': f(r'ÖNCEKİ AY KATILMA PAYI FİYATI'),
+         'r1': f(r'AYLIK KATILMA PAYI FİYATI ARTIŞ ORANI'), 'ry': f(r'YILBAŞINA GÖRE FİYAT ARTIŞ ORANI'),
+         'r12': f(r'YILLIK KATILMA PAYI FİYATI ARTIŞ ORANI'), 'gider': None}
+    if r['v'] is None or r['p'] is None:
+        return None
+    fsec = head.split('AYLIK ORTALAMA PORTFÖYDEKİ', 1)[-1].split('G. AYLIK', 1)[0]
+    ort = {}
+    for k, lbl in ORT_B:
+        m = re.search(r'(?<![\wİıŞşĞğÜüÖöÇç])' + re.escape(k) + r'\s*:\s*(' + NUMX + ')', fsec)
+        if m:
+            v = numx(m.group(1))
+            if v:
+                ort[lbl] = round(ort.get(lbl, 0) + v, 2)
+            fsec = fsec.replace(m.group(0), ' ')
+    r['ort'] = ort
+    if head_only:
+        return r
+    sec = t.split('3- FON PORTFÖY DEĞERİ TABLOSU', 1)[-1]
+    sec = re.split(r'\n\s*4- FON TOPLAM DEĞERİ', sec, maxsplit=1)[0]
+    cur, agg, order, dag = None, {}, [], {}
+    for ln in sec.split('\n'):
+        s = re.sub(r'\s+', ' ', ln).strip()
+        if not s:
+            continue
+        mh = re.match(r'^[A-ZÇĞİÖŞÜ]{1,2}\)\s+(.+)$', s)
+        if mh:
+            cur = next((v for pat, v in CLS_B if re.search(pat, mh.group(1))), ('Diğer', 'b'))
+            continue
+        if cur is None:
+            continue
+        if s.startswith('GRUP TOPLAMI'):
+            last = s.split()[-1]
+            w = numx(last) if '%' not in last else None
+            if w is not None and cur[1] != '-':
+                dag[cur[0]] = round(dag.get(cur[0], 0) + w, 2)
+            continue
+        if cur[1] in 'x-':
+            continue
+        tok = s.split()
+        if not tok or tok[0] not in CUR and tok[0] != 'TRY':
+            continue
+        pi = next((i for i, x in enumerate(tok) if '%' in x), None)
+        nums = [i for i, x in enumerate(tok[:pi]) if re.fullmatch(r'-?[\d.,]*\d', x) and numx(x) is not None and not re.fullmatch(r'\d\d\.\d\d\.\d\d(\d\d)?', x)]
+        if not nums:
+            continue
+        if pi is not None and pi + 2 < len(tok) + 1 and len(tok) - pi == 3 and '%' not in tok[-1]:
+            w = numx(tok[-1])
+        else:
+            val = numx(tok[nums[-1]])
+            w = val / r['v'] * 100 if val is not None and r['v'] else None
+        if w is None:
+            continue
+        isin = next((x for x in tok if ISIN.match(x)), None)
+        first = nums[0]
+        sym = isin if cur[1] == 'b' and isin else (tok[first - 1] if first > 1 and re.fullmatch(r'[A-Z0-9.]{2,8}', tok[first - 1]) else (isin or ' '.join(tok[1:4])))
+        nm = ' '.join(x for x in tok[1:first - (0 if cur[1] == 'b' else 1)] if not re.search(r'\d', x))[:40]
+        nom = numx(tok[first]) if cur[1] in 'hf' else None
+        key = (cur[0], sym)
+        if key not in agg:
+            agg[key] = [sym, cur[0], 0.0, None, nm]
+            order.append(key)
+        a = agg[key]
+        a[2] += w
+        if nom is not None:
+            a[3] = (a[3] or 0) + nom
+    hs = [agg[k] for k in order]
+    for a in hs:
+        a[2] = round(a[2], 2)
+        if a[3] is not None:
+            a[3] = round(a[3], 2)
+    for k in ('Repo / ters repo', 'Takasbank para piyasası', 'Mevduat', 'Katılım hesabı', 'VİOP teminatı', 'Döviz'):
+        if dag.get(k):
+            hs.append([k, k, dag[k], None, ''])
+    if not dag:
+        for a in hs:
+            dag[a[1]] = round(dag.get(a[1], 0) + a[2], 2)
+    rest = round(100 - sum(dag.values()), 2)
+    if abs(rest) >= 0.05:
+        dag['Diğer (alacak, borç, nakit)'] = rest
+    r['dag'] = {k: v for k, v in sorted(dag.items(), key=lambda kv: -kv[1]) if abs(v) >= 0.01}
+    r['h'] = sorted([a for a in hs if abs(a[2]) >= 0.005], key=lambda a: -a[2])
+    if any(abs(v) > 150 for v in r['dag'].values()) or not r['h']:
+        r['dag'] = r['h'] = None   # tablo okunamadı (bozuk metin): yalnızca başlık değerleri kalır
+    return r
+
+
 def parse(text, code, head_only=False):
     t = text.replace('\f', '\n')
+    if 'III-FON PORTF' not in t and ('1- FONU TANITICI' in t or '3- FON PORTFÖY DEĞERİ TABLOSU' in t or 'KATILMA PAYI FİYATI' in t):
+        return parse_b(t, code, head_only)
     if 'Toplam Değer' not in t or not head_only and 'III-FON PORTF' not in t:
         return None
     lines = [ln for ln in t.split('\n')]
@@ -381,6 +516,9 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
     (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
 
     done = st.setdefault('done', {})    # KOD -> {ay: disclosureIndex}
+    if st.get('ver') != 2:   # ikinci rapor şablonu eklendi: okunamayanları yeniden dene
+        st['bad'] = {}
+        st['ver'] = 2
     # eski sürümün ay sandığı haftalık rapor kayıtlarını temizle
     for key in ('idx', 'done', 'bad'):
         for c, d in list(st.get(key, {}).items()):
