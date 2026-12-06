@@ -3047,7 +3047,7 @@ $('#tefasGo').addEventListener('submit', e => {
   e.preventDefault();
   const k = $('#tefasCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (k.length < 3) { $('#tefasCode').focus(); return; }
-  open('https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=' + encodeURIComponent(k), '_blank', 'noopener');
+  openFund(k);
 });
 setInterval(() => { if (document.visibilityState === 'visible') { renderSideTop(); renderBistMovers(); } }, 30000);
 
@@ -3314,4 +3314,145 @@ function hmOpen(on, scroll) {
 }
 $('#hmTg').addEventListener('click', () => hmOpen(!$('#piyasalar').classList.contains('hm-on'), true));
 document.addEventListener('click', e => { const l = e.target.closest('a[href="#bist-harita"],a[href="#etf-harita"]'); if (l) hmOpen(true, false); }, true);
+
+/* ======================= Tüm fonlar (KAP listesi: live/funds.json) ve fon sayfası (live/fd/KOD.json) ======================= */
+var tf = null;
+const TF_PAGE = 60;
+function tfInit() {
+  if (tf && tf.p) return tf.p;
+  if (!tf) tf = { j: null, by: new Map(), g: 'Y', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
+  tf.err = false;
+  tf.p = liveGet('funds.json', 36e5).then(j => {
+    if (j && Array.isArray(j.f)) { tf.j = j; for (const r of j.f) tf.by.set(r[0], r); } else { tf.err = true; tf.p = null; }
+    tfOpts(); tfRender(); return j;
+  });
+  return tf.p;
+}
+const tfKur = r => (tf.j && tf.j.k[r[2]]) || '';
+const kurShort = s => s.replace(/\s+(PORTFÖY|EMEKLİLİK|HAYAT).*$/i, m => ' ' + m.trim().split(/\s+/)[0]).replace(/\s+A\.?\s?Ş\.?$/i, '');
+function tfOpts() {
+  if (!tf.j) return;
+  const rows = tf.j.f.filter(r => r[6] === tf.g);
+  const opt = (sel, vals, lbl) => { const cur = $(sel).value; $(sel).innerHTML = `<option value="">${lbl}: Tümü</option>` + vals.map(v => `<option value="${esc(v[0])}">${esc(v[1])}</option>`).join(''); if (vals.some(v => String(v[0]) === cur)) $(sel).value = cur; };
+  const kurs = [...new Set(rows.map(r => r[2]))].map(i => [i, tf.j.k[i]]).sort((a, b) => a[1].localeCompare(b[1], 'tr'));
+  const uniq = i => [...new Set(rows.map(r => r[i]))].sort((a, b) => a.localeCompare(b, 'tr')).map(v => [v, v]);
+  opt('#tfKur', kurs, 'Kurucu'); opt('#tfSem', uniq(3), tf.g === 'E' ? 'Tür' : 'Şemsiye'); opt('#tfKat', uniq(4), 'Kategori');
+  $('#tfSerbL').hidden = tf.g !== 'Y';
+  const cY = tf.j.f.filter(r => r[6] === 'Y' && !r[5]).length, cS = tf.j.f.filter(r => r[6] === 'Y' && r[5]).length, cE = tf.j.f.filter(r => r[6] === 'E').length;
+  $$('#tfTabs [data-g]').forEach(b => { b.classList.toggle('on', b.dataset.g === tf.g); const c = b.querySelector('i'); if (c) c.textContent = b.dataset.g === 'Y' ? cY + (tf.serb ? cS : 0) : cE; });
+}
+function tfRows() {
+  const q = tf.q.toLocaleUpperCase('tr').trim();
+  let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) &&
+    (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) &&
+    (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)));
+  const key = { c: r => r[0], n: r => r[1], s: r => r[3], k: r => r[4], u: r => tfKur(r) }[tf.sort] || (r => r[0]);
+  return L.sort((a, b) => key(a).localeCompare(key(b), 'tr') * tf.dir);
+}
+function tfRender() {
+  if (!tf) return;
+  const body = $('#tfBody'); if (!body) return;
+  if (!tf.j) { body.innerHTML = `<tr><td colspan="5" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
+  const L = tfRows(), show = L.slice(0, tf.n);
+  $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} fon` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
+  body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td></tr>`).join('') ||
+    '<tr><td colspan="5" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
+  $('#tfMore').hidden = L.length <= tf.n;
+  $$('#tfHead th[data-s]').forEach(th => { th.classList.toggle('on', th.dataset.s === tf.sort); th.dataset.dir = th.dataset.s === tf.sort ? (tf.dir > 0 ? '▲' : '▼') : ''; });
+}
+$('#tfTabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; tf.g = b.dataset.g; tf.kur = tf.sem = tf.kat = ''; tf.n = TF_PAGE; tfOpts(); $('#tfKur').value = $('#tfSem').value = $('#tfKat').value = ''; tfRender(); });
+$('#tfQ').addEventListener('input', e => { tf.q = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfKur').addEventListener('change', e => { tf.kur = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfSerb').addEventListener('change', e => { tf.serb = e.target.checked; tf.n = TF_PAGE; tfOpts(); tfRender(); });
+$('#tfMore').addEventListener('click', () => { tf.n += TF_PAGE * 2; tfRender(); });
+$('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = 1; } tfRender(); });
+$('#tfBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); });
+$('#tfBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f); } });
+// menüdeki "Yatırım fonları" / "Emeklilik fonları" bağlantıları sekmeyi seçer
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[data-ft]'); if (!l) return;
+  tfInit().then(() => { tf.g = l.dataset.ft; tf.kur = tf.sem = tf.kat = ''; tf.n = TF_PAGE; tfOpts(); tfRender(); });
+}, true);
+{ const el = $('#tum-fonlar'); if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); tfInit(); } }, { rootMargin: '800px' }); io.observe(el); } else tfInit(); }
+
+/* ---- fon sayfası ---- */
+const fSheet = $('#fundSheet');
+let fCode = '';
+const kapUrl = r => `https://www.kap.org.tr/tr/fon-bilgileri/genel/${r[7] || r[0].toLowerCase()}`;
+const tefasUrl = c => 'https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=' + encodeURIComponent(c);
+const humanKey = k => k.replace(/([a-zı])([A-ZİÇĞÖŞÜ])/g, '$1 $2').replace(/^./, c => c.toLocaleUpperCase('tr')).replace(/ Yuzde$/, ' (%)').replace(/ Orani/g, ' oranı');
+function riskBar(v) {
+  const n = +v; if (!(n >= 1 && n <= 7)) return esc(v || '—');
+  return `<span class="fs-risk">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i === n ? 'on' : ''}">${i}</i>`).join('')}</span>`;
+}
+function fundHtml(r, d) {
+  const kur = tfKur(r);
+  const facts = [['Kurucu', esc(kur)], [r[6] === 'E' ? 'Fon türü' : 'Şemsiye', esc(r[3])], ['Kategori', esc(r[4])]];
+  if (d) {
+    if (d.ucret) facts.push(['Yıllık yönetim ücreti', '%' + esc(d.ucret)]);
+    if (d.risk) facts.push(['Risk değeri (1–7)', riskBar(d.risk)]);
+    if (d.giris) facts.push(['Giriş komisyonu', esc(d.giris)]);
+    if (d.cikis) facts.push(['Çıkış komisyonu', esc(d.cikis)]);
+    if (d.perf) facts.push(['Performans ücreti', '%' + esc(d.perf)]);
+    if (d.alim && d.alim.alinabilecekAsgariPayAdedi) facts.push(['En az alım', esc(d.alim.alinabilecekAsgariPayAdedi) + ' pay']);
+    if (d.isin) facts.push(['ISIN', esc(d.isin)]);
+    if (d.arz) facts.push(['Halka arz tarihi', esc(d.arz)]);
+    if (d.sure) facts.push(['Süre', esc(d.sure.charAt(0) + d.sure.slice(1).toLocaleLowerCase('tr'))]);
+    if (d.denetim) facts.push(['Bağımsız denetim', esc(d.denetim)]);
+  }
+  facts.push(['Yatırımcı', r[5] ? 'Yalnızca nitelikli yatırımcı (serbest fon)' : 'Herkese açık']);
+  const same = tf.j.f.filter(x => x[2] === r[2] && x[0] !== r[0] && x[6] === r[6] && (r[5] || !x[5]) && x[4] === r[4]).slice(0, 12);
+  const kat = tf.j.f.filter(x => x[4] === r[4] && x[2] !== r[2] && x[6] === r[6] && !x[5]).slice(0, 12);
+  const chips = L => L.map(x => `<button type="button" class="fs-chip" data-f="${esc(x[0])}" title="${esc(x[1])}"><b>${esc(x[0])}</b>${esc(kurShort(tfKur(x)))}</button>`).join('');
+  const card = (t, inner, cls = '') => `<section class="panel fs-card ${cls}"><h3>${t}</h3>${inner}</section>`;
+  let main = '';
+  if (d && d.strateji) main += card('Yatırım stratejisi', `<p class="fs-txt">${esc(d.strateji)}</p>`);
+  if (d && d.olcut && d.olcut.length) main += card('Karşılaştırma ölçütü', `<ul class="fs-ol">${d.olcut.map(([n, o]) => `<li><span>${esc(n)}</span><b>${o ? '%' + esc(o) : ''}</b></li>`).join('')}</ul>`);
+  if (d && d.bant && d.bant.length) {
+    const keys = [...new Set(d.bant.flatMap(x => Object.keys(x)))].slice(0, 6);
+    main += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+  }
+  main += card('Portföy dağılımı', `<p class="fs-txt">Fonun elindeki hisseler, tahviller ve diğer varlıklar her ay KAP’ta “Portföy Dağılım Raporu” olarak yayımlanır. Bu raporları sitemize aktarma işi sürüyor; şimdilik en güncel raporu KAP’taki fon sayfasının <b>Bildirimler</b> bölümünde görebilirsiniz.</p><a class="btn ghost-d small" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP’ta fon bildirimleri ↗</a>`);
+  if (d && d.alim) {
+    const a = d.alim;
+    main += card('Alım-satım esasları ve valör', [a.alimSatimSaatleri && `<p class="fs-txt">${esc(a.alimSatimSaatleri)}</p>`, a.alimSatimYerleri && `<p class="fs-txt">${esc(a.alimSatimYerleri)}</p>`,
+      a.digerOnemliBilgiler && `<details class="fs-more"><summary>Diğer önemli bilgiler</summary><p class="fs-txt">${esc(a.digerOnemliBilgiler)}</p></details>`].filter(Boolean).join(''));
+  }
+  const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])];
+  if (ppl.length) main += card('Fonu yönetenler', `<ul class="fs-ol">${ppl.map(([n, g]) => `<li><span>${esc(n)}</span><small>${g}</small></li>`).join('')}</ul>`);
+  if (same.length) main += card('Aynı kurucunun bu kategorideki diğer fonları', `<div class="fs-chips">${chips(same)}</div>`);
+  if (kat.length) main += card(`Diğer ${esc(r[4].toLocaleLowerCase('tr'))} fonları`, `<div class="fs-chips">${chips(kat)}</div>`);
+  const links = `<div class="fs-links">
+      <a class="btn" href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">Fiyat ve getiri — TEFAS ↗</a>
+      <a class="btn ghost-d" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP fon sayfası ↗</a>
+      ${d && d.web && /^https?:\/\//.test(d.web) ? `<a class="btn ghost-d" href="${esc(d.web)}" target="_blank" rel="noopener">Kurucunun fon sayfası ↗</a>` : ''}
+    </div>`;
+  return `<header class="fs-head"><div><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])}</p><h2 id="fTitle">${esc(r[0])}</h2><p class="fs-name">${esc(r[1])}</p></div>${links}</header>
+    <div class="fs-grid"><div class="fs-main">${main}</div>
+    <aside class="fs-side">${card('Fon bilgileri', `<dl class="fs-facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>${d ? `<p class="note">Kaynak: KAP, ${esc(d.t || '')}</p>` : '<p class="note">Ayrıntılar yükleniyor ya da henüz alınmadı.</p>'}`)}</aside></div>`;
+}
+async function openFund(code) {
+  await tfInit();
+  const r = tf.by.get(code); if (!r) { open(tefasUrl(code), '_blank', 'noopener'); return; }
+  fCode = code;
+  if (document.body.dataset.area !== 'fon') setArea('fon', { keepChart: true });
+  $('#fBody').innerHTML = fundHtml(r, null);
+  fSheet.hidden = false; document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
+  const d = await liveGet(`fd/${code}.json`, 864e5);
+  if (fCode === code && !fSheet.hidden) $('#fBody').innerHTML = fundHtml(r, d);
+}
+const closeFund = () => { fSheet.hidden = true; document.body.classList.remove('noscroll'); };
+$('#fClose').addEventListener('click', closeFund);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fSheet.hidden) closeFund(); });
+$('#fBody').addEventListener('click', e => { const c = e.target.closest('.fs-chip'); if (c) openFund(c.dataset.f); });
+$('#fPf').addEventListener('click', () => {
+  const r = tf && tf.by.get(fCode); if (!r) return;
+  closeFund();
+  form.querySelector('input[value=fon]').checked = true; syncKind();
+  $('#fSym').value = r[0]; $('#fQty').value = ''; $('#fCost').value = ''; $('#fPx').value = '';
+  $('#fMsg').textContent = `${r[0]}: adet, alış fiyatı ve TEFAS’taki güncel fiyatı (₺) girin.`;
+  $('#portfoy').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#fQty').focus({ preventScroll: true }), 500);
+});
 }

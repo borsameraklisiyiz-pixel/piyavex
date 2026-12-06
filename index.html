@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=e3b1412d">
+<link rel="stylesheet" href="css/style.css?v=4c546db5">
 </head>
 <body>
 
@@ -53,8 +53,10 @@
       <a href="#piyasalar" class="opt">Grafikler</a>
       <a href="#borsa" data-area="bist">Hisseler</a>
       <a href="#bist-karsilastir" data-area="bist">Karşılaştır</a>
-      <a href="#borsa" data-area="fon">Fonlar</a>
-      <a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a>
+      <a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a>
+      <a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a>
+      <a href="#borsa" data-area="fon">Borsa yatırım fonları</a>
+      <a href="#bist-karsilastir" data-area="fon" class="opt">Fon karşılaştır</a>
       <a href="#borsa" data-area="etf">ETF’ler</a>
       <a href="#karsilastir" data-area="etf">Karşılaştır</a>
       <a href="#yatirsaydin" data-area="etf" class="opt">1000 $ yatırsaydım</a>
@@ -88,7 +90,7 @@
       <div class="hero-pills" id="heroPills" aria-label="Canlı göstergeler"></div>
       <div class="hero-actions">
         <a class="btn light" href="#borsa" data-area="bist">Borsa İstanbul tablosu</a>
-        <a class="btn light" href="#borsa" data-area="fon">Fon tablosu</a>
+        <a class="btn light" href="#tum-fonlar" data-area="fon" data-ft="Y">Tüm fonlar</a>
         <a class="btn light" href="#borsa" data-area="etf">ETF tablosu</a>
         <a class="btn light" href="#kim-aldi" data-area="us">Kim aldı, kim sattı?</a>
         <a class="btn light" href="#alim-satim" data-area="kripto">Canlı alım-satım</a>
@@ -283,6 +285,38 @@
         <p class="note">En büyük 100 hisse, sektörlere göre. Kutunun büyüklüğü seçtiğiniz ölçüye, rengi günlük değişime göre (koyu yeşil +%5 ve üstü, koyu kırmızı −%5 ve altı). Kutuya tıklayın, hissenin sayfası açılsın.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- TÜM FONLAR -->
+<section class="band tf" id="tum-fonlar" data-area="fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Tüm fonlar</h2>
+      <p>KAP’ta kayıtlı bütün yatırım ve emeklilik fonları. Kurucuya, şemsiyeye ve kategoriye göre süzün; fona tıklayın, fon sayfası açılsın.</p>
+    </div>
+    <div class="tf-tabs" id="tfTabs" role="tablist">
+      <button type="button" data-g="Y" class="on">Yatırım fonları <i></i></button>
+      <button type="button" data-g="E">Emeklilik fonları <i></i></button>
+      <a href="#borsa">Borsa yatırım fonları</a>
+      <a href="#bist-karsilastir">Fon karşılaştır</a>
+    </div>
+    <div class="tf-bar">
+      <input id="tfQ" type="search" placeholder="Fon kodu, adı ya da kurucu ara (ör. AFT, altın, Ak Portföy)" aria-label="Fon ara" autocomplete="off" spellcheck="false">
+      <select id="tfKur" aria-label="Kurucu"><option value="">Kurucu: Tümü</option></select>
+      <select id="tfSem" aria-label="Şemsiye"><option value="">Şemsiye: Tümü</option></select>
+      <select id="tfKat" aria-label="Kategori"><option value="">Kategori: Tümü</option></select>
+      <label class="tf-chk" id="tfSerbL"><input type="checkbox" id="tfSerb"> Serbest fonları da göster</label>
+    </div>
+    <p class="tf-cnt" id="tfCnt"></p>
+    <div class="scroll tf-scroll">
+      <table class="pf-table tf-table">
+        <thead id="tfHead"><tr><th data-s="c">Kod</th><th data-s="n">Fon adı</th><th data-s="s">Şemsiye</th><th data-s="k">Kategori</th><th data-s="u">Kurucu</th></tr></thead>
+        <tbody id="tfBody"><tr><td colspan="5" class="note">Fon listesi yükleniyor…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="nw-more"><button class="btn ghost-d small" id="tfMore" type="button" hidden>Daha fazla fon göster</button></div>
+    <p class="note">Fon listesi ve fon bilgileri KAP’tan (Kamuyu Aydınlatma Platformu) her gün güncellenir. Fon fiyatları ve getirileri yalnızca TEFAS’ta yayımlandığı için fon sayfasındaki TEFAS bağlantısından görülebilir. Serbest fonlar yalnızca nitelikli yatırımcılara satılır.</p>
   </div>
 </section>
 
@@ -641,6 +675,14 @@
 
 </main>
 
+<!-- FON SAYFASI -->
+<div class="sheet" id="fundSheet" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="sheet-in">
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="fClose" type="button">← Geri</button><span>Fon sayfası</span><button class="btn small" id="fPf" type="button">Portföye ekle</button></div>
+    <div class="wrap" id="fBody"></div>
+  </div>
+</div>
+
 <!-- ETF PAGE -->
 <div class="sheet" id="etfSheet" hidden role="dialog" aria-modal="true" aria-labelledby="eTitle">
   <div class="sheet-in">
@@ -768,7 +810,7 @@
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#borsa" data-area="fon">Fonlar</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-area="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> Sinanla Finans</p>
   </div>
@@ -790,6 +832,6 @@
   });
 })();
 </script>
-<script src="js/app.min.js?v=7bf53435"></script>
+<script src="js/app.min.js?v=e0c31d0a"></script>
 </body>
 </html>
