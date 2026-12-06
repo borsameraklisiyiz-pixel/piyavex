@@ -1090,3 +1090,7 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 .dv-y{color:var(--bord);font-weight:800}
 @media (max-width:1000px){.dv-bar{grid-template-columns:1fr 1fr}.dv-bar input[type=search]{grid-column:auto}}
 @media (max-width:640px){.dv-bar{grid-template-columns:1fr}.dv-table .dv-h{display:none}.dv-table .asset small{max-width:150px}}
+/* telefonda üst çubuk: "Giriş yap" kesilmesin */
+@media (max-width:480px){.top-in>*{flex:none}.logo{min-width:0;flex:0 1 auto}.acct-btn{padding:0 10px;font-size:13px}.acct-btn:not(.in) span{display:none}.acct-btn:not(.in)::after{content:"Giriş"}.top-in{gap:6px}}
+@media (max-width:400px){.logo b{font-size:15px;letter-spacing:0}.logo svg{width:30px;height:30px}.logo{gap:6px}.gs-btn,.pf-btn{width:38px!important;height:38px!important}}
+@media (max-width:370px){.logo b{font-size:13.5px}.top-in{gap:5px}.acct-btn{padding:0 8px}}
