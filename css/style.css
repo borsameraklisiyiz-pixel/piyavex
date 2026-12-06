@@ -1096,3 +1096,52 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 @media (max-width:370px){.logo b{font-size:13.5px}.top-in{gap:5px}.acct-btn{padding:0 8px}}
 .fp-span2{grid-column:span 2}@media (max-width:1100px){.fp-span2{grid-column:auto}}
 .fp-rc{grid-template-columns:110px 1fr 80px}
+/* fon sayfası v2: karşılaştırma düğmeleri, üç küçük grafik kartı, dikey getiri sütunları, çubuklu varlık dağılımı */
+.fp-cmp{margin:10px 0 4px}
+.fp-cmp button{border-radius:9px;padding:6px 12px;background:var(--soft);box-shadow:0 2px 0 var(--line)}
+.fp-cmp button i{width:auto;height:auto;border-radius:0;opacity:1;font-style:normal;font-weight:800;color:var(--mute)}
+.fp-cmp button.on{border-color:var(--c);background:#fff;box-shadow:0 2px 0 var(--c)}
+.fp-cmp button.on i{color:var(--c)}
+.fp-mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fp-mini{padding:14px 14px 8px}
+.fp-mini h4{margin:0;font:600 13.5px Inter,sans-serif;color:var(--mute)}
+.fp-mh{display:flex;align-items:baseline;gap:8px;margin:4px 0 8px;min-height:26px}
+.fp-mh b{font:800 19px Archivo,Inter,sans-serif;letter-spacing:-.01em}
+.fp-mh small{color:var(--mute);font-size:12px;font-weight:600}
+.fp-mini .fp-bars{min-height:132px}
+.fp-mb{fill:#ead3d9}.fp-mb.last{fill:#cf9aa8}
+.fp-mb.up{fill:var(--upbg)}.fp-mb.down{fill:var(--downbg)}
+.fp-mcap{stroke:#c9a3ae;stroke-width:2.5}.fp-mcap.last{stroke:var(--bord)}
+.fp-mcap.up{stroke:var(--up)}.fp-mcap.down{stroke:var(--down)}
+.fp-mnote{margin:-6px 2px 0}
+.fp-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.fp-ch h3{margin:0!important}
+.fp-sel{border:1px solid var(--line);background:var(--soft);border-radius:9px;padding:6px 10px;font:700 13px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.fp-rcb{opacity:.82}.fp-rcb.me{opacity:1}
+.fp-rcv{font:700 12.5px Inter,sans-serif}.fp-rcv.up{fill:var(--up)}.fp-rcv.down{fill:var(--down)}
+.fp-rcn{font-weight:600;fill:var(--ink)}.fp-rcn.me{font-weight:800}
+.fp-dag2{list-style:none;margin:0;padding:0}
+.fp-dag2 li{padding:8px 0}
+.fp-dag2 li div{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:6px}
+.fp-dag2 li div b{white-space:nowrap}
+.fp-dag2 li>i{display:block;height:8px;border-radius:999px;background:var(--soft);box-shadow:inset 0 1px 2px rgba(63,6,20,.12);overflow:hidden}
+.fp-dag2 li>i b{display:block;height:100%;border-radius:999px;background-image:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 60%)!important;background-blend-mode:normal}
+@media (max-width:760px){.fp-mini3{grid-template-columns:minmax(0,1fr)}}
+
+/* hafif 3D: kartlarda derinlik, imleçle eğilme (yalnız fareyle), düğmelerde basma hissi */
+:root{--sh:0 1px 1px rgba(63,6,20,.05),0 2px 4px -1px rgba(63,6,20,.06),0 12px 28px -14px rgba(63,6,20,.28)}
+.panel,.mv-card,.ct-card{background-image:linear-gradient(180deg,#fff,#fffafb)}
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0));transition:transform .25s ease,box-shadow .25s ease;will-change:transform}
+.tilt.tilting{--ty:-3px;box-shadow:0 2px 4px rgba(63,6,20,.06),0 22px 40px -18px rgba(63,6,20,.38);transition:transform .08s linear,box-shadow .25s ease}
+.btn,.area-sw button.on,.fp-tabs button.on{box-shadow:0 3px 0 var(--bord-d),0 6px 14px -6px rgba(63,6,20,.45);transition:transform .08s,box-shadow .08s}
+.btn.ghost-d{box-shadow:0 3px 0 var(--line)}
+.btn:active,.area-sw button:active,.fp-tabs button:active,.fp-cmp button:active,.fs-chip:active,.fp-rng button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bord-d)}
+.btn.ghost-d:active,.fp-cmp button:active{box-shadow:0 1px 0 var(--line)}
+.snd-btn{flex:none;align-self:center;margin:0 8px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);display:grid;place-items:center;cursor:pointer;padding:0}
+.snd-btn svg{width:17px;height:17px}
+.snd-btn.off .w{display:none}.snd-btn:not(.off) .x{display:none}
+@media (prefers-reduced-motion:reduce){.tilt,.tilt.tilting{transform:none!important;transition:none}}
+.btn.light{box-shadow:0 3px 0 #e6c6cf,0 8px 18px -8px rgba(0,0,0,.35)}
+.btn.ghost{box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.fp-sel{min-height:0;height:34px;width:auto;flex:none;padding:0 10px}
+.fp-ch .fp-sel{width:auto!important;max-width:170px}
