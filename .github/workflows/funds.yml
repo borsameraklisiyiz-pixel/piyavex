@@ -59,7 +59,7 @@ jobs:
           CODES: ${{ inputs.codes }}
         run: |
           pip install -q pdfplumber
-          if [ -n "$CODES" ]; then python3 -I scripts/kap_portfolio.py --out fon --sample "$CODES" --days 14; exit 0; fi
+          if [ -n "$CODES" ]; then python3 -I scripts/kap_funds.py --out fon --dump "$CODES" || true; python3 -I scripts/kap_portfolio.py --out fon --sample "$CODES" --days 14; exit 0; fi
           python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-20}"
       - name: fon dalına yükle
         env:

@@ -299,8 +299,27 @@ def main():
     ap.add_argument('--details', action='store_true')
     ap.add_argument('--budget', type=float, default=10, help='ayrıntılar için en fazla dakika')
     ap.add_argument('--detail-age', type=float, default=7, help='ayrıntı dosyası kaç günde bir yenilenir')
+    ap.add_argument('--dump', default='', help='inceleme: bu fonların KAP sayfasındaki bütün alanları yaz (virgülle)')
     a = ap.parse_args()
     out = Path(a.out)
+    if a.dump:
+        data = json.loads((out / 'funds.json').read_text()) if (out / 'funds.json').exists() else fund_list(out, 1e9)
+        by = {r[0]: r for r in data['f']}
+        for c in a.dump.upper().split(','):
+            r = by.get(c.strip())
+            if not r:
+                print('yok:', c); continue
+            t = flight(get(f'{BASE}/tr/fon-bilgileri/genel/{r[7]}', timeout=40))
+            walk, dec = resolver(t), json.JSONDecoder()
+            print('=====', c)
+            for m in re.finditer(r'\{"itemName":"((?:[^"\\]|\\.)*)","itemKey":"(\w+)","value":', t):
+                try:
+                    v, _ = dec.raw_decode(t, m.end())
+                except Exception:  # noqa: BLE001
+                    continue
+                print(f'{m.group(2)} | {m.group(1)[:50]} | {json.dumps(walk(v), ensure_ascii=False)[:600]}')
+            time.sleep(1.5)
+        return
     out.mkdir(parents=True, exist_ok=True)
     data = fund_list(out, a.max_age)
     if data and a.details:
