@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8fdb9655">
+<link rel="stylesheet" href="css/style.css?v=3712cd0f">
 </head>
 <body>
 
@@ -62,6 +62,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <a href="#borsa" data-area="bist">Hisseler</a>
       <a href="#bist-karsilastir" data-area="bist">Karşılaştır</a>
+      <a href="#analizler" data-area="bist">Analizler</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-to="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-to="fon">Fon karşılaştır</a></div>
@@ -321,6 +322,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- TEMETTÜ -->
+<!-- ANALİZLER -->
+<section class="band an" id="analizler" data-area="bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Analizler</h2>
+      <p>Borsa İstanbul’un günlük özeti, analistlerin hedef fiyatları ve hisselerin teknik görünümü. Piyasa verisinden otomatik hazırlanır, her veri güncellemesinde yenilenir. <span class="mute">Yatırım tavsiyesi değildir.</span></p>
+    </div>
+    <div class="seg2 an-tabs" id="anTabs" role="tablist" aria-label="Analiz türü"><button type="button" data-t="ozet" class="on" role="tab">Günlük özet</button><button type="button" data-t="hedef" role="tab">Analist hedefleri</button><button type="button" data-t="teknik" role="tab">Teknik görünüm</button></div>
+    <div class="an-body" id="anBody"><div class="panel"><p class="note">Analizler yükleniyor…</p></div></div>
+  </div>
+</section>
+
 <section class="band dv" id="temettu" data-area="bist us etf fon">
   <div class="wrap">
     <div class="sec-head">
@@ -904,6 +917,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=2311d32d"></script>
+<script src="js/app.min.js?v=ec739630"></script>
 </body>
 </html>

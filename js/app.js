@@ -3383,6 +3383,126 @@ $('#eCmpChips').addEventListener('click', e => {
   etfChart(eSym);
 });
 
+/* ======================= ANALİZLER: günlük özet, analist hedefleri, teknik görünüm (kendi verimizden) ======================= */
+var an = null;
+const AN_SEC = { XBANK: 'Bankacılık', XUSIN: 'Sanayi', XUMAL: 'Mali', XUTEK: 'Teknoloji', XUHIZ: 'Hizmetler', XHOLD: 'Holding ve yatırım', XELKT: 'Elektrik', XGIDA: 'Gıda ve içecek',
+  XILTM: 'İletişim', XTRZM: 'Turizm', XSGRT: 'Sigorta', XGMYO: 'Gayrimenkul (GYO)', XULAS: 'Ulaştırma', XMANA: 'Metal ana', XKMYA: 'Kimya ve petrol', XTCRT: 'Ticaret', XTEKS: 'Tekstil',
+  XINSA: 'İnşaat', XBLSM: 'Bilişim', XSPOR: 'Spor', XTAST: 'Taş ve toprak', XMADN: 'Madencilik', XKAGT: 'Orman ve kâğıt', XFINK: 'Finansal kiralama', XAKUR: 'Aracı kurumlar', XYORT: 'Yatırım ortaklıkları' };
+const AN_HEDEF = [['pot', 'En yüksek potansiyel', 'Al ya da güçlü al önerili, hedefe en uzak'], ['guclu', 'Güçlü al', 'Analist ortalaması güçlü al'], ['asan', 'Hedefini aşanlar', 'Fiyatı ortalama hedefin üstünde'], ['tut', 'Tut ve sat önerili', 'Analist ortalaması tut ya da sat']];
+const AN_TEK = [['trend', 'Yükselen trend', 'Fiyat 50 günlüğün, 50 günlük de 200 günlüğün üstünde'], ['dus', 'Düşen trend', 'Fiyat 50 günlüğün, 50 günlük de 200 günlüğün altında'],
+  ['asat', 'Aşırı satım', 'RSI 30’un altında'], ['aalim', 'Aşırı alım', 'RSI 70’in üstünde'], ['zirve', '52 hafta zirvesinde', 'Yıllık zirveye %3’ten yakın'], ['dip', '52 hafta dibinde', 'Yıllık dibe %3’ten yakın'],
+  ['gal', 'Teknik özet: güçlü al', 'Ortalamalar ve osilatörler birlikte güçlü al'], ['gsat', 'Teknik özet: güçlü sat', 'Ortalamalar ve osilatörler birlikte güçlü sat']];
+const taTr = v => v == null ? '—' : v >= 0.5 ? 'Güçlü al' : v >= 0.1 ? 'Al' : v > -0.1 ? 'Nötr' : v > -0.5 ? 'Sat' : 'Güçlü sat';
+const taCls = v => v == null ? '' : v >= 0.1 ? 'r1' : v > -0.1 ? 'r3' : 'r5';
+function anTa(x, k) { const j = mkt.bta; if (!j || !j.ix || j.ix[k] == null) return null; const a = j.a[x.s]; return a ? a[j.ix[k]] : null; }
+function anLoad() {
+  return Promise.all([mkt.bist ? null : loadBist(), loadFund('bist'),
+    memo('bta', () => liveGet('bist_ta.json', 36e5).then(j => { mkt.bta = j && j.a ? Object.assign(j, { ix: Object.fromEntries(j.cols.map((c, i) => [c, i])) }) : null; }))]);
+}
+function anStock() { return (mkt.brows || []).filter(x => x.t === 'H' && x.p); }
+function anRowsTable(L, cols) {
+  return `<div class="scroll"><table class="pf-table an-t"><thead><tr><th>Hisse</th>${cols.map(c => `<th class="r${c[2] ? ' an-h' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${L.map(x => `<tr data-s="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span></td>${cols.map(c => `<td class="r${c[2] ? ' an-h' : ''}">${c[1](x)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="note">Bu ölçüte uyan hisse yok.</td></tr>`}</tbody></table></div>`;
+}
+function anOzet() {
+  const b = mkt.bist, R = mkt.brows || []; if (!b) return '<div class="panel"><p class="note">Borsa verisi alınamadı.</p></div>';
+  const by = s => R.find(x => x.s === s), x100 = by('XU100'), x30 = by('XU030');
+  const t = new Date(b.t), ist = new Date(t.getTime() + 3 * 36e5), hm = ist.getUTCHours() * 60 + ist.getUTCMinutes(), wd = ist.getUTCDay();
+  const closed = wd === 0 || wd === 6 || hm >= 18 * 60 + 10 || hm < 10 * 60;
+  const day = t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'Europe/Istanbul' });
+  const st = anStock(), up = st.filter(x => x.c > 0).length, dn = st.filter(x => x.c < 0).length, fl = st.length - up - dn;
+  const liq = st.filter(x => (x.cap || 0) >= 5000 && (x.tv || 0) >= 1e7);
+  const top = liq.slice().sort((a, c) => c.c - a.c), mostTv = st.slice().sort((a, c) => (c.tv || 0) - (a.tv || 0)).slice(0, 5);
+  const secs = R.filter(x => AN_SEC[x.s] && x.c != null).sort((a, c) => c.c - a.c);
+  const dir = v => v >= 0 ? 'yükselişle' : 'düşüşle', pc = v => `%${F[2].format(Math.abs(v))}`;
+  const per = k => x100 ? rowPer(x100, k) : null;
+  let txt = '';
+  if (x100) txt += `BIST 100 endeksi ${closed ? 'günü' : 'şu an'} ${pc(x100.c)} ${dir(x100.c)} <b>${F[2].format(x100.p)}</b> puan${closed ? 'dan tamamladı' : 'da işlem görüyor'}. `;
+  if (x30) txt += `BIST 30 ise ${pc(x30.c)} ${x30.c >= 0 ? 'yükseldi' : 'geriledi'}. `;
+  if (st.length) txt += `İşlem gören ${F[0].format(st.length)} hisseden <b class="up-t">${F[0].format(up)}</b> tanesi yükseldi, <b class="down-t">${F[0].format(dn)}</b> tanesi düştü${fl ? `, ${F[0].format(fl)} tanesi yatay kaldı` : ''}. `;
+  if (secs.length > 1) txt += `Sektörlerde en iyi gün ${esc(AN_SEC[secs[0].s])} (${fmtPct(secs[0].c)}), en zayıf gün ${esc(AN_SEC[secs[secs.length - 1].s])} (${fmtPct(secs[secs.length - 1].c)}) endeksinde yaşandı. `;
+  const w = per('1H'), m = per('1A'), yb = per('YB');
+  if (w != null && m != null) txt += `Endeks son bir haftada ${fmtPct(w)}, son bir ayda ${fmtPct(m)}${yb != null ? `, yılbaşından bu yana ${fmtPct(yb)}` : ''} değişti.`;
+  const fx = b.fx || {}, fxs = [['USDTRY', 'Dolar/TL'], ['EURTRY', 'Euro/TL'], ['XAUTRYG', 'Gram altın'], ['UKOIL', 'Brent petrol ($)']].filter(([k]) => fx[k]);
+  const li = (L, v) => L.map(x => `<li data-s="${esc(x.s)}" tabindex="0"><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span>${v(x)}</li>`).join('');
+  return `<div class="panel an-oz"><p class="an-day">${esc(day)} · ${closed ? 'kapanış' : 'gün içi'} · ${t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</p><p class="an-lead">${txt}</p>
+    <div class="e-tiles an-k">${x100 ? `<div><small>BIST 100</small><b>${F[2].format(x100.p)}</b><em class="${x100.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x100.c)}</em></div>` : ''}${fxs.map(([k, l]) => `<div><small>${l}</small><b>${fmtPx(fx[k][0])}</b><em class="${fx[k][1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(fx[k][1])}</em></div>`).join('')}
+      <div><small>Yükselen / düşen</small><b><span class="up-t">${up}</span> / <span class="down-t">${dn}</span></b><em class="mute">${st.length ? '%' + F[0].format(up / st.length * 100) + ' yükseldi' : ''}</em></div></div></div>
+    <div class="an-g3">
+      <div class="panel"><h3>Günün yükselenleri <small class="mute">büyük ve likit hisseler</small></h3><ul class="an-l">${li(top.slice(0, 5), x => pctSpan(x.c))}</ul></div>
+      <div class="panel"><h3>Günün düşenleri</h3><ul class="an-l">${li(top.slice(-5).reverse(), x => pctSpan(x.c))}</ul></div>
+      <div class="panel"><h3>En çok işlem görenler</h3><ul class="an-l">${li(mostTv, x => `<span class="an-v">₺${fmtNum(x.tv)}<small>${fmtPct(x.c)}</small></span>`)}</ul></div>
+    </div>
+    ${secs.length ? `<div class="panel"><h3>Sektör endeksleri bugün</h3><div class="an-sec">${secs.map(x => `<div class="${x.c >= 0 ? 'u' : 'd'}" style="--a:${Math.min(1, Math.abs(x.c) / 4).toFixed(2)}"><b>${esc(AN_SEC[x.s])}</b><span>${fmtPct(x.c)}</span></div>`).join('')}</div></div>` : ''}
+    <p class="note">Özet, piyasa verisinden kurallarla oluşturulur; yorum ya da tavsiye içermez. Kaynak: TradingView (gecikmeli).</p>`;
+}
+function anHedef() {
+  const st = anStock().filter(x => (x.cap || 0) >= 1000), up = x => bvVal(x, 'up'), rec = x => fundOf(x, 'rec');
+  const has = st.filter(x => rec(x) != null && fundOf(x, 'tgt') != null);
+  const cnt = [[v => v <= 1.5, 'Güçlü al', 'r1'], [v => v > 1.5 && v <= 2.5, 'Al', 'r2'], [v => v > 2.5 && v <= 3.5, 'Tut', 'r3'], [v => v > 3.5, 'Sat', 'r5']].map(([f, l, c]) => [l, has.filter(x => f(rec(x))).length, c]);
+  const k = an.h;
+  let L = k === 'pot' ? has.filter(x => rec(x) <= 2.5 && up(x) > 0).sort((a, b) => up(b) - up(a))
+    : k === 'guclu' ? has.filter(x => rec(x) <= 1.5).sort((a, b) => up(b) - up(a))
+    : k === 'asan' ? has.filter(x => up(x) < 0).sort((a, b) => up(a) - up(b))
+    : has.filter(x => rec(x) > 2.5).sort((a, b) => rec(b) - rec(a));
+  const n = L.length; L = L.slice(0, an.n);
+  const tot = has.length || 1;
+  return `<div class="panel"><h3>Analistlerin genel görüşü <small class="mute">hedef fiyatı olan ${F[0].format(has.length)} hisse</small></h3>
+    <div class="an-bar">${cnt.map(([l, c, cl]) => c ? `<i class="${cl}" style="flex:${c}" title="${l}: ${c}"></i>` : '').join('')}</div>
+    <div class="an-leg">${cnt.map(([l, c, cl]) => `<span><i class="${cl}"></i>${l} <b>${c}</b> <small class="mute">%${F[0].format(c / tot * 100)}</small></span>`).join('')}</div></div>
+    <div class="panel"><div class="chips sm an-chips" id="anHc">${AN_HEDEF.map(([kk, l, d]) => `<button type="button" data-k="${kk}" class="${kk === k ? 'on' : ''}" title="${esc(d)}">${l}</button>`).join('')}</div>
+    <p class="note">${esc(AN_HEDEF.find(z => z[0] === k)[2])} · ${F[0].format(n)} hisse</p>
+    ${anRowsTable(L, [['Fiyat', x => fmtPx(x.p) + ' ₺', 1], ['Ortalama hedef', x => fmtPx(fundOf(x, 'tgt')) + ' ₺'], ['Potansiyel', x => pctSpan(up(x))], ['Öneri', x => `<span class="rec r${Math.round(rec(x))}">${recTr(rec(x))}</span>`], ['Günlük', x => pctSpan(x.c), 1]])}
+    ${n > an.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small an-more">Daha fazla göster</button></div>' : ''}
+    <p class="note">Ortalama hedef fiyat ve öneri, hisseyi izleyen aracı kurum analistlerinin ortalamasıdır (TradingView); hedefler genellikle 12 aylıktır ve sık güncellenmeyebilir. Hisseye tıklayın, sayfası açılsın.</p></div>`;
+}
+function anTeknik() {
+  if (!mkt.bta) return '<div class="panel"><p class="note">Teknik görünüm verisi henüz hazır değil; bir sonraki piyasa verisi güncellemesiyle gelecek. Bu arada her hissenin sayfasında teknik sinyaller ve grafikte göstergeler var.</p></div>';
+  const st = anStock().filter(x => liquid(x) && anTa(x, 's50') != null);
+  const g = k => x => anTa(x, k);
+  const a50 = st.filter(x => x.p > g('s50')(x)).length, a200 = st.filter(x => g('s200')(x) != null && x.p > g('s200')(x)).length, n200 = st.filter(x => g('s200')(x) != null).length;
+  const rsiAvg = st.reduce((s, x) => s + (g('rsi')(x) || 0), 0) / (st.filter(x => g('rsi')(x) != null).length || 1);
+  const k = an.t;
+  const F_ = {
+    trend: x => x.p > g('s50')(x) && g('s200')(x) != null && g('s50')(x) > g('s200')(x), dus: x => x.p < g('s50')(x) && g('s200')(x) != null && g('s50')(x) < g('s200')(x),
+    asat: x => g('rsi')(x) != null && g('rsi')(x) < 30, aalim: x => g('rsi')(x) != null && g('rsi')(x) > 70,
+    zirve: x => g('h52')(x) && x.p >= g('h52')(x) * 0.97, dip: x => g('l52')(x) && x.p <= g('l52')(x) * 1.03,
+    gal: x => g('ta')(x) != null && g('ta')(x) >= 0.5, gsat: x => g('ta')(x) != null && g('ta')(x) <= -0.5,
+  };
+  const S_ = { asat: x => g('rsi')(x), aalim: x => -g('rsi')(x), zirve: x => -(x.p / g('h52')(x)), dip: x => x.p / g('l52')(x), gal: x => -g('ta')(x), gsat: x => g('ta')(x) };
+  let L = st.filter(F_[k]); const s = S_[k] || (x => -(x.cap || 0)); L.sort((a, b) => s(a) - s(b));
+  const n = L.length; L = L.slice(0, an.n);
+  const dist = (x, kk) => { const v = g(kk)(x); return v ? pctSpan((x.p / v - 1) * 100) : '<span class="mute">—</span>'; };
+  const bar = (v, tot, l) => `<div class="an-br"><span>${l}</span><div><i style="width:${(v / (tot || 1) * 100).toFixed(1)}%"></i></div><b>%${F[0].format(v / (tot || 1) * 100)}</b></div>`;
+  return `<div class="panel"><h3>Piyasanın teknik nabzı <small class="mute">${F[0].format(st.length)} likit hisse</small></h3>
+    ${bar(a50, st.length, '50 günlük ortalamanın üstünde')}${bar(a200, n200, '200 günlük ortalamanın üstünde')}
+    <p class="note">Ortalama RSI: <b>${F[1].format(rsiAvg)}</b> ${rsiAvg < 40 ? '(hisselerin çoğu zayıf seyrediyor)' : rsiAvg > 60 ? '(hisselerin çoğu güçlü seyrediyor)' : '(nötr bölgede)'}. Ortalamanın üstündeki hisse oranı %50’nin üstündeyse piyasanın geneli yükseliş eğiliminde sayılır.</p></div>
+    <div class="panel"><div class="chips sm an-chips" id="anTc">${AN_TEK.map(([kk, l, d]) => `<button type="button" data-k="${kk}" class="${kk === k ? 'on' : ''}" title="${esc(d)}">${l}</button>`).join('')}</div>
+    <p class="note">${esc(AN_TEK.find(z => z[0] === k)[2])} · ${F[0].format(n)} hisse</p>
+    ${anRowsTable(L, [['Fiyat', x => fmtPx(x.p) + ' ₺', 1], ['Günlük', x => pctSpan(x.c)], ['RSI (14)', x => g('rsi')(x) == null ? '—' : `<span class="${g('rsi')(x) < 30 ? 'up-t' : g('rsi')(x) > 70 ? 'down-t' : ''}">${F[1].format(g('rsi')(x))}</span>`], ['50 günlüğe uzaklık', x => dist(x, 's50'), 1], ['200 günlüğe uzaklık', x => dist(x, 's200'), 1], ['Teknik özet', x => `<span class="rec ${taCls(g('ta')(x))}">${taTr(g('ta')(x))}</span>`]])}
+    ${n > an.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small an-more">Daha fazla göster</button></div>' : ''}
+    <p class="note">Teknik özet; hareketli ortalamaların ve osilatörlerin (RSI, Stokastik, CCI, MACD…) günlük sinyallerinin toplamıdır (TradingView). Aşırı satım her zaman alım fırsatı, aşırı alım her zaman satış sinyali değildir.</p></div>`;
+}
+function anRender() {
+  if (!an) return;
+  const body = $('#anBody');
+  body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
+}
+function anStart() {
+  if (!an) an = { tab: 'ozet', h: 'pot', t: 'trend', n: 15 };
+  anLoad().then(anRender, () => { $('#anBody').innerHTML = '<div class="panel"><p class="note">Veriler şu an alınamadı.</p></div>'; });
+}
+{
+  const sec = $('#analizler');
+  if (sec) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); anStart(); } }, { rootMargin: '300px' }).observe(sec);
+  $('#anTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!an) anStart(); an.tab = b.dataset.t; an.n = 15; $$('#anTabs button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); anRender(); });
+  $('#anBody').addEventListener('click', e => {
+    const c = e.target.closest('#anHc [data-k], #anTc [data-k]'); if (c) { if (c.closest('#anHc')) an.h = c.dataset.k; else an.t = c.dataset.k; an.n = 15; anRender(); return; }
+    if (e.target.closest('.an-more')) { an.n += 30; anRender(); return; }
+    const r = e.target.closest('[data-s]'); if (r) openBist(r.dataset.s);
+  });
+  $('#anBody').addEventListener('keydown', e => { const r = e.target.closest('[data-s]'); if (r && e.key === 'Enter') openBist(r.dataset.s); });
+  document.addEventListener('pvx:bist', () => { if (an) anRender(); });
+}
 /* ======================= EKONOMİK TAKVİM (TradingView takvim aracı) ======================= */
 {
   const eco = { i: '0,1', c: 'us,tr,eu,de,gb,cn,jp' };

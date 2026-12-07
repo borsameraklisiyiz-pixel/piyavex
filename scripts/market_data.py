@@ -255,6 +255,30 @@ def bist_kind(d):
     return None
 
 
+# Analizler: BIST hisseleri için teknik görünüm (ayrı sorgu; gelmezse ana veri etkilenmez)
+TA_COLS = [('rsi', 'RSI'), ('s20', 'SMA20'), ('s50', 'SMA50'), ('s200', 'SMA200'), ('ta', 'Recommend.All'), ('ma', 'Recommend.MA'), ('osc', 'Recommend.Other'),
+           ('h52', 'price_52_week_high'), ('l52', 'price_52_week_low'), ('mm', 'MACD.macd'), ('ms', 'MACD.signal'), ('adx', 'ADX')]
+
+
+def bist_ta(out, now):
+    try:
+        rows = tv_scan('turkey', {'columns': ['name', 'type'] + [f for _, f in TA_COLS], 'range': [0, 3000],
+                                  'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
+                                  'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']}]})
+    except Exception as e:  # noqa: BLE001
+        print('BIST teknik görünüm alınamadı:', e, file=sys.stderr)
+        return
+    a = {}
+    for _, d in rows:
+        if d.get('name'):
+            r = [g4(d.get(c)) for _, c in TA_COLS]
+            if any(x is not None for x in r):
+                a[d['name']] = r
+    print('BIST teknik görünüm:', len(a), 'hisse', file=sys.stderr)
+    if len(a) > 200:
+        (out / 'bist_ta.json').write_text(json.dumps({'t': now, 'cols': [k for k, _ in TA_COLS], 'a': a}, separators=(',', ':')))
+
+
 def tv_bist(out, now):
     cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE]
     cols = list(dict.fromkeys(cols))
@@ -452,6 +476,7 @@ def live(out):
         tv_bist(out, now)
     except Exception as e:  # noqa: BLE001
         print('BIST verisi alınamadı:', e, file=sys.stderr)
+    bist_ta(out, now)
     src, e1y = 'TradingView', {}
     try:
         q = tv_us(out, now)
