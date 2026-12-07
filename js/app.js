@@ -2810,57 +2810,136 @@ function bcNameOf(s) { return BH_NAME[s] || s; }
 // grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
 const BC_TYPES = [['cubuk', 'Çubuklar'], ['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['hlc', 'HLC alanı'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar'], ['hl', 'Yüksek-düşük'], ['ha', 'Heikin Ashi']];
 const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk', 'hlc', 'hl']);
-// göstergeler: fiyatın üstünde (ortalamalar, Bollinger) ya da altta ayrı panelde (RSI, MACD)
-const BC_IND = [['sma20', 'SMA 20', '#2563eb'], ['sma50', 'SMA 50', '#f59e0b'], ['sma200', 'SMA 200', '#7c3aed'], ['ema20', 'EMA 20', '#0891b2'], ['ema50', 'EMA 50', '#db2777'],
-  ['boll', 'Bollinger (20, 2)', '#64748b'], ['rsi', 'RSI (14)', '#7c3aed'], ['macd', 'MACD (12, 26, 9)', '#2563eb'], ['stoch', 'Stokastik (14, 3)', '#0891b2']];
+// göstergeler: fiyatın üstünde (ortalamalar, bantlar, Ichimoku, SAR) ya da altta ayrı panelde (osilatörler)
 const BC_PH = 96; // alt panel yüksekliği
-function smaA(a, n) { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+const BC_IND = [
+  ['Hareketli ortalamalar', [['sma20', 'SMA 20', '#2563eb'], ['sma50', 'SMA 50', '#f59e0b'], ['sma100', 'SMA 100', '#16a34a'], ['sma200', 'SMA 200', '#7c3aed'],
+    ['ema9', 'EMA 9', '#0ea5e9'], ['ema20', 'EMA 20', '#0891b2'], ['ema50', 'EMA 50', '#db2777'], ['ema100', 'EMA 100', '#65a30d'], ['ema200', 'EMA 200', '#9333ea'],
+    ['wma20', 'WMA 20 (ağırlıklı)', '#ea580c'], ['hma20', 'Hull MA 20', '#0d9488']]],
+  ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a']]],
+  ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
+    ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
+    ['cmo', 'Chande Momentum (9)', '#ea580c'], ['mom', 'Momentum (10)', '#2563eb'], ['roc', 'Değişim oranı / ROC (12)', '#0d9488'], ['trix', 'TRIX (15)', '#9333ea']]],
+  ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed']]],
+];
+const BC_INDF = BC_IND.flatMap(g => g[1]);
+const bcIndOf = k => BC_INDF.find(x => x[0] === k);
+function bcIndMenu(st) {
+  return `<details class="bc-indw"><summary>Göstergeler<b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div>${BC_IND.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir. Hacim isteyen göstergeler (OBV, MFI, VWAP) için hacim verisi olmadığından eklenmedi.</p></div></details>`;
+}
+// --- dizi yardımcıları: başta boş (null) olabilen seriler ---
+const nulls = n => Array(n).fill(null);
+function offs(a, fn) { const f = a.findIndex(v => v != null); if (f < 0) return nulls(a.length); return nulls(f).concat(fn(a.slice(f))); }
+function smaA(a, n) { return offs(a, b => { const o = nulls(b.length); let s = 0; for (let i = 0; i < b.length; i++) { s += b[i]; if (i >= n) s -= b[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }); }
+function emaA(a, n) { return offs(a, b => { const o = nulls(b.length), k = 2 / (n + 1); let e = null, s = 0; for (let i = 0; i < b.length; i++) { if (e == null) { s += b[i]; if (i === n - 1) o[i] = e = s / n; } else o[i] = e = b[i] * k + e * (1 - k); } return o; }); }
+function rmaA(a, n) { return offs(a, b => { const o = nulls(b.length); let e = null, s = 0; for (let i = 0; i < b.length; i++) { if (e == null) { s += b[i]; if (i === n - 1) o[i] = e = s / n; } else o[i] = e = (e * (n - 1) + b[i]) / n; } return o; }); }
+function wmaA(a, n) { return offs(a, b => { const o = nulls(b.length), d = n * (n + 1) / 2; for (let i = n - 1; i < b.length; i++) { let s = 0; for (let j = 0; j < n; j++) s += b[i - j] * (n - j); o[i] = s / d; } return o; }); }
+function hmaA(a, n) { const h = wmaA(a, Math.round(n / 2)), f = wmaA(a, n); return wmaA(a.map((_, i) => h[i] != null && f[i] != null ? 2 * h[i] - f[i] : null), Math.round(Math.sqrt(n))); }
+function sdA(a, n, m) { return a.map((_, i) => { if (m[i] == null) return null; let q = 0; for (let j = i - n + 1; j <= i; j++) q += (a[j] - m[i]) ** 2; return Math.sqrt(q / n); }); }
+function hhA(a, n) { return a.map((_, i) => i < n - 1 ? null : Math.max(...a.slice(i - n + 1, i + 1))); }
+function llA(a, n) { return a.map((_, i) => i < n - 1 ? null : Math.min(...a.slice(i - n + 1, i + 1))); }
+function trA(h, l, c) { return c.map((_, i) => i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : h[i] - l[i]); }
+const zip2 = (a, b, f) => a.map((v, i) => v != null && b[i] != null ? f(v, b[i], i) : null);
+const shift = (a, k) => k > 0 ? nulls(k).concat(a.slice(0, a.length - k)) : a.slice(-k).concat(nulls(-k));
 function rsiA(a, n = 14) {
-  const o = Array(a.length).fill(null); if (a.length <= n) return o;
-  let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = a[i] - a[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n;
-  o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
-  for (let i = n + 1; i < a.length; i++) { const d = a[i] - a[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+  return offs(a, b => {
+    const o = nulls(b.length); if (b.length <= n) return o;
+    let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = b[i] - b[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n;
+    o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    for (let i = n + 1; i < b.length; i++) { const d = b[i] - b[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    return o;
+  });
+}
+function stochK(c, h, l, n) { const H = hhA(h, n), L = llA(l, n); return c.map((v, i) => H[i] == null ? null : H[i] === L[i] ? 50 : (v - L[i]) / (H[i] - L[i]) * 100); }
+function psarA(h, l) {
+  const n = h.length, o = nulls(n); if (n < 3) return o;
+  let up = h[1] >= h[0], af = 0.02, ep = up ? h[1] : l[1], sar = up ? l[0] : h[0];
+  for (let i = 1; i < n; i++) {
+    sar = sar + af * (ep - sar);
+    if (up) { sar = Math.min(sar, l[i - 1], i > 1 ? l[i - 2] : l[i - 1]); if (l[i] < sar) { up = false; sar = ep; ep = l[i]; af = 0.02; } else if (h[i] > ep) { ep = h[i]; af = Math.min(0.2, af + 0.02); } }
+    else { sar = Math.max(sar, h[i - 1], i > 1 ? h[i - 2] : h[i - 1]); if (h[i] > sar) { up = true; sar = ep; ep = h[i]; af = 0.02; } else if (l[i] < ep) { ep = l[i]; af = Math.min(0.2, af + 0.02); } }
+    o[i] = sar;
+  }
   return o;
 }
-function macdA(a) {
-  const e1 = TA.emaS(a, 12), e2 = TA.emaS(a, 26), m = a.map((_, i) => e1[i] != null && e2[i] != null ? e1[i] - e2[i] : null);
-  const f = m.findIndex(v => v != null), sg = Array(a.length).fill(null);
-  if (f >= 0) TA.emaS(m.slice(f), 9).forEach((v, j) => { sg[f + j] = v; });
-  return [m, sg, m.map((v, i) => v != null && sg[i] != null ? v - sg[i] : null)];
-}
-function stochA(h, l, c, n = 14) {
-  const k = c.map((v, i) => { if (i < n - 1) return null; let hh = -Infinity, ll = Infinity; for (let j = i - n + 1; j <= i; j++) { if (h[j] > hh) hh = h[j]; if (l[j] < ll) ll = l[j]; } return hh === ll ? 50 : (v - ll) / (hh - ll) * 100; });
-  const f = k.findIndex(v => v != null), d = Array(c.length).fill(null);
-  if (f >= 0) smaA(k.slice(f), 3).forEach((v, j) => { d[f + j] = v; });
-  return [k, d];
+function superA(h, l, c, n = 10, m = 3) {
+  const atr = rmaA(trA(h, l, c), n), U = nulls(c.length), D = nulls(c.length), V = nulls(c.length);
+  let fu = null, fd = null, dir = 1;
+  for (let i = 0; i < c.length; i++) {
+    if (atr[i] == null) continue;
+    const hl = (h[i] + l[i]) / 2, bu = hl + m * atr[i], bd = hl - m * atr[i];
+    fu = fu == null || bu < fu || c[i - 1] > fu ? bu : fu;
+    fd = fd == null || bd > fd || c[i - 1] < fd ? bd : fd;
+    if (dir === 1 && c[i] < fd) dir = -1; else if (dir === -1 && c[i] > fu) dir = 1;
+    V[i] = dir === 1 ? fd : fu; (dir === 1 ? D : U)[i] = V[i];
+  }
+  // renk değişiminde çizgi kopmasın
+  for (let i = 1; i < c.length; i++) { if (D[i] != null && D[i - 1] == null && U[i - 1] != null) D[i - 1] = U[i - 1]; if (U[i] != null && U[i - 1] == null && D[i - 1] != null) U[i - 1] = D[i - 1]; }
+  return [D, U, V];
 }
 // ekrandaki noktalarla aynı periyotta (günlük / haftalık / aylık) tüm geçmişten hesaplanır
 function bcInd(st, main, key, gs) {
-  const on = (st.ind || []).filter(k => BC_IND.some(x => x[0] === k)); if (!on.length) return null;
+  const on = (st.ind || []).filter(k => bcIndOf(k)); if (!on.length) return null;
   const A = [];
   for (let k = 0; k < main.t.length; k++) {
     const g = key(main.t[k]), L = A[A.length - 1], hi = main.o ? main.h[k] : main.c[k], lo = main.o ? main.l[k] : main.c[k];
     if (L && L.g === g) { L.c = main.c[k]; if (hi > L.h) L.h = hi; if (lo < L.l) L.l = lo; } else A.push({ g, c: main.c[k], h: hi, l: lo });
   }
-  const c = A.map(x => x.c), ix = new Map(A.map((x, i) => [x.g, i]));
+  const c = A.map(x => x.c), h = A.map(x => x.h), l = A.map(x => x.l), ix = new Map(A.map((x, i) => [x.g, i]));
   const pick = arr => gs.map(g => { const i = ix.get(g); return i == null ? null : arr[i]; });
-  const col = k => BC_IND.find(x => x[0] === k)[2], nm = k => BC_IND.find(x => x[0] === k)[1];
-  const r = { ov: [], band: null, panes: [] };
+  const r = { ov: [], fills: [], panes: [] };
+  const ov = (k, name, col, v, o = {}) => r.ov.push(Object.assign({ k, name, col, v: pick(v), leg: 1 }, o));
+  const band = (k, nm, col, U, M, D, fill) => { const u = pick(U), d = pick(D); if (fill) r.fills.push({ u, d, col: fill }); if (M) ov(k, nm + ' orta', col, M, { dash: 1 }); r.ov.push({ k, name: nm + ' üst', col, v: u }, { k, name: nm + ' alt', col, v: d }); };
+  const pane = (k, lines, o = {}) => r.panes.push(Object.assign({ k, name: bcIndOf(k)[1], lines: lines.map(([nm, v, col]) => ({ nm, v: pick(v), col })), hist: o.hist ? pick(o.hist) : null, lo: null, hi: null, guides: [], dig: 2 }, o, { hist: o.hist ? pick(o.hist) : null }));
+  const bb = () => { const m = smaA(c, 20), sd = sdA(c, 20, m); return [zip2(m, sd, (a, b) => a + 2 * b), m, zip2(m, sd, (a, b) => a - 2 * b)]; };
   for (const k of on) {
-    if (/^sma/.test(k)) r.ov.push({ k, name: nm(k), col: col(k), v: pick(smaA(c, +k.slice(3))), leg: 1 });
-    else if (/^ema/.test(k)) r.ov.push({ k, name: nm(k), col: col(k), v: pick(TA.emaS(c, +k.slice(3))), leg: 1 });
-    else if (k === 'boll') {
-      const m = smaA(c, 20), u = m.map((v, i) => { if (v == null) return null; let q = 0; for (let j = i - 19; j <= i; j++) q += (c[j] - v) ** 2; return v + 2 * Math.sqrt(q / 20); }), d = m.map((v, i) => v == null ? null : 2 * v - u[i]);
-      const U = pick(u), D = pick(d);
-      r.band = [U, D];
-      r.ov.push({ k, name: 'BB orta', col: col(k), v: pick(m), dash: 1, leg: 1 }, { k, name: 'BB üst', col: col(k), v: U }, { k, name: 'BB alt', col: col(k), v: D });
-    } else if (k === 'rsi') r.panes.push({ k, name: nm(k), v: pick(rsiA(c)) });
-    else if (k === 'macd') { const [m, s, h] = macdA(c); r.panes.push({ k, name: nm(k), m: pick(m), s: pick(s), h: pick(h) }); }
-    else if (k === 'stoch') { const [kk, dd] = stochA(A.map(x => x.h), A.map(x => x.l), c); r.panes.push({ k, name: nm(k), v: pick(kk), d: pick(dd) }); }
+    const col = bcIndOf(k)[2], nm = bcIndOf(k)[1];
+    let m;
+    if ((m = k.match(/^(sma|ema|wma|hma)(\d+)$/))) ov(k, nm.replace(/ \(.*\)/, ''), col, { sma: smaA, ema: emaA, wma: wmaA, hma: hmaA }[m[1]](c, +m[2]));
+    else if (k === 'boll') { const [u, mm, d] = bb(); band(k, 'BB', col, u, mm, d, 'rgba(100,116,139,.09)'); }
+    else if (k === 'kelt') { const mm = emaA(c, 20), at = rmaA(trA(h, l, c), 10); band(k, 'Keltner', col, zip2(mm, at, (a, b) => a + 2 * b), mm, zip2(mm, at, (a, b) => a - 2 * b), 'rgba(8,145,178,.07)'); }
+    else if (k === 'donch') { const U = hhA(h, 20), D = llA(l, 20); band(k, 'Donchian', col, U, zip2(U, D, (a, b) => (a + b) / 2), D, 'rgba(37,99,235,.06)'); }
+    else if (k === 'env') { const mm = smaA(c, 20); band(k, 'Zarf', col, mm.map(v => v == null ? null : v * 1.05), mm, mm.map(v => v == null ? null : v * 0.95), null); }
+    else if (k === 'ichi') {
+      const mid = n => zip2(hhA(h, n), llA(l, n), (a, b) => (a + b) / 2), cv = mid(9), bs = mid(26), sa = shift(zip2(cv, bs, (a, b) => (a + b) / 2), 26), sb = shift(mid(52), 26);
+      r.fills.push({ u: pick(sa), d: pick(sb), col: 'rgba(22,163,74,.10)' });
+      ov(k, 'Tenkan', '#2563eb', cv); ov(k, 'Kijun', '#dc2626', bs); ov(k, 'Span A', '#16a34a', sa, { leg: 0 }); ov(k, 'Span B', '#dc2626', sb, { leg: 0, op: 0.6 }); ov(k, 'Chikou', '#16a34a', shift(c, -26), { leg: 0, op: 0.7 });
+    }
+    else if (k === 'psar') ov(k, 'SAR', col, psarA(h, l), { dots: 1 });
+    else if (k === 'st') { const [D, U, V] = superA(h, l, c); const v = pick(V); r.ov.push({ k, name: 'SuperTrend', col: 'var(--up)', v: pick(D), leg: 1, vv: v, w: 1.8 }, { k, name: 'SuperTrend', col: 'var(--down)', v: pick(U), w: 1.8 }); }
+    else if (k === 'rsi') pane(k, [['RSI', rsiA(c), col]], { lo: 0, hi: 100, guides: [30, 70], dig: 1, ob: [70, 30] });
+    else if (k === 'stoch') { const K = smaA(stochK(c, h, l, 14), 1), D = smaA(K, 3); pane(k, [['%K', K, col], ['%D', D, '#f59e0b']], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
+    else if (k === 'srsi') { const rs = rsiA(c), st0 = offs(rs, b => stochK(b, b, b, 14)), K = smaA(st0, 3), D = smaA(K, 3); pane(k, [['%K', K, col], ['%D', D, '#f59e0b']], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
+    else if (k === 'macd') { const e1 = emaA(c, 12), e2 = emaA(c, 26), mc = zip2(e1, e2, (a, b) => a - b), sg = emaA(mc, 9); pane(k, [['MACD', mc, '#2563eb'], ['Sinyal', sg, '#f59e0b']], { hist: zip2(mc, sg, (a, b) => a - b), guides: [0] }); }
+    else if (k === 'cci') { const tp = c.map((v, i) => (v + h[i] + l[i]) / 3), sm = smaA(tp, 20); pane(k, [['CCI', tp.map((v, i) => { if (sm[i] == null) return null; let d = 0; for (let j = i - 19; j <= i; j++) d += Math.abs(tp[j] - sm[i]); d /= 20; return d ? (v - sm[i]) / (0.015 * d) : 0; }), col]], { guides: [-100, 100], dig: 1, ob: [100, -100] }); }
+    else if (k === 'wr') { const H = hhA(h, 14), L = llA(l, 14); pane(k, [['%R', c.map((v, i) => H[i] == null ? null : H[i] === L[i] ? -50 : (H[i] - v) / (H[i] - L[i]) * -100), col]], { lo: -100, hi: 0, guides: [-80, -20], dig: 1, ob: [-20, -80] }); }
+    else if (k === 'ao') { const hl = h.map((v, i) => (v + l[i]) / 2); pane(k, [], { hist: zip2(smaA(hl, 5), smaA(hl, 34), (a, b) => a - b), guides: [0], hcol: 'chg' }); }
+    else if (k === 'uo') {
+      const bp = c.map((v, i) => v - Math.min(l[i], i ? c[i - 1] : l[i])), tr = c.map((v, i) => Math.max(h[i], i ? c[i - 1] : h[i]) - Math.min(l[i], i ? c[i - 1] : l[i]));
+      const av = n => c.map((_, i) => { if (i < n) return null; let a = 0, b = 0; for (let j = i - n + 1; j <= i; j++) { a += bp[j]; b += tr[j]; } return b ? a / b : 0; });
+      const a7 = av(7), a14 = av(14), a28 = av(28);
+      pane(k, [['UO', c.map((_, i) => a28[i] == null ? null : 100 * (4 * a7[i] + 2 * a14[i] + a28[i]) / 7), col]], { lo: 0, hi: 100, guides: [30, 70], dig: 1, ob: [70, 30] });
+    }
+    else if (k === 'cmo') pane(k, [['CMO', c.map((_, i) => { if (i < 9) return null; let u = 0, d = 0; for (let j = i - 8; j <= i; j++) { const x = c[j] - c[j - 1]; x > 0 ? u += x : d -= x; } return u + d ? 100 * (u - d) / (u + d) : 0; }), col]], { lo: -100, hi: 100, guides: [-50, 50], dig: 1, ob: [50, -50] });
+    else if (k === 'mom') pane(k, [['Momentum', c.map((v, i) => i < 10 ? null : v - c[i - 10]), col]], { guides: [0] });
+    else if (k === 'roc') pane(k, [['ROC', c.map((v, i) => i < 12 ? null : (v / c[i - 12] - 1) * 100), col]], { guides: [0] });
+    else if (k === 'trix') { const t = emaA(emaA(emaA(c, 15), 15), 15); pane(k, [['TRIX', t.map((v, i) => v == null || t[i - 1] == null ? null : (v / t[i - 1] - 1) * 100), col]], { guides: [0], dig: 3 }); }
+    else if (k === 'adx') {
+      const pdm = h.map((v, i) => { if (!i) return 0; const u = v - h[i - 1], d = l[i - 1] - l[i]; return u > d && u > 0 ? u : 0; }), ndm = h.map((v, i) => { if (!i) return 0; const u = v - h[i - 1], d = l[i - 1] - l[i]; return d > u && d > 0 ? d : 0; });
+      const at = rmaA(trA(h, l, c), 14), pd = zip2(rmaA(pdm, 14), at, (a, b) => b ? 100 * a / b : 0), nd = zip2(rmaA(ndm, 14), at, (a, b) => b ? 100 * a / b : 0);
+      const adx = rmaA(zip2(pd, nd, (a, b) => a + b ? 100 * Math.abs(a - b) / (a + b) : 0), 14);
+      pane(k, [['ADX', adx, '#ea580c'], ['+DI', pd, '#16a34a'], ['−DI', nd, '#dc2626']], { lo: 0, guides: [20], dig: 1 });
+    }
+    else if (k === 'aroon') { const n = 25, up = c.map((_, i) => { if (i < n) return null; let b = i - n; for (let j = i - n; j <= i; j++) if (h[j] >= h[b]) b = j; return 100 * (n - (i - b)) / n; }), dn = c.map((_, i) => { if (i < n) return null; let b = i - n; for (let j = i - n; j <= i; j++) if (l[j] <= l[b]) b = j; return 100 * (n - (i - b)) / n; }); pane(k, [['Yukarı', up, '#16a34a'], ['Aşağı', dn, '#dc2626']], { lo: 0, hi: 100, guides: [30, 70], dig: 0 }); }
+    else if (k === 'atr') pane(k, [['ATR', rmaA(trA(h, l, c), 14), col]], { lo: 0 });
+    else if (k === 'bbp') { const [u, , d] = bb(); pane(k, [['%B', c.map((v, i) => u[i] == null || u[i] === d[i] ? null : (v - d[i]) / (u[i] - d[i])), col]], { guides: [0, 1] }); }
+    else if (k === 'bbw') { const [u, mm, d] = bb(); pane(k, [['Genişlik', u.map((v, i) => v == null || !mm[i] ? null : (v - d[i]) / mm[i] * 100), col]], { lo: 0, dig: 1 }); }
   }
   return r;
 }
 const lastOf = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+const fmtD = (v, d) => v == null || !isFinite(v) ? '—' : (d === 0 ? F[0] : d === 1 ? F[1] : F[2]).format(d === 3 ? Math.round(v * 1000) / 1000 : v);
 document.addEventListener('click', e => { $$('details.bc-indw[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
 /* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
 async function bcShow(id, sym, o = {}) {
@@ -2876,12 +2955,14 @@ async function bcShow(id, sym, o = {}) {
     return;
   }
   st.h = { [sym]: h };
-  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools"><label class="bc-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${BC_TYPES.filter(([k]) => h.o || !BC_OHLC.has(k)).map(([k, l]) => `<option value="${k}"${k === (h.o || !BC_OHLC.has(st.mode) ? st.mode : 'cizgi') ? ' selected' : ''}>${l}</option>`).join('')}</select></label><details class="bc-indw"><summary>Göstergeler<b class="bc-indn"></b></summary><div class="bc-indm">${BC_IND.map(([k, l, c]) => `<label><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details><div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools"><label class="bc-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${BC_TYPES.filter(([k]) => h.o || !BC_OHLC.has(k)).map(([k, l]) => `<option value="${k}"${k === (h.o || !BC_OHLC.has(st.mode) ? st.mode : 'cizgi') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>${bcIndMenu(st)}<div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
     <div class="bc-leg"></div><div class="bc-plot"><svg aria-hidden="true"></svg><div class="bc-tip" hidden></div></div>
     ${st.list.length ? `<div class="bc-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}
     <p class="bc-src"></p></div>`;
   $('.bc-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); bcDraw(box); });
-  $('.bc-indm', box).addEventListener('change', () => { st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); bcDraw(box); });
+  $('.bc-indq input', box).addEventListener('input', e => { const q = e.target.value.toLocaleLowerCase('tr').trim(); $$('.bc-indm label', box).forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); $$('.bc-indg', box).forEach(g => { g.hidden = !$$('label', g).some(l => !l.hidden); }); });
+  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm input:checked', box).forEach(x => { x.checked = false; }); st.ind = []; store.set('pvx.bcInd', st.ind); bcDraw(box); });
+  $('.bc-indm', box).addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); bcDraw(box); });
   $('.bc-rng', box).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rng = b.dataset.r; $$('.bc-rng button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
   const cm = $('.bc-cmp', box);
   if (cm) cm.addEventListener('click', async e => {
@@ -2993,28 +3074,30 @@ function bcDraw(box) {
   if (ind) { // göstergeler
     const xs = (cd ? cd.map(x => x.t) : ser[0].v.map(([t]) => t)).map(X);
     const path = (arr, Yf) => { let d = '', pen = false; arr.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + xs[i].toFixed(1) + ',' + Yf(v).toFixed(1); pen = true; }); return d; };
-    if (ind.band) { const ii = ind.band[0].map((v, i) => v != null && ind.band[1][i] != null ? i : -1).filter(i => i >= 0); if (ii.length > 1) g += `<polygon points="${ii.map(i => xs[i].toFixed(1) + ',' + Y(ind.band[0][i]).toFixed(1)).join(' ')} ${ii.slice().reverse().map(i => xs[i].toFixed(1) + ',' + Y(ind.band[1][i]).toFixed(1)).join(' ')}" class="bc-band"/>`; }
-    ind.ov.forEach(o => { g += `<path d="${path(o.v, Y)}" fill="none" stroke="${o.col}" stroke-width="${o.leg ? 1.5 : 1}"${o.dash ? ' stroke-dasharray="4 3"' : ''}/>`; });
+    ind.fills.forEach(f => { const ii = f.u.map((v, i) => v != null && f.d[i] != null ? i : -1).filter(i => i >= 0); if (ii.length > 1) g += `<polygon points="${ii.map(i => xs[i].toFixed(1) + ',' + Y(f.u[i]).toFixed(1)).join(' ')} ${ii.slice().reverse().map(i => xs[i].toFixed(1) + ',' + Y(f.d[i]).toFixed(1)).join(' ')}" fill="${f.col}"/>`; });
+    ind.ov.forEach(o => {
+      if (o.dots) { const r0 = Math.max(1, Math.min(2.4, (W - L - R) / xs.length * 0.3)); o.v.forEach((v, i) => { if (v != null) g += `<circle cx="${xs[i].toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${r0.toFixed(1)}" fill="${o.col}"/>`; }); return; }
+      g += `<path d="${path(o.v, Y)}" fill="none" stroke="${o.col}" stroke-width="${o.w || (o.leg ? 1.5 : 1)}"${o.dash ? ' stroke-dasharray="4 3"' : ''}${o.op ? ` opacity="${o.op}"` : ''}/>`;
+    });
     let y0 = H;
     ind.panes.forEach(p => {
       const top = y0 + 20, bot = y0 + BC_PH - 6;
-      let lo, hi, lines = [];
-      if (p.k === 'macd') { const all = [...p.m, ...p.s, ...p.h].filter(v => v != null); lo = Math.min(0, ...all); hi = Math.max(0, ...all); if (hi === lo) hi = lo + 1; lines = [0]; }
-      else { lo = 0; hi = 100; lines = p.k === 'rsi' ? [30, 70] : [20, 80]; }
-      const Yp = v => bot - (v - lo) / (hi - lo) * (bot - top);
+      const all = [...p.lines.flatMap(x => x.v), ...(p.hist || []), ...p.guides].filter(v => v != null && isFinite(v));
+      let lo = p.lo != null ? p.lo : Math.min(...all), hi = p.hi != null ? p.hi : Math.max(...all);
+      if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
+      if (hi === lo) hi = lo + 1;
+      const Yp = v => bot - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (bot - top);
       g += `<line x1="${L}" x2="${W - R}" y1="${y0 + 2}" y2="${y0 + 2}" class="bc-grid"/>`;
-      lines.forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}" class="bc-zero"/><text x="${W - R + 6}" y="${(Yp(v) + 4).toFixed(1)}" class="bc-ax">${v}</text>`; });
-      if (p.k === 'macd') {
-        const bw2 = Math.max(1, (W - L - R) / xs.length * 0.6);
-        p.h.forEach((v, i) => { if (v == null) return; const y = Yp(v), z = Yp(0); g += `<rect x="${(xs[i] - bw2 / 2).toFixed(1)}" y="${Math.min(y, z).toFixed(1)}" width="${bw2.toFixed(1)}" height="${Math.max(0.5, Math.abs(z - y)).toFixed(1)}" fill="${v >= 0 ? 'var(--up)' : 'var(--down)'}" opacity=".45"/>`; });
-        g += `<path d="${path(p.m, Yp)}" fill="none" stroke="#2563eb" stroke-width="1.4"/><path d="${path(p.s, Yp)}" fill="none" stroke="#f59e0b" stroke-width="1.4"/>`;
-        g += `<text x="${L + 2}" y="${y0 + 15}" class="bc-ax bc-pn">${esc(p.name)} <tspan fill="#2563eb">${F[2].format(lastOf(p.m))}</tspan> <tspan fill="#f59e0b">${F[2].format(lastOf(p.s))}</tspan></text>`;
-      } else {
-        g += `<path d="${path(p.v, Yp)}" fill="none" stroke="${p.k === 'rsi' ? '#7c3aed' : '#0891b2'}" stroke-width="1.5"/>`;
-        if (p.d) g += `<path d="${path(p.d, Yp)}" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`;
-        const lv = lastOf(p.v);
-        g += `<text x="${L + 2}" y="${y0 + 15}" class="bc-ax bc-pn">${esc(p.name)} <tspan class="${lv >= (p.k === 'rsi' ? 70 : 80) ? 'down-t' : lv <= (p.k === 'rsi' ? 30 : 20) ? 'up-t' : ''}">${lv == null ? '—' : F[1].format(lv)}</tspan></text>`;
+      p.guides.forEach(v => { if (v < lo || v > hi) return; g += `<line x1="${L}" x2="${W - R}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}" class="bc-zero"/><text x="${W - R + 6}" y="${(Yp(v) + 4).toFixed(1)}" class="bc-ax">${F[0].format(v)}</text>`; });
+      if (p.hist) {
+        const bw2 = Math.max(1, (W - L - R) / xs.length * 0.6), z = Yp(Math.max(lo, Math.min(hi, 0)));
+        p.hist.forEach((v, i) => { if (v == null) return; const y = Yp(v), up = p.hcol === 'chg' ? (i === 0 || p.hist[i - 1] == null || v >= p.hist[i - 1]) : v >= 0; g += `<rect x="${(xs[i] - bw2 / 2).toFixed(1)}" y="${Math.min(y, z).toFixed(1)}" width="${bw2.toFixed(1)}" height="${Math.max(0.5, Math.abs(z - y)).toFixed(1)}" fill="${up ? 'var(--up)' : 'var(--down)'}" opacity=".5"/>`; });
       }
+      p.lines.forEach(x => { g += `<path d="${path(x.v, Yp)}" fill="none" stroke="${x.col}" stroke-width="1.4"/>`; });
+      const lv = p.lines.length ? lastOf(p.lines[0].v) : lastOf(p.hist || []);
+      const cls = v => !p.ob || v == null ? '' : v >= p.ob[0] ? 'down-t' : v <= p.ob[1] ? 'up-t' : '';
+      const vals = p.lines.length ? p.lines.map((x, j) => `<tspan fill="${x.col}"${j === 0 && p.ob ? ` class="${cls(lv)}"` : ''}>${fmtD(lastOf(x.v), p.dig)}</tspan>`).join(' ') : `<tspan class="${lv >= 0 ? 'up-t' : 'down-t'}">${fmtD(lv, p.dig)}</tspan>`;
+      g += `<text x="${L + 2}" y="${y0 + 15}" class="bc-ax bc-pn">${esc(p.name)} ${vals}</text>`;
       y0 += BC_PH;
     });
   }
@@ -3026,7 +3109,7 @@ function bcDraw(box) {
   const m = ser[0], lv = m.a[m.a.length - 1][1];
   $('.bc-ttl', box).innerHTML = `<b>${esc(bcNameOf(st.sym))}</b><span class="bc-last">${fmtPx(lv)}${mkt.bist?.n?.[st.sym]?.[3] === 'X' ? '' : ' ₺'}</span><span class="chg ${m.ret >= 0 ? 'up' : 'down'}">${fmtPct(m.ret)}</span><small>${esc(r[1])}</small>`;
   $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('')
-    : ind ? ind.ov.filter(o => o.leg).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)} <b>${fmtPx(lastOf(o.v))}</b></span>`).join('') : '';
+    : ind ? ind.ov.filter(o => o.leg).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)} <b>${fmtPx(lastOf(o.vv || o.v))}</b></span>`).join('') : '';
 }
 function bcHover(box, cx) {
   const st = box._bc, geo = st?.geo, tip = $('.bc-tip', box), hov = $('.bc-hov', box); if (!geo || !tip || !hov) return;
@@ -3047,8 +3130,8 @@ function bcHover(box, cx) {
   } else tip.innerHTML = `<b>${esc(bcDate(m[0], true))}</b>` + geo.ser.map(s => { const p = pick(s.v), raw = s.a[s.v.indexOf(p)][1]; return `<span>${geo.pct ? `<i style="background:${s.col}"></i>` : ''}${esc(bcNameOf(s.s))}: <b>${fmtPx(raw)}</b>${geo.pct ? ` <em class="${p[1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(p[1])}</em>` : ''}</span>`; }).join('');
   if (geo.ind) {
     const i = geo.ser[0].v.indexOf(m);
-    if (i >= 0) tip.innerHTML += geo.ind.ov.filter(o => o.leg && o.v[i] != null).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)}: <b>${fmtPx(o.v[i])}</b></span>`).join('') +
-      geo.ind.panes.map(p => p.k === 'macd' ? (p.m[i] == null ? '' : `<span>MACD: <b>${F[2].format(p.m[i])}</b> · sinyal ${p.s[i] == null ? '—' : F[2].format(p.s[i])}</span>`) : p.v[i] == null ? '' : `<span>${esc(p.name)}: <b>${F[1].format(p.v[i])}</b></span>`).join('');
+    if (i >= 0) tip.innerHTML += geo.ind.ov.filter(o => o.leg && (o.vv || o.v)[i] != null).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)}: <b>${fmtPx((o.vv || o.v)[i])}</b></span>`).join('') +
+      geo.ind.panes.map(p => { const v = p.lines.length ? p.lines.map(x => x.v[i]) : [p.hist && p.hist[i]]; return v[0] == null ? '' : `<span>${esc(p.name.replace(/ \(.*\)/, ''))}: <b>${v.map(x => fmtD(x, p.dig)).join(' · ')}</b></span>`; }).join('');
   }
   tip.hidden = false;
   const w = tip.offsetWidth, left = px / geo.W * rc.width;
@@ -3486,6 +3569,10 @@ function setArea(a, opts = {}) {
   if (!AREAS.includes(a)) return;
   const changed = a !== area;
   area = a; document.body.dataset.area = a;
+  { // Fonlar alanında fon listesi önde; grafik ve "en çok işlem gören" listenin altında
+    const pz = $('#piyasalar'), tl = $('#tum-fonlar'), hm = $('#ana-sayfa');
+    if (pz && tl && hm) { if (a === 'fon') { if (tl.nextElementSibling !== pz) tl.after(pz); } else if (hm.nextElementSibling !== pz) hm.after(pz); }
+  }
   try { localStorage.setItem('pvx-area', a); } catch { /* yok */ }
   $$('#areaSw button').forEach(b => { const on = b.dataset.a === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if ($('#heroLead')) $('#heroLead').textContent = AREA_LEAD[a];

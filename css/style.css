@@ -1485,3 +1485,11 @@ button.nav-dd-sub{border:0;background:none;width:100%;text-align:left;font-famil
   .nav-mega>div.open>a{display:block;padding-left:22px}
   .nav-mega>div.open .nav-dd-sub i{transform:rotate(180deg)}
 }
+
+.bc-indm{width:300px;max-height:min(420px,70vh);overflow:auto;padding:0 8px 8px}
+.bc-indq{position:sticky;top:0;background:var(--card);display:flex;gap:6px;padding:8px 0 6px;z-index:1}
+.bc-indq input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:500 13.5px inherit;background:var(--card);color:var(--ink)}
+.bc-indc{border:0;background:none;color:var(--bord);font:600 12.5px inherit;cursor:pointer;padding:0 4px}
+.bc-indg>span{display:block;padding:8px 8px 2px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.bc-indg[hidden],.bc-indm label[hidden]{display:none}
+@media (max-width:640px){.bc-indm{width:min(300px,86vw)}}
