@@ -3503,6 +3503,73 @@ function anStart() {
   $('#anBody').addEventListener('keydown', e => { const r = e.target.closest('[data-s]'); if (r && e.key === 'Enter') openBist(r.dataset.s); });
   document.addEventListener('pvx:bist', () => { if (an) anRender(); });
 }
+/* ======================= YENİ HALKA ARZLAR: BIST, ABD hisseleri, ETF'ler, fonlar ======================= */
+var ipo = null;
+function ipoLoad(t) {
+  const y = memo('yeni', () => liveGet('yeni.json', 36e5).then(j => { mkt.yeni = j || { b: {}, u: {} }; }));
+  if (t === 'b') return Promise.all([y, mkt.bist ? null : loadBist()]);
+  if (t === 'u') return Promise.all([y, mkt.live ? null : loadLive(), loadPf()]);
+  if (t === 'e') return Promise.all([thLoadEtfx(), mkt.live ? null : loadLive(), loadFund('us'), loadPf()]);
+  return tfInit().then(() => new Promise(r => { const w = () => (tf.fd ? r() : setTimeout(w, 200)); w(); }));
+}
+const dayTr = n => n == null ? '—' : new Date(n * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function ipoRender() {
+  const box = $('#ipoBody'); if (!box || !ipo) return;
+  const t = ipo.t, today = Math.floor(Date.now() / 864e5), since = today - ipo.d;
+  let L = [], cols = [], empty = 'Bu dönemde yeni halka arz yok.', note = '';
+  const asset = x => `<span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span>`;
+  if (t === 'b') {
+    const Y = (mkt.yeni && mkt.yeni.b) || {}, R = new Map((mkt.brows || []).map(x => [x.s, x]));
+    L = Object.entries(Y).filter(([s, r]) => r[0] >= since && R.has(s) && R.get(s).t !== 'X').map(([s, r]) => ({ x: R.get(s), d: r[0], o: r[1], c0: r[2], ret: r[2] ? (R.get(s).p / r[2] - 1) * 100 : null }));
+    cols = [['İlk işlem günü', z => dayTr(z.d)], ['İlk gün kapanışı', z => fmtPx(z.c0) + ' ₺', 1], ['Son fiyat', z => fmtPx(z.x.p) + ' ₺', 1], ['İlk kapanıştan bu yana', z => pctSpan(z.ret)], ['Bugün', z => pctSpan(z.x.c), 1]];
+    note = 'İlk işlem günü, Borsa İstanbul fiyat geçmişindeki ilk gündür (son 5 yıl). Getiri, halka arz fiyatından değil ilk işlem gününün kapanışından hesaplanır.';
+  } else if (t === 'u') {
+    const Y = (mkt.yeni && mkt.yeni.u) || {}, R = new Map((mkt.rows || []).filter(x => x.t === 'H').map(x => [x.s, x]));
+    L = Object.entries(Y).filter(([s, r]) => r[0] >= since && R.has(s)).map(([s, r]) => ({ x: R.get(s), d: r[0], ip: r[1], ret: r[1] ? (R.get(s).p / r[1] - 1) * 100 : rowPer(R.get(s), 'ALL') }));
+    cols = [['Halka arz tarihi', z => dayTr(z.d)], ['Arz fiyatı', z => z.ip ? fmtPx(z.ip) + ' $' : '—', 1], ['Son fiyat', z => fmtPx(z.x.p) + ' $', 1], ['Arzdan bu yana', z => pctSpan(z.ret)], ['Piyasa değeri', z => fmtCapC(z.x.cap, '$'), 1]];
+    if (!Object.keys(Y).length) empty = 'ABD halka arz tarihleri veri kaynağından henüz gelmedi. Veri güncellemesinde gelirse burada listelenecek.';
+    note = 'Halka arz tarihi ve arz fiyatı TradingView verisidir; getiri arz fiyatından hesaplanır.';
+  } else if (t === 'e') {
+    const X = mkt.etfx || {}, R = new Map((mkt.rows || []).filter(x => x.t === 'E').map(x => [x.s, x]));
+    L = Object.entries(X).filter(([s, a]) => a[0] != null && a[0] >= since && R.has(s)).map(([s, a]) => { const x = R.get(s); return { x, d: a[0], iss: a[2] || a[1], ret: rowPer(x, 'ALL') }; });
+    cols = [['Kuruluş', z => dayTr(z.d)], ['İhraççı', z => esc(z.iss || '—'), 1], ['Fon büyüklüğü', z => fmtMet('aum', bvVal(z.x, 'aum'), z.x)], ['Gider oranı', z => bvVal(z.x, 'er') == null ? '—' : '%' + F[2].format(bvVal(z.x, 'er')), 1], ['Kuruluştan bu yana', z => pctSpan(z.ret)]];
+    note = 'Kuruluştan bu yana getiri, fonun ilk işlem gününden bugüne fiyat değişimidir (TradingView). Çok yeni fonlarda henüz hesaplanmamış olabilir.';
+  } else {
+    const S = tf.sum || {}, FD = tf.fd || {};
+    L = (tf.j ? tf.j.f : []).filter(r => !r[5] && FD[r[0]] && FD[r[0]][4] != null && FD[r[0]][4] >= since).map(r => { const x = S[r[0]]; return { r, d: FD[r[0]][4], v: x ? x[1] : null, r1: x ? x[3] : null, ry: x ? x[4] : null, ret: x ? x[4] : null }; });
+    cols = [['Halka arz tarihi', z => dayTr(z.d)], ['Kurucu', z => esc(kurShort(tfKur(z.r))), 1], ['Kategori', z => esc(z.r[4]), 1], ['Büyüklük', z => z.v == null ? '—' : '₺' + fmtBig(z.v)], ['1 ay', z => pctSpan(z.r1)], ['Yılbaşından', z => pctSpan(z.ry)]];
+    if (!Object.values(FD).some(a => a.length > 4)) empty = 'Fonların halka arz tarihleri KAP’tan bir sonraki fon verisi güncellemesinde gelecek.';
+    note = 'Halka arz tarihi fonun KAP sayfasından alınır (serbest fonlar hariç). Getiriler aylık fon raporlarından hesaplanır.';
+  }
+  const srt = ipo.s;
+  L.sort((a, b) => srt === 'new' ? b.d - a.d : srt === 'up' ? (b.ret ?? -1e9) - (a.ret ?? -1e9) : (a.ret ?? 1e9) - (b.ret ?? 1e9));
+  const n = L.length, show = L.slice(0, ipo.n);
+  const avg = L.filter(z => z.ret != null), pos = avg.filter(z => z.ret > 0).length;
+  const sum = avg.length && t !== 'f' ? `<div class="e-tiles ipo-k"><div><small>Yeni ${t === 'e' ? 'ETF' : 'halka arz'}</small><b>${F[0].format(n)}</b></div><div><small>Ortalama getiri</small><b class="${avg.reduce((s, z) => s + z.ret, 0) >= 0 ? 'up-t' : 'down-t'}">${fmtPct(avg.reduce((s, z) => s + z.ret, 0) / avg.length)}</b></div><div><small>Kazandıranlar</small><b>${pos} / ${avg.length}</b></div></div>` : '';
+  const head = t === 'f' ? 'Fon' : t === 'e' ? 'ETF' : 'Hisse';
+  box.innerHTML = sum + `<div class="scroll"><table class="pf-table ipo-t"><thead><tr><th>${head}</th>${cols.map(c => `<th class="r${c[2] ? ' an-h' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${show.map(z => `<tr data-k="${t}" data-s="${esc(z.x ? z.x.s : z.r[0])}" tabindex="0"><td>${z.x ? asset(z.x) : `<span class="asset"><span class="tf-code">${esc(z.r[0])}</span><span><b class="ipo-fn">${esc(z.r[1])}</b></span></span>`}</td>${cols.map(c => `<td class="r${c[2] ? ' an-h' : ''}">${c[1](z)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="note">${empty}</td></tr>`}</tbody></table></div>
+    ${n > ipo.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small ipo-more">Daha fazla göster</button></div>' : ''}<p class="note">${note} Satıra tıklayın, sayfası açılsın. Yatırım tavsiyesi değildir.</p>`;
+}
+function ipoGo() {
+  const t = ipo.t; $('#ipoBody').innerHTML = '<p class="note">Yükleniyor…</p>';
+  ipoLoad(t).then(() => { if (ipo.t === t) ipoRender(); }, () => { $('#ipoBody').innerHTML = '<p class="note">Veriler şu an alınamadı.</p>'; });
+}
+function ipoStart() {
+  if (!ipo) ipo = { t: { us: 'u', etf: 'e', fon: 'f' }[document.body.dataset.area] || 'b', d: 366, s: 'new', n: 25 };
+  $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === ipo.t));
+  ipoGo();
+}
+{
+  const sec = $('#halka-arz');
+  if (sec) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); ipoStart(); } }, { rootMargin: '300px' }).observe(sec);
+  $('#ipoTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!ipo) ipoStart(); ipo.t = b.dataset.t; ipo.n = 25; $$('#ipoTabs button').forEach(x => x.classList.toggle('on', x === b)); ipoGo(); });
+  $('#ipoPer').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b || !ipo) return; ipo.d = +b.dataset.d; ipo.n = 25; $$('#ipoPer button').forEach(x => x.classList.toggle('on', x === b)); ipoRender(); });
+  $('#ipoSort').addEventListener('change', e => { if (!ipo) return; ipo.s = e.target.value; ipoRender(); });
+  const go = r => { const k = r.dataset.k, s = r.dataset.s; if (k === 'b') openBist(s); else if (k === 'f') openFund(s); else if (k === 'e') openEtf(s); else openSym(s); };
+  $('#ipoBody').addEventListener('click', e => { if (e.target.closest('.ipo-more')) { ipo.n += 50; ipoRender(); return; } const r = e.target.closest('tr[data-s]'); if (r) go(r); });
+  $('#ipoBody').addEventListener('keydown', e => { const r = e.target.closest('tr[data-s]'); if (r && e.key === 'Enter') go(r); });
+  document.addEventListener('pvx:area', () => { if (!ipo) return; const t = { us: 'u', etf: 'e', fon: 'f', bist: 'b' }[document.body.dataset.area]; if (t && t !== ipo.t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } });
+}
 /* ======================= EKONOMİK TAKVİM (TradingView takvim aracı) ======================= */
 {
   const eco = { i: '0,1', c: 'us,tr,eu,de,gb,cn,jp' };

@@ -1523,3 +1523,14 @@ button.nav-dd-sub{border:0;background:none;width:100%;text-align:left;font-famil
 @media (max-width:640px){.an-h{display:none}.an-lead{font-size:15.5px}.an-br{grid-template-columns:minmax(0,1fr) 44px}.an-br div{grid-column:1/-1;grid-row:2}.an-t .asset small{max-width:110px}}
 .an-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.an-tabs button{flex:none}
 @media (max-width:640px){.an-tabs button{padding:8px 12px;font-size:13.5px}}
+
+/* yeni halka arzlar */
+.ipo-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}
+.ipo-bar .seg2{max-width:100%;overflow-x:auto;scrollbar-width:none}.ipo-bar .seg2 button{flex:none}
+.ipo-sort select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--ink);border-radius:999px;padding:6px 28px 6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.ipo-k{margin-bottom:14px}
+.ipo-t td,.ipo-t th{white-space:nowrap}.ipo-t .r{text-align:right}.ipo-t tbody tr{cursor:pointer}.ipo-t tbody tr:hover{background:var(--rose2)}
+.ipo-t .asset small,.ipo-fn{max-width:220px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ipo-fn{font-size:13px;font-weight:600}
+@media (max-width:640px){.ipo-t .asset small,.ipo-fn{max-width:120px}}
+@media (max-width:640px){.ipo-k{grid-template-columns:repeat(3,minmax(0,1fr))}.ipo-k b{font-size:15px}}

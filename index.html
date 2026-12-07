@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=3712cd0f">
+<link rel="stylesheet" href="css/style.css?v=7b77e8e5">
 </head>
 <body>
 
@@ -53,7 +53,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <nav class="nav" id="nav" aria-label="Ana menü">
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Piyasalar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#ekonomik-takvim">Ekonomik takvim</a></div>
+        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#ekonomik-takvim">Ekonomik takvim</a><a href="#halka-arz">Yeni halka arzlar</a></div>
       </div>
       <a href="#piyasalar" class="opt">Grafikler</a>
       <div class="nav-dd">
@@ -331,6 +331,22 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div class="seg2 an-tabs" id="anTabs" role="tablist" aria-label="Analiz türü"><button type="button" data-t="ozet" class="on" role="tab">Günlük özet</button><button type="button" data-t="hedef" role="tab">Analist hedefleri</button><button type="button" data-t="teknik" role="tab">Teknik görünüm</button></div>
     <div class="an-body" id="anBody"><div class="panel"><p class="note">Analizler yükleniyor…</p></div></div>
+  </div>
+</section>
+
+<!-- YENİ HALKA ARZLAR -->
+<section class="band ipo" id="halka-arz" data-area="bist us etf fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Yeni halka arzlar</h2>
+      <p>Borsa İstanbul’da yeni işlem görmeye başlayan hisseler, ABD’de halka arz olan şirketler, yeni ETF’ler ve yeni fonlar: tarihi ve o günden bu yana getirisi.</p>
+    </div>
+    <div class="ipo-bar">
+      <div class="seg2" id="ipoTabs" role="tablist" aria-label="Piyasa"><button type="button" data-t="b" class="on" role="tab">Borsa İstanbul</button><button type="button" data-t="u" role="tab">ABD hisseleri</button><button type="button" data-t="e" role="tab">ETF’ler</button><button type="button" data-t="f" role="tab">Fonlar</button></div>
+      <div class="chips sm" id="ipoPer" role="group" aria-label="Dönem"><button type="button" data-d="92">Son 3 ay</button><button type="button" data-d="183">Son 6 ay</button><button type="button" data-d="366" class="on">Son 1 yıl</button><button type="button" data-d="731">Son 2 yıl</button></div>
+      <label class="ipo-sort"><span class="sr-only">Sırala</span><select id="ipoSort" aria-label="Sırala"><option value="new">En yeni</option><option value="up">En çok kazandıran</option><option value="down">En çok kaybettiren</option></select></label>
+    </div>
+    <div class="panel"><div id="ipoBody"><p class="note">Yükleniyor…</p></div></div>
   </div>
 </section>
 
@@ -917,6 +933,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=ec739630"></script>
+<script src="js/app.min.js?v=99e476fb"></script>
 </body>
 </html>

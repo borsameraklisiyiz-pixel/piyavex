@@ -313,7 +313,7 @@ def pf(v):
 
 
 def write_sum(fd: Path):
-    """Liste için özet: fd/_sum.json = {t, f: {KOD: [yıllık yönetim ücreti %, giriş komisyonu, çıkış komisyonu, risk]}}"""
+    """Liste için özet: fd/_sum.json = {t, f: {KOD: [yıllık yönetim ücreti %, giriş komisyonu, çıkış komisyonu, risk, halka arz günü]}}"""
     S = {}
     for p in fd.glob('*.json'):
         if p.name.startswith('_'):
@@ -322,7 +322,14 @@ def write_sum(fd: Path):
             d = json.loads(p.read_text())
         except Exception:  # noqa: BLE001
             continue
-        S[p.stem] = [pf(d.get('ucret')), d.get('giris') or None, d.get('cikis') or None, d.get('risk') or None]
+        arz = None
+        try:
+            if d.get('arz'):
+                g, a, y = d['arz'].split('.')
+                arz = (datetime(int(y), int(a), int(g), tzinfo=timezone.utc) - datetime(1970, 1, 1, tzinfo=timezone.utc)).days
+        except Exception:  # noqa: BLE001
+            arz = None
+        S[p.stem] = [pf(d.get('ucret')), d.get('giris') or None, d.get('cikis') or None, d.get('risk') or None, arz]
     (fd / '_sum.json').write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'f': S}, ensure_ascii=False, separators=(',', ':')))
     print(f'fon ayrıntı özeti: {len(S)} fon', file=sys.stderr)
 

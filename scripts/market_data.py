@@ -101,7 +101,7 @@ def index_quote(sym):
 TVS = 'https://scanner.tradingview.com/'
 BASE = ['name', 'description', 'close', 'change', 'volume', 'Value.Traded', 'market_cap_basic', 'relative_volume_10d_calc',
         'average_volume_30d_calc', 'sector', 'type', 'subtype', 'logoid']
-PF = [('1H', 'Perf.W'), ('1A', 'Perf.1M'), ('3A', 'Perf.3M'), ('6A', 'Perf.6M'), ('YB', 'Perf.YTD'), ('1Y', 'Perf.Y'), ('5Y', 'Perf.5Y')]
+PF = [('1H', 'Perf.W'), ('1A', 'Perf.1M'), ('3A', 'Perf.3M'), ('6A', 'Perf.6M'), ('YB', 'Perf.YTD'), ('1Y', 'Perf.Y'), ('5Y', 'Perf.5Y'), ('ALL', 'Perf.All')]
 # hisseler için temel göstergeler: (kısa ad, TradingView alanı)
 FUND = [('pe', 'price_earnings_ttm'), ('pb', 'price_book_fq'), ('ps', 'price_sales_current'), ('evebitda', 'enterprise_value_ebitda_ttm'),
         ('peg', 'price_earnings_growth_ttm'), ('roe', 'return_on_equity'), ('roa', 'return_on_assets'), ('roic', 'return_on_invested_capital'),
@@ -470,6 +470,38 @@ def bist_history(out):
     print(f'BIST geçmişi: {ok} sembol ({stats["mum"]} mum verili), {empty} boş, {fail} hata', file=sys.stderr)
 
 
+def yeni_arz(out, now):
+    """Yeni halka arzlar: BIST'te 5 yıllık geçmişi sonradan başlayan hisseler (ilk işlem günü), ABD'de halka arz tarihi (varsa)."""
+    res = {'t': now, 'b': {}, 'u': {}}
+    d = out / 'bh'
+    if d.is_dir():
+        rows = {}
+        for p in d.glob('*.json'):
+            try:
+                j = json.loads(p.read_text())
+            except Exception:  # noqa: BLE001
+                continue
+            if j.get('c'):
+                o = j.get('o') or j['c']
+                rows[p.stem] = [int(j['d0']), rnd(o[0]), rnd(j['c'][0])]
+        if rows:
+            start = min(r[0] for r in rows.values())  # geçmişin başladığı gün
+            res['b'] = {s: r for s, r in rows.items() if r[0] > start + 30}
+    try:  # ABD: TradingView halka arz alanları (yoksa atlanır)
+        since = int(time.time()) - 400 * 86400
+        for _, x in tv_scan('america', {'columns': ['name', 'type', 'ipo_offer_date', 'ipo_offer_price_usd'], 'range': [0, 2000],
+                                        'filter': [{'left': 'ipo_offer_date', 'operation': 'greater', 'right': since},
+                                                   {'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']}]}):
+            t = x.get('ipo_offer_date')
+            if x.get('name') and isinstance(t, (int, float)) and t > since:
+                res['u'][x['name']] = [int(t) // 86400, rnd(x.get('ipo_offer_price_usd'))]
+    except Exception as e:  # noqa: BLE001
+        print('ABD halka arz verisi alınamadı:', e, file=sys.stderr)
+    print('yeni halka arz:', len(res['b']), 'BIST,', len(res['u']), 'ABD', file=sys.stderr)
+    if res['b'] or res['u']:
+        (out / 'yeni.json').write_text(json.dumps(res, separators=(',', ':')))
+
+
 def live(out):
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     try:
@@ -477,6 +509,7 @@ def live(out):
     except Exception as e:  # noqa: BLE001
         print('BIST verisi alınamadı:', e, file=sys.stderr)
     bist_ta(out, now)
+    yeni_arz(out, now)
     src, e1y = 'TradingView', {}
     try:
         q = tv_us(out, now)
