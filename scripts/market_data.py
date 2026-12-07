@@ -116,6 +116,12 @@ DIV = [('dxr', 'dividend_ex_date_recent'), ('dpr', 'dividend_payment_date_recent
        ('dxu', 'dividend_ex_date_upcoming'), ('dpu', 'dividend_payment_date_upcoming'), ('dau', 'dividend_amount_upcoming')]
 DAY = {k for k, _ in DIV if k[1] in 'xp'}  # tarih alanları: gün sayısı (1970'ten beri) olarak saklanır
 FUND += DIV + [('dps', 'dps_common_stock_prim_issue_fy')]
+# hisse tarayıcı: teknikler, büyüme, marjlar, değerleme ve temettü sürekliliği (bilinmeyen alan tv_scan'de atlanır)
+FUND += [('rsi', 'RSI'), ('s50', 'SMA50'), ('s200', 'SMA200'), ('ta', 'Recommend.All'), ('h52', 'price_52_week_high'), ('l52', 'price_52_week_low'),
+         ('vola', 'Volatility.M'), ('revq', 'total_revenue_qoq_growth_fq'), ('epsq', 'earnings_per_share_diluted_qoq_growth_fq'),
+         ('nig', 'net_income_yoy_growth_ttm'), ('ebg', 'ebitda_yoy_growth_ttm'), ('ptm', 'pre_tax_margin'), ('fcfm', 'free_cash_flow_margin_ttm'),
+         ('pfcf', 'price_free_cash_flow_ttm'), ('payout', 'dividend_payout_ratio_ttm'), ('dgy', 'continuous_dividend_growth'),
+         ('dpy', 'continuous_dividend_payout'), ('dpsg', 'dps_common_stock_prim_issue_yoy_growth_fy')]
 # fonlar (ETF / borsa yatırım fonu)
 EFUND = [('aum', 'aum'), ('er', 'expense_ratio'), ('f1m', 'fund_flows.1M'), ('f3m', 'fund_flows.3M'), ('f1y', 'fund_flows.1Y'),
          ('dy', 'dividends_yield'), ('nav', 'nav_discount_premium')] + DIV

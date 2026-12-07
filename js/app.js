@@ -1886,8 +1886,31 @@ const MET = {
   f1m: { l: 'Para girişi (1 ay)', f: 'm', o: PN('Para girdi', 'Para çıktı') },
   f3m: { l: 'Para girişi (3 ay)', f: 'm', o: PN('Para girdi', 'Para çıktı') },
   f1y: { l: 'Para girişi (1 yıl)', f: 'm', o: PN('Para girdi', 'Para çıktı') },
-  nav: { l: 'NAV farkı', f: 'pct', t: 'Fiyatın fonun net varlık değerine göre primi (+) ya da iskontosu (−)' }
+  nav: { l: 'NAV farkı', f: 'pct', t: 'Fiyatın fonun net varlık değerine göre primi (+) ya da iskontosu (−)' },
+  // teknikler
+  rsi: { l: 'RSI (14)', f: 'x1', o: [['0-30', '30 altı (aşırı satım)'], ['30-50', '30–50'], ['50-70', '50–70'], ['70-101', '70 üstü (aşırı alım)']], t: 'Göreceli güç endeksi, günlük' },
+  ta: { l: 'Teknik özet', f: 'ta', o: [['0.5-1.1', 'Güçlü al'], ['0.1-0.5', 'Al'], ['-0.1-0.1', 'Nötr'], ['-0.5--0.1', 'Sat'], ['-1.1--0.5', 'Güçlü sat']], t: 'Hareketli ortalamalar ve osilatörlerin toplam sinyali (TradingView)' },
+  d50: { l: '50 günlüğe uzaklık', f: 'pct', o: [['0-1e9', 'Ortalamanın üstünde'], ['10-1e9', '%10’dan fazla üstünde'], ['-1e9-0', 'Ortalamanın altında'], ['-1e9--10', '%10’dan fazla altında']], t: 'Fiyatın 50 günlük ortalamaya göre farkı' },
+  d200: { l: '200 günlüğe uzaklık', f: 'pct', o: [['0-1e9', 'Ortalamanın üstünde'], ['20-1e9', '%20’den fazla üstünde'], ['-1e9-0', 'Ortalamanın altında'], ['-1e9--20', '%20’den fazla altında']], t: 'Fiyatın 200 günlük ortalamaya göre farkı' },
+  h52d: { l: '52 hafta zirvesine uzaklık', f: 'pct', o: [['-3-1e9', 'Zirvede (%3 içinde)'], ['-10--3', '%3–10 aşağıda'], ['-30--10', '%10–30 aşağıda'], ['-1e9--30', '%30’dan fazla aşağıda']] },
+  l52d: { l: '52 hafta dibine uzaklık', f: 'pct', o: [['-1e9-3', 'Dipte (%3 içinde)'], ['3-20', '%3–20 yukarıda'], ['20-100', '%20–100 yukarıda'], ['100-1e9', '2 katından fazla']] },
+  vola: { l: 'Oynaklık (1 ay)', f: '%', o: [['0-2', '%2 altı (sakin)'], ['2-4', '%2–4'], ['4-1e9', '%4 üstü (oynak)']], t: 'Günlük fiyat hareketinin ortalaması, son 1 ay' },
+  p1y: { l: 'Getiri (1 yıl)', f: 'pct', o: [['100-1e9', 'İkiye katlandı (%100+)'], ['50-1e9', '%50 üstü'], ['0-1e9', 'Pozitif'], ['-1e9-0', 'Negatif'], ['-1e9--30', '%30’dan fazla düştü']] },
+  // büyüme, marjlar, değerleme
+  revq: { l: 'Satış büyümesi (çeyrek)', f: 'pct', o: P_GROW, t: 'Bir önceki çeyreğe göre' },
+  epsq: { l: 'Hisse başı kâr büyümesi (çeyrek)', f: 'pct', o: P_GROW, t: 'Bir önceki çeyreğe göre' },
+  nig: { l: 'Net kâr büyümesi', f: 'pct', o: P_GROW, t: 'Yıllık değişim' },
+  ebg: { l: 'FAVÖK büyümesi', f: 'pct', o: P_GROW, t: 'Yıllık değişim' },
+  ptm: { l: 'Vergi öncesi kâr marjı', f: '%', o: P_MARG }, fcfm: { l: 'Serbest nakit akımı marjı', f: '%', o: P_MARG },
+  pfcf: { l: 'Fiyat/Serbest nakit akımı', f: 'x', o: [['0-10', '10 altı'], ['10-20', '10–20'], ['20-1e9', '20 üstü'], ['-1e9-0', 'Negatif']] },
+  // temettüler
+  dps: { l: 'Yıllık hisse başı temettü', f: 'px' },
+  payout: { l: 'Temettü dağıtım oranı', f: '%', o: [['0-30', '%30 altı'], ['30-60', '%30–60'], ['60-100', '%60–100'], ['100-1e9', '%100 üstü (kârdan fazla)']], t: 'Kârın temettü olarak dağıtılan payı' },
+  dgy: { l: 'Kesintisiz temettü artışı', f: 'yr', o: [['50-1e9', '50+ yıl (temettü kralı)'], ['25-1e9', '25+ yıl (aristokrat)'], ['10-1e9', '10+ yıl'], ['5-1e9', '5+ yıl']], t: 'Temettüyü üst üste kaç yıldır artırıyor' },
+  dpy: { l: 'Kesintisiz temettü ödemesi', f: 'yr', o: [['25-1e9', '25+ yıl'], ['10-1e9', '10+ yıl'], ['5-1e9', '5+ yıl']], t: 'Üst üste kaç yıldır temettü ödüyor' },
+  dpsg: { l: 'Temettü büyümesi', f: 'pct', o: P_GROW, t: 'Hisse başı temettünün yıllık değişimi' }
 };
+function taTxt(v) { return v >= 0.5 ? 'Güçlü al' : v >= 0.1 ? 'Al' : v > -0.1 ? 'Nötr' : v > -0.5 ? 'Sat' : 'Güçlü sat'; }
 const recTr = v => v <= 1.5 ? 'Güçlü al' : v <= 2.5 ? 'Al' : v <= 3.5 ? 'Tut' : v <= 4.5 ? 'Sat' : 'Güçlü sat';
 function fmtMet(k, v, x) {
   if (v == null || (typeof v === 'number' && !isFinite(v))) return '<span class="mute">—</span>';
@@ -1902,6 +1925,9 @@ function fmtMet(k, v, x) {
     case 'cap': return esc(fmtCapC(v, curOf(x)));
     case 'rv': return `<span class="${v >= 2 ? 'rv-hi' : v >= 1.2 ? 'rv-up' : ''}">${F[2].format(v)}</span>`;
     case 'rec': return `<span class="rec r${Math.round(v)}">${recTr(v)}</span>`;
+    case 'x1': return F[1].format(v);
+    case 'ta': return `<span class="rec ${v >= 0.1 ? 'r1' : v > -0.1 ? 'r3' : 'r5'}">${taTxt(v)}</span>`;
+    case 'yr': return `${F[0].format(v)} yıl`;
   }
   return esc(String(v));
 }
@@ -1909,8 +1935,12 @@ const CATS = {
   H: [['pop', 'Popüler filtreler', ['per', 'pe', 'float', 'roe', 'pb', 'evebitda', 'cr', 'nde', 'peg', 'de', 'roic']],
     ['gen', 'Genel bilgiler', ['sec', 'cap', 'float', 'beta', 'emp']],
     ['pv', 'Fiyat ve hacim', ['px', 'ch', 'per', 'tv', 'vol', 'rv']],
-    ['mul', 'Çarpanlar', ['pe', 'pb', 'ps', 'evebitda', 'peg']],
+    ['tek', 'Teknikler', ['rsi', 'ta', 'd50', 'd200', 'h52d', 'l52d', 'vola', 'p1y']],
+    ['mul', 'Değerleme', ['pe', 'pb', 'ps', 'evebitda', 'peg', 'pfcf']],
     ['prof', 'Karlılık', ['roe', 'roa', 'roic', 'gm', 'om', 'nm']],
+    ['buy', 'Büyüme', ['revg', 'revq', 'epsg', 'epsq', 'nig', 'ebg']],
+    ['marj', 'Marjlar', ['gm', 'om', 'ptm', 'nm', 'fcfm']],
+    ['div', 'Temettüler', ['dy', 'dps', 'payout', 'dgy', 'dpy', 'dpsg']],
     ['lev', 'Kaldıraç oranları', ['de', 'nde', 'cr', 'qr']],
     ['inc', 'Gelir tablosu', ['rev', 'revg', 'ni', 'eps', 'epsg', 'ebitda']],
     ['bal', 'Bilanço ve nakit akımı', ['assets', 'debt', 'ndebt', 'fcf']],
@@ -2012,6 +2042,8 @@ function bvVal(x, k) {
   if (k === 'ch') return x.c;
   if (k === 'px') return x.p;
   if (k === 'up') { const t = fundOf(x, 'tgt'); return t && x.p ? (t / x.p - 1) * 100 : null; }
+  if (k === 'd50' || k === 'd200' || k === 'h52d' || k === 'l52d') { const t = fundOf(x, { d50: 's50', d200: 's200', h52d: 'h52', l52d: 'l52' }[k]); return t && x.p ? (x.p / t - 1) * 100 : null; }
+  if (k === 'p1y') return rowPer(x, '1Y');
   if (k === 'sec') return secTr(x);
   if (k in x) return x[k];
   return fundOf(x, k);
@@ -2097,20 +2129,33 @@ const BV_PRE = [
   ['kalite', 'Kârlı ve ucuz', 'Özkaynak kârlılığı %20 üstü, F/K 10 altı', 'pop', { roe: '20-1e9', pe: '0-10' }, ['roe', -1]],
   ['temettu', 'Yüksek temettü', 'Temettü verimi %5 üstü', 'tgt', { dy: '5-1e9' }, ['dy', -1]],
   ['nakit', 'Borçsuz şirketler', 'Net nakitte, kaldıraç 0,5 altı', 'lev', { nde: '-1e9-0', de: '0-0.5' }, ['cap', -1]],
-  ['karli', 'En kârlılar', 'Özkaynak ve yatırılan sermaye kârlılığı %20 üstü', 'prof', { roe: '20-1e9', roic: '20-1e9' }, ['roic', -1]],
+  ['karli', 'Yüksek sermaye verimliliği', 'Özkaynak kârlılığı %20, yatırılan sermaye kârlılığı %15 üstü', 'prof', { roe: '20-1e9', roic: '15-1e9' }, ['roic', -1]],
+  ['kucuk', 'Güçlü performans, küçük şirket', 'Küçük piyasa değeri, son 1 yılda %50’den fazla yükselen', 'tek', m => ({ cap: m === 'bist' ? '0-5000' : '300-2000', p1y: '50-1e9' }), ['p1y', -1]],
+  ['azborc', 'Az borçlu ve büyüyen', 'Net borç/FAVÖK 1 altı, satış büyümesi %15 üstü', 'buy', { nde: '-1e9-1', revg: '15-1e9' }, ['revg', -1]],
+  ['kral', 'Temettü kralları', '50 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '50-1e9' }, ['dgy', -1]],
+  ['aristo', 'Temettü aristokratları', '25 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '25-1e9' }, ['dgy', -1]],
+  ['yukucuz', 'Yükselişte ve ucuz', 'Fiyat 50 günlük ortalamanın üstünde, F/K 15 altı', 'tek', { d50: '0-1e9', pe: '0-15' }, ['d50', -1]],
+  ['buyuk', 'Büyük, verimli ve büyüyen', 'Büyük şirket, özkaynak kârlılığı %15 ve satış büyümesi %10 üstü', 'prof', m => ({ cap: m === 'bist' ? '100000-1e12' : '10000-1e12', roe: '15-1e9', revg: '10-1e9' }), ['cap', -1]],
+  ['iki', 'İkiye katlananlar', 'Son 1 yılda %100’den fazla yükselen', 'tek', { p1y: '100-1e9' }, ['p1y', -1]],
+  ['zirve', '52 hafta zirvesinde', 'Yıllık zirveye %3’ten yakın', 'tek', { h52d: '-3-1e9' }, ['h52d', -1]],
+  ['asat', 'Aşırı satımda', 'RSI 30’un altında', 'tek', { rsi: '0-30' }, ['rsi', 1]],
+  ['tal', 'Teknik görünüm: güçlü al', 'Ortalamalar ve osilatörler birlikte güçlü al', 'tek', { ta: '0.5-1.1' }, ['ta', -1]],
   ['buyume', 'Hızlı büyüyenler', 'Satış ve hisse başı kâr büyümesi %25 üstü', 'inc', { revg: '25-1e9', epsg: '25-1e9' }, ['epsg', -1]],
   ['hedef', 'Hedef fiyata uzak', 'Analist hedef fiyatına %30’dan fazla potansiyel', 'tgt', { up: '30-1e9' }, ['up', -1]],
   ['likit', 'Güçlü bilanço', 'Cari oran 2 üstü, kaldıraç 0,5 altı', 'lev', { cr: '2-1e9', de: '0-0.5' }, ['cr', -1]],
 ];
-const bvPreOn = () => { const f = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v); return BV_PRE.find(p => Object.keys(p[4]).length === f.length && f.every(([k, v]) => p[4][k] === v)); };
+const preF = p => typeof p[4] === 'function' ? p[4](bv.m) : p[4];
+const bvPreOn = () => { const f = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v); return BV_PRE.find(p => { const q = preF(p); return Object.keys(q).length === f.length && f.every(([k, v]) => q[k] === v); }); };
+// verisi hiç gelmeyen ölçütlere dayalı taramalar gizlenir (ör. temettü süreklilik yılı)
+const preHas = p => { const rows = srcRows().filter(x => x.t === 'H'); return Object.keys(preF(p)).every(k => rows.some(x => bvVal(x, k) != null)); };
 function bvPreset(id) {
   const p = BV_PRE.find(x => x[0] === id); if (!p) return;
   if (bvPreOn() === p) { bv.f = { kind: 'H' }; bv.lim = 50; renderBV(); return; }
-  bv.f = Object.assign({ kind: 'H' }, p[4]); bv.cat = p[3]; bv.sort[skey()] = p[5]; bv.lim = 50; renderBV();
+  bv.f = Object.assign({ kind: 'H' }, preF(p)); bv.cat = p[3]; bv.sort[skey()] = p[5]; bv.lim = 50; renderBV();
 }
 function renderFilters() {
   const kind = bv.f.kind, cats = CATS[kind];
-  { const on = bvPreOn(); $('#bvPreW').hidden = kind !== 'H'; $('#bvPre').innerHTML = BV_PRE.map(p => `<button type="button" data-pre="${p[0]}" title="${esc(p[2])}" class="${on === p ? 'on' : ''}">${esc(p[1])}</button>`).join(''); }
+  { const on = bvPreOn(); $('#bvPreW').hidden = kind !== 'H'; $('#bvPre').innerHTML = BV_PRE.filter(p => on === p || preHas(p)).map(p => `<button type="button" data-pre="${p[0]}" title="${esc(p[2])}" class="${on === p ? 'on' : ''}">${esc(p[1])}</button>`).join(''); }
   if (!cats.some(c => c[0] === bv.cat)) bv.cat = cats[0][0];
   const active = Object.keys(bv.f).filter(f => f !== 'kind' && bv.f[f]);
   $('#bvKind').innerHTML = [['H', 'Hisse'], ['E', bv.m === 'bist' ? 'Fon' : 'ETF']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('');
@@ -3422,7 +3467,7 @@ function anOzet() {
   if (secs.length > 1) txt += `Sektörlerde en iyi gün ${esc(AN_SEC[secs[0].s])} (${fmtPct(secs[0].c)}), en zayıf gün ${esc(AN_SEC[secs[secs.length - 1].s])} (${fmtPct(secs[secs.length - 1].c)}) endeksinde yaşandı. `;
   const w = per('1H'), m = per('1A'), yb = per('YB');
   if (w != null && m != null) txt += `Endeks son bir haftada ${fmtPct(w)}, son bir ayda ${fmtPct(m)}${yb != null ? `, yılbaşından bu yana ${fmtPct(yb)}` : ''} değişti.`;
-  const fx = b.fx || {}, fxs = [['USDTRY', 'Dolar/TL'], ['EURTRY', 'Euro/TL'], ['XAUTRYG', 'Gram altın'], ['UKOIL', 'Brent petrol ($)']].filter(([k]) => fx[k]);
+  const fx = b.fx || {}, fxs = [['USDTRY', 'Dolar/TL'], ['EURTRY', 'Euro/TL'], ['XAUTRYG', 'Gram altın'], ['UKOIL', 'Brent petrol ($)'], ['DXY', 'Dolar endeksi']].filter(([k]) => fx[k]);
   const li = (L, v) => L.map(x => `<li data-s="${esc(x.s)}" tabindex="0"><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span>${v(x)}</li>`).join('');
   return `<div class="panel an-oz"><p class="an-day">${esc(day)} · ${closed ? 'kapanış' : 'gün içi'} · ${t.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul' })}</p><p class="an-lead">${txt}</p>
     <div class="e-tiles an-k">${x100 ? `<div><small>BIST 100</small><b>${F[2].format(x100.p)}</b><em class="${x100.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x100.c)}</em></div>` : ''}${fxs.map(([k, l]) => `<div><small>${l}</small><b>${fmtPx(fx[k][0])}</b><em class="${fx[k][1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(fx[k][1])}</em></div>`).join('')}
