@@ -2129,11 +2129,120 @@ function openBist(s) {
   $('#bRet').innerHTML = retTable(rows);
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
   bSheet.hidden = false;
+  bFonPos(x); bTekRender(x);
   bcShow('bChart', s, { cmp: s === 'XU100' ? [] : ['XU100'], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
   $('#bClose').focus();
 }
+/* hisse sayfası: teknik göstergeler, pivot noktaları ve mum formasyonları (günlük kapanışlardan hesaplanır) */
+const TA = {
+  sma: (a, n) => { if (a.length < n) return null; let x = 0; for (let i = a.length - n; i < a.length; i++) x += a[i]; return x / n; },
+  emaS(a, n) { const k = 2 / (n + 1), o = []; let e = null; a.forEach((v, i) => { if (i < n - 1) { o.push(null); return; } if (e == null) { e = 0; for (let j = i - n + 1; j <= i; j++) e += a[j]; e /= n; } else e = v * k + e * (1 - k); o.push(e); }); return o; },
+  rsi(c, n = 14) { if (c.length <= n) return null; let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n; for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); },
+  macd(c) { const a = TA.emaS(c, 12), b = TA.emaS(c, 26), m = c.map((_, i) => a[i] != null && b[i] != null ? a[i] - b[i] : null).filter(v => v != null); if (m.length < 9) return null; const sg = TA.emaS(m, 9); return [m[m.length - 1], sg[sg.length - 1]]; },
+  stoch(h, l, c, n = 14) { if (c.length < n + 2) return null; const k = i => { const hh = Math.max(...h.slice(i - n + 1, i + 1)), ll = Math.min(...l.slice(i - n + 1, i + 1)); return hh === ll ? 50 : (c[i] - ll) / (hh - ll) * 100; }; const L = c.length - 1; return (k(L) + k(L - 1) + k(L - 2)) / 3; },
+  cci(h, l, c, n = 20) { if (c.length < n) return null; const tp = c.map((v, i) => (h[i] + l[i] + v) / 3).slice(-n), m = tp.reduce((a, b) => a + b, 0) / n, md = tp.reduce((a, b) => a + Math.abs(b - m), 0) / n; return md === 0 ? 0 : (tp[n - 1] - m) / (0.015 * md); },
+  wr(h, l, c, n = 14) { if (c.length < n) return null; const hh = Math.max(...h.slice(-n)), ll = Math.min(...l.slice(-n)); return hh === ll ? -50 : (hh - c[c.length - 1]) / (hh - ll) * -100; },
+};
+function taCandles(o, h, l, c) {
+  const n = c.length - 1, out = []; if (n < 3) return out;
+  const body = i => Math.abs(c[i] - o[i]), rng = i => Math.max(h[i] - l[i], 1e-9), up = i => c[i] > o[i];
+  const trendDn = c[n - 1] < c[Math.max(0, n - 6)], trendUp = c[n - 1] > c[Math.max(0, n - 6)];
+  const lowSh = Math.min(o[n], c[n]) - l[n], upSh = h[n] - Math.max(o[n], c[n]);
+  if (body(n) <= rng(n) * 0.1) out.push(['Doji', 'n', 'Kararsızlık: açılış ve kapanış neredeyse aynı']);
+  else if (lowSh >= body(n) * 2 && upSh <= body(n) * 0.5 && trendDn) out.push(['Çekiç', 'a', 'Düşüş sonrası uzun alt gölge: dönüş işareti olabilir']);
+  else if (upSh >= body(n) * 2 && lowSh <= body(n) * 0.5 && trendUp) out.push(['Kayan yıldız', 's', 'Yükseliş sonrası uzun üst gölge: zayıflama işareti olabilir']);
+  if (!up(n - 1) && up(n) && o[n] <= c[n - 1] && c[n] >= o[n - 1] && body(n) > body(n - 1)) out.push(['Yutan boğa', 'a', 'Yükselen mum bir önceki düşen mumu tamamen kapsıyor']);
+  if (up(n - 1) && !up(n) && o[n] >= c[n - 1] && c[n] <= o[n - 1] && body(n) > body(n - 1)) out.push(['Yutan ayı', 's', 'Düşen mum bir önceki yükselen mumu tamamen kapsıyor']);
+  if ([n - 2, n - 1, n].every(i => up(i) && body(i) > rng(i) * 0.5) && c[n] > c[n - 1] && c[n - 1] > c[n - 2]) out.push(['Üç beyaz asker', 'a', 'Art arda üç güçlü yükselen mum']);
+  if ([n - 2, n - 1, n].every(i => !up(i) && body(i) > rng(i) * 0.5) && c[n] < c[n - 1] && c[n - 1] < c[n - 2]) out.push(['Üç kara karga', 's', 'Art arda üç güçlü düşen mum']);
+  return out;
+}
+let bTekSeq = 0;
+async function bTekRender(x) {
+  const box = $('#bTek'), seq = ++bTekSeq; box.hidden = true; box.innerHTML = '';
+  if (x.t === 'E') return;
+  const H = await loadBH(x.s).catch(() => null);
+  if (seq !== bTekSeq || !H || H.c.length < 60) return;
+  const c = H.c, h = H.h || c, l = H.l || c, o = H.o || c, P = c[c.length - 1], hasHL = !!H.h;
+  const sig = (v, al, sat) => v == null ? null : al(v) ? 'a' : sat(v) ? 's' : 'n';
+  const osc = [];
+  const r = TA.rsi(c); if (r != null) osc.push(['RSI (14)', F[2].format(r), sig(r, v => v < 30, v => v > 70), r > 70 ? 'aşırı alım (>70)' : r < 30 ? 'aşırı satım (<30)' : '30–70 arası']);
+  const m = TA.macd(c); if (m) osc.push(['MACD (12, 26, 9)', F[2].format(m[0]), m[0] > m[1] ? 'a' : 's', `sinyal ${F[2].format(m[1])} ${m[0] > m[1] ? 'üstünde' : 'altında'}`]);
+  if (hasHL) {
+    const st = TA.stoch(h, l, c); if (st != null) osc.push(['Stokastik %K (14, 3)', F[2].format(st), sig(st, v => v < 20, v => v > 80), st > 80 ? 'aşırı alım (>80)' : st < 20 ? 'aşırı satım (<20)' : '20–80 arası']);
+    const cc = TA.cci(h, l, c); if (cc != null) osc.push(['CCI (20)', F[2].format(cc), sig(cc, v => v < -100, v => v > 100), cc > 100 ? 'aşırı alım (>100)' : cc < -100 ? 'aşırı satım (<−100)' : '−100 ile 100 arası']);
+    const w = TA.wr(h, l, c); if (w != null) osc.push(['Williams %R (14)', F[2].format(w), sig(w, v => v < -80, v => v > -20), w > -20 ? 'aşırı alım (>−20)' : w < -80 ? 'aşırı satım (<−80)' : 'orta bölge']);
+  }
+  const mom = c.length > 10 ? (P / c[c.length - 11] - 1) * 100 : null; if (mom != null) osc.push(['Momentum (10 gün)', fmtPct(mom), mom > 0 ? 'a' : 's', '10 işlem günü önceye göre']);
+  const ma = [];
+  for (const n of [10, 20, 50, 100, 200]) {
+    const sv = TA.sma(c, n); if (sv != null) ma.push([`Basit ortalama (${n})`, fmtPx(sv), P > sv ? 'a' : 's', `fiyat ${P > sv ? 'üstünde' : 'altında'}`]);
+    const e = TA.emaS(c, n).pop(); if (e != null) ma.push([`Üstel ortalama (${n})`, fmtPx(e), P > e ? 'a' : 's', `fiyat ${P > e ? 'üstünde' : 'altında'}`]);
+  }
+  const cnt = L => ({ a: L.filter(z => z[2] === 'a').length, s: L.filter(z => z[2] === 's').length, n: L.filter(z => z[2] === 'n').length });
+  const verdict = k => { const t = k.a + k.s + k.n || 1, d = (k.a - k.s) / t; return d > 0.5 ? ['Güçlü al', 'a'] : d > 0.1 ? ['Al', 'a'] : d < -0.5 ? ['Güçlü sat', 's'] : d < -0.1 ? ['Sat', 's'] : ['Nötr', 'n']; };
+  const co = cnt(osc), cm = cnt(ma), ca = { a: co.a + cm.a, s: co.s + cm.s, n: co.n + cm.n };
+  const gauge = (t, k) => { const [v, cl] = verdict(k); return `<div class="tek-g ${cl}"><small>${esc(t)}</small><b>${v}</b><span><i class="up">${k.a} al</i> · <i class="down">${k.s} sat</i> · <i>${k.n} nötr</i></span></div>`; };
+  const SG = { a: 'Al', s: 'Sat', n: 'Nötr' };
+  const tbl = L => `<table class="tbl tek-t"><tbody>${L.map(z => `<tr><td>${esc(z[0])}<small>${esc(z[3])}</small></td><td class="num">${z[1]}</td><td class="num"><span class="tek-s ${z[2]}">${SG[z[2]]}</span></td></tr>`).join('')}</tbody></table>`;
+  // pivot: son tamamlanan işlem günü
+  const today = Math.floor((Date.now() + 3 * 36e5) / 864e5);
+  let i = H.t.length - 1; while (i > 0 && H.t[i] >= today) i--;
+  let piv = '';
+  if (hasHL) {
+    const [ph, pl, pc] = [h[i], l[i], c[i]], pp = (ph + pl + pc) / 3, R = ph - pl;
+    const cl = [['R3', ph + 2 * (pp - pl)], ['R2', pp + R], ['R1', 2 * pp - pl], ['Pivot', pp], ['S1', 2 * pp - ph], ['S2', pp - R], ['S3', pl - 2 * (ph - pp)]];
+    const fb = [['R3', pp + R], ['R2', pp + 0.618 * R], ['R1', pp + 0.382 * R], ['Pivot', pp], ['S1', pp - 0.382 * R], ['S2', pp - 0.618 * R], ['S3', pp - R]];
+    const dt = new Date(H.t[i] * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    piv = `<div class="tek-c"><h4>Pivot noktaları <small class="mute">${esc(dt)} günü yüksek/düşük/kapanışından</small></h4><table class="tbl tek-pv"><thead><tr><th></th><th class="num">Klasik</th><th class="num">Fibonacci</th></tr></thead><tbody>${cl.map((z, k) => `<tr class="${z[0] === 'Pivot' ? 'pv' : z[0][0] === 'R' ? 'r' : 's'}"><td>${z[0] === 'Pivot' ? 'Pivot' : (z[0][0] === 'R' ? 'Direnç ' : 'Destek ') + z[0][1]}</td><td class="num">${fmtPx(z[1])}</td><td class="num">${fmtPx(fb[k][1])}</td></tr>`).join('')}</tbody></table><p class="note">Son fiyat ${fmtPx(P)}: ${P >= pp ? 'pivotun üstünde' : 'pivotun altında'}.</p></div>`;
+  }
+  const cn = hasHL ? taCandles(o.slice(0, i + 1), h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1)) : [];
+  const hi52 = Math.max(...(H.h || c).slice(-250)), lo52 = Math.min(...(H.l || c).slice(-250));
+  box.hidden = false;
+  box.innerHTML = `<h3>Teknik analiz <small class="mute">günlük · ${c.length} işlem günü</small></h3>
+    <div class="tek-gs">${gauge('Özet', ca)}${gauge('Osilatörler', co)}${gauge('Hareketli ortalamalar', cm)}</div>
+    <div class="tek-52"><span>52 hafta düşük <b>${fmtPx(lo52)}</b></span><div class="tek-bar"><i style="left:${Math.max(0, Math.min(100, (P - lo52) / ((hi52 - lo52) || 1) * 100))}%"></i></div><span>52 hafta yüksek <b>${fmtPx(hi52)}</b></span></div>
+    <div class="tek-grid"><div class="tek-c"><h4>Osilatörler</h4>${tbl(osc)}</div><div class="tek-c"><h4>Hareketli ortalamalar</h4>${tbl(ma)}</div>
+    ${piv}<div class="tek-c"><h4>Mum formasyonları <small class="mute">son tamamlanan gün</small></h4>${cn.length ? `<ul class="tek-cn">${cn.map(z => `<li><span class="tek-s ${z[1]}">${z[1] === 'a' ? 'Yükseliş' : z[1] === 's' ? 'Düşüş' : 'Nötr'}</span><b>${esc(z[0])}</b><small>${esc(z[2])}</small></li>`).join('')}</ul>` : '<p class="note">Son günde belirgin bir mum formasyonu yok.</p>'}</div></div>
+    <p class="note">Göstergeler günlük kapanışlardan otomatik hesaplanır; yatırım tavsiyesi değildir. Son fiyat gecikmeli olabilir.</p>`;
+}
+
+/* hisse sayfası: hisseyi portföyünde tutan fonlar (KAP aylık portföy raporlarından) */
+async function bFonPos(x) {
+  const box = $('#bFonP'); box.hidden = true; box.innerHTML = '';
+  if (x.t !== 'H') return;
+  const s = x.s;
+  const [j] = await Promise.all([fonGet(`fp/hs/${s}.json`, 36e5), tfInit().catch(() => null)]);
+  if (bSym !== s) return;
+  const L = (j && j.f) || [];
+  if (!L.length) { box.hidden = false; box.innerHTML = `<h3>Fon pozisyonu</h3><p class="note">Raporları okunan fonlardan hiçbiri ${esc(s)} tutmuyor ya da bu hissenin raporları henüz işlenmedi.</p>`; return; }
+  const ay = L.map(r => r[4]).sort().pop();
+  const totTL = L.reduce((a, r) => a + (r[5] || 0), 0), totLot = L.reduce((a, r) => a + (r[2] || 0), 0);
+  const up = L.filter(r => r[3] != null && r[2] > r[3] * 1.001).length, dn = L.filter(r => r[3] != null && r[2] < r[3] * 0.999).length;
+  const yeni = L.filter(r => r[3] === 0).length;
+  const lotCh = r => {
+    if (r[3] == null) return '<span class="mute">—</span>';
+    if (!r[3]) return '<span class="fpos-new">Yeni</span>';
+    const c = (r[2] / r[3] - 1) * 100;
+    return Math.abs(c) < 0.1 ? '<span class="mute">Değişmedi</span>' : `<span class="chg ${c > 0 ? 'up' : 'down'}">${c > 0 ? '▲' : '▼'} ${fmtPct(c).replace(/^[+-]/, '')}</span>`;
+  };
+  const N = 12;
+  const row = r => { const f = tf && tf.by.get(r[0]); return `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="fpos-n">${esc(f ? f[1] : '')}</td><td class="num">%${F[2].format(r[1])}</td><td class="num">${r[2] == null ? '—' : fmtBig(r[2])}</td><td class="num">${lotCh(r)}</td><td class="num">${r[5] == null ? '—' : tl(r[5])}</td></tr>`; };
+  box.hidden = false;
+  box.innerHTML = `<h3>Fon pozisyonu <small class="mute">${esc(ayAd(ay, true))} sonu · KAP portföy raporları</small></h3>
+    <div class="fpos-sum"><div><small>Tutan fon</small><b>${L.length}</b></div><div><small>Fonlardaki toplam değer</small><b>${tl(totTL)}</b></div><div><small>Toplam lot</small><b>${fmtBig(totLot)}</b></div><div><small>Önceki aya göre</small><b><span class="up">${up} artırdı</span> · <span class="down">${dn} azalttı</span>${yeni ? ` · ${yeni} yeni` : ''}</b></div></div>
+    <div class="tbl-wrap"><table class="tbl fpos-t"><thead><tr><th>Fon</th><th>Fon adı</th><th class="num">Fondaki ağırlık</th><th class="num">Lot</th><th class="num">Lot değişimi</th><th class="num">Değer</th></tr></thead>
+    <tbody>${L.slice(0, N).map(row).join('')}</tbody><tbody hidden>${L.slice(N).map(row).join('')}</tbody></table></div>
+    ${L.length > N ? `<button type="button" class="btn ghost-d small fpos-more">Tümünü göster (${L.length})</button>` : ''}
+    <p class="note">Fonların ay sonu pozisyonlarıdır; fon raporları ayda bir yayımlanır. Lot değişimi bir önceki ayın raporuna göredir. Satıra tıklayınca fon sayfası açılır.</p>`;
+}
+$('#bFonP').addEventListener('click', e => {
+  if (e.target.closest('.fpos-more')) { const b = e.target.closest('.fpos-more'); $('#bFonP tbody[hidden]').hidden = false; b.remove(); return; }
+  const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f);
+});
+$('#bFonP').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-f]'); if (tr && e.key === 'Enter') openFund(tr.dataset.f); });
 const closeBist = () => { bSheet.hidden = true; document.body.classList.remove('noscroll'); };
 $('#bClose').addEventListener('click', closeBist);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bSheet.hidden) closeBist(); });

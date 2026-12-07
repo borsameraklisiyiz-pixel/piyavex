@@ -1252,3 +1252,43 @@ html[data-theme="dark"] .bc-area.up{fill:rgba(37,196,141,.08)}html[data-theme="d
 .tf-cw .fav-star{font-size:16px;padding:2px 1px}
 #fTitle .fav-star{font-size:22px;vertical-align:middle}
 .fav-fon{display:inline-grid;place-items:center;width:26px;height:26px;flex:0 0 26px;border-radius:8px;background:var(--bord);color:#fff;font-size:9px;font-weight:800;letter-spacing:-.02em}
+/* hisse sayfası: fon pozisyonu ve teknik analiz */
+#bTek,#bFonP{margin-top:18px}
+#bTek h3 small,#bFonP h3 small{font-size:12.5px;font-weight:500;margin-left:6px;letter-spacing:0}
+.fpos-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.fpos-sum>div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.fpos-sum small{display:block;color:var(--mute);font-size:12px}
+.fpos-sum b{font-size:17px;font-weight:700}
+.fpos-sum .up{color:var(--up,#16a34a)}.fpos-sum .down{color:var(--down,#dc2626)}
+.fpos-t tbody tr{cursor:pointer}
+.fpos-t tbody tr:hover{background:var(--soft)}
+.fpos-n{max-width:340px;font-size:13px;color:var(--mute)}
+.fpos-new{display:inline-block;padding:2px 8px;border-radius:99px;background:rgba(22,163,74,.12);color:#16a34a;font-size:12px;font-weight:700}
+.fpos-more{margin-top:10px}
+.tek-gs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.tek-g{border-radius:14px;padding:12px 14px;background:var(--soft);border:1px solid var(--line)}
+.tek-g small{display:block;color:var(--mute);font-size:12px}
+.tek-g b{display:block;font-size:22px;font-weight:800;margin:2px 0}
+.tek-g span{font-size:12.5px;color:var(--mute)}.tek-g i{font-style:normal}
+.tek-g .up{color:#16a34a}.tek-g .down{color:#dc2626}
+.tek-g.a b{color:#16a34a}.tek-g.s b{color:#dc2626}
+.tek-52{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--mute);margin:6px 0 14px}
+.tek-52 b{color:var(--ink);margin-left:4px}
+.tek-bar{flex:1;height:6px;border-radius:6px;background:linear-gradient(90deg,#dc2626,#e5e7eb 50%,#16a34a);position:relative}
+.tek-bar i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--ink);transform:translate(-50%,-50%)}
+.tek-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tek-c{border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.tek-c h4{margin:0 0 8px;font-size:14.5px}
+.tek-c h4 small{font-weight:500;font-size:12px}
+.tek-t td{padding:7px 4px;vertical-align:middle}
+.tek-t td small{display:block;color:var(--mute);font-size:11.5px}
+.tek-s{display:inline-block;min-width:44px;text-align:center;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:700;background:var(--soft);color:var(--mute)}
+.tek-s.a{background:rgba(22,163,74,.12);color:#16a34a}.tek-s.s{background:rgba(220,38,38,.12);color:#dc2626}
+.tek-pv td{padding:6px 4px}.tek-pv tr.r td:first-child{color:#dc2626}.tek-pv tr.s td:first-child{color:#16a34a}.tek-pv tr.pv td{font-weight:800;background:var(--soft)}
+.tek-cn{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tek-cn li{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}
+.tek-cn small{grid-column:2;color:var(--mute);font-size:12px}
+@media (max-width:760px){.fpos-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tek-gs{grid-template-columns:1fr 1fr 1fr;gap:6px}.tek-g{padding:10px}.tek-g b{font-size:16px}.tek-g span{font-size:11px}.tek-grid{grid-template-columns:1fr}.fpos-n{display:none}.fpos-t th:nth-child(2){display:none}}
+.tek-pv td:first-child,.tek-pv th:first-child{text-align:left}
+@media (max-width:760px){.tek-gs{grid-template-columns:1fr 1fr}.tek-gs .tek-g:first-child{grid-column:1/-1}.tek-52{flex-wrap:wrap;justify-content:space-between}.tek-bar{order:3;flex:0 0 100%;margin-top:4px}}
+@media (max-width:760px){.fpos-t th:nth-child(4),.fpos-t td:nth-child(4){display:none}.fpos-t td,.fpos-t th{padding-left:4px;padding-right:4px}}

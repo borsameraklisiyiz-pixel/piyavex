@@ -646,6 +646,48 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
         summ[c] = [k, x.get('v'), x.get('p'), x.get('r1'), x.get('ry'), x.get('r12')]
     (out / '_sum.json').write_text(json.dumps({'t': now_iso(), 'f': summ}, ensure_ascii=False, separators=(',', ':')))
     print(f'portföy raporu: {ok} işlendi, {err} hata, kalan {max(0, len(todo) - ok - err)}, özet {len(summ)} fon', file=sys.stderr)
+    write_hold(out)
+
+
+def write_hold(out):
+    """Hisse sayfasındaki "Fon pozisyonu" için ters dizin: hs/<HİSSE>.json = {t, f: [[fon, %, lot, önceki_lot, ay, TL]]}.
+
+    Her fonun en son aylık raporundaki BIST hisseleri; önceki lot, bir önceki ayın raporundan (yoksa null).
+    """
+    H = {}
+    for p in out.glob('*.json'):
+        if p.name.startswith(('_', '.')):
+            continue
+        j = load(p, {})
+        son = j.get('son') or {}
+        ay = son.get('ay')
+        if not son.get('h') or not ay:
+            continue
+        tot = None
+        for r in reversed(j.get('m') or []):
+            if r[0] == ay:
+                tot = r[1]
+                break
+        prev = {}
+        for x in (j.get('once') or {}).get('h') or []:
+            if x[1] == 'Hisse senedi' and x[3] is not None:
+                prev[x[0]] = x[3]
+        for x in son['h']:
+            sym, cls, w, lot = x[0], x[1], x[2], x[3]
+            if cls != 'Hisse senedi' or not re.fullmatch(r'[A-ZÇĞİÖŞÜ0-9]{3,6}', sym or '') or not w:
+                continue
+            tl = round(tot * w / 100) if tot else None
+            H.setdefault(sym, []).append([p.stem, w, lot, prev.get(sym) if (j.get('once') or {}).get('h') else None, ay, tl])
+    hd = out / 'hs'
+    hd.mkdir(exist_ok=True)
+    for f in hd.glob('*.json'):
+        if f.stem not in H:
+            f.unlink()
+    t = now_iso()
+    for sym, rows in H.items():
+        rows.sort(key=lambda r: -(r[5] or 0))
+        (hd / f'{sym}.json').write_text(json.dumps({'t': t, 'f': rows}, ensure_ascii=False, separators=(',', ':')))
+    print(f'fon pozisyonu: {len(H)} hisse', file=sys.stderr)
 
 
 def sample(out_root, codes, days):
