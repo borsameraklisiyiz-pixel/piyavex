@@ -1292,3 +1292,18 @@ html[data-theme="dark"] .bc-area.up{fill:rgba(37,196,141,.08)}html[data-theme="d
 .tek-pv td:first-child,.tek-pv th:first-child{text-align:left}
 @media (max-width:760px){.tek-gs{grid-template-columns:1fr 1fr}.tek-gs .tek-g:first-child{grid-column:1/-1}.tek-52{flex-wrap:wrap;justify-content:space-between}.tek-bar{order:3;flex:0 0 100%;margin-top:4px}}
 @media (max-width:760px){.fpos-t th:nth-child(4),.fpos-t td:nth-child(4){display:none}.fpos-t td,.fpos-t th{padding-left:4px;padding-right:4px}}
+/* fon: aylık getiri ısı haritası */
+.fp-heat{width:100%;border-collapse:separate;border-spacing:3px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.fp-heat th{font-weight:600;color:var(--mute);font-size:12px;padding:4px 2px;text-align:center}
+.fp-heat tbody th{text-align:left;color:var(--ink);font-weight:700;padding-right:6px}
+.fp-heat td{text-align:center;padding:8px 2px;border-radius:7px;color:var(--ink);min-width:40px;font-weight:600}
+.fp-heat td.hm-w{color:#fff}
+.fp-heat td.hm-e{background:var(--soft)}
+.fp-heat td.hm-y{background:none;font-weight:800;border-left:1px solid var(--line);border-radius:0}
+.fp-heat td.hm-y.up{color:#16a34a}.fp-heat td.hm-y.down{color:#dc2626}
+.fs-card{min-width:0}
+.fp-heat-w{overflow-x:auto;max-width:100%}
+@media (max-width:760px){.fp-heat{border-spacing:2px;font-size:10px}.fp-heat td{min-width:0;padding:6px 0;border-radius:4px;letter-spacing:-.03em}.fp-heat th{font-size:9.5px;padding:2px 0}.fp-heat tbody th{padding-right:2px;font-size:10px}}
+.fp-heat-m{display:none}
+.fp-heat-m td.hm-y{border-left:0;border-top:1px solid var(--line)}
+@media (max-width:760px){.fp-heat:not(.fp-heat-m){display:none}.fp-heat-m{display:table;font-size:12px}.fp-heat-m td{padding:7px 2px}.fp-heat-m th{font-size:11.5px}}

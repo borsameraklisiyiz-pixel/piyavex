@@ -3660,6 +3660,34 @@ function fpMini(k) {
 }
 function fpBars() { FP_MINI.forEach(([k]) => fpMini(k)); }
 
+/* fon sayfası: aylık getiri ısı haritası (ay sonu pay fiyatlarından) */
+function fpHeat(M) {
+  const ret = {};
+  for (let i = 1; i < M.length; i++) {
+    const [k, , , p] = M[i], pk = ayAdd(k, -1), prev = M[i - 1];
+    ret[k] = prev[0] === pk && prev[3] ? (p / prev[3] - 1) * 100 : (M[i][4] != null ? M[i][4] : null);
+  }
+  if (M.length && M[0][4] != null && ret[M[0][0]] == null) ret[M[0][0]] = M[0][4];
+  const ks = Object.keys(ret).filter(k => ret[k] != null);
+  if (ks.length < 3) return '';
+  const ys = [...new Set(ks.map(k => k.slice(0, 4)))].sort().reverse();
+  const mx = Math.max(5, ...ks.map(k => Math.abs(ret[k])).sort((a, b) => a - b).slice(0, Math.ceil(ks.length * 0.9)));
+  const bg = v => { const a = Math.min(1, Math.abs(v) / mx) * 0.85 + 0.08; return v >= 0 ? `rgba(22,163,74,${a.toFixed(2)})` : `rgba(220,38,38,${a.toFixed(2)})`; };
+  const cell = v => v == null ? '<td class="hm-e"></td>' : `<td style="background:${bg(v)}" class="${Math.abs(v) / mx > 0.55 ? 'hm-w' : ''}">${F[1].format(v)}</td>`;
+  const rows = ys.map(y => {
+    let yr = 1, n = 0;
+    const cs = Array.from({ length: 12 }, (_, m) => { const v = ret[`${y}-${String(m + 1).padStart(2, '0')}`]; if (v != null) { yr *= 1 + v / 100; n++; } return cell(v ?? null); }).join('');
+    const yv = n ? (yr - 1) * 100 : null;
+    return `<tr><th>${y}</th>${cs}<td class="hm-y ${yv == null ? '' : yv >= 0 ? 'up' : 'down'}">${yv == null ? '' : F[1].format(yv)}</td></tr>`;
+  }).join('');
+  const yy = ys.slice(0, 6), yv = {};
+  for (const y of yy) { let v = 1, n = 0; for (let m = 1; m <= 12; m++) { const r = ret[`${y}-${String(m).padStart(2, '0')}`]; if (r != null) { v *= 1 + r / 100; n++; } } yv[y] = n ? (v - 1) * 100 : null; }
+  const mob = `<table class="fp-heat fp-heat-m"><thead><tr><th></th>${yy.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>${AY_TR.map((a, m) => `<tr><th>${esc(a.slice(0, 3))}</th>${yy.map(y => cell(ret[`${y}-${String(m + 1).padStart(2, '0')}`] ?? null)).join('')}</tr>`).join('')}
+    <tr><th>Yıl</th>${yy.map(y => `<td class="hm-y ${yv[y] == null ? '' : yv[y] >= 0 ? 'up' : 'down'}">${yv[y] == null ? '' : F[1].format(yv[y])}</td>`).join('')}</tr></tbody></table>`;
+  return `<section class="panel fs-card"><div class="fp-ch"><h3>Aylık getiri ısı haritası</h3><small class="mute">% · ay sonu pay fiyatlarından</small></div>
+    <div class="fp-heat-w"><table class="fp-heat"><thead><tr><th></th>${AY_TR.map(a => `<th>${esc(a.slice(0, 3))}</th>`).join('')}<th>Yıl</th></tr></thead><tbody>${rows}</tbody></table>${mob}</div>
+    <p class="note">Her kutu o ayın getirisidir; “Yıl” sütunu o yılın raporu olan aylarının bileşik getirisidir.</p></section>`;
+}
 function fpRetCmp() {
   const box = $('#fpRc'); if (!box || !fst || !fst.fp) return;
   const rng = fst.rc || fst.rng;
@@ -3772,6 +3800,7 @@ function fundHtml(r, d, fp) {
     main += `<div class="fp-mini3">${FP_MINI.map(([k, t]) => `<section class="panel fp-mini"><h4>${t}</h4><div class="fp-mh" id="fpH${k}"></div><div class="fp-bars" id="fpB${k}"></div></section>`).join('')}</div>
       <p class="note fp-mnote">Nakit giriş-çıkışı, tedavüldeki pay sayısının aylık değişiminden hesaplanan tahmindir. Fonun yatırımcı sayısı yalnızca TEFAS’ta yayımlanır: <a href="${esc(tefasUrl(r[0]))}" target="_blank" rel="noopener">${esc(r[0])} yatırımcı sayısı TEFAS’ta ↗</a></p>`;
     main += `<section class="panel fs-card"><div class="fp-ch"><h3>Getiri karşılaştırma</h3>${fpRcSel()}</div><div id="fpRc" class="fp-bars"></div></section>`;
+    main += fpHeat(M);
   }
   let pos = '', more = '';
   if (son && son.h) {
