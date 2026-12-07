@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=03d65758">
+<link rel="stylesheet" href="css/style.css?v=24878104">
 </head>
 <body>
 
@@ -57,6 +57,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <a href="#piyasalar" class="opt">Grafikler</a>
       <a href="#borsa" data-area="bist">Hisseler</a>
+      <a href="#borsa" data-area="bist" data-scr="bist">Hisse tarayıcı</a>
       <a href="#bist-karsilastir" data-area="bist">Karşılaştır</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
@@ -72,7 +73,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="us">Hisseler</a>
       <div class="nav-dd" data-area="us">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Araçlar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#yatirsaydin">1000 $ yatırsaydım</a><a href="#portfoy">Portföy oluştur</a></div>
+        <div class="nav-dd-menu"><a href="#borsa" data-scr="us">Hisse tarayıcı</a><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim aldı, kim sattı</a><a href="#yatirsaydin">1000 $ yatırsaydım</a><a href="#portfoy">Portföy oluştur</a></div>
       </div>
       <a href="#kripto" data-area="kripto">Kripto paralar</a>
       <a href="#alim-satim" data-area="kripto">Canlı işlemler</a>
@@ -371,6 +372,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <div class="chips sm bv-quick" id="bvQuick" role="group" aria-label="Hızlı sıralama"></div>
       <div class="bv-filters" id="bvFilters" hidden>
         <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür"></div><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
+        <div class="bv-pre-w" id="bvPreW"><span class="bv-pre-l">Hazır taramalar</span><div class="chips sm bv-pre" id="bvPre" role="group" aria-label="Hazır taramalar"></div></div>
         <div class="chips sm bv-cats" id="bvCats" role="group" aria-label="Filtre kategorisi"></div>
         <div class="bv-fl" id="bvFl"></div>
         <p class="note">Tablo sütunları seçtiğiniz kategoriye göre değişir. Takas ve aracı kurum dağılımı verisi şimdilik yok.</p>
@@ -883,6 +885,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=fceed752"></script>
+<script src="js/app.min.js?v=01649df1"></script>
 </body>
 </html>

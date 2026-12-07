@@ -2008,8 +2008,26 @@ function optsOf(f) {
   }
   return typeof o === 'function' ? o(bv.m) : o;
 }
+/* hazır taramalar: tek tıkla filtre seti (değerler filtre seçeneklerindeki aralıklarla aynı) */
+const BV_PRE = [
+  ['ucuz', 'Ucuz hisseler', 'F/K 10 altı ve PD/DD 1 altı', 'mul', { pe: '0-10', pb: '0-1' }, ['pe', 1]],
+  ['kalite', 'Kârlı ve ucuz', 'Özkaynak kârlılığı %20 üstü, F/K 10 altı', 'pop', { roe: '20-1e9', pe: '0-10' }, ['roe', -1]],
+  ['temettu', 'Yüksek temettü', 'Temettü verimi %5 üstü', 'tgt', { dy: '5-1e9' }, ['dy', -1]],
+  ['nakit', 'Borçsuz şirketler', 'Net nakitte, kaldıraç 0,5 altı', 'lev', { nde: '-1e9-0', de: '0-0.5' }, ['cap', -1]],
+  ['karli', 'En kârlılar', 'Özkaynak ve yatırılan sermaye kârlılığı %20 üstü', 'prof', { roe: '20-1e9', roic: '20-1e9' }, ['roic', -1]],
+  ['buyume', 'Hızlı büyüyenler', 'Satış ve hisse başı kâr büyümesi %25 üstü', 'inc', { revg: '25-1e9', epsg: '25-1e9' }, ['epsg', -1]],
+  ['hedef', 'Hedef fiyata uzak', 'Analist hedef fiyatına %30’dan fazla potansiyel', 'tgt', { up: '30-1e9' }, ['up', -1]],
+  ['likit', 'Güçlü bilanço', 'Cari oran 2 üstü, kaldıraç 0,5 altı', 'lev', { cr: '2-1e9', de: '0-0.5' }, ['cr', -1]],
+];
+const bvPreOn = () => { const f = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v); return BV_PRE.find(p => Object.keys(p[4]).length === f.length && f.every(([k, v]) => p[4][k] === v)); };
+function bvPreset(id) {
+  const p = BV_PRE.find(x => x[0] === id); if (!p) return;
+  if (bvPreOn() === p) { bv.f = { kind: 'H' }; bv.lim = 50; renderBV(); return; }
+  bv.f = Object.assign({ kind: 'H' }, p[4]); bv.cat = p[3]; bv.sort[skey()] = p[5]; bv.lim = 50; renderBV();
+}
 function renderFilters() {
   const kind = bv.f.kind, cats = CATS[kind];
+  { const on = bvPreOn(); $('#bvPreW').hidden = kind !== 'H'; $('#bvPre').innerHTML = BV_PRE.map(p => `<button type="button" data-pre="${p[0]}" title="${esc(p[2])}" class="${on === p ? 'on' : ''}">${esc(p[1])}</button>`).join(''); }
   if (!cats.some(c => c[0] === bv.cat)) bv.cat = cats[0][0];
   const active = Object.keys(bv.f).filter(f => f !== 'kind' && bv.f[f]);
   $('#bvKind').innerHTML = [['H', 'Hisse'], ['E', bv.m === 'bist' ? 'Fon' : 'ETF']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('');
@@ -2081,6 +2099,7 @@ $('#bvPer').addEventListener('click', e => {
   bv.per = b.dataset.p; renderBV();
 });
 $('#bvKind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === bv.f.kind) return; bv.f = { kind: b.dataset.k }; bv.lim = 50; renderBV(); });
+$('#bvPre').addEventListener('click', e => { const b = e.target.closest('button[data-pre]'); if (b) bvPreset(b.dataset.pre); });
 $('#bvCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b) return; bv.cat = b.dataset.c; renderBV(); });
 $('#bvFl').addEventListener('change', e => { const s = e.target.closest('select[data-f]'); if (!s) return; bv.f[s.dataset.f] = s.value; bv.lim = 50; renderBV(); });
 $('#bvReset').addEventListener('click', () => { bv.f = { kind: bv.f.kind }; bv.lim = 50; renderBV(); });
@@ -3286,6 +3305,16 @@ function areaExtra(a) {
   if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
 }
+// menüdeki "Hisse tarayıcı": doğru piyasayı seçip tarayıcı sekmesini açar
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[data-scr]'); if (!l) return;
+  e.preventDefault();
+  const m = l.dataset.scr;
+  setArea(m);
+  setMkt(m); bv.tab = 'S'; bv.lim = 50; renderBV();
+  const el = $('#borsa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const nav = l.closest('.nav-dd'); if (nav) { const btn = nav.querySelector('.nav-dd-btn'); if (btn) btn.setAttribute('aria-expanded', 'false'); }
+});
 // menüdeki "Piyasalar" listesi: alanı değiştirip başa döner
 document.addEventListener('click', e => {
   const l = e.target.closest('a[data-go]'); if (!l) return;
