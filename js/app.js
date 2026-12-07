@@ -3,6 +3,10 @@
 {
 'use strict';
 const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+// fiyat alarmları durumu (aşağıdaki "fiyat alarmları" bölümü kullanır; favoriler erken çizildiği için burada)
+const ALM_KEY = 'pvx-alarms';
+let alarms = [], almK = null;
+try { const a = JSON.parse(localStorage.getItem(ALM_KEY)); if (Array.isArray(a)) alarms = a.filter(x => x && typeof x.k === 'string' && isFinite(x.v)).slice(0, 100); } catch { /* yok */ }
 window.PVX_OK = 1;
 
 /* ---------- yardımcılar ---------- */
@@ -775,7 +779,7 @@ function selectUS(sym, scroll) {
   us.sel = r[0];
   $('#dSym').innerHTML = logo(r[0], false) + esc(r[0]);
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
-  try { $('#dFav').innerHTML = favStar('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
+  try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
   tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
   const etf = r[3] === 'E';
@@ -2128,6 +2132,7 @@ function openBist(s) {
   for (const r of [g, d, eu]) if (r) rows.push(r);
   $('#bRet').innerHTML = retTable(rows);
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
+  $('#bAlm').innerHTML = almBtn(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x);
   bcShow('bChart', s, { cmp: s === 'XU100' ? [] : ['XU100'], list: BC_CMP });
@@ -2346,6 +2351,7 @@ function favToggle(k) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('.fav-star'); if (b) { e.stopPropagation(); favToggle(b.dataset.fav); } }, true);
 $('#dFav').innerHTML = favStar('u:' + (us.sel || 'AAPL'));
+$('#dAlm').innerHTML = almBtn('u:' + (us.sel || 'AAPL'));
 function favInfo(k) {
   const [t, s] = [k.slice(0, 1), k.slice(2)];
   if (t === 'b' || t === 'f') { const x = mkt.brows.find(r => r.s === s); return { g: t === 'f' ? 'Endeksler ve döviz' : 'Borsa İstanbul', s, n: x ? cleanCo(x.n) : '', icon: x ? rowLogo(x) : bLogo(s, ''), p: x?.p, c: x?.c, cur: t === 'f' ? '' : '₺', t: mkt.bist?.t }; }
@@ -2361,6 +2367,75 @@ function favInfo(k) {
 }
 let favTfAsked = false;
 const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
+/* ---- fiyat alarmları: tarayıcıda, site açıkken denetlenir ---- */
+function almSave() { try { localStorage.setItem(ALM_KEY, JSON.stringify(alarms)); } catch { /* özel mod */ } }
+function almOn(k) { return alarms.some(a => a.k === k && !a.done); }
+function almBtn(k) { return `<button type="button" class="alm-btn${almOn(k) ? ' on' : ''}" data-alm="${esc(k)}" aria-label="Fiyat alarmı kur" title="Fiyat alarmı">${almOn(k) ? '🔔' : '🔕'}</button>`; }
+function almPx(x, v) { return (x.cur === '$' ? '$' : '') + fmtPx(v) + (x.cur === '₺' ? ' ₺' : ''); }
+function almRow(a) {
+  const x = favInfo(a.k);
+  const when = a.done ? ' · gerçekleşti ' + esc(new Date(a.done).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : x.p != null ? ' · şimdi ' + almPx(x, x.p) : '';
+  return `<li class="${a.done ? 'done' : ''}"><span class="alm-n"><b>${esc(x.s)}</b><small>${a.op === 'u' ? '≥' : '≤'} ${almPx(x, a.v)}${when}</small></span><button type="button" class="alm-del" data-almdel="${a.id}" aria-label="Alarmı sil">×</button></li>`;
+}
+function almRender() {
+  const sec = $('#almSec'); if (sec) { sec.hidden = !alarms.length; $('#almList').innerHTML = alarms.map(almRow).join(''); }
+  if (almK && !$('#almModal').hidden) $('#almOwn').innerHTML = alarms.filter(a => a.k === almK).map(almRow).join('');
+  $$('.alm-btn').forEach(b => { const on = almOn(b.dataset.alm); b.classList.toggle('on', on); b.textContent = on ? '🔔' : '🔕'; });
+}
+function almOpen(k) {
+  almK = k; const x = favInfo(k);
+  $('#almTitle').textContent = `${x.s} fiyat alarmı`;
+  $('#almNow').textContent = x.p != null ? `Şimdiki fiyat: ${almPx(x, x.p)}` : 'Şimdiki fiyat henüz yüklenmedi.';
+  $('#almVal').value = ''; $('#almDir').textContent = '';
+  $('#almModal').hidden = false; almRender(); $('#almVal').focus();
+}
+$('#almVal').addEventListener('input', () => {
+  const x = favInfo(almK), v = parseFloat($('#almVal').value);
+  $('#almDir').textContent = !isFinite(v) || x.p == null ? '' : v >= x.p ? `Fiyat ${almPx(x, v)} ve üstüne çıkınca haber verilir.` : `Fiyat ${almPx(x, v)} ve altına inince haber verilir.`;
+});
+$('#almForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const x = favInfo(almK), v = parseFloat($('#almVal').value); if (!isFinite(v) || v <= 0) return;
+  alarms.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), k: almK, v, op: x.p == null || v >= x.p ? 'u' : 'd', t: Date.now() });
+  almSave(); $('#almVal').value = ''; $('#almDir').textContent = 'Alarm kuruldu.'; almRender();
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+});
+const almClose = () => { $('#almModal').hidden = true; almK = null; };
+$('#almX').addEventListener('click', almClose);
+$('#almModal').addEventListener('click', e => { if (e.target.id === 'almModal') almClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#almModal').hidden) { e.stopImmediatePropagation(); almClose(); } }, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.alm-btn'); if (b) { e.stopPropagation(); almOpen(b.dataset.alm); return; }
+  const d = e.target.closest('[data-almdel]'); if (d) { e.stopPropagation(); alarms = alarms.filter(a => a.id !== d.dataset.almdel); almSave(); almRender(); }
+}, true);
+function almChime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const ac = new AC();
+    [880, 1175, 1568].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.4); });
+  } catch { /* ses yok */ }
+}
+function almToast(msg) {
+  const t = document.createElement('div'); t.className = 'alm-toast'; t.setAttribute('role', 'alert');
+  t.innerHTML = `<b>🔔 Fiyat alarmı</b><span>${esc(msg)}</span><button type="button" aria-label="Kapat">×</button>`;
+  const off = () => { if (t.parentNode) t.parentNode.removeChild(t); };
+  document.body.appendChild(t); t.querySelector('button').onclick = off; setTimeout(off, 30000);
+}
+function almCheck() {
+  let hit = false;
+  for (const a of alarms) {
+    if (a.done) continue;
+    const x = favInfo(a.k); if (x.p == null) continue;
+    if (a.op === 'u' ? x.p >= a.v : x.p <= a.v) {
+      a.done = Date.now(); hit = true;
+      const msg = `${x.s} ${a.op === 'u' ? 'yükseldi' : 'düştü'}: ${almPx(x, x.p)} (hedef ${almPx(x, a.v)})`;
+      almToast(msg); almChime();
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Sinanla Finans · fiyat alarmı', { body: msg, icon: '/icon-192.png', tag: a.id }); } catch { /* bildirim yok */ }
+    }
+  }
+  if (hit) { almSave(); almRender(); }
+}
+setInterval(almCheck, 15000);
+setTimeout(() => { almCheck(); almRender(); }, 6000);
 function renderFav() {
   const box = $('#favList'); if (!box) return;
   const items = favs.map(k => ({ k, ...favInfo(k) }));
@@ -2372,6 +2447,7 @@ function renderFav() {
       ${favEdit ? `<button type="button" class="fav-del" data-del="${esc(x.k)}" aria-label="${esc(x.s)} favorilerden çıkar">×</button>` : `<span class="chg ${x.c == null ? '' : x.c >= 0 ? 'up' : 'down'}">${x.c == null ? '—' : fmtPct(x.c)}</span>`}</li>`).join('');
   }).join('') || '<li class="note">Listeniz boş. Kalem simgesine basıp sembol ekleyin ya da tablolardaki ☆ işaretine basın.</li>';
   $('#favAdd').hidden = !favEdit;
+  almRender();
 }
 function favCands(q) {
   q = q.trim().toLocaleUpperCase('tr'); if (!q) return [];

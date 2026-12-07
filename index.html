@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=32df5f9a">
+<link rel="stylesheet" href="css/style.css?v=18f4abd8">
 </head>
 <body>
 
@@ -450,7 +450,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="panel us-detail">
         <div class="det-head">
-          <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span></div><p id="dName">Apple Inc.</p></div>
+          <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span><span id="dAlm"></span></div><p id="dName">Apple Inc.</p></div>
           <div class="det-btns"><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
         </div>
         <div class="tv-box info" id="tvInfo"></div>
@@ -753,7 +753,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 
 <div class="sheet" id="bSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
   <div class="sheet-in">
-    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="bClose" type="button">← Geri</button><span id="bKind">Borsa İstanbul</span><span id="bFav"></span><button class="btn small" id="bPf" type="button">Portföye ekle</button></div>
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="bClose" type="button">← Geri</button><span id="bKind">Borsa İstanbul</span><span id="bFav"></span><span id="bAlm"></span><button class="btn small" id="bPf" type="button">Portföye ekle</button></div>
     <div class="wrap">
       <header class="e-head">
         <div><h2 id="bTitle"></h2><p id="bName"></p></div>
@@ -782,8 +782,24 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
   <div class="fav-cols"><span>Sembol</span><span>Fiyat</span><span>Değişim</span></div>
   <ul class="fav-list" id="favList"><li class="note">Yükleniyor…</li></ul>
+  <div class="alm-sec" id="almSec" hidden><h4>🔔 Fiyat alarmları</h4><ul class="alm-list" id="almList"></ul></div>
   <p class="fav-note"><span id="favNote">Liste bu cihazda saklanır.</span> Fiyatlar gecikmeli; kripto canlı.</p>
 </aside>
+
+<div class="modal" id="almModal" hidden role="dialog" aria-modal="true" aria-labelledby="almTitle">
+  <div class="modal-box">
+    <button type="button" class="modal-x" id="almX" aria-label="Kapat">×</button>
+    <h3 id="almTitle">Fiyat alarmı</h3>
+    <p class="mute" id="almNow"></p>
+    <form id="almForm" autocomplete="off">
+      <label>Hedef fiyat <input id="almVal" type="number" step="any" min="0" inputmode="decimal" required></label>
+      <p class="note" id="almDir"></p>
+      <button class="btn" type="submit">Alarmı kur</button>
+    </form>
+    <ul class="alm-list" id="almOwn"></ul>
+    <p class="note">Alarm, site bir sekmede açıkken çalışır: fiyat hedefe ulaşınca ses, ekranda uyarı ve izin verdiyseniz bildirim gelir. Alarmlar bu cihazda saklanır. Fiyatlar gecikmeli olabilir (kripto canlı).</p>
+  </div>
+</div>
 
 <div class="modal" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="modal-box">
@@ -867,6 +883,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=7cf20b46"></script>
+<script src="js/app.min.js?v=7e39e75d"></script>
 </body>
 </html>
