@@ -3271,7 +3271,6 @@ function renderBistMovers() {
   box.innerHTML = `<div><h4>En çok yükselen</h4><ul>${up.map(li).join('')}</ul></div><div><h4>En çok düşen</h4><ul>${dn.map(li).join('')}</ul></div>`;
   const t = mkt.bist?.t; $('#qBistUpd').textContent = t ? 'Son güncelleme ' + new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + (fon ? ' · işlem hacmi en yüksek 60 fon arasından' : ' · işlem hacmi en yüksek 150 hisse arasından') : '';
 }
-$('#qBistBody').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) openBist(li.dataset.s); });
 document.addEventListener('pvx:bist', () => { renderSideTop(); renderBistMovers(); });
 document.addEventListener('pvx:live', () => { renderSideTop(); renderHeroPills(); });
 for (const [id, sym] of [['#qSPX', 'FOREXCOM:SPXUSD'], ['#qETH', 'BINANCE:ETHUSDT']]) {

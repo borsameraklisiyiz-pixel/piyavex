@@ -202,8 +202,31 @@ def us_kind(d):
     return None
 
 
+# ETF künyesi: kuruluş günü, ihraççı, marka, endeks sağlayıcısı, takip edilen endeks, 52 hafta yüksek/düşük, temettü sıklığı
+ETX = ['launch_date', 'issuer', 'brand', 'index_provider', 'index_tracked', 'price_52_week_high', 'price_52_week_low', 'dividends_frequency']
+
+
+def rnd(v):
+    return round(v, 2) if isinstance(v, (int, float)) and v == v else None
+
+
+def etf_card(rows):
+    out = {}
+    for _, d in rows:
+        if d.get('type') != 'fund' or not d.get('name'):
+            continue
+        ld = d.get('launch_date')
+        r = [int(ld) // 86400 if isinstance(ld, (int, float)) and ld > 0 else None,
+             d.get('issuer'), d.get('brand'), d.get('index_provider'), d.get('index_tracked'),
+             rnd(d.get('price_52_week_high')), rnd(d.get('price_52_week_low')), d.get('dividends_frequency')]
+        r = [x if not isinstance(x, str) else x.strip()[:90] or None for x in r]
+        if any(x is not None for x in r):
+            out[d['name']] = r
+    return out
+
+
 def tv_us(out, now):
-    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE]
+    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE] + ETX
     cols = list(dict.fromkeys(cols))
     rows = tv_scan('america', {'columns': cols, 'range': [0, 20000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
                                'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']},
@@ -215,6 +238,10 @@ def tv_us(out, now):
         raise RuntimeError('az satır')
     (out / 'pf.json').write_text(json.dumps({'t': now, 'periods': [k for k, _ in PF], 'a': pf, 'av': av}, separators=(',', ':')))
     (out / 'fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
+    ex = etf_card(rows)
+    if len(ex) > 500:
+        (out / 'etfx.json').write_text(json.dumps({'t': now, 'cols': ['ld', 'iss', 'brand', 'iprov', 'idx', 'hi52', 'lo52', 'dfreq'], 'a': ex},
+                                                  separators=(',', ':'), ensure_ascii=False))
     return q
 
 

@@ -1396,3 +1396,14 @@ html[data-theme="dark"] .mva-col h5.up{color:#4ade80}html[data-theme="dark"] .mv
   .mva-card{flex:0 0 min(86%,360px);scroll-snap-align:start}
   .mva-hint{display:block;text-align:center;margin-top:6px}
 }
+
+/* Borsa İstanbul ve fon alanında üst bölüm tek sütun (yükselen/düşen listesi sayfanın ortasında) */
+body[data-area="bist"] .hero-in>.quotes,body[data-area="fon"] .hero-in>.quotes{display:none}
+@media (min-width:901px){
+  body[data-area="bist"] .hero-in,body[data-area="fon"] .hero-in{grid-template-columns:minmax(0,1fr)}
+  body[data-area="bist"] .hero-copy,body[data-area="fon"] .hero-copy{max-width:none}
+  body[data-area="bist"] .hero-copy .lead,body[data-area="fon"] .hero-copy .lead{max-width:640px}
+  body[data-area="bist"] .hero-pills,body[data-area="fon"] .hero-pills{grid-template-columns:repeat(8,minmax(0,1fr))}
+  body[data-area="bist"] .hq,body[data-area="fon"] .hq{max-width:720px}
+}
+@media (min-width:901px) and (max-width:1180px){body[data-area="bist"] .hero-pills,body[data-area="fon"] .hero-pills{grid-template-columns:repeat(4,minmax(0,1fr))}}
