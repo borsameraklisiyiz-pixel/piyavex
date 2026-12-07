@@ -1569,6 +1569,8 @@ button.nav-dd-sub{border:0;background:none;width:100%;text-align:left;font-famil
 .ipo-fn{font-size:13px;font-weight:600}
 @media (max-width:640px){.ipo-t .asset small,.ipo-fn{max-width:120px}}
 @media (max-width:640px){.ipo-k{grid-template-columns:repeat(3,minmax(0,1fr))}.ipo-k b{font-size:15px}}
+/* mobil menü ekrandan uzunsa kendi içinde kaysın */
+@media (max-width:900px){.nav.open{max-height:calc(100vh - 66px);max-height:calc(100dvh - 66px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:28px}}
 
 </style>
 </head>
