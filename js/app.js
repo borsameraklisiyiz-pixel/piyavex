@@ -2199,7 +2199,7 @@ function bvMeta() {
 function setMkt(m) {
   if (bv.m !== m) { bv.m = m; bv.tab = 'H'; bv.f = { kind: 'H' }; bv.lim = 50; bv.q = ''; bv.th = ''; $('#bvSearch').value = ''; }
   $$('#bvMkt button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  $('#bvTitle').textContent = m === 'bist' ? 'Borsa İstanbul’a genel bakış' : 'ABD borsasına genel bakış';
+  $('#bvTitle').textContent = m === 'bist' ? 'Borsa İstanbul’a Genel Bakış' : 'ABD Borsasına Genel Bakış';
   $('#bvSearch').placeholder = m === 'bist' ? 'Ara: THYAO, Aselsan, XU100…' : 'Ara: AAPL, Nvidia, SPY…';
   if (m === 'bist' && !mkt.bist) loadBist().then(j => { if (!j && bv.m === 'bist') $('#bvMeta').textContent = 'Borsa İstanbul verisi şu an alınamadı; birazdan yeniden denenecek.'; });
   loadFund(m).then(() => renderBV());
@@ -3994,7 +3994,7 @@ function bcmpRender() {
   if (!bcmp.fund) { bcmp.fund = true; loadFund('bist').then(bcmpRender); }
   if (bcmp.list !== ar) {
     bcmp.list = ar;
-    $('#bcmpTtl').textContent = fon ? 'Fon karşılaştır' : 'Hisse karşılaştır';
+    $('#bcmpTtl').textContent = fon ? 'Fon Karşılaştır' : 'Hisse Karşılaştır';
     $('#bcmpLead').textContent = fon ? '2 ile 5 arasında borsa yatırım fonu seçin: getirileri, fon büyüklüğü ve gider oranları yan yana.' : '2 ile 5 arasında Borsa İstanbul hissesi ya da endeksi seçin: getirileri aynı grafikte, F/K, PD/DD ve diğer göstergeleri yan yana görün.';
     $('#bcmpIn').placeholder = fon ? 'Fon ekle: GLDTR, GMSTR, USDTR…' : 'Hisse ekle: THYAO, ASELS, XU100…';
     $('#bcmpList').innerHTML = mkt.brows.filter(x => fon ? x.t === 'E' : x.t !== 'E').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 700).map(x => `<option value="${esc(x.s)}">${esc(cleanCo(x.n))}</option>`).join('');
