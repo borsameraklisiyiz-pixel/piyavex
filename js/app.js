@@ -3305,16 +3305,6 @@ function areaExtra(a) {
   if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
 }
-// menüdeki "Hisse tarayıcı": doğru piyasayı seçip tarayıcı sekmesini açar
-document.addEventListener('click', e => {
-  const l = e.target.closest('a[data-scr]'); if (!l) return;
-  e.preventDefault();
-  const m = l.dataset.scr;
-  setArea(m);
-  setMkt(m); bv.tab = 'S'; bv.lim = 50; renderBV();
-  const el = $('#borsa'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const nav = l.closest('.nav-dd'); if (nav) { const btn = nav.querySelector('.nav-dd-btn'); if (btn) btn.setAttribute('aria-expanded', 'false'); }
-});
 // menüdeki "Piyasalar" listesi: alanı değiştirip başa döner
 document.addEventListener('click', e => {
   const l = e.target.closest('a[data-go]'); if (!l) return;
@@ -4133,38 +4123,6 @@ document.addEventListener('click', e => {
     }, { passive: true });
     document.addEventListener('pointerleave', () => { if (cur) { reset(cur); cur = null; } });
     window.addEventListener('blur', () => { if (cur) { reset(cur); cur = null; } });
-  }
-  // tık sesi: dosya yok, tarayıcıda üretilen çok kısa ve kısık bir "tık"; üstteki hoparlör düğmesiyle kapatılır
-  let on = true; try { on = localStorage.getItem('pvx-snd') !== '0'; } catch (_) {}
-  let ac = null, lastT = 0;
-  const tick = (hi) => {
-    if (!on) return;
-    const now = performance.now(); if (now - lastT < 45) return; lastT = now;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      ac = ac || new AC(); if (ac.state === 'suspended') ac.resume();
-      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
-      o.type = 'triangle'; o.frequency.setValueAtTime(hi ? 1250 : 820, t); o.frequency.exponentialRampToValueAtTime(hi ? 760 : 520, t + 0.05);
-      f.type = 'lowpass'; f.frequency.value = 2600;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-      o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.08);
-    } catch (_) {}
-  };
-  const CLK = 'button,a[href],[role="button"],summary,select,tr[tabindex],tr[data-s],tr[data-f],label,.fs-chip';
-  document.addEventListener('click', e => {
-    const el = e.target.closest && e.target.closest(CLK); if (!el || el.disabled) return;
-    if (el.id === 'sndBtn') return;
-    tick(el.matches('.on,[aria-pressed="true"]') || el.matches('.area-sw button,.fp-rng button,.fp-tabs button,#dvTabs [data-t]'));
-  }, true);
-  const row = $('.tape-row');
-  if (row) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.id = 'sndBtn'; b.className = 'snd-btn' + (on ? '' : ' off');
-    const lbl = () => { b.title = on ? 'Tık sesini kapat' : 'Tık sesini aç'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on)); };
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke-width="1.5"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
-    lbl();
-    b.addEventListener('click', () => { on = !on; try { localStorage.setItem('pvx-snd', on ? '1' : '0'); } catch (_) {} b.classList.toggle('off', !on); lbl(); if (on) { lastT = 0; tick(true); } });
-    row.appendChild(b);
   }
 }
 /* ======================= gece / gündüz modu ======================= */

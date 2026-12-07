@@ -1137,9 +1137,6 @@ body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important
 .btn.ghost-d{box-shadow:0 3px 0 var(--line)}
 .btn:active,.area-sw button:active,.fp-tabs button:active,.fp-cmp button:active,.fs-chip:active,.fp-rng button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bord-d)}
 .btn.ghost-d:active,.fp-cmp button:active{box-shadow:0 1px 0 var(--line)}
-.snd-btn{flex:none;align-self:center;margin:0 8px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--mute);display:grid;place-items:center;cursor:pointer;padding:0}
-.snd-btn svg{width:17px;height:17px}
-.snd-btn.off .w{display:none}.snd-btn:not(.off) .x{display:none}
 @media (prefers-reduced-motion:reduce){.tilt,.tilt.tilting{transform:none!important;transition:none}}
 .btn.light{box-shadow:0 3px 0 #e6c6cf,0 8px 18px -8px rgba(0,0,0,.35)}
 .btn.ghost{box-shadow:0 3px 0 rgba(0,0,0,.22)}
@@ -1233,7 +1230,7 @@ html[data-theme="dark"] .fs-chip,html[data-theme="dark"] input,html[data-theme="
 html[data-theme="dark"] .bc-grid{stroke:#2a2e37}
 html[data-theme="dark"] .bc-ax{fill:var(--mute)}
 html[data-theme="dark"] tr:hover>td{background:rgba(255,255,255,.025)}
-html[data-theme="dark"] .snd-btn,html[data-theme="dark"] .thm-btn{background:var(--soft)}
+html[data-theme="dark"] .thm-btn{background:var(--soft)}
 html[data-theme="dark"] .btn.ghost-d{box-shadow:0 3px 0 var(--line)}
 
 /* gece/gündüz düğmesi */
