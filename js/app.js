@@ -2137,6 +2137,11 @@ function openBist(s) {
   const facts = [['Fiyat', fmtPx(x.p) + (x.sub === 'X' ? '' : ' ₺')], ['Günlük değişim', pctSpan(x.c)]];
   const add = (l, k) => { const v = bvVal(x, k); if (v != null) facts.push([l, fmtMet(k, v, x)]); };
   if (x.t === 'H') { add('Piyasa değeri', 'cap'); add('F/K', 'pe'); add('PD/DD', 'pb'); add('FD/FAVÖK', 'evebitda'); add('Özkaynak karlılığı', 'roe'); add('Fiili dolaşım', 'float'); add('Temettü verimi', 'dy'); }
+  if (x.t === 'H' || x.t === 'E') {
+    const d = divOf(x);
+    if (d.dps != null && x.t === 'H') facts.push(['Yıllık temettü (hisse başı)', dvAmt(d.dps) + ' ₺']);
+    if (d.ex != null) facts.push([d.up ? 'Sıradaki temettü' : 'Son temettü', `${d.amt == null ? '' : '<b>' + dvAmt(d.amt) + ' ₺</b> · '}${dvDay(d.ex)}${d.pay != null && d.pay !== d.ex ? ` <small class="mute">(ödeme ${dvDay(d.pay, 1)})</small>` : ''}`]);
+  }
   if (x.t === 'E') { add('Fon büyüklüğü', 'aum'); add('Gider oranı', 'er'); add('Para girişi (1 ay)', 'f1m'); add('Para girişi (1 yıl)', 'f1y'); }
   if (x.t !== 'X') { add('İşlem değeri', 'tv'); add('Hacim', 'vol'); }
   if (x.sec) facts.push(['Sektör', esc(secTr(x))]);
@@ -4034,18 +4039,30 @@ document.addEventListener('click', e => {
 
 /* ======================= TEMETTÜ: BIST ve ABD hisseleri, ETF'ler, temettü fonları tek bölümde ======================= */
 var dv = null;
+// gün sayısı (1970'ten beri) → "15 Ara 2026"
+function dvDay(n, short) { return n == null ? '—' : new Date(n * 864e5).toLocaleDateString('tr-TR', short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+// temettü tutarı: 1'in üstünde iki hane (4,65), küçük tutarlarda daha fazla (0,0498)
+const dvAmt = v => v == null ? '—' : v >= 1 ? F[2].format(v) : fmtPx(v);
+// sıradaki (varsa) ya da son temettü: { ex, pay, amt, up }
+function divOf(x) {
+  const g = k => fundOf(x, k), today = Math.floor(Date.now() / 864e5);
+  const xu = g('dxu'), xr = g('dxr');
+  if (xu != null && xu >= today - 1) return { ex: xu, pay: g('dpu'), amt: g('dau'), up: true, dps: g('dps') };
+  if (xr != null) return { ex: xr, pay: g('dpr'), amt: g('dar'), up: xr >= today, dps: g('dps') };
+  return { ex: null, pay: null, amt: null, up: false, dps: g('dps') };
+}
 const DV_PAGE = 50;
 function dvRows() {
-  const t = dv.t, q = dv.q.toLocaleUpperCase('tr').trim(), min = +dv.min || 0;
+  const t = dv.t, q = dv.q.toLocaleUpperCase('tr').trim(), upOnly = dv.min === 'up', min = upOnly ? 0 : +dv.min || 0;
   const dy = x => fundOf(x, 'dy');
   let L = [];
   if (t === 'b') L = (mkt.brows || []).filter(x => x.t === 'H');
   else if (t === 'u') L = (mkt.rows || []).filter(x => x.t === 'H');
   else if (t === 'e') L = [...(mkt.rows || []).filter(x => x.t === 'E'), ...(mkt.brows || []).filter(x => x.t === 'E')];
   if (t !== 'f') {
-    L = L.filter(x => { const v = dy(x); return v != null && v > 0 && v >= min && (x.t === 'E' ? v <= 25 && !/\b(short|ultra|ultrashort|ultrapro|bear|inverse|[23]x|-[123]x)\b/i.test(x.n) && (x.aum || 0) >= (x.m === 'bist' ? 1e7 : 1e8) && x.aum < 1e13 : v <= 40 && (x.cap || 0) >= (x.m === 'bist' ? 1000 : 2000)); });
+    L = L.filter(x => { if (upOnly && !divOf(x).up) return false; const v = dy(x); return (upOnly ? v == null || v >= 0 : v != null && v > 0 && v >= min) && (x.t === 'E' ? v <= 25 && !/\b(short|ultra|ultrashort|ultrapro|bear|inverse|[23]x|-[123]x)\b/i.test(x.n) && (x.aum || 0) >= (x.m === 'bist' ? 1e7 : 1e8) && x.aum < 1e13 : v <= 40 && (x.cap || 0) >= (x.m === 'bist' ? 1000 : 2000)); });
     if (q) L = L.filter(x => x.s.includes(q) || String(x.n).toLocaleUpperCase('tr').includes(q));
-    return L.map(x => ({ x, s: x.s, n: cleanCo(x.n), dy: dy(x), p: x.p, r1y: rowPer(x, '1Y'), cap: x.t === 'H' ? x.cap : x.aum, sec: x.t === 'H' ? secTr(x) : (x.m === 'bist' ? 'Borsa İstanbul' : 'ABD') }));
+    return L.map(x => { const d = divOf(x); return { x, s: x.s, n: cleanCo(x.n), dy: dy(x), p: x.p, r1y: rowPer(x, '1Y'), cap: x.t === 'H' ? x.cap : x.aum, sec: x.t === 'H' ? secTr(x) : (x.m === 'bist' ? 'Borsa İstanbul' : 'ABD'), ex: d.ex, pay: d.pay, amt: d.amt, up: d.up, dps: d.dps }; });
   }
   if (!tf || !tf.j) return [];
   const S = tf.sum || {};
@@ -4053,35 +4070,38 @@ function dvRows() {
     .map(r => { const s = S[r[0]] || []; return { r, s: r[0], n: r[1], kur: kurShort(tfKur(r)), v: s[1] ?? null, r1: s[3] ?? null, ry: s[4] ?? null, r12: s[5] ?? null, fee: fonFee(r[0]), tax: fonTax(r)[0], kat: isKat(r), serb: !!r[5] }; });
 }
 const DV_COLS = {
-  stock: [['s', 'Hisse'], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Piyasa değeri', 1, 1], ['sec', 'Sektör', 0, 1]],
-  etf: [['s', 'ETF / BYF'], ['sec', 'Piyasa', 0, 1], ['p', 'Fiyat', 1, 1], ['dy', 'Temettü verimi', 1], ['r1y', '1 yıl getiri', 1], ['cap', 'Fon büyüklüğü', 1, 1]],
+  stock: [['s', 'Hisse'], ['p', 'Fiyat', 1, 1], ['dy', 'Verim', 1], ['amt', '<span class="dv-dl">Hisse başı</span><span class="dv-ds">Tutar</span>', 1], ['ex', '<span class="dv-dl">Hak kullanım</span><span class="dv-ds">Tarih</span>', 1], ['pay', 'Ödeme', 1, 1], ['dps', 'Yıllık hisse başı', 1, 1], ['r1y', '1 yıl getiri', 1, 1]],
+  etf: [['s', 'ETF / BYF'], ['sec', 'Piyasa', 0, 1], ['p', 'Fiyat', 1, 1], ['dy', 'Verim', 1], ['amt', '<span class="dv-dl">Pay başı</span><span class="dv-ds">Tutar</span>', 1], ['ex', '<span class="dv-dl">Hak kullanım</span><span class="dv-ds">Tarih</span>', 1], ['pay', 'Ödeme', 1, 1], ['r1y', '1 yıl getiri', 1, 1]],
   fon: [['s', 'Kod'], ['n', 'Fon adı'], ['kur', 'Kurucu', 0, 1], ['v', 'Büyüklük', 1, 1], ['r1', '1 ay', 1, 1], ['ry', 'Yılbaşı', 1, 1], ['r12', '1 yıl', 1], ['fee', 'Yönetim ücreti', 1, 1], ['tax', 'Stopaj', 1]],
 };
 function dvRender() {
   if (!dv) return;
   const kind = dv.t === 'f' ? 'fon' : dv.t === 'e' ? 'etf' : 'stock', cols = DV_COLS[kind];
-  if (!cols.some(c => c[0] === dv.sort)) { dv.sort = kind === 'fon' ? 'v' : 'dy'; dv.dir = -1; }
+  if (!cols.some(c => c[0] === dv.sort)) { dv.sort = kind === 'fon' ? 'v' : dv.min === 'up' ? 'ex' : 'dy'; dv.dir = dv.min === 'up' && kind !== 'fon' ? 1 : -1; }
   $('#dvHead').innerHTML = `<tr>${cols.map(([k, l, n, h]) => `<th data-s="${k}" class="${n ? 'num ' : ''}${h ? 'dv-h ' : ''}${dv.sort === k ? 'on' : ''}" data-dir="${dv.sort === k ? (dv.dir > 0 ? '▲' : '▼') : ''}">${l}</th>`).join('')}</tr>`;
   $('#dvMin').hidden = kind === 'fon';
+  $('.dv-table').classList.toggle('dv-stk', kind !== 'fon');
   const usOk = !!(mkt.fund && mkt.rows.length), bOk = !!(mkt.bfund && mkt.brows.length);
   const ready = kind === 'fon' ? !!(tf && tf.j) : dv.t === 'b' ? bOk : dv.t === 'u' ? usOk : usOk || bOk;
   let L = dvRows();
   const k = dv.sort, d = dv.dir;
   L.sort((a, b) => { const x = a[k], y = b[k]; if (x == null || x === '') return y == null || y === '' ? 0 : 1; if (y == null || y === '') return -1; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'tr')) * d; });
-  $('#dvCnt').textContent = ready ? `${L.length.toLocaleString('tr-TR')} ${kind === 'fon' ? 'temettü fonu' : kind === 'etf' ? 'temettü dağıtan fon' : 'temettü veren hisse'}` : '';
+  $('#dvCnt').textContent = ready ? `${L.length.toLocaleString('tr-TR')} ${kind === 'fon' ? 'temettü fonu' : dv.min === 'up' ? (kind === 'etf' ? 'fon' : 'hisse') + ', temettüsü yaklaşan' : kind === 'etf' ? 'temettü dağıtan fon' : 'temettü veren hisse'}` : '';
   const show = L.slice(0, dv.n);
   const pc = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
   $('#dvBody').innerHTML = !ready ? `<tr><td colspan="${cols.length}" class="note">Veriler yükleniyor…</td></tr>` : show.map(o => {
     if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + o.s)}<span class="tf-code">${esc(o.s)}</span></span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}${o.kat ? ' <em class="tf-kt">Katılım</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td><td class="num dv-h">${o.fee == null ? '<span class="mute">—</span>' : '%' + F[2].format(o.fee)}</td><td class="num"><span class="tf-tax ${o.tax === '%0' ? 'z' : ''}">${o.tax}</span></td></tr>`;
     const x = o.x;
     const name = `<td><span class="asset">${rowLogo(x)}<span><b>${esc(o.s)}</b><small>${esc(o.n)}</small></span></span></td>`;
-    const dyc = `<td class="num"><b class="dv-y">%${F[2].format(o.dy)}</b></td>`;
-    return `<tr data-s="${esc(o.s)}" data-m="${x.m}" tabindex="0">${name}${kind === 'etf' ? `<td class="tf-k dv-h">${esc(o.sec)}</td>` : ''}<td class="num dv-h">${fmtPx(o.p)} ${curOf(x)}</td>${dyc}<td class="num">${pc(o.r1y)}</td><td class="num dv-h">${fmtMet(kind === 'etf' ? 'aum' : 'cap', o.cap, x)}</td>${kind === 'stock' ? `<td class="tf-k dv-h">${esc(o.sec || '')}</td>` : ''}</tr>`;
+    const dyc = `<td class="num">${o.dy == null ? '<span class="mute">—</span>' : `<b class="dv-y">%${F[2].format(o.dy)}</b>`}</td>`;
+    const money = v => v == null ? '<span class="mute">—</span>' : `${dvAmt(v)} ${curOf(x)}`;
+    const exc = `<td class="num dv-d">${o.ex == null ? '<span class="mute">—</span>' : `<span class="dv-dl">${dvDay(o.ex)}</span><span class="dv-ds">${dvDay(o.ex, 1)}</span><small class="${o.up ? 'dv-nx' : 'dv-ls'}">${o.up ? 'sıradaki' : 'son temettü'}</small>`}</td>`;
+    return `<tr data-s="${esc(o.s)}" data-m="${x.m}" tabindex="0">${name}${kind === 'etf' ? `<td class="tf-k dv-h">${esc(o.sec)}</td>` : ''}<td class="num dv-h">${fmtPx(o.p)} ${curOf(x)}</td>${dyc}<td class="num"><b>${money(o.amt)}</b></td>${exc}<td class="num dv-h">${o.pay == null ? '<span class="mute">—</span>' : dvDay(o.pay)}</td>${kind === 'stock' ? `<td class="num dv-h">${money(o.dps)}</td>` : ''}<td class="num dv-h">${pc(o.r1y)}</td></tr>`;
   }).join('') || `<tr><td colspan="${cols.length}" class="note">Bu süzgeçlere uyan kayıt yok.</td></tr>`;
   $('#dvMore').hidden = !ready || L.length <= dv.n;
   $('#dvNote').textContent = kind === 'fon'
     ? 'Temettü fonları: KAP’ta “temettü” kategorisindeki ya da adında “temettü” veya “kâr payı ödeyen” geçen herkese açık yatırım fonları. Büyüklük ve getiriler son aylık rapora (ay sonu) göredir. Stopaj bireysel yatırımcı içindir: hisse senedi yoğun fonlarda %0, diğerlerinde %17,5.'
-    : 'Temettü verimi: son 12 ayda dağıtılan temettünün güncel fiyata oranı. Kaynak: TradingView (gecikmeli). Geçmiş temettü gelecekte de ödeneceği anlamına gelmez; yatırım tavsiyesi değildir.';
+    : 'Verim: son 12 ayda dağıtılan temettünün güncel fiyata oranı. Hisse başı: sıradaki temettü açıklandıysa onun, açıklanmadıysa son ödenen temettünün hisse başına tutarı (stopaj öncesi). Hak kullanım: bu tarihten önce hisseyi alan temettüyü alır. Yıllık hisse başı: son mali yılda dağıtılan toplam. Kaynak: TradingView (gecikmeli); kesin tutar ve tarih için şirketin KAP açıklamasına bakın. Geçmiş temettü gelecekte de ödeneceği anlamına gelmez; yatırım tavsiyesi değildir.';
   $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === dv.t));
 }
 function dvInit() {
@@ -4097,7 +4117,7 @@ function dvInit() {
 }
 $('#dvTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; dv.t = b.dataset.t; dv.n = DV_PAGE; dv.sort = ''; if (dv.t === 'f') tfInit().then(dvRender); dvRender(); });
 $('#dvQ').addEventListener('input', e => { dv.q = e.target.value; dv.n = DV_PAGE; dvRender(); });
-$('#dvMin').addEventListener('change', e => { dv.min = e.target.value; dv.n = DV_PAGE; dvRender(); });
+$('#dvMin').addEventListener('change', e => { const w = (dv.min === 'up') !== (e.target.value === 'up'); dv.min = e.target.value; dv.n = DV_PAGE; if (w) dv.sort = ''; dvRender(); });
 $('#dvMore').addEventListener('click', () => { dv.n += DV_PAGE * 2; dvRender(); });
 $('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
 function dvOpen(tr) {

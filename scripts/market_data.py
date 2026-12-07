@@ -111,9 +111,14 @@ FUND = [('pe', 'price_earnings_ttm'), ('pb', 'price_book_fq'), ('ps', 'price_sal
         ('ni', 'net_income_ttm'), ('epsg', 'earnings_per_share_diluted_yoy_growth_ttm'), ('eps', 'earnings_per_share_diluted_ttm'),
         ('ebitda', 'ebitda_ttm'), ('fcf', 'free_cash_flow_ttm'), ('assets', 'total_assets'), ('debt', 'total_debt'), ('ndebt', 'net_debt'),
         ('tgt', 'price_target_average'), ('rec', 'recommendation_mark'), ('emp', 'number_of_employees')]
+# temettü takvimi: son ve sıradaki temettünün hak kullanım (ex) ve ödeme günü, hisse başı tutarı; yıllık hisse başı temettü
+DIV = [('dxr', 'dividend_ex_date_recent'), ('dpr', 'dividend_payment_date_recent'), ('dar', 'dividend_amount_recent'),
+       ('dxu', 'dividend_ex_date_upcoming'), ('dpu', 'dividend_payment_date_upcoming'), ('dau', 'dividend_amount_upcoming')]
+DAY = {k for k, _ in DIV if k[1] in 'xp'}  # tarih alanları: gün sayısı (1970'ten beri) olarak saklanır
+FUND += DIV + [('dps', 'dps_common_stock_prim_issue_fy')]
 # fonlar (ETF / borsa yatırım fonu)
 EFUND = [('aum', 'aum'), ('er', 'expense_ratio'), ('f1m', 'fund_flows.1M'), ('f3m', 'fund_flows.3M'), ('f1y', 'fund_flows.1Y'),
-         ('dy', 'dividends_yield'), ('nav', 'nav_discount_premium')]
+         ('dy', 'dividends_yield'), ('nav', 'nav_discount_premium')] + DIV
 BIST_IDX = ['XU100', 'XU030', 'XU050', 'XUTUM', 'XBANK', 'XKTUM', 'XK100', 'XSIST', 'XUSIN', 'XUMAL', 'XUTEK', 'XUHIZ', 'XHOLD', 'XELKT',
             'XGIDA', 'XILTM', 'XTRZM', 'XSGRT', 'XGMYO', 'XULAS', 'XMANA', 'XKMYA', 'XTCRT', 'XTEKS', 'XINSA', 'XBLSM', 'XSPOR', 'XTAST',
             'XMADN', 'XKAGT', 'XFINK', 'XAKUR', 'XYORT', 'XUSRD', 'XKURY', 'XTM25', 'XYUZO', 'XLBNK', 'X10XB', 'XU500', 'XBANA', 'XKOBI']
@@ -183,7 +188,7 @@ def tv_table(rows, kind_of):
         if d.get('average_volume_30d_calc'):
             av[s] = round(d['average_volume_30d_calc'])
         src = FUND if kind == 'H' else EFUND
-        f = [g4(d.get(c)) for _, c in src]
+        f = [(int(d[c]) // 86400 if isinstance(d.get(c), (int, float)) and d[c] > 0 else None) if k in DAY else g4(d.get(c)) for k, c in src]
         if any(x is not None for x in f):
             fund['h' if kind == 'H' else 'e']['a'][s] = f
     return q, pf, av, fund
