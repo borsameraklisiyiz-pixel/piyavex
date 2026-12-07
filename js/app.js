@@ -781,7 +781,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' });
+  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' });
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
   symNews('tvDetNews', r, 'compact');
@@ -2724,8 +2724,8 @@ function niceTicks(mn, mx, n = 5) {
 }
 function bcNameOf(s) { return BH_NAME[s] || s; }
 // grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
-const BC_TYPES = [['mum', 'Mum'], ['bos', 'İçi boş mum'], ['ha', 'Heikin Ashi'], ['cubuk', 'Çubuk'], ['cizgi', 'Çizgi'], ['alan', 'Alan'], ['base', 'Baseline']];
-const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk']);
+const BC_TYPES = [['cubuk', 'Çubuklar'], ['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['hlc', 'HLC alanı'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar'], ['hl', 'Yüksek-düşük'], ['ha', 'Heikin Ashi']];
+const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk', 'hlc', 'hl']);
 /* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
 async function bcShow(id, sym, o = {}) {
   const box = document.getElementById(id); if (!box) return;
@@ -2811,10 +2811,15 @@ function bcDraw(box) {
   if (pct) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-zero"/>`;
   if (cd) {
     const bw = Math.max(1, Math.min(14, cw * 0.68)), hol = st.mode === 'bos', bar = st.mode === 'cubuk';
-    cd.forEach(x => {
+    if (st.mode === 'hlc') { // HLC alanı: kapanışın üstü yeşil, altı kırmızı dolgu
+      const P = k => cd.map(x => `${X(x.t).toFixed(1)},${Y(x[k]).toFixed(1)}`), hp = P('h'), lp = P('l'), cp = P('c');
+      g += `<polygon points="${hp.join(' ')} ${cp.slice().reverse().join(' ')}" class="bc-area up strong"/><polygon points="${cp.join(' ')} ${lp.slice().reverse().join(' ')}" class="bc-area down strong"/>
+        <polyline points="${hp.join(' ')}" fill="none" stroke="var(--up)" stroke-width="1" opacity=".7"/><polyline points="${lp.join(' ')}" fill="none" stroke="var(--down)" stroke-width="1" opacity=".7"/><polyline points="${cp.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round"/>`;
+    } else cd.forEach(x => {
       const up = x.c >= x.o, xc = X(x.t), cx = xc.toFixed(1), y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
       const wick = `<line x1="${cx}" x2="${cx}" y1="${Y(x.h).toFixed(1)}" y2="${Y(x.l).toFixed(1)}"/>`;
-      if (bar) g += `<g class="${up ? 'cu' : 'cdn'} cb">${wick}<line x1="${(xc - bw / 2).toFixed(1)}" x2="${cx}" y1="${Y(x.o).toFixed(1)}" y2="${Y(x.o).toFixed(1)}"/><line x1="${cx}" x2="${(xc + bw / 2).toFixed(1)}" y1="${Y(x.c).toFixed(1)}" y2="${Y(x.c).toFixed(1)}"/></g>`;
+      if (st.mode === 'hl') g += `<g class="${up ? 'cu' : 'cdn'} chl"><line x1="${cx}" x2="${cx}" y1="${Y(x.h).toFixed(1)}" y2="${Y(x.l).toFixed(1)}" stroke-width="${Math.max(1.5, bw * 0.55).toFixed(1)}"/></g>`;
+      else if (bar) g += `<g class="${up ? 'cu' : 'cdn'} cb">${wick}<line x1="${(xc - bw / 2).toFixed(1)}" x2="${cx}" y1="${Y(x.o).toFixed(1)}" y2="${Y(x.o).toFixed(1)}"/><line x1="${cx}" x2="${(xc + bw / 2).toFixed(1)}" y1="${Y(x.c).toFixed(1)}" y2="${Y(x.c).toFixed(1)}"/></g>`;
       else g += `<g class="${up ? 'cu' : 'cdn'}${hol && up ? ' hol' : ''}">${wick}<rect x="${(xc - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y2 - y1).toFixed(1)}"/></g>`;
     });
   } else ser.slice().reverse().forEach((x, i) => {
@@ -2828,14 +2833,25 @@ function bcDraw(box) {
         <polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="${sw}" stroke-linejoin="round" clip-path="url(#${id}u)"/><polyline points="${pts}" fill="none" stroke="var(--down)" stroke-width="${sw}" stroke-linejoin="round" clip-path="url(#${id}d)"/>`;
       return;
     }
-    if (!pct) { const up = x.ret >= 0; g += `<polygon points="${xa},${H - B} ${pts} ${xb},${H - B}" class="bc-area ${up ? 'up' : 'down'}${st.mode === 'alan' ? ' strong' : ''}"/>`; }
+    if (!pct && st.mode === 'sutun') { // sütunlar: bir önceki kapanışa göre yeşil / kırmızı
+      const n = x.v.length, w = Math.max(1, (W - L - R) / n * 0.7);
+      x.v.forEach(([t, v], k) => { const up = k === 0 || v >= x.v[k - 1][1], y = Y(v); g += `<rect x="${(X(t) - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0.5, H - B - y).toFixed(1)}" fill="${up ? 'var(--up)' : 'var(--down)'}" opacity=".75"/>`; });
+      return;
+    }
+    if (!pct && st.mode === 'adim') { // adım çizgisi: kapanışlar arasında basamak
+      const sp = x.v.map(([t, v], k) => k ? `${X(t).toFixed(1)},${Y(x.v[k - 1][1]).toFixed(1)} ${X(t).toFixed(1)},${Y(v).toFixed(1)}` : `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+      g += `<polyline points="${sp}" fill="none" stroke="${x.ret >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="${sw}"/>`;
+      return;
+    }
+    if (!pct && st.mode !== 'isaret') { const up = x.ret >= 0; g += `<polygon points="${xa},${H - B} ${pts} ${xb},${H - B}" class="bc-area ${up ? 'up' : 'down'}${st.mode === 'alan' ? ' strong' : ''}"/>`; }
     g += `<polyline points="${pts}" fill="none" stroke="${pct ? x.col : (x.ret >= 0 ? 'var(--up)' : 'var(--down)')}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    if (!pct && st.mode === 'isaret') { const n = x.v.length, every = Math.max(1, Math.ceil(n / 120)); x.v.forEach(([t, v], k) => { if (k % every === 0 || k === n - 1) g += `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="var(--card)" stroke="${x.ret >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="1.4"/>`; }); }
   });
   g += '<g class="bc-hov"></g>';
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   svg.innerHTML = g;
   st.geo = { ser, X, Y, W, H, L, R, T, B, t0, t1, pct, fmtY, cd };
-  $('.bc-src', box).textContent = (cd ? `${per} ${st.mode === 'ha' ? 'Heikin Ashi mum' : st.mode === 'cubuk' ? 'çubuk' : 'mum'}` : 'Günlük kapanış') + ' · Kaynak: İş Yatırım' + (main.o ? ', Yahoo Finance' : '') + ' ve TradingView (gecikmeli)';
+  $('.bc-src', box).textContent = (cd ? `${per} ${(BC_TYPES.find(t => t[0] === st.mode) || [0, 'mum'])[1].toLocaleLowerCase('tr')}` : 'Günlük kapanış') + ' · Kaynak: İş Yatırım' + (main.o ? ', Yahoo Finance' : '') + ' ve TradingView (gecikmeli)';
   const m = ser[0], lv = m.a[m.a.length - 1][1];
   $('.bc-ttl', box).innerHTML = `<b>${esc(bcNameOf(st.sym))}</b><span class="bc-last">${fmtPx(lv)}${mkt.bist?.n?.[st.sym]?.[3] === 'X' ? '' : ' ₺'}</span><span class="chg ${m.ret >= 0 ? 'up' : 'down'}">${fmtPct(m.ret)}</span><small>${esc(r[1])}</small>`;
   $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('') : '';
@@ -3021,7 +3037,7 @@ const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100']
 let eCmpOn = new Set();
 function etfChart(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E'];
-  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: true, calendar: false, support_host: 'https://www.tradingview.com' },
+  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' },
     eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
 }
 const E_BENCH = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow Jones'], ['GLD', 'Altın'], ['SLV', 'Gümüş'], ['TLT', 'ABD uzun vadeli tahvil'], ['IBIT', 'Bitcoin']];

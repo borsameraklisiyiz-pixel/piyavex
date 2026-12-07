@@ -1439,3 +1439,4 @@ body[data-area="bist"] .hero-in>.quotes,body[data-area="fon"] .hero-in>.quotes{d
 .e-riv-t tr.me{background:var(--rose2)}.e-riv-t tr.me td:first-child{box-shadow:inset 3px 0 0 var(--bord)}
 @media (max-width:900px){.e-info-g{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.e-riv-t .e-h{display:none}.e-riv-t .asset small{max-width:120px;display:block;overflow:hidden;text-overflow:ellipsis}}
+.bc-plot .chl line{stroke-linecap:round}
