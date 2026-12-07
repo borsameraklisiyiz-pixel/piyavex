@@ -2723,11 +2723,14 @@ function niceTicks(mn, mx, n = 5) {
   return out;
 }
 function bcNameOf(s) { return BH_NAME[s] || s; }
+// grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
+const BC_TYPES = [['mum', 'Mum'], ['bos', 'İçi boş mum'], ['ha', 'Heikin Ashi'], ['cubuk', 'Çubuk'], ['cizgi', 'Çizgi'], ['alan', 'Alan'], ['base', 'Baseline']];
+const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk']);
 /* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
 async function bcShow(id, sym, o = {}) {
   const box = document.getElementById(id); if (!box) return;
   tvPending.delete(id); if (tvObs) tvObs.unobserve(box); delete box.dataset.tvOn;
-  const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y', mode: box._bc?.mode || 'mum' };
+  const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y', mode: box._bc?.mode || store.get('pvx.bcMode', 'mum') };
   box.innerHTML = '<div class="bc"><p class="note bc-wait">Grafik yükleniyor…</p></div>';
   if (!mkt.bist) await loadBist();
   const h = await loadBH(sym);
@@ -2737,11 +2740,11 @@ async function bcShow(id, sym, o = {}) {
     return;
   }
   st.h = { [sym]: h };
-  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools">${h.o ? `<div class="seg2 bc-mode" role="group" aria-label="Grafik türü"><button type="button" data-m="mum" class="${st.mode === 'mum' ? 'on' : ''}">Mum</button><button type="button" data-m="cizgi" class="${st.mode === 'cizgi' ? 'on' : ''}">Çizgi</button></div>` : ''}<div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools"><label class="bc-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${BC_TYPES.filter(([k]) => h.o || !BC_OHLC.has(k)).map(([k, l]) => `<option value="${k}"${k === (h.o || !BC_OHLC.has(st.mode) ? st.mode : 'cizgi') ? ' selected' : ''}>${l}</option>`).join('')}</select></label><div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
     <div class="bc-leg"></div><div class="bc-plot"><svg aria-hidden="true"></svg><div class="bc-tip" hidden></div></div>
     ${st.list.length ? `<div class="bc-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}
     <p class="bc-src"></p></div>`;
-  $('.bc-mode', box)?.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; st.mode = b.dataset.m; $$('.bc-mode button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
+  $('.bc-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); bcDraw(box); });
   $('.bc-rng', box).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rng = b.dataset.r; $$('.bc-rng button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
   const cm = $('.bc-cmp', box);
   if (cm) cm.addEventListener('click', async e => {
@@ -2775,7 +2778,7 @@ function bcDraw(box) {
   ser.forEach(x => { const b = x.a[0][1]; x.v = x.a.map(([t, c]) => [t, pct ? (c / b - 1) * 100 : c]); x.ret = (x.a[x.a.length - 1][1] / b - 1) * 100; });
   // mum: tek seri, mum verisi varsa; çok mum olursa haftalık ya da aylık birleştirilir
   let cd = null, per = '';
-  if (!pct && st.mode === 'mum' && main.o) {
+  if (!pct && BC_OHLC.has(st.mode) && main.o) {
     const ix = []; for (let k = 0; k < main.t.length; k++) if (main.t[k] >= from) ix.push(k);
     const n = ix.length, key = n <= 150 ? (t => t) : n <= 850 ? (t => Math.floor((t + 3) / 7)) : (t => { const d = new Date(t * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); });
     per = n <= 150 ? 'Günlük' : n <= 850 ? 'Haftalık' : 'Aylık';
@@ -2786,7 +2789,13 @@ function bcDraw(box) {
       else cd.push({ g, t: main.t[k], t2: main.t[k], o: main.o[k], h: main.h[k], l: main.l[k], c: main.c[k] });
     }
     if (cd.length < 2) cd = null;
-    else ser[0].v = cd.map(x => [x.t, x.c]);
+    else {
+      if (st.mode === 'ha') { // Heikin Ashi: ortalamalarla yumuşatılmış mumlar
+        let po = null, pc = null;
+        cd = cd.map(x => { const c = (x.o + x.h + x.l + x.c) / 4, o = po == null ? (x.o + x.c) / 2 : (po + pc) / 2; po = o; pc = c; return { ...x, o, c, h: Math.max(x.h, o, c), l: Math.min(x.l, o, c) }; });
+      }
+      ser[0].v = cd.map(x => [x.t, x.c]);
+    }
   }
   const W = Math.max(280, $('.bc-plot', box).clientWidth), H = Math.max(200, $('.bc-plot', box).clientHeight), L = 8, R = 64, T = 10, B = 26;
   const t0 = ser[0].v[0][0], t1 = Math.max(...ser.map(x => x.v[x.v.length - 1][0]));
@@ -2801,21 +2810,32 @@ function bcDraw(box) {
   for (let i = 0; i <= nX; i++) { const t = t0 + (t1 - t0) * i / nX; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" class="bc-ax" text-anchor="${i === 0 ? 'start' : i === nX ? 'end' : 'middle'}">${esc(r[2] && r[2] <= 92 ? new Date(t * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : bcDate(t))}</text>`; }
   if (pct) g += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="bc-zero"/>`;
   if (cd) {
-    const bw = Math.max(1, Math.min(14, cw * 0.68));
+    const bw = Math.max(1, Math.min(14, cw * 0.68)), hol = st.mode === 'bos', bar = st.mode === 'cubuk';
     cd.forEach(x => {
-      const up = x.c >= x.o, cx = X(x.t).toFixed(1), y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
-      g += `<g class="${up ? 'cu' : 'cdn'}"><line x1="${cx}" x2="${cx}" y1="${Y(x.h).toFixed(1)}" y2="${Y(x.l).toFixed(1)}"/><rect x="${(X(x.t) - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y2 - y1).toFixed(1)}"/></g>`;
+      const up = x.c >= x.o, xc = X(x.t), cx = xc.toFixed(1), y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
+      const wick = `<line x1="${cx}" x2="${cx}" y1="${Y(x.h).toFixed(1)}" y2="${Y(x.l).toFixed(1)}"/>`;
+      if (bar) g += `<g class="${up ? 'cu' : 'cdn'} cb">${wick}<line x1="${(xc - bw / 2).toFixed(1)}" x2="${cx}" y1="${Y(x.o).toFixed(1)}" y2="${Y(x.o).toFixed(1)}"/><line x1="${cx}" x2="${(xc + bw / 2).toFixed(1)}" y1="${Y(x.c).toFixed(1)}" y2="${Y(x.c).toFixed(1)}"/></g>`;
+      else g += `<g class="${up ? 'cu' : 'cdn'}${hol && up ? ' hol' : ''}">${wick}<rect x="${(xc - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y2 - y1).toFixed(1)}"/></g>`;
     });
   } else ser.slice().reverse().forEach((x, i) => {
     const pts = x.v.map(([t, v]) => `${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-    if (!pct) { const up = x.ret >= 0; g += `<polygon points="${X(x.v[0][0]).toFixed(1)},${H - B} ${pts} ${X(x.v[x.v.length - 1][0]).toFixed(1)},${H - B}" class="bc-area ${up ? 'up' : 'down'}"/>`; }
-    g += `<polyline points="${pts}" fill="none" stroke="${pct ? x.col : (x.ret >= 0 ? 'var(--up)' : 'var(--down)')}" stroke-width="${x.s === st.sym ? 2.2 : 1.6}" stroke-linejoin="round"/>`;
+    const xa = X(x.v[0][0]).toFixed(1), xb = X(x.v[x.v.length - 1][0]).toFixed(1), sw = x.s === st.sym ? 2.2 : 1.6;
+    if (!pct && st.mode === 'base') { // baseline: dönem başı fiyatın üstü yeşil, altı kırmızı
+      const yb = Y(x.v[0][1]).toFixed(1), id = 'bc' + (box.id || 'x') + i;
+      g += `<defs><clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${yb}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${yb}" width="${W}" height="${H}"/></clipPath></defs>
+        <line x1="${L}" x2="${W - R}" y1="${yb}" y2="${yb}" class="bc-zero"/>
+        <polygon points="${xa},${yb} ${pts} ${xb},${yb}" class="bc-area up strong" clip-path="url(#${id}u)"/><polygon points="${xa},${yb} ${pts} ${xb},${yb}" class="bc-area down strong" clip-path="url(#${id}d)"/>
+        <polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="${sw}" stroke-linejoin="round" clip-path="url(#${id}u)"/><polyline points="${pts}" fill="none" stroke="var(--down)" stroke-width="${sw}" stroke-linejoin="round" clip-path="url(#${id}d)"/>`;
+      return;
+    }
+    if (!pct) { const up = x.ret >= 0; g += `<polygon points="${xa},${H - B} ${pts} ${xb},${H - B}" class="bc-area ${up ? 'up' : 'down'}${st.mode === 'alan' ? ' strong' : ''}"/>`; }
+    g += `<polyline points="${pts}" fill="none" stroke="${pct ? x.col : (x.ret >= 0 ? 'var(--up)' : 'var(--down)')}" stroke-width="${sw}" stroke-linejoin="round"/>`;
   });
   g += '<g class="bc-hov"></g>';
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
   svg.innerHTML = g;
   st.geo = { ser, X, Y, W, H, L, R, T, B, t0, t1, pct, fmtY, cd };
-  $('.bc-src', box).textContent = (cd ? per + ' mum' : 'Günlük kapanış') + ' · Kaynak: İş Yatırım' + (main.o ? ', Yahoo Finance' : '') + ' ve TradingView (gecikmeli)';
+  $('.bc-src', box).textContent = (cd ? `${per} ${st.mode === 'ha' ? 'Heikin Ashi mum' : st.mode === 'cubuk' ? 'çubuk' : 'mum'}` : 'Günlük kapanış') + ' · Kaynak: İş Yatırım' + (main.o ? ', Yahoo Finance' : '') + ' ve TradingView (gecikmeli)';
   const m = ser[0], lv = m.a[m.a.length - 1][1];
   $('.bc-ttl', box).innerHTML = `<b>${esc(bcNameOf(st.sym))}</b><span class="bc-last">${fmtPx(lv)}${mkt.bist?.n?.[st.sym]?.[3] === 'X' ? '' : ' ₺'}</span><span class="chg ${m.ret >= 0 ? 'up' : 'down'}">${fmtPct(m.ret)}</span><small>${esc(r[1])}</small>`;
   $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('') : '';

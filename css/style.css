@@ -1407,3 +1407,10 @@ body[data-area="bist"] .hero-in>.quotes,body[data-area="fon"] .hero-in>.quotes{d
   body[data-area="bist"] .hq,body[data-area="fon"] .hq{max-width:720px}
 }
 @media (min-width:901px) and (max-width:1180px){body[data-area="bist"] .hero-pills,body[data-area="fon"] .hero-pills{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* grafik türü seçici ve türler */
+.bc-type select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--ink);border-radius:999px;padding:6px 28px 6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.bc-plot .cu.hol rect{fill:var(--card);stroke:#0f8a5f;stroke-width:1.2}
+.bc-plot .cb line{stroke-width:1.6}
+.bc-area.strong.up{fill:rgba(15,138,95,.2)}.bc-area.strong.down{fill:rgba(200,36,63,.2)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
