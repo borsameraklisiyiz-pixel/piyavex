@@ -1337,3 +1337,25 @@ html[data-theme="dark"] .bc-area.up{fill:rgba(37,196,141,.08)}html[data-theme="d
 @media (max-width:1100px) and (min-width:901px){.nav a,.nav-dd-btn{padding:10px 6px;font-size:13.5px}.nav-dd-btn i{margin-left:0}}
 @media (max-width:1100px) and (min-width:901px){.logo b{font-size:17px;letter-spacing:.01em}.logo small{display:none}.logo svg{width:34px;height:34px}}
 @media (max-width:1000px) and (min-width:901px){.logo span{display:none}}
+
+/* ana sayfa: sade üst bölüm */
+.hero-art{display:none}
+.hero-in{padding-bottom:clamp(40px,5vw,72px)!important}
+.hero-pills{gap:10px}
+.hp{position:relative;overflow:hidden;padding:12px 14px 11px 16px;border-radius:16px;transition:transform .15s,box-shadow .15s,background .15s}
+.hp::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--line)}
+.hp.hp-up::before{background:#16a34a}.hp.hp-dn::before{background:#dc2626}
+.hp small{color:var(--mute)!important;font-weight:600}
+.hp b{font-size:18px}
+.hp em{display:inline-block;margin-top:2px;padding:1px 7px;border-radius:99px;font-size:12px}
+.hp em.up{color:#15803d!important;background:rgba(22,163,74,.1)}.hp em.down{color:#b91c1c!important;background:rgba(220,38,38,.09)}
+html[data-theme="dark"] .hp em.up{color:#4ade80!important;background:rgba(74,222,128,.12)}html[data-theme="dark"] .hp em.down{color:#f87171!important;background:rgba(248,113,113,.12)}
+.hp:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(63,6,20,.35)}
+/* portföy özeti: koyu bordo kart (açık temada beyaz üstüne beyaz yazı kalmıştı) */
+.pf-top .pf-total.panel{background:linear-gradient(150deg,var(--bord2),var(--bord) 60%,var(--bord-d));color:#fff;border:0}
+.pf-top .pf-total.panel strong,.pf-top .pf-total.panel .pf-pl b{color:#fff}
+.pf-top .pf-total.panel .pf-pl b.up{color:#7ee2b5}.pf-top .pf-total.panel .pf-pl b.down{color:#ffb3c0}
+.pf-top .pf-total.panel .legend li{color:#fff}
+.pf-top .pf-total.panel .pf-cur button{color:#fff}
+/* telefonda gece modu düğmesi taşmasın */
+@media (max-width:640px){.tape-row .area-sw{min-width:0}.thm-btn{margin:0 8px 0 6px}}

@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=89bc2802">
+<link rel="stylesheet" href="css/style.css?v=f4349c08">
 </head>
 <body>
 
@@ -148,71 +148,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="tvq-box" id="tvSpx"></div>
       </article>
     </div>
-  </div>
-</section>
-
-<!-- PORTFOLIO -->
-<section class="band port" id="portfoy">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Portföyüm</h2>
-      <p>Varlıklarınız bu tarayıcıda saklanır, değerleri canlı fiyatla güncellenir. Örnek satırlar size göstermek içindir; silebilirsiniz.</p>
-    </div>
-    <div class="pf-top">
-      <div class="pf-total panel">
-        <div class="pf-cur" role="group" aria-label="Para birimi">
-          <button class="on" data-c="USD">USD</button><button data-c="TRY">TRY</button>
-        </div>
-        <small>Toplam değer</small>
-        <strong id="pfTotal">—</strong>
-        <div class="pf-pl"><span>Kâr / zarar</span><b id="pfPL">—</b></div>
-        <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
-        <div class="alloc" id="pfAlloc"></div>
-        <ul class="legend" id="pfLegend"></ul>
-      </div>
-      <form class="pf-form panel" id="pfForm" autocomplete="off">
-        <h3 id="pfFormTitle">Varlık ekle</h3>
-        <div class="seg" role="radiogroup" aria-label="Tür">
-          <label><input type="radio" name="kind" value="bist"> BIST hissesi</label>
-          <label><input type="radio" name="kind" value="fon"> Fon</label>
-          <label><input type="radio" name="kind" value="stock"> ABD hissesi</label>
-          <label><input type="radio" name="kind" value="etf"> ETF</label>
-          <label><input type="radio" name="kind" value="crypto" checked> Kripto</label>
-        </div>
-        <label>Sembol <input id="fSym" list="symList" required placeholder="BTC, ETH, NVDA, AAPL…" maxlength="12"></label>
-        <datalist id="symList"><option>BTC</option><option>ETH</option><option>SOL</option><option>BNB</option><option>XRP</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option></datalist>
-        <div class="row2">
-          <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
-          <label><span id="fCostL">Alış fiyatı ($)</span> <input id="fCost" type="number" step="any" min="0" required inputmode="decimal"></label>
-        </div>
-        <label class="stock-only"><span id="fPxL">Güncel fiyat ($)</span> <input id="fPx" type="number" step="any" min="0" inputmode="decimal" placeholder="Canlı fiyat gelmezse elle girin (isteğe bağlı)"></label>
-        <div class="form-btns">
-          <button class="btn" type="submit" id="fSubmit">Portföye ekle</button>
-          <button class="btn ghost-d" type="button" id="fCancel" hidden>Vazgeç</button>
-        </div>
-        <p class="note" id="fMsg"></p>
-      </form>
-    </div>
-    <div class="panel">
-      <div class="scroll">
-        <table class="pf-table stack">
-          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">K/Z</th><th></th></tr></thead>
-          <tbody id="pfRows"></tbody>
-        </table>
-      </div>
-      <div class="pf-foot"><button class="btn ghost-d small" id="pfUndo" hidden>Son silmeyi geri al</button></div>
-    </div>
-
-    <details class="panel settings" id="settings">
-      <summary>Nasdaq hisseleri için canlı veri anahtarı (isteğe bağlı)</summary>
-      <p>Bitcoin ve kripto verileri anahtarsız çalışır. Nasdaq hisselerinde saniyelik fiyat, işlem bandı ve ek haber için ücretsiz bir <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub</a> anahtarı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
-      <form id="keyForm" class="key-row">
-        <input id="fhKey" type="password" placeholder="Finnhub API anahtarı" autocomplete="off">
-        <button class="btn small" type="submit">Kaydet</button>
-        <button class="btn ghost-d small" type="button" id="fhClear">Sil</button>
-      </form>
-      <p class="note" id="keyMsg"></p>
-    </details>
   </div>
 </section>
 
@@ -711,6 +646,71 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<!-- PORTFOLIO -->
+<section class="band port" id="portfoy">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Portföyüm</h2>
+      <p>Varlıklarınız bu tarayıcıda saklanır, değerleri canlı fiyatla güncellenir. Örnek satırlar size göstermek içindir; silebilirsiniz.</p>
+    </div>
+    <div class="pf-top">
+      <div class="pf-total panel">
+        <div class="pf-cur" role="group" aria-label="Para birimi">
+          <button class="on" data-c="USD">USD</button><button data-c="TRY">TRY</button>
+        </div>
+        <small>Toplam değer</small>
+        <strong id="pfTotal">—</strong>
+        <div class="pf-pl"><span>Kâr / zarar</span><b id="pfPL">—</b></div>
+        <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
+        <div class="alloc" id="pfAlloc"></div>
+        <ul class="legend" id="pfLegend"></ul>
+      </div>
+      <form class="pf-form panel" id="pfForm" autocomplete="off">
+        <h3 id="pfFormTitle">Varlık ekle</h3>
+        <div class="seg" role="radiogroup" aria-label="Tür">
+          <label><input type="radio" name="kind" value="bist"> BIST hissesi</label>
+          <label><input type="radio" name="kind" value="fon"> Fon</label>
+          <label><input type="radio" name="kind" value="stock"> ABD hissesi</label>
+          <label><input type="radio" name="kind" value="etf"> ETF</label>
+          <label><input type="radio" name="kind" value="crypto" checked> Kripto</label>
+        </div>
+        <label>Sembol <input id="fSym" list="symList" required placeholder="BTC, ETH, NVDA, AAPL…" maxlength="12"></label>
+        <datalist id="symList"><option>BTC</option><option>ETH</option><option>SOL</option><option>BNB</option><option>XRP</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option></datalist>
+        <div class="row2">
+          <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
+          <label><span id="fCostL">Alış fiyatı ($)</span> <input id="fCost" type="number" step="any" min="0" required inputmode="decimal"></label>
+        </div>
+        <label class="stock-only"><span id="fPxL">Güncel fiyat ($)</span> <input id="fPx" type="number" step="any" min="0" inputmode="decimal" placeholder="Canlı fiyat gelmezse elle girin (isteğe bağlı)"></label>
+        <div class="form-btns">
+          <button class="btn" type="submit" id="fSubmit">Portföye ekle</button>
+          <button class="btn ghost-d" type="button" id="fCancel" hidden>Vazgeç</button>
+        </div>
+        <p class="note" id="fMsg"></p>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="scroll">
+        <table class="pf-table stack">
+          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">K/Z</th><th></th></tr></thead>
+          <tbody id="pfRows"></tbody>
+        </table>
+      </div>
+      <div class="pf-foot"><button class="btn ghost-d small" id="pfUndo" hidden>Son silmeyi geri al</button></div>
+    </div>
+
+    <details class="panel settings" id="settings">
+      <summary>Nasdaq hisseleri için canlı veri anahtarı (isteğe bağlı)</summary>
+      <p>Bitcoin ve kripto verileri anahtarsız çalışır. Nasdaq hisselerinde saniyelik fiyat, işlem bandı ve ek haber için ücretsiz bir <a href="https://finnhub.io/register" target="_blank" rel="noopener">Finnhub</a> anahtarı girin. Anahtar yalnızca bu tarayıcıda saklanır.</p>
+      <form id="keyForm" class="key-row">
+        <input id="fhKey" type="password" placeholder="Finnhub API anahtarı" autocomplete="off">
+        <button class="btn small" type="submit">Kaydet</button>
+        <button class="btn ghost-d small" type="button" id="fhClear">Sil</button>
+      </form>
+      <p class="note" id="keyMsg"></p>
+    </details>
+  </div>
+</section>
+
 </main>
 
 <!-- FON SAYFASI -->
@@ -888,6 +888,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=279a7f08"></script>
+<script src="js/app.min.js?v=bb1909bc"></script>
 </body>
 </html>

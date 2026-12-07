@@ -3146,7 +3146,8 @@ const usQ = k => { const v = mkt.live?.q?.[k]; return v && [v[0], v[1]]; };
 const bxQ = k => { const v = mkt.bist?.q?.[k]; return v && [v[0], v[1]]; };
 const cQ = k => prices[k] && [prices[k].p, prices[k].c];
 const HPA = {
-  bist: [['BIST 100', () => bxQ('XU100'), 'BIST:XU100', ''], ['BIST 30', () => bxQ('XU030'), 'BIST:XU030', ''], ['Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'], ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺']],
+  bist: [['BIST 100', () => bxQ('XU100'), 'BIST:XU100', ''], ['BIST 30', () => bxQ('XU030'), 'BIST:XU030', ''], ['Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'], ['Euro/TL', () => mkt.bist?.fx?.EURTRY, 'BIST:EURTRY', '₺'],
+    ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺'], ['Gram gümüş', () => mkt.bist?.fx?.XAGTRYG, 'TVC:SILVER', '₺'], ['Ons altın', () => mkt.bist?.fx?.GOLD, 'TVC:GOLD', '$'], ['Bitcoin', () => cQ('BTC'), 'BINANCE:BTCUSDT', '$']],
   us: [['SPY · S&P 500', () => usQ('SPY'), 'FOREXCOM:SPXUSD', '$'], ['QQQ · Nasdaq', () => usQ('QQQ'), 'FOREXCOM:NSXUSD', '$'], ['DIA · Dow Jones', () => usQ('DIA'), 'FOREXCOM:DJI', '$'], ['IWM · Russell', () => usQ('IWM'), 'AMEX:IWM', '$']],
   etf: [['SPY · S&P 500', () => usQ('SPY'), 'AMEX:SPY', '$'], ['QQQ · Nasdaq 100', () => usQ('QQQ'), 'NASDAQ:QQQ', '$'], ['GLD · Altın', () => usQ('GLD'), 'AMEX:GLD', '$'], ['TLT · ABD tahvili', () => usQ('TLT'), 'NASDAQ:TLT', '$']],
   fon: [['GLDTR · Altın fonu', () => bxQ('GLDTR'), 'B:GLDTR', '₺'], ['GMSTR · Gümüş fonu', () => bxQ('GMSTR'), 'B:GMSTR', '₺'], ['USDTR · Dolar fonu', () => bxQ('USDTR'), 'B:USDTR', '₺'], ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺']],
@@ -3156,12 +3157,17 @@ function renderHeroPills() {
   const box = $('#heroPills'), ar = document.body.dataset.area; if (!box || !HPA[ar]) return;
   box.innerHTML = HPA[ar].map(([n, get, tv, cur]) => {
     const v = get(), p = v?.[0], c = v?.[1];
-    return `<button type="button" class="hp" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><small>${esc(n)}</small>
+    return `<button type="button" class="hp${c == null ? '' : c >= 0 ? ' hp-up' : ' hp-dn'}" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><small>${esc(n)}</small>
       <b>${p == null ? '—' : (cur === '$' ? '$' : '') + fmtPx(p) + (cur === '₺' ? ' ₺' : '')}</b>
       <em class="${c == null ? '' : c >= 0 ? 'up' : 'down'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + fmtPct(c).replace(/^[+−-]/, '')}</em></button>`;
   }).join('');
 }
-$('#heroPills')?.addEventListener('click', e => { const b = e.target.closest('.hp'); if (!b) return; const t = b.dataset.tv; t.startsWith('B:') ? openBist(t.slice(2)) : openChart(t); });
+$('#heroPills')?.addEventListener('click', e => {
+  const b = e.target.closest('.hp'); if (!b) return; const t = b.dataset.tv;
+  if (t.startsWith('B:')) return openBist(t.slice(2));
+  if (areaForSym(t) === (document.body.dataset.area === 'fon' ? 'bist' : document.body.dataset.area === 'etf' ? 'us' : document.body.dataset.area)) return openChart(t);
+  chart(t); $$('#chartTabs button').forEach(x => x.classList.toggle('on', x.dataset.s === t)); $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
+});
 document.addEventListener('pvx:bist', renderHeroPills);
 renderHeroPills();
 setInterval(() => { if (document.visibilityState === 'visible' && scrollY < innerHeight) renderHeroPills(); }, 5000);
