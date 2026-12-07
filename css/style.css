@@ -1359,3 +1359,9 @@ html[data-theme="dark"] .hp em.up{color:#4ade80!important;background:rgba(74,222
 .pf-top .pf-total.panel .pf-cur button{color:#fff}
 /* telefonda gece modu düğmesi taşmasın */
 @media (max-width:640px){.tape-row .area-sw{min-width:0}.thm-btn{margin:0 8px 0 6px}}
+
+/* ana sayfa: başlığın üstünde küçük "Portföy oluştur" düğmesi */
+.hero-pf{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:6px 13px 6px 7px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px "Plus Jakarta Sans",sans-serif;text-decoration:none;box-shadow:0 4px 14px -8px rgba(63,6,20,.3);transition:border-color .15s,transform .15s}
+.hero-pf i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bord);color:#fff;font-style:normal;font-size:15px;line-height:1}
+.hero-pf:hover{border-color:var(--bord);transform:translateY(-1px)}
+@media (max-width:640px){.hero-pf{font-size:12.5px;margin-bottom:10px}}
