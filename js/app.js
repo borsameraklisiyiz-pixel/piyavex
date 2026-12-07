@@ -2726,11 +2726,63 @@ function bcNameOf(s) { return BH_NAME[s] || s; }
 // grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
 const BC_TYPES = [['cubuk', 'Çubuklar'], ['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['hlc', 'HLC alanı'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar'], ['hl', 'Yüksek-düşük'], ['ha', 'Heikin Ashi']];
 const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk', 'hlc', 'hl']);
+// göstergeler: fiyatın üstünde (ortalamalar, Bollinger) ya da altta ayrı panelde (RSI, MACD)
+const BC_IND = [['sma20', 'SMA 20', '#2563eb'], ['sma50', 'SMA 50', '#f59e0b'], ['sma200', 'SMA 200', '#7c3aed'], ['ema20', 'EMA 20', '#0891b2'], ['ema50', 'EMA 50', '#db2777'],
+  ['boll', 'Bollinger (20, 2)', '#64748b'], ['rsi', 'RSI (14)', '#7c3aed'], ['macd', 'MACD (12, 26, 9)', '#2563eb'], ['stoch', 'Stokastik (14, 3)', '#0891b2']];
+const BC_PH = 96; // alt panel yüksekliği
+function smaA(a, n) { const o = Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+function rsiA(a, n = 14) {
+  const o = Array(a.length).fill(null); if (a.length <= n) return o;
+  let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = a[i] - a[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n;
+  o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  for (let i = n + 1; i < a.length; i++) { const d = a[i] - a[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+  return o;
+}
+function macdA(a) {
+  const e1 = TA.emaS(a, 12), e2 = TA.emaS(a, 26), m = a.map((_, i) => e1[i] != null && e2[i] != null ? e1[i] - e2[i] : null);
+  const f = m.findIndex(v => v != null), sg = Array(a.length).fill(null);
+  if (f >= 0) TA.emaS(m.slice(f), 9).forEach((v, j) => { sg[f + j] = v; });
+  return [m, sg, m.map((v, i) => v != null && sg[i] != null ? v - sg[i] : null)];
+}
+function stochA(h, l, c, n = 14) {
+  const k = c.map((v, i) => { if (i < n - 1) return null; let hh = -Infinity, ll = Infinity; for (let j = i - n + 1; j <= i; j++) { if (h[j] > hh) hh = h[j]; if (l[j] < ll) ll = l[j]; } return hh === ll ? 50 : (v - ll) / (hh - ll) * 100; });
+  const f = k.findIndex(v => v != null), d = Array(c.length).fill(null);
+  if (f >= 0) smaA(k.slice(f), 3).forEach((v, j) => { d[f + j] = v; });
+  return [k, d];
+}
+// ekrandaki noktalarla aynı periyotta (günlük / haftalık / aylık) tüm geçmişten hesaplanır
+function bcInd(st, main, key, gs) {
+  const on = (st.ind || []).filter(k => BC_IND.some(x => x[0] === k)); if (!on.length) return null;
+  const A = [];
+  for (let k = 0; k < main.t.length; k++) {
+    const g = key(main.t[k]), L = A[A.length - 1], hi = main.o ? main.h[k] : main.c[k], lo = main.o ? main.l[k] : main.c[k];
+    if (L && L.g === g) { L.c = main.c[k]; if (hi > L.h) L.h = hi; if (lo < L.l) L.l = lo; } else A.push({ g, c: main.c[k], h: hi, l: lo });
+  }
+  const c = A.map(x => x.c), ix = new Map(A.map((x, i) => [x.g, i]));
+  const pick = arr => gs.map(g => { const i = ix.get(g); return i == null ? null : arr[i]; });
+  const col = k => BC_IND.find(x => x[0] === k)[2], nm = k => BC_IND.find(x => x[0] === k)[1];
+  const r = { ov: [], band: null, panes: [] };
+  for (const k of on) {
+    if (/^sma/.test(k)) r.ov.push({ k, name: nm(k), col: col(k), v: pick(smaA(c, +k.slice(3))), leg: 1 });
+    else if (/^ema/.test(k)) r.ov.push({ k, name: nm(k), col: col(k), v: pick(TA.emaS(c, +k.slice(3))), leg: 1 });
+    else if (k === 'boll') {
+      const m = smaA(c, 20), u = m.map((v, i) => { if (v == null) return null; let q = 0; for (let j = i - 19; j <= i; j++) q += (c[j] - v) ** 2; return v + 2 * Math.sqrt(q / 20); }), d = m.map((v, i) => v == null ? null : 2 * v - u[i]);
+      const U = pick(u), D = pick(d);
+      r.band = [U, D];
+      r.ov.push({ k, name: 'BB orta', col: col(k), v: pick(m), dash: 1, leg: 1 }, { k, name: 'BB üst', col: col(k), v: U }, { k, name: 'BB alt', col: col(k), v: D });
+    } else if (k === 'rsi') r.panes.push({ k, name: nm(k), v: pick(rsiA(c)) });
+    else if (k === 'macd') { const [m, s, h] = macdA(c); r.panes.push({ k, name: nm(k), m: pick(m), s: pick(s), h: pick(h) }); }
+    else if (k === 'stoch') { const [kk, dd] = stochA(A.map(x => x.h), A.map(x => x.l), c); r.panes.push({ k, name: nm(k), v: pick(kk), d: pick(dd) }); }
+  }
+  return r;
+}
+const lastOf = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+document.addEventListener('click', e => { $$('details.bc-indw[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
 /* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
 async function bcShow(id, sym, o = {}) {
   const box = document.getElementById(id); if (!box) return;
   tvPending.delete(id); if (tvObs) tvObs.unobserve(box); delete box.dataset.tvOn;
-  const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y', mode: box._bc?.mode || store.get('pvx.bcMode', 'mum') };
+  const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y', mode: box._bc?.mode || store.get('pvx.bcMode', 'mum'), ind: box._bc?.ind || store.get('pvx.bcInd', []) };
   box.innerHTML = '<div class="bc"><p class="note bc-wait">Grafik yükleniyor…</p></div>';
   if (!mkt.bist) await loadBist();
   const h = await loadBH(sym);
@@ -2740,11 +2792,12 @@ async function bcShow(id, sym, o = {}) {
     return;
   }
   st.h = { [sym]: h };
-  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools"><label class="bc-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${BC_TYPES.filter(([k]) => h.o || !BC_OHLC.has(k)).map(([k, l]) => `<option value="${k}"${k === (h.o || !BC_OHLC.has(st.mode) ? st.mode : 'cizgi') ? ' selected' : ''}>${l}</option>`).join('')}</select></label><div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+  box.innerHTML = `<div class="bc"><div class="bc-top"><div class="bc-ttl"></div><div class="bc-tools"><label class="bc-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${BC_TYPES.filter(([k]) => h.o || !BC_OHLC.has(k)).map(([k, l]) => `<option value="${k}"${k === (h.o || !BC_OHLC.has(st.mode) ? st.mode : 'cizgi') ? ' selected' : ''}>${l}</option>`).join('')}</select></label><details class="bc-indw"><summary>Göstergeler<b class="bc-indn"></b></summary><div class="bc-indm">${BC_IND.map(([k, l, c]) => `<label><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details><div class="seg2 bc-rng" role="group" aria-label="Dönem">${BC_RNG.map(([k, l]) => `<button type="button" data-r="${k}" class="${k === st.rng ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
     <div class="bc-leg"></div><div class="bc-plot"><svg aria-hidden="true"></svg><div class="bc-tip" hidden></div></div>
     ${st.list.length ? `<div class="bc-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}
     <p class="bc-src"></p></div>`;
   $('.bc-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); bcDraw(box); });
+  $('.bc-indm', box).addEventListener('change', () => { st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); bcDraw(box); });
   $('.bc-rng', box).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rng = b.dataset.r; $$('.bc-rng button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
   const cm = $('.bc-cmp', box);
   if (cm) cm.addEventListener('click', async e => {
@@ -2781,7 +2834,7 @@ function bcDraw(box) {
   if (!pct && BC_OHLC.has(st.mode) && main.o) {
     const ix = []; for (let k = 0; k < main.t.length; k++) if (main.t[k] >= from) ix.push(k);
     const n = ix.length, key = n <= 150 ? (t => t) : n <= 850 ? (t => Math.floor((t + 3) / 7)) : (t => { const d = new Date(t * 864e5); return d.getUTCFullYear() * 12 + d.getUTCMonth(); });
-    per = n <= 150 ? 'Günlük' : n <= 850 ? 'Haftalık' : 'Aylık';
+    per = n <= 150 ? 'Günlük' : n <= 850 ? 'Haftalık' : 'Aylık'; st.aggKey = key;
     cd = [];
     for (const k of ix) {
       const g = key(main.t[k]), last = cd[cd.length - 1];
@@ -2797,10 +2850,16 @@ function bcDraw(box) {
       ser[0].v = cd.map(x => [x.t, x.c]);
     }
   }
-  const W = Math.max(280, $('.bc-plot', box).clientWidth), H = Math.max(200, $('.bc-plot', box).clientHeight), L = 8, R = 64, T = 10, B = 26;
+  const akey = cd ? st.aggKey : (t => t);
+  const ind = pct ? null : bcInd(st, main, akey, cd ? cd.map(x => x.g) : ser[0].v.map(([t]) => akey(t)));
+  const nP = ind ? ind.panes.length : 0;
+  if (box._paneN !== nP) { box.style.height = ''; if (nP) box.style.height = (box.clientHeight + nP * BC_PH) + 'px'; box._paneN = nP; }
+  { const n = (st.ind || []).length, el = $('.bc-indn', box); if (el) el.textContent = n ? ` (${n})` : ''; }
+  const W = Math.max(280, $('.bc-plot', box).clientWidth), Ht = Math.max(200 + nP * BC_PH, $('.bc-plot', box).clientHeight), H = Ht - nP * BC_PH, L = 8, R = 64, T = 10, B = 26;
   const t0 = ser[0].v[0][0], t1 = Math.max(...ser.map(x => x.v[x.v.length - 1][0]));
   let mn = Infinity, mx = -Infinity; ser.forEach(x => x.v.forEach(([, v]) => { if (v < mn) mn = v; if (v > mx) mx = v; }));
   if (cd) cd.forEach(x => { if (x.l < mn) mn = x.l; if (x.h > mx) mx = x.h; });
+  if (ind) ind.ov.forEach(o => o.v.forEach(v => { if (v != null) { if (v < mn) mn = v; if (v > mx) mx = v; } }));
   const pad = (mx - mn) * 0.06 || Math.abs(mx) * 0.02 || 1; mn -= pad; mx += pad;
   const cw = cd ? (W - L - R) / cd.length : 0, pl = cd ? cw / 2 : 0;
   const X = t => L + pl + (t - t0) / ((t1 - t0) || 1) * (W - L - R - 2 * pl), Y = v => T + (mx - v) / (mx - mn) * (H - T - B);
@@ -2847,14 +2906,43 @@ function bcDraw(box) {
     g += `<polyline points="${pts}" fill="none" stroke="${pct ? x.col : (x.ret >= 0 ? 'var(--up)' : 'var(--down)')}" stroke-width="${sw}" stroke-linejoin="round"/>`;
     if (!pct && st.mode === 'isaret') { const n = x.v.length, every = Math.max(1, Math.ceil(n / 120)); x.v.forEach(([t, v], k) => { if (k % every === 0 || k === n - 1) g += `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="var(--card)" stroke="${x.ret >= 0 ? 'var(--up)' : 'var(--down)'}" stroke-width="1.4"/>`; }); }
   });
+  if (ind) { // göstergeler
+    const xs = (cd ? cd.map(x => x.t) : ser[0].v.map(([t]) => t)).map(X);
+    const path = (arr, Yf) => { let d = '', pen = false; arr.forEach((v, i) => { if (v == null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + xs[i].toFixed(1) + ',' + Yf(v).toFixed(1); pen = true; }); return d; };
+    if (ind.band) { const ii = ind.band[0].map((v, i) => v != null && ind.band[1][i] != null ? i : -1).filter(i => i >= 0); if (ii.length > 1) g += `<polygon points="${ii.map(i => xs[i].toFixed(1) + ',' + Y(ind.band[0][i]).toFixed(1)).join(' ')} ${ii.slice().reverse().map(i => xs[i].toFixed(1) + ',' + Y(ind.band[1][i]).toFixed(1)).join(' ')}" class="bc-band"/>`; }
+    ind.ov.forEach(o => { g += `<path d="${path(o.v, Y)}" fill="none" stroke="${o.col}" stroke-width="${o.leg ? 1.5 : 1}"${o.dash ? ' stroke-dasharray="4 3"' : ''}/>`; });
+    let y0 = H;
+    ind.panes.forEach(p => {
+      const top = y0 + 20, bot = y0 + BC_PH - 6;
+      let lo, hi, lines = [];
+      if (p.k === 'macd') { const all = [...p.m, ...p.s, ...p.h].filter(v => v != null); lo = Math.min(0, ...all); hi = Math.max(0, ...all); if (hi === lo) hi = lo + 1; lines = [0]; }
+      else { lo = 0; hi = 100; lines = p.k === 'rsi' ? [30, 70] : [20, 80]; }
+      const Yp = v => bot - (v - lo) / (hi - lo) * (bot - top);
+      g += `<line x1="${L}" x2="${W - R}" y1="${y0 + 2}" y2="${y0 + 2}" class="bc-grid"/>`;
+      lines.forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${Yp(v).toFixed(1)}" y2="${Yp(v).toFixed(1)}" class="bc-zero"/><text x="${W - R + 6}" y="${(Yp(v) + 4).toFixed(1)}" class="bc-ax">${v}</text>`; });
+      if (p.k === 'macd') {
+        const bw2 = Math.max(1, (W - L - R) / xs.length * 0.6);
+        p.h.forEach((v, i) => { if (v == null) return; const y = Yp(v), z = Yp(0); g += `<rect x="${(xs[i] - bw2 / 2).toFixed(1)}" y="${Math.min(y, z).toFixed(1)}" width="${bw2.toFixed(1)}" height="${Math.max(0.5, Math.abs(z - y)).toFixed(1)}" fill="${v >= 0 ? 'var(--up)' : 'var(--down)'}" opacity=".45"/>`; });
+        g += `<path d="${path(p.m, Yp)}" fill="none" stroke="#2563eb" stroke-width="1.4"/><path d="${path(p.s, Yp)}" fill="none" stroke="#f59e0b" stroke-width="1.4"/>`;
+        g += `<text x="${L + 2}" y="${y0 + 15}" class="bc-ax bc-pn">${esc(p.name)} <tspan fill="#2563eb">${F[2].format(lastOf(p.m))}</tspan> <tspan fill="#f59e0b">${F[2].format(lastOf(p.s))}</tspan></text>`;
+      } else {
+        g += `<path d="${path(p.v, Yp)}" fill="none" stroke="${p.k === 'rsi' ? '#7c3aed' : '#0891b2'}" stroke-width="1.5"/>`;
+        if (p.d) g += `<path d="${path(p.d, Yp)}" fill="none" stroke="#f59e0b" stroke-width="1.2"/>`;
+        const lv = lastOf(p.v);
+        g += `<text x="${L + 2}" y="${y0 + 15}" class="bc-ax bc-pn">${esc(p.name)} <tspan class="${lv >= (p.k === 'rsi' ? 70 : 80) ? 'down-t' : lv <= (p.k === 'rsi' ? 30 : 20) ? 'up-t' : ''}">${lv == null ? '—' : F[1].format(lv)}</tspan></text>`;
+      }
+      y0 += BC_PH;
+    });
+  }
   g += '<g class="bc-hov"></g>';
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`); svg.setAttribute('width', W); svg.setAttribute('height', Ht);
   svg.innerHTML = g;
-  st.geo = { ser, X, Y, W, H, L, R, T, B, t0, t1, pct, fmtY, cd };
+  st.geo = { ser, X, Y, W, H, L, R, T, B, t0, t1, pct, fmtY, cd, ind };
   $('.bc-src', box).textContent = (cd ? `${per} ${(BC_TYPES.find(t => t[0] === st.mode) || [0, 'mum'])[1].toLocaleLowerCase('tr')}` : 'Günlük kapanış') + ' · Kaynak: İş Yatırım' + (main.o ? ', Yahoo Finance' : '') + ' ve TradingView (gecikmeli)';
   const m = ser[0], lv = m.a[m.a.length - 1][1];
   $('.bc-ttl', box).innerHTML = `<b>${esc(bcNameOf(st.sym))}</b><span class="bc-last">${fmtPx(lv)}${mkt.bist?.n?.[st.sym]?.[3] === 'X' ? '' : ' ₺'}</span><span class="chg ${m.ret >= 0 ? 'up' : 'down'}">${fmtPct(m.ret)}</span><small>${esc(r[1])}</small>`;
-  $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('') : '';
+  $('.bc-leg', box).innerHTML = pct ? ser.map(x => `<span><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b class="${x.ret >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.ret)}</b></span>`).join('')
+    : ind ? ind.ov.filter(o => o.leg).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)} <b>${fmtPx(lastOf(o.v))}</b></span>`).join('') : '';
 }
 function bcHover(box, cx) {
   const st = box._bc, geo = st?.geo, tip = $('.bc-tip', box), hov = $('.bc-hov', box); if (!geo || !tip || !hov) return;
@@ -2873,6 +2961,11 @@ function bcHover(box, cx) {
       [['Açılış', c.o], ['En yüksek', c.h], ['En düşük', c.l], ['Kapanış', c.c]].map(([k, v]) => `<span>${k}: <b>${fmtPx(v)}</b></span>`).join('') +
       `<span>Değişim: <em class="${ch >= 0 ? 'up-t' : 'down-t'}">${fmtPct(ch)}</em></span>`;
   } else tip.innerHTML = `<b>${esc(bcDate(m[0], true))}</b>` + geo.ser.map(s => { const p = pick(s.v), raw = s.a[s.v.indexOf(p)][1]; return `<span>${geo.pct ? `<i style="background:${s.col}"></i>` : ''}${esc(bcNameOf(s.s))}: <b>${fmtPx(raw)}</b>${geo.pct ? ` <em class="${p[1] >= 0 ? 'up-t' : 'down-t'}">${fmtPct(p[1])}</em>` : ''}</span>`; }).join('');
+  if (geo.ind) {
+    const i = geo.ser[0].v.indexOf(m);
+    if (i >= 0) tip.innerHTML += geo.ind.ov.filter(o => o.leg && o.v[i] != null).map(o => `<span><i style="background:${o.col}"></i>${esc(o.name)}: <b>${fmtPx(o.v[i])}</b></span>`).join('') +
+      geo.ind.panes.map(p => p.k === 'macd' ? (p.m[i] == null ? '' : `<span>MACD: <b>${F[2].format(p.m[i])}</b> · sinyal ${p.s[i] == null ? '—' : F[2].format(p.s[i])}</span>`) : p.v[i] == null ? '' : `<span>${esc(p.name)}: <b>${F[1].format(p.v[i])}</b></span>`).join('');
+  }
   tip.hidden = false;
   const w = tip.offsetWidth, left = px / geo.W * rc.width;
   tip.style.left = Math.max(4, Math.min(rc.width - w - 4, left + 12 > rc.width - w ? left - w - 12 : left + 12)) + 'px';
