@@ -76,6 +76,8 @@ menuBtn.addEventListener('click', () => {
 });
 const ddClose = except => $$('.nav-dd').forEach(d => { if (d !== except) { d.classList.remove('open'); $('.nav-dd-btn', d).setAttribute('aria-expanded', 'false'); } });
 nav.addEventListener('click', e => {
+  const sb = e.target.closest('.nav-dd-sub');
+  if (sb && matchMedia('(max-width:900px)').matches) { const o = sb.parentNode.classList.toggle('open'); sb.setAttribute('aria-expanded', o); return; }
   const b = e.target.closest('.nav-dd-btn');
   if (b) { const d = b.parentNode, o = d.classList.toggle('open'); b.setAttribute('aria-expanded', o); ddClose(d); return; }
   if (e.target.closest('a')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); ddClose(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
@@ -85,7 +87,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') ddClose(); }
 const navObs = new IntersectionObserver(es => {
   es.forEach(en => {
     if (!en.isIntersecting) return;
-    $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id && !a.dataset.mkt));
+    $$('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id && !a.dataset.mkt && !a.dataset.chart && !a.dataset.go));
     $$('.nav-dd').forEach(d => $('.nav-dd-btn', d).classList.toggle('on', !!$('a.on', d) || (en.target.id === 'borsa' && !!$('a[href="#borsa"]', d))));
   });
 }, { rootMargin: '-45% 0px -50% 0px' });
@@ -1918,7 +1920,87 @@ const CATS = {
 };
 
 /* ---- tablo ---- */
-const bv = { m: 'us', tab: 'H', per: '1A', lim: 50, q: '', f: { kind: 'H' }, cat: 'pop',
+/* ---- tema kartları: fon ve ETF listesini tek tıkla bir temaya süzer (altın, teknoloji, yapay zekâ…) ---- */
+var TH_IC = {
+  altin: 'M3 19h8l-1.6-5H4.6zM13 19h8l-1.6-5h-4.8zM8 12h8l-1.6-5H9.6z',
+  gumus: 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5',
+  tek: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M12 3v4M15 3v4M9 17v4M12 17v4M15 17v4M3 9h4M3 12h4M3 15h4M17 9h4M17 12h4M17 15h4',
+  yz: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
+  katilim: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+  bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18',
+  temettu: 'M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.7 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3',
+  yabanci: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+  enerji: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  saglik: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  savunma: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z',
+  esg: 'M5 19c0-8 5-14 15-15 0 10-6 15-14 15zM5 19l7-7',
+  blok: 'M3 3h7v7H3zM14 14h7v7h-7zM10 6.5h4.5V14M6.5 10v4.5H14',
+  tarim: 'M12 21V8M12 8c-2-1-3-2.6-3-4.6 2 0 3 1.4 3 3 0-1.6 1-3 3-3 0 2-1 3.6-3 4.6zM12 13c-2.2-.6-3.5-2-3.5-4M12 13c2.2-.6 3.5-2 3.5-4M12 18c-2.2-.6-3.5-2-3.5-4M12 18c2.2-.6 3.5-2 3.5-4',
+  doviz: 'M4 8h14l-3.5-3.5M20 16H6l3.5 3.5',
+  pp: 'M3 7h18v10H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 10v4M17.5 10v4',
+  bist: 'M3 20h18M5 16l4-5 3.5 3L19 6M15 6h4v4',
+  ihracat: 'M3 15h18l-2.2 5H5.2zM6 15V9h12v6M12 9V4l4 2.5',
+  tahvil: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+  reit: 'M4 21V9l8-6 8 6v12M9.5 21v-6h5v6',
+  btc: 'M8 5v14M8 5h5.5a3.5 3.5 0 0 1 0 7H8m0 0h6.5a3.5 3.5 0 0 1 0 7H8M10.5 3v2M10.5 19v2M13.5 3v2M13.5 19v2',
+};
+var TH_BG = {
+  altin: '#7a4d0c,#c9962f 55%,#e9c46a', gumus: '#3f4652,#8e96a3 55%,#cfd4db', tek: '#14245c,#2f5ec8', yz: '#3b1679,#7c4ddb', katilim: '#10343a,#1f6f66',
+  bank: '#262f3d,#566173', temettu: '#064e3b,#0f9f6e', yabanci: '#0b3e5e,#1288c4', enerji: '#7c2d12,#e0701d', saglik: '#7f1233,#d9466b',
+  savunma: '#1f2a1c,#56702e', esg: '#14532d,#2f9e56', blok: '#2a2370,#b7791f', tarim: '#5c3a0d,#b8871a', doviz: '#123a7a,#13865a',
+  pp: '#0d5a54,#2aa198', bist: '#6b1020,#c8243f', ihracat: '#163a74,#0b8bab', tahvil: '#2b3a55,#5b7bb0', reit: '#4a2e1c,#a0673d', btc: '#5a3300,#e88a0c',
+};
+var FTH = [
+  ['altin', 'Altın', r => r[4] === 'Altın' || /ALTIN(?!CI)/.test(r[1])],
+  ['gumus', 'Gümüş ve kıymetli madenler', r => r[4] === 'Gümüş' || r[4] === 'Kıymetli Madenler' || /GÜMÜŞ|KIYMETLİ MADEN|PLATİN/.test(r[1])],
+  ['tek', 'Teknoloji', r => r[4] === 'Teknoloji' || /TEKNOLOJ|BİLİŞİM|DİJİTAL|DİGİTAL|YARI ?İLETKEN|SİBER|ROBOT|İNOVASYON/.test(r[1])],
+  ['yz', 'Yapay zekâ ve robotik', r => /YAPAY ZEK|ROBOT/.test(r[1])],
+  ['katilim', 'Katılım (faizsiz)', r => isKat(r)],
+  ['bank', 'Bankacılık ve finans', r => r[4] === 'Bankacılık' || /BANKA|FİNANS/.test(r[1])],
+  ['temettu', 'Temettü', r => isDiv(r)],
+  ['yabanci', 'Yabancı hisseler', r => r[4] === 'Yabancı' || /YABANCI|AMERİKA|\bABD\b|NASDAQ|GLOBAL/.test(r[1])],
+  ['enerji', 'Enerji', r => r[4] === 'Enerji' || /ENERJİ|PETROL|YENİLENEBİLİR/.test(r[1])],
+  ['saglik', 'Sağlık', r => r[4] === 'Sağlık' || /SAĞLIK|BİYOTEK|İLAÇ|GENETİK|MEDİKAL/.test(r[1])],
+  ['savunma', 'Havacılık ve savunma', r => /SAVUNMA|HAVACILIK/.test(r[1])],
+  ['esg', 'Sürdürülebilirlik', r => r[4] === 'Sürdürülebilirlik' || /SÜRDÜRÜLEBİLİR|\bESG\b|İKLİM|YEŞİL/.test(r[1])],
+  ['blok', 'Blokzincir ve metaverse', r => /BLOK ?ZİNCİR|BLOCK ?CHA[İI]N|KRİPTO|METAVERSE|FİNTEK|FİNANSAL TEKNOLOJ|DİJİTAL VARLIK/.test(r[1])],
+  ['tarim', 'Tarım ve gıda', r => /TARIM|GIDA/.test(r[1])],
+  ['doviz', 'Eurobond ve döviz', r => r[4] === 'Eurobond' || r[4] === 'Döviz' || /EUROBOND|DÖVİZ/.test(r[1])],
+  ['pp', 'Para piyasası', r => r[4] === 'Para Piyasası' || /PARA PİYASASI/.test(r[1])],
+  ['bist', 'BIST endeks', r => r[4] === 'Endeks' || /BIST ?(30|50|100)|ENDEKSİ HİSSE/.test(r[1])],
+  ['ihracat', 'İhracatçı şirketler', r => r[4] === 'İhracatçı Şirketler' || /İHRACATÇI/.test(r[1])],
+];
+var ETH = [
+  ['altin', 'Altın', /\bgold\b/i], ['gumus', 'Gümüş ve kıymetli madenler', /silver|precious|platinum|palladium/i],
+  ['tek', 'Teknoloji', /technolog|\btech\b|semiconductor|software|internet|cloud|cyber/i], ['yz', 'Yapay zekâ ve robotik', /artificial intelligence|\bAI\b|robotic|automation/i],
+  ['katilim', 'İslami (faizsiz)', /islamic|shariah?|halal/i], ['bank', 'Bankacılık ve finans', /\bbank|financial/i],
+  ['temettu', 'Temettü', /dividend/i], ['btc', 'Bitcoin ve kripto', /bitcoin|ethereum|\bether\b|crypto|blockchain|solana|\bXRP\b/i],
+  ['enerji', 'Enerji', /energy|\boil\b|natural gas|uranium|nuclear|\bMLP\b/i], ['esg', 'Temiz enerji ve ESG', /\bESG\b|sustainab|clean|solar|renewable|climate|\bwind\b/i],
+  ['saglik', 'Sağlık', /health|biotech|pharma|medical|genomic/i], ['savunma', 'Havacılık ve savunma', /defen[cs]e|aerospace/i],
+  ['bist', 'S&P 500', /S&P 500/i], ['yabanci', 'Gelişen piyasalar', /emerging/i],
+  ['tahvil', 'Tahvil', /treasury|\bbonds?\b|aggregate/i], ['reit', 'Gayrimenkul', /real estate|\bREIT/i],
+];
+function thCard(k, lbl, n, on, ic, u = 'fon') {
+  return `<button type="button" class="th-card${on ? ' on' : ''}" data-th="${k}" style="--g:linear-gradient(135deg,${TH_BG[ic] || TH_BG.bank})" aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TH_IC[ic] || TH_IC.bank}"/></svg><b>${esc(lbl)}</b><small>${F[0].format(n)} ${u}</small></button>`;
+}
+function thEtfKey(x) { const e = mkt.etfx && mkt.etfx[x.s]; return `${x.n || ''} ${e && e[4] || ''}`; }
+function etfTheme(x, k) { const t = ETH.find(z => z[0] === k); return !t || t[2].test(thEtfKey(x)); }
+function thLoadEtfx() { return memo('etfx', () => liveGet('etfx.json', 36e5).then(j => (mkt.etfx = j && j.a || {}))); }
+function bvThRender() {
+  const box = $('#bvTh'); if (!box) return;
+  const show = bv.m === 'us' && bv.tab === 'E';
+  box.hidden = !show; if (!show) return;
+  if (!mkt.etfx) { thLoadEtfx().then(() => { if (bv.m === 'us' && bv.tab === 'E') renderBV(); }); }
+  const rows = srcRows().filter(x => x.t === 'E' && liquid(x));
+  box.innerHTML = ETH.map(([k, l, re]) => [k, l, rows.filter(x => re.test(thEtfKey(x))).length]).filter(t => t[2] > 0)
+    .map(([k, l, n]) => thCard(k, l, n, bv.th === k, k, 'ETF')).join('');
+}
+function tfThRender() {
+  const box = $('#tfTh'); if (!box || !tf || !tf.j) return;
+  const rows = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]));
+  box.innerHTML = FTH.map(([k, l, fn]) => [k, l, rows.filter(fn).length]).filter(t => t[2] > 0).map(([k, l, n]) => thCard(k, l, n, tf.th === k, k)).join('');
+}
+const bv = { m: 'us', tab: 'H', per: '1A', lim: 50, q: '', th: '', f: { kind: 'H' }, cat: 'pop',
   sort: { 'us:H': ['cap', -1], 'us:E': ['aum', -1], 'us:S': ['tv', -1], 'bist:H': ['cap', -1], 'bist:X': ['ord', 1], 'bist:E': ['tv', -1], 'bist:S': ['tv', -1] } };
 const TABS = { us: [['H', 'Hisseler'], ['E', 'ETF'], ['S', 'Hisse tarayıcı']], bist: [['H', 'Hisseler'], ['X', 'Endeksler'], ['E', 'Fonlar (BYF)'], ['S', 'Hisse tarayıcı']] };
 const skey = () => `${bv.m}:${bv.tab}`;
@@ -1953,6 +2035,7 @@ function bvList() {
   const kind = kindNow(), q = bv.q.trim().toLocaleUpperCase('tr');
   let list = srcRows().filter(x => x.t === kind);
   if (q) list = list.filter(x => x.s.includes(q) || String(x.n).toLocaleUpperCase('tr').includes(q));
+  if (bv.th && kind === 'E' && bv.m === 'us' && bv.tab === 'E') list = list.filter(x => etfTheme(x, bv.th));
   if (bv.tab === 'S') for (const [k, spec] of Object.entries(bv.f)) {
     if (k === 'kind' || !spec) continue;
     list = list.filter(x => k === 'sec' ? x.sec === spec : inRange(bvVal(x, k), spec));
@@ -2044,7 +2127,7 @@ function renderTabs() {
   $('#bvPerBox').hidden = bv.tab === 'X';
 }
 function renderBV() {
-  renderTabs();
+  renderTabs(); bvThRender();
   $('#bvFilters').hidden = bv.tab !== 'S';
   if (bv.tab === 'S') renderFilters();
   renderQuick();
@@ -2069,7 +2152,7 @@ function bvMeta() {
     : `Son güncelleme: ${t} · ${F[0].format(Object.keys(l.q).length)} hisse ve ETF · Kaynak: ${l.src || 'Nasdaq'} (gecikmeli)`;
 }
 function setMkt(m) {
-  if (bv.m !== m) { bv.m = m; bv.tab = 'H'; bv.f = { kind: 'H' }; bv.lim = 50; bv.q = ''; $('#bvSearch').value = ''; }
+  if (bv.m !== m) { bv.m = m; bv.tab = 'H'; bv.f = { kind: 'H' }; bv.lim = 50; bv.q = ''; bv.th = ''; $('#bvSearch').value = ''; }
   $$('#bvMkt button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#bvTitle').textContent = m === 'bist' ? 'Borsa İstanbul’a genel bakış' : 'ABD borsasına genel bakış';
   $('#bvSearch').placeholder = m === 'bist' ? 'Ara: THYAO, Aselsan, XU100…' : 'Ara: AAPL, Nvidia, SPY…';
@@ -2094,6 +2177,7 @@ $('#bvHead').addEventListener('click', e => {
   renderBV();
 });
 $('#bvSearch').addEventListener('input', e => { bv.q = e.target.value; bv.lim = 50; renderBV(); });
+$('#bvTh').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; bv.th = bv.th === b.dataset.th ? '' : b.dataset.th; bv.lim = 50; renderBV(); });
 $('#bvPer').addEventListener('click', e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   bv.per = b.dataset.p; renderBV();
@@ -3764,7 +3848,7 @@ var tf = null;
 const TF_PAGE = 60;
 function tfInit() {
   if (tf && tf.p) return tf.p;
-  if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
+  if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', th: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
   if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
   if (!tf.fd) fonGet('fd/_sum.json', 36e5).then(j => { tf.fd = (j && j.f) || {}; tfRender(); if (typeof dv !== 'undefined' && dv && dv.started) dvRender(); });
@@ -3797,7 +3881,7 @@ function tfOpts() {
 function tfRows() {
   const q = tf.q.toLocaleUpperCase('tr').trim();
   let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) && (!tf.ki || (tf.ki === 'k') === isKat(r)) &&
-    (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) &&
+    (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) && (!tf.th || FTH.find(t => t[0] === tf.th)[2](r)) &&
     (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)));
   if (tf.sort === 'fee') return L.sort((a, b) => { const x = fonFee(a[0]), y = fonFee(b[0]); return x == null ? (y == null ? a[0].localeCompare(b[0]) : 1) : y == null ? -1 : (x - y) * tf.dir; });
   if (tf.sort === 'tax') { const t = r => ({ '%0': 0, '%17,5': 17.5 })[fonTax(r)[0]] ?? 99; return L.sort((a, b) => (t(a) - t(b)) * tf.dir || a[0].localeCompare(b[0])); }
@@ -3820,8 +3904,10 @@ function tfRender() {
   if (!tf) return;
   const body = $('#tfBody'); if (!body) return;
   if (!tf.j) { body.innerHTML = `<tr><td colspan="11" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
+  tfThRender();
   const L = tfRows(), show = L.slice(0, tf.n);
   $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
+  if (tf.th) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · Tema: <b>${esc(FTH.find(t => t[0] === tf.th)[1])}</b> <button type="button" class="th-clr" data-th="${tf.th}">Temayı kaldır ✕</button>`;
   body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${isKat(r) ? ' <em class="tf-kt" title="Faizsiz, katılım finansı ilkelerine uygun fon">Katılım</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}${tfFeeTax(r)}</tr>`).join('') ||
     '<tr><td colspan="11" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
   $('#tfMore').hidden = L.length <= tf.n;
@@ -3829,6 +3915,8 @@ function tfRender() {
 }
 $('#tfTabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; tf.g = b.dataset.g; tf.kur = tf.sem = tf.kat = ''; tf.n = TF_PAGE; tfOpts(); $('#tfKur').value = $('#tfSem').value = $('#tfKat').value = ''; tfRender(); });
 $('#tfQ').addEventListener('input', e => { tf.q = e.target.value; tf.n = TF_PAGE; tfRender(); });
+const tfThClick = e => { const b = e.target.closest('[data-th]'); if (!b) return; tf.th = tf.th === b.dataset.th ? '' : b.dataset.th; tf.n = TF_PAGE; tfRender(); if (tf.th && e.currentTarget.id === 'tfTh') $('#tfCnt').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+$('#tfTh').addEventListener('click', tfThClick); $('#tfCnt').addEventListener('click', tfThClick);
 $('#tfKur').addEventListener('change', e => { tf.kur = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
