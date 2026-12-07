@@ -1329,3 +1329,11 @@ html[data-theme="dark"] .bc-area.up{fill:rgba(37,196,141,.08)}html[data-theme="d
 .bv-pre button{border-color:#e9c46a!important}
 .bv-pre button.on{background:#d99a00!important;border-color:#d99a00!important;color:#fff!important}
 @media (max-width:760px){.bv-pre-w{display:block}.bv-pre-l{display:block;margin-bottom:6px}}
+
+/* menü: emtia ve döviz (iki sütun) */
+.nav-dd-sub{display:block;padding:8px 12px 4px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+@media (min-width:901px){.nav-mega{flex-direction:row!important;gap:4px;min-width:470px}.nav-mega>div{display:flex;flex-direction:column;flex:1}.nav-mega a{padding:8px 12px}}
+@media (max-width:900px){.nav-mega>div{display:flex;flex-direction:column}.nav-dd-sub{padding:10px 12px 2px;font-size:11px}}
+@media (max-width:1100px) and (min-width:901px){.nav a,.nav-dd-btn{padding:10px 6px;font-size:13.5px}.nav-dd-btn i{margin-left:0}}
+@media (max-width:1100px) and (min-width:901px){.logo b{font-size:17px;letter-spacing:.01em}.logo small{display:none}.logo svg{width:34px;height:34px}}
+@media (max-width:1000px) and (min-width:901px){.logo span{display:none}}

@@ -2673,8 +2673,8 @@ if (FB_CFG) setTimeout(fbInit, 2500);
 /* ======================= BORSA İSTANBUL GRAFİKLERİ =======================
    TradingView, BIST verisini sitelere gömülen grafiklerde göstermiyor; BIST hisse ve endeksleri için
    İş Yatırım'ın günlük kapanışlarıyla (live/bh/*.json) kendi çizgi grafiğimizi çiziyoruz. */
-const BH_NAME = { XU100: 'BIST 100', XU030: 'BIST 30', XU050: 'BIST 50', XBANK: 'BIST Banka', USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', XAUTRY: 'Gram altın' };
-const BC_CMP = ['XU100', 'XU030', 'USDTRY', 'EURTRY', 'XAUTRY'];
+const BH_NAME = { TUFE: 'Enflasyon (TÜFE)', XU100: 'BIST 100', XU030: 'BIST 30', XU050: 'BIST 50', XBANK: 'BIST Banka', USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', XAUTRY: 'Gram altın' };
+const BC_CMP = ['XU100', 'XU030', 'USDTRY', 'EURTRY', 'XAUTRY', 'TUFE'];
 const BC_COL = ['#6e0d25', '#1d6fd6', '#d99a00', '#0f8a5f', '#7a4bd1', '#e0662b'];
 const BC_RNG = [['1A', '1 ay', 31], ['3A', '3 ay', 92], ['6A', '6 ay', 183], ['YB', 'Yılbaşı', 0], ['1Y', '1 yıl', 366], ['3Y', '3 yıl', 1096], ['5Y', '5 yıl', 1830]];
 const bhCache = {};
@@ -2685,6 +2685,13 @@ function bhLive(s) {
   return b.q?.[s]?.[0] ?? null;
 }
 function loadBH(s) {
+  // enflasyon: TÜİK TÜFE aylık endeksi, her ay ayın ortasına konur (karşılaştırmada birikimli enflasyon çizgisi)
+  if (s === 'TUFE') return bhCache.TUFE || (bhCache.TUFE = loadTufe().then(tf => {
+    if (!tf) return null;
+    const t = [], c = [];
+    for (const [k, v] of tf.by) { const [y, m] = k.split('-').map(Number); t.push(Math.floor(Date.UTC(y, m - 1, 15) / 864e5)); c.push(v); }
+    return t.length > 1 ? { t, c } : null;
+  }));
   if (!bhCache[s]) bhCache[s] = liveGet('bh/' + s + '.json', 36e5).then(j => {
     if (!j?.c?.length) return null;
     const k = s === 'XAUTRY' ? 1 / 31.1035 : 1;
@@ -3305,6 +3312,14 @@ function areaExtra(a) {
   if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
 }
+// menüdeki "Emtia & döviz": alanı değiştirmeden ana grafikte açar
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[data-chart]'); if (!l) return;
+  e.preventDefault();
+  chart(l.dataset.chart);
+  $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === l.dataset.chart));
+  const el = $('#piyasalar'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 // menüdeki "Piyasalar" listesi: alanı değiştirip başa döner
 document.addEventListener('click', e => {
   const l = e.target.closest('a[data-go]'); if (!l) return;
