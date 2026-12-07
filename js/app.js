@@ -4042,7 +4042,8 @@ var dv = null;
 // gün sayısı (1970'ten beri) → "15 Ara 2026"
 function dvDay(n, short) { return n == null ? '—' : new Date(n * 864e5).toLocaleDateString('tr-TR', short ? { day: 'numeric', month: 'short', timeZone: 'UTC' } : { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 // temettü tutarı: 1'in üstünde iki hane (4,65), küçük tutarlarda daha fazla (0,0498)
-const dvAmt = v => v == null ? '—' : v >= 1 ? F[2].format(v) : fmtPx(v);
+const DV_F = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const dvAmt = v => v == null ? '—' : v >= 1 ? F[2].format(v) : DV_F.format(v);
 // sıradaki (varsa) ya da son temettü: { ex, pay, amt, up }
 function divOf(x) {
   const g = k => fundOf(x, k), today = Math.floor(Date.now() / 864e5);
@@ -4093,7 +4094,7 @@ function dvRender() {
     if (kind === 'fon') return `<tr data-f="${esc(o.s)}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + o.s)}<span class="tf-code">${esc(o.s)}</span></span></td><td class="tf-n">${esc(o.n)}${o.serb ? ' <em class="tf-sb">Serbest</em>' : ''}${o.kat ? ' <em class="tf-kt">Katılım</em>' : ''}</td><td class="tf-k dv-h">${esc(o.kur)}</td><td class="num tf-v dv-h">${o.v == null ? '<span class="mute">—</span>' : '₺' + fmtBig(o.v)}</td><td class="num dv-h">${pc(o.r1)}</td><td class="num dv-h">${pc(o.ry)}</td><td class="num">${pc(o.r12)}</td><td class="num dv-h">${o.fee == null ? '<span class="mute">—</span>' : '%' + F[2].format(o.fee)}</td><td class="num"><span class="tf-tax ${o.tax === '%0' ? 'z' : ''}">${o.tax}</span></td></tr>`;
     const x = o.x;
     const name = `<td><span class="asset">${rowLogo(x)}<span><b>${esc(o.s)}</b><small>${esc(o.n)}</small></span></span></td>`;
-    const dyc = `<td class="num">${o.dy == null ? '<span class="mute">—</span>' : `<b class="dv-y">%${F[2].format(o.dy)}</b>`}</td>`;
+    const dyc = `<td class="num">${!o.dy ? '<span class="mute">—</span>' : `<b class="dv-y">%${F[2].format(o.dy)}</b>`}</td>`;
     const money = v => v == null ? '<span class="mute">—</span>' : `${dvAmt(v)} ${curOf(x)}`;
     const exc = `<td class="num dv-d">${o.ex == null ? '<span class="mute">—</span>' : `<span class="dv-dl">${dvDay(o.ex)}</span><span class="dv-ds">${dvDay(o.ex, 1)}</span><small class="${o.up ? 'dv-nx' : 'dv-ls'}">${o.up ? 'sıradaki' : 'son temettü'}</small>`}</td>`;
     return `<tr data-s="${esc(o.s)}" data-m="${x.m}" tabindex="0">${name}${kind === 'etf' ? `<td class="tf-k dv-h">${esc(o.sec)}</td>` : ''}<td class="num dv-h">${fmtPx(o.p)} ${curOf(x)}</td>${dyc}<td class="num"><b>${money(o.amt)}</b></td>${exc}<td class="num dv-h">${o.pay == null ? '<span class="mute">—</span>' : dvDay(o.pay)}</td>${kind === 'stock' ? `<td class="num dv-h">${money(o.dps)}</td>` : ''}<td class="num dv-h">${pc(o.r1y)}</td></tr>`;
