@@ -1324,3 +1324,4 @@ html[data-theme="dark"] .bc-area.up{fill:rgba(37,196,141,.08)}html[data-theme="d
 .alm-toast{position:fixed;right:16px;bottom:16px;z-index:120;display:grid;grid-template-columns:1fr auto;gap:2px 10px;max-width:min(380px,calc(100vw - 32px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid #d99a00;border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.18);animation:almIn .25s ease}
 .alm-toast span{grid-column:1;font-size:14px}.alm-toast button{grid-row:1/3;grid-column:2;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mute)}
 @keyframes almIn{from{transform:translateY(12px);opacity:0}}
+.fpos-old{color:#b45309;font-size:11.5px;white-space:nowrap}

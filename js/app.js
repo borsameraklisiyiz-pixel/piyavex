@@ -2234,14 +2234,14 @@ async function bFonPos(x) {
     return Math.abs(c) < 0.1 ? '<span class="mute">Değişmedi</span>' : `<span class="chg ${c > 0 ? 'up' : 'down'}">${c > 0 ? '▲' : '▼'} ${fmtPct(c).replace(/^[+-]/, '')}</span>`;
   };
   const N = 12;
-  const row = r => { const f = tf && tf.by.get(r[0]); return `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="fpos-n">${esc(f ? f[1] : '')}</td><td class="num">%${F[2].format(r[1])}</td><td class="num">${r[2] == null ? '—' : fmtBig(r[2])}</td><td class="num">${lotCh(r)}</td><td class="num">${r[5] == null ? '—' : tl(r[5])}</td></tr>`; };
+  const row = r => { const f = tf && tf.by.get(r[0]); return `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-code">${esc(r[0])}</span></td><td class="fpos-n">${esc(f ? f[1] : '')}${r[4] !== ay ? ` <small class="fpos-old">(${esc(ayAd(r[4], true))} raporu)</small>` : ''}</td><td class="num">%${F[2].format(r[1])}</td><td class="num">${r[2] == null ? '—' : fmtBig(r[2])}</td><td class="num">${lotCh(r)}</td><td class="num">${r[5] == null ? '—' : tl(r[5])}</td></tr>`; };
   box.hidden = false;
   box.innerHTML = `<h3>Fon pozisyonu <small class="mute">${esc(ayAd(ay, true))} sonu · KAP portföy raporları</small></h3>
     <div class="fpos-sum"><div><small>Tutan fon</small><b>${L.length}</b></div><div><small>Fonlardaki toplam değer</small><b>${tl(totTL)}</b></div><div><small>Toplam lot</small><b>${fmtBig(totLot)}</b></div><div><small>Önceki aya göre</small><b><span class="up">${up} artırdı</span> · <span class="down">${dn} azalttı</span>${yeni ? ` · ${yeni} yeni` : ''}</b></div></div>
     <div class="tbl-wrap"><table class="tbl fpos-t"><thead><tr><th>Fon</th><th>Fon adı</th><th class="num">Fondaki ağırlık</th><th class="num">Lot</th><th class="num">Lot değişimi</th><th class="num">Değer</th></tr></thead>
     <tbody>${L.slice(0, N).map(row).join('')}</tbody><tbody hidden>${L.slice(N).map(row).join('')}</tbody></table></div>
     ${L.length > N ? `<button type="button" class="btn ghost-d small fpos-more">Tümünü göster (${L.length})</button>` : ''}
-    <p class="note">Fonların ay sonu pozisyonlarıdır; fon raporları ayda bir yayımlanır. Lot değişimi bir önceki ayın raporuna göredir. Satıra tıklayınca fon sayfası açılır.</p>`;
+    <p class="note">Fonların ay sonu pozisyonlarıdır; fon raporları ayda bir yayımlanır, son raporu daha eski olan fonlarda ay ayrıca yazılır. Lot değişimi bir önceki ayın raporuna göredir. Satıra tıklayınca fon sayfası açılır.</p>`;
 }
 $('#bFonP').addEventListener('click', e => {
   if (e.target.closest('.fpos-more')) { const b = e.target.closest('.fpos-more'); $('#bFonP tbody[hidden]').hidden = false; b.remove(); return; }
