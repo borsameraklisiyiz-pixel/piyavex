@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=86241734">
+<link rel="stylesheet" href="css/style.css?v=02220182">
 </head>
 <body>
 
@@ -53,7 +53,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <nav class="nav" id="nav" aria-label="Ana menü">
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Piyasalar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="kripto">Kripto</a></div>
+        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#ekonomik-takvim">Ekonomik takvim</a></div>
       </div>
       <a href="#piyasalar" class="opt">Grafikler</a>
       <div class="nav-dd">
@@ -625,6 +625,24 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<!-- EKONOMİK TAKVİM -->
+<section class="band eco" id="ekonomik-takvim">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Ekonomik takvim</h2>
+      <p>Faiz kararları (Fed, TCMB, Avrupa Merkez Bankası), enflasyon, istihdam ve büyüme verileri: saati, beklenti ve önceki değeriyle. Saatler Türkiye saatidir.</p>
+    </div>
+    <div class="panel eco-panel">
+      <div class="eco-bar">
+        <div class="seg2" id="ecoImp" role="group" aria-label="Önem"><button type="button" data-i="0,1" class="on">Önemli</button><button type="button" data-i="1">Çok önemli</button><button type="button" data-i="-1,0,1">Tümü</button></div>
+        <div class="chips sm" id="ecoCty" role="group" aria-label="Ülke"><button type="button" data-c="us,tr,eu,de,gb,cn,jp" class="on">Hepsi</button><button type="button" data-c="tr">Türkiye</button><button type="button" data-c="us">ABD</button><button type="button" data-c="eu,de">Avrupa</button><button type="button" data-c="gb">İngiltere</button><button type="button" data-c="cn">Çin</button><button type="button" data-c="jp">Japonya</button></div>
+      </div>
+      <div class="tv-box eco-box" id="tvEco"></div>
+      <p class="note">Merkez bankası faiz kararları “Çok önemli” filtresinde de görünür. Satıra tıklayınca ayrıntısı açılır. Kaynak: TradingView.</p>
+    </div>
+  </div>
+</section>
+
 <!-- NEWS -->
 <section class="band" id="haberler">
   <div class="wrap">
@@ -861,7 +879,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-area="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik fonları</a><a href="#borsa" data-area="fon">Borsa yatırım fonları</a><a href="#bist-karsilastir" data-area="fon">Fon karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF ısı haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim aldı, kim sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto paralar</a><a href="#alim-satim" data-area="kripto">Canlı işlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#ekonomik-takvim">Ekonomik takvim</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> Sinanla Finans</p>
   </div>
@@ -883,6 +901,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=5163dbb1"></script>
+<script src="js/app.min.js?v=06412b20"></script>
 </body>
 </html>

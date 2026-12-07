@@ -3123,6 +3123,14 @@ $('#eCmpChips').addEventListener('click', e => {
   etfChart(eSym);
 });
 
+/* ======================= EKONOMİK TAKVİM (TradingView takvim aracı) ======================= */
+{
+  const eco = { i: '0,1', c: 'us,tr,eu,de,gb,cn,jp' };
+  const show = () => tv('tvEco', 'events', { width: '100%', height: '100%', isTransparent: true, importanceFilter: eco.i, countryFilter: eco.c });
+  show();
+  $('#ecoImp').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || b.dataset.i === eco.i) return; eco.i = b.dataset.i; $$('#ecoImp button').forEach(x => x.classList.toggle('on', x === b)); show(); });
+  $('#ecoCty').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === eco.c) return; eco.c = b.dataset.c; $$('#ecoCty button').forEach(x => x.classList.toggle('on', x === b)); show(); });
+}
 /* ======================= ÜST MENÜDE ARAMA: hisse, ETF, BIST, endeks, döviz, kripto ======================= */
 const gsFold = s => String(s || '').toLocaleUpperCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[İIı]/g, 'I');
 let gsIdx = null, gsKey = '', gsSel = -1, gsItems = [];

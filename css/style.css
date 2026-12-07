@@ -1440,3 +1440,8 @@ body[data-area="bist"] .hero-in>.quotes,body[data-area="fon"] .hero-in>.quotes{d
 @media (max-width:900px){.e-info-g{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.e-riv-t .e-h{display:none}.e-riv-t .asset small{max-width:120px;display:block;overflow:hidden;text-overflow:ellipsis}}
 .bc-plot .chl line{stroke-linecap:round}
+
+/* ekonomik takvim */
+.eco-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.eco-box{height:680px}
+@media (max-width:640px){.eco-box{height:600px}.eco-bar{display:grid}}
