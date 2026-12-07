@@ -922,7 +922,7 @@ function openEtf(sym) {
     etfExtra(sym, r);
   }
   tv('eInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  etfChart(sym); etfReturns(sym);
+  etfChart(sym); etfReturns(sym); etfInfo(sym);
   sheet.hidden = false;
   document.body.classList.add('noscroll');
   sheet.scrollTop = 0;
@@ -3039,6 +3039,67 @@ async function etfReturns(sym) {
   if (!rows[0].v.some(v => v != null)) { $('#eRet').innerHTML = '<p class="note">Bu fonun getiri verisi henüz yok.</p>'; return; }
   $('#eRet').innerHTML = '<h4 class="rc-h">Getiri karşılaştırması</h4>' + retTable(rows);
 }
+/* ---- ETF künyesi: gider oranı, endeks, kuruluş, 52 hafta, temettü, para girişi, 10.000 $ ve rakip ETF'ler ---- */
+const loadEtfx = () => memo('etfx', () => liveGet('etfx.json', 36e5).then(j => (mkt.etfx = j?.a || {})));
+const FREQ_TR = { Monthly: 'Ayda bir', Quarterly: 'Üç ayda bir', 'Semi-Annually': 'Altı ayda bir', Annually: 'Yılda bir', Weekly: 'Haftada bir' };
+const idxKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(index|the|tr|usd|net|total return|gross)\b/g, '').replace(/\s+/g, ' ').trim();
+async function etfInfo(sym) {
+  const box = $('#eInfoX'); box.innerHTML = '';
+  await Promise.all([loadEtfx(), loadFund('us'), loadPf(), mkt.live ? null : loadLive()]);
+  if (eSym !== sym) return;
+  const x = mkt.rows.find(r => r.s === sym && r.t === 'E');
+  const ex = mkt.etfx?.[sym] || [];
+  const [ld, iss, brand, iprov, idx, hi, lo, dfreq] = ex;
+  if (!x && !ex.length) return;
+  const v = k => x ? bvVal(x, k) : null, money = (k, val) => x ? fmtMet(k, val, x) : '—';
+  const d = x ? divOf(x) : { ex: null };
+  const kv = [
+    ['Fonu çıkaran', esc(brand && iss && !iss.startsWith(brand) ? `${brand} (${iss})` : brand || iss || '—')],
+    ['Kuruluş tarihi', ld ? dvDay(ld) : '—'],
+    ['Takip ettiği endeks', esc(idx ? idx + (iprov && !idx.toLowerCase().includes(iprov.toLowerCase()) ? ` · ${iprov}` : '') : '—')],
+    ['Yıllık gider oranı', v('er') == null ? '—' : `%${F[2].format(v('er'))} <small class="mute">(10.000 $ için yılda ${F[0].format(v('er') * 100)} $)</small>`],
+    ['Fon büyüklüğü', money('aum', v('aum'))],
+    ['Temettü verimi', v('dy') ? `%${F[2].format(v('dy'))}` : 'Dağıtmıyor'],
+  ];
+  if (v('dy')) {
+    kv.push(['Temettü sıklığı', esc(FREQ_TR[dfreq] || dfreq || '—')]);
+    if (d.ex != null) kv.push([d.up ? 'Sıradaki temettü' : 'Son temettü', `${d.amt == null ? '' : `<b>${dvAmt(d.amt)} $</b> · `}${dvDay(d.ex)}`]);
+  }
+  // 52 hafta aralığı
+  const p = x?.p;
+  const r52 = hi && lo && p ? (() => {
+    const pos = Math.max(0, Math.min(100, (p - lo) / ((hi - lo) || 1) * 100));
+    return `<div class="e52"><div class="e52-bar"><i style="left:${pos.toFixed(1)}%"></i></div><div class="e52-l"><span>En düşük<b>${fmtPx(lo)} $</b></span><span class="c">Şimdi<b>${fmtPx(p)} $</b></span><span class="r">En yüksek<b>${fmtPx(hi)} $</b></span></div>
+      <p class="note">Zirveden uzaklık: <b class="${p >= hi ? 'up-t' : 'down-t'}">${fmtPct((p / hi - 1) * 100)}</b> · Dipten: <b class="up-t">${fmtPct((p / lo - 1) * 100)}</b></p></div>`;
+  })() : '<p class="note">Veri yok.</p>';
+  // para girişi
+  const flow = [['1 ay', 'f1m'], ['3 ay', 'f3m'], ['1 yıl', 'f1y']].map(([l, k]) => { const val = v(k); return `<div><small>${l}</small><b class="${val == null ? '' : val >= 0 ? 'up-t' : 'down-t'}">${val == null ? '—' : (val >= 0 ? '+' : '−') + fmtNum(Math.abs(val)) + ' $'}</b></div>`; }).join('');
+  // 10.000 $
+  const tk = [['1A', '1 ay önce', 30], ['6A', '6 ay önce', 182], ['1Y', '1 yıl önce', 365], ['5Y', '5 yıl önce', 1826]].map(([k, l, dd]) => { const r = perOf(sym, k); return r == null || (ld && ld > Date.now() / 864e5 - dd) ? '' : `<div><small>${l}</small><b>${F[0].format(10000 * (1 + r / 100))} $</b><em class="${r >= 0 ? 'up-t' : 'down-t'}">${fmtPct(r)}</em></div>`; }).join('');
+  // rakip ETF'ler: aynı endeksi takip edenler
+  let rivals = '';
+  const ik = idxKey(idx);
+  if (ik) {
+    let same = Object.entries(mkt.etfx).filter(([s, a]) => idxKey(a[4]) === ik).map(([s]) => mkt.rows.find(r => r.s === s && r.t === 'E')).filter(Boolean);
+    const LV = /ultra|\b[23]x\b|leverag|inverse|short|bear|daily/i, meLv = LV.test(x?.n || '');
+    same = same.filter(r => r.s === sym || LV.test(r.n) === meLv);
+    if (same.length > 1) {
+      same.sort((a, b) => (bvVal(b, 'aum') || 0) - (bvVal(a, 'aum') || 0));
+      const me = same.find(r => r.s === sym), L = [me, ...same.filter(r => r.s !== sym).slice(0, 7)].filter(Boolean);
+      rivals = `<div class="panel e-riv"><h3>Aynı endeksi takip eden ETF’ler <small class="mute">${esc(idx)} · ${same.length} fon</small></h3>
+        <div class="scroll"><table class="pf-table e-riv-t"><thead><tr><th>ETF</th><th class="r">Fon büyüklüğü</th><th class="r">Gider oranı</th><th class="r">1 yıl</th><th class="r e-h">Temettü verimi</th></tr></thead><tbody>${L.map(r => `<tr data-s="${esc(r.s)}" class="${r.s === sym ? 'me' : ''}" tabindex="0"><td><span class="asset">${rowLogo(r)}<span><b>${esc(r.s)}</b><small>${esc(cleanCo(r.n))}</small></span></span></td><td class="r">${fmtMet('aum', bvVal(r, 'aum'), r)}</td><td class="r">${bvVal(r, 'er') == null ? '—' : '%' + F[2].format(bvVal(r, 'er'))}</td><td class="r">${(mkt.etfx[r.s]?.[0] || 0) > Date.now() / 864e5 - 365 ? `<span class="mute">yeni fon · ${dvDay(mkt.etfx[r.s][0])}</span>` : pctSpan(rowPer(r, '1Y'))}</td><td class="r e-h">${bvVal(r, 'dy') ? '%' + F[2].format(bvVal(r, 'dy')) : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <p class="note">Aynı endeksi takip eden fonlar benzer getiri sağlar; aradaki fark çoğunlukla gider oranından ve işlem maliyetinden gelir. Satıra tıklayın, sayfası açılsın.</p></div>`;
+    }
+  }
+  box.innerHTML = `<div class="e-info-g">
+    <div class="panel"><h3>Fon künyesi</h3><dl class="e-kv">${kv.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${val}</dd></div>`).join('')}</dl></div>
+    <div class="panel"><h3>52 haftalık aralık</h3>${r52}
+      <h3 class="e-sub">Para girişi <small class="mute">yatırımcıların fona net yatırdığı para</small></h3><div class="e-tiles">${flow}</div>
+      ${tk ? `<h3 class="e-sub">10.000 $ yatırsaydınız <small class="mute">bugünkü değeri, fiyat getirisi</small></h3><div class="e-tiles">${tk}</div>` : ''}</div>
+  </div>${rivals}<p class="note">Kaynak: TradingView (gecikmeli). Yatırım tavsiyesi değildir.</p>`;
+}
+$('#eInfoX').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr && tr.dataset.s !== eSym) openEtf(tr.dataset.s); });
+$('#eInfoX').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter' && tr.dataset.s !== eSym) openEtf(tr.dataset.s); });
 $('#eCmpChips').addEventListener('click', e => {
   const b = e.target.closest('button[data-s]'); if (!b) return;
   const s = b.dataset.s; eCmpOn.has(s) ? eCmpOn.delete(s) : eCmpOn.add(s);
