@@ -1373,3 +1373,26 @@ html[data-theme="dark"] .dv-d .dv-nx{color:#4ade80}
 @media (max-width:640px){.dv-table.dv-stk th:not(.dv-h),.dv-table.dv-stk td:not(.dv-h){display:table-cell}.dv-table.dv-stk td,.dv-table.dv-stk th{padding-left:6px;padding-right:6px}.dv-table.dv-stk .asset small{max-width:110px}}
 .dv-ds{display:none}
 @media (max-width:640px){.dv-table.dv-stk .dv-dl{display:none}.dv-table.dv-stk .dv-ds{display:inline}.dv-table.dv-stk .asset>:first-child:not(:last-child){display:none}}
+
+/* ana sayfa: tüm piyasalarda en çok yükselen ve düşenler */
+.mva-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mva-card{display:flex;flex-direction:column;padding:14px 12px 10px}
+.mva-card h4{margin:0 0 6px;font-size:16px}
+.mva-col h5{margin:8px 4px 2px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.mva-col h5.up{color:#15803d}.mva-col h5.down{color:#b91c1c}
+html[data-theme="dark"] .mva-col h5.up{color:#4ade80}html[data-theme="dark"] .mva-col h5.down{color:#f87171}
+.mva-card li{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:6px 4px}
+.mva-card .chg{min-width:0;font-size:12.5px;padding:2px 7px}
+.mva-card .mv-n b{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mva-card .mv-n small{font-size:11.5px}
+.mva-fc{display:inline-grid;place-items:center;min-width:34px;height:26px;padding:0 4px;border-radius:7px;background:var(--rose2);color:var(--bord);font-size:11px;font-weight:800}
+.mva-more{margin-top:auto;padding:10px 4px 2px;font-size:13px;font-weight:700;color:var(--bord);text-decoration:none}
+.mva-more:hover{text-decoration:underline}
+.mva-hint{display:none}
+@media (max-width:1240px){.mva-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){
+  .mva-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+  .mva-grid::-webkit-scrollbar{display:none}
+  .mva-card{flex:0 0 min(86%,360px);scroll-snap-align:start}
+  .mva-hint{display:block;text-align:center;margin-top:6px}
+}

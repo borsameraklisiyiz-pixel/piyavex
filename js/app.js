@@ -2276,50 +2276,50 @@ const closeBist = () => { bSheet.hidden = true; document.body.classList.remove('
 $('#bClose').addEventListener('click', closeBist);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bSheet.hidden) closeBist(); });
 
-/* ---- en çok yükselen / düşen: ABD hisseleri, ETF'ler, Borsa İstanbul, kripto ---- */
-let mvDir = 1;
+/* ---- en çok yükselen / düşen: tüm piyasalar (ana sayfanın ortasında) ---- */
 const STABLES = new Set(['USDT', 'USDC', 'FDUSD', 'TUSD', 'DAI', 'USDE', 'BUSD', 'USDP', 'PYUSD', 'EUR', 'EURI', 'USD1', 'XUSD', 'BFUSD']);
-function mvCard(title, sub, items, kind) {
-  return `<div class="mv-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4><ol>${items.map(x => `<li data-k="${kind}" data-s="${esc(x.s)}">
-    ${kind === 'c' ? logo(x.s, true, 'sm') : rowLogo(x)}<span class="mv-n"><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span>
-    <span class="mv-p">${kind === 'c' ? '$' : ''}${fmtPx(x.p)}${kind === 'c' || kind === 'f' ? '' : kind === 'b' ? ' ₺' : ' $'}</span><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span></li>`).join('') || '<li class="note">Veri bekleniyor…</li>'}</ol></div>`;
+function mvList(items, kind) {
+  return items.map(x => `<li data-k="${kind}" data-s="${esc(x.s)}" tabindex="0">
+    ${kind === 'c' ? logo(x.s, true, 'sm') : kind === 't' ? `<span class="mva-fc">${esc(x.s)}</span>` : rowLogo(x)}<span class="mv-n"><b>${esc(kind === 't' ? x.n : x.s)}</b><small>${kind === 't' ? esc(x.k) : esc(x.n)}</small></span>
+    <span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span></li>`).join('');
+}
+function mvCard(title, sub, list, kind, more) {
+  const L = list.filter(x => x.c != null && isFinite(x.c));
+  const up = L.slice().sort((a, b) => b.c - a.c).slice(0, 5), dn = L.slice().sort((a, b) => a.c - b.c).slice(0, 5);
+  const body = L.length < 4 ? '<p class="note">Veriler yükleniyor…</p>'
+    : `<div class="mva-col"><h5 class="up">▲ Yükselenler</h5><ol>${mvList(up, kind)}</ol></div><div class="mva-col"><h5 class="down">▼ Düşenler</h5><ol>${mvList(dn, kind)}</ol></div>`;
+  return `<div class="mv-card mva-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4>${body}${more ? `<a class="mva-more" href="${more[0]}"${more[1] ? ` data-to="${more[1]}"` : ''}>${esc(more[2])} →</a>` : ''}</div>`;
 }
 function renderMovers() {
-  const pick = (list, n = 6) => list.slice().sort((a, b) => (b.c - a.c) * mvDir).slice(0, n);
-  const st = mkt.rows.filter(x => x.t === 'H' && x.cap >= 1000);
-  let et = mkt.rows.filter(x => x.t === 'E' && ((x.aum || 0) >= 1e8 || (x.av || 0) >= 100000));
-  if (et.length < 20) et = mkt.rows.filter(x => x.t === 'E' && us.data.indexOf(us.bySym.get(x.s)) < 2000);
+  const box = $('#mvGrid'); if (!box) return;
+  const nm = l => l.map(x => ({ ...x, n: cleanCo(x.n) }));
   const bi = mkt.brows.filter(x => x.t === 'H' && (x.cap || 0) >= 5000 && (x.tv || 0) >= 1e7);
+  const st = mkt.rows.filter(x => x.t === 'H' && x.cap >= 1000);
+  const lev = /lever|ultra|2x|3x|daily|inverse|short|bear|bull/i;
+  let et = mkt.rows.filter(x => x.t === 'E' && ((x.aum || 0) >= 1e8 || (x.av || 0) >= 100000) && !lev.test(x.n));
+  if (et.length < 20) et = mkt.rows.filter(x => x.t === 'E' && !lev.test(x.n) && us.data.indexOf(us.bySym.get(x.s)) < 2000);
   const cr = Object.keys(prices).filter(s => !STABLES.has(s) && rankOf(s) <= 200 && prices[s].p).map(s => ({ s, n: coinName(s), p: prices[s].p, c: prices[s].c }));
-  const ar = document.body.dataset.area, nm = l => l.map(x => ({ ...x, n: cleanCo(x.n) }));
-  if (ar === 'bist') {
-    const bx = mkt.brows.filter(x => x.t === 'X'), bs = mkt.brows.filter(x => x.t === 'H' && (x.cap || 0) < 5000 && (x.tv || 0) >= 1e7);
-    $('#mvGrid').innerHTML = mvCard('Büyük hisseler', 'piyasa değeri 5 mr ₺ üstü', nm(pick(bi)), 'b') + mvCard('Küçük ve orta hisseler', 'günlük işlem 10 mn ₺ üstü', nm(pick(bs)), 'b') + mvCard('Endeksler', 'Borsa İstanbul endeksleri', nm(pick(bx)), 'f');
-  } else if (ar === 'fon') {
-    const bf = mkt.brows.filter(x => x.t === 'E' && x.c != null), liq = bf.filter(x => (x.tv || 0) >= 1e6);
-    $('#mvGrid').innerHTML = mvCard('Likit fonlar', 'günlük işlem 1 mn ₺ üstü', nm(pick(liq)), 'b') + mvCard('Tüm borsa yatırım fonları', 'Borsa İstanbul’da işlem gören', nm(pick(bf)), 'b');
-  } else if (ar === 'us') {
-    const sm = mkt.rows.filter(x => x.t === 'H' && x.cap >= 300 && x.cap < 1000);
-    $('#mvGrid').innerHTML = mvCard('Büyük ABD hisseleri', 'Nasdaq, NYSE · 1 mr $ üstü', nm(pick(st)), 'u') + mvCard('Küçük hisseler', '300 mn – 1 mr $', nm(pick(sm)), 'u');
-  } else if (ar === 'etf') {
-    const lev = /lever|ultra|2x|3x|daily|inverse|short|bear|bull/i, plain = et.filter(x => !lev.test(x.n)), lv = et.filter(x => lev.test(x.n));
-    $('#mvGrid').innerHTML = mvCard('ETF’ler', 'büyük ve likit fonlar · kaldıraçsız', nm(pick(plain)), 'u') + mvCard('Kaldıraçlı ve ters ETF’ler', 'günlük 2–3 kat', nm(pick(lv)), 'u');
-  } else {
-    $('#mvGrid').innerHTML = mvCard('ABD hisseleri', 'Nasdaq, NYSE · 1 mr $ üstü', pick(st).map(x => ({ ...x, n: cleanCo(x.n) })), 'u') +
-    mvCard('ETF’ler', 'büyük ve likit fonlar', pick(et).map(x => ({ ...x, n: cleanCo(x.n) })), 'u') +
-    mvCard('Borsa İstanbul', 'hisseler · 5 mr ₺ üstü', pick(bi).map(x => ({ ...x, n: cleanCo(x.n) })), 'b') +
-    mvCard('Kripto', 'ilk 200 coin · bugün', pick(cr), 'c');
+  // yatırım fonları: günlük fiyat yok; son aylık rapora göre 1 aylık getiri, 50 mn ₺ üstü herkese açık fonlar
+  let fo = [], ay = '';
+  if (tf && tf.j && tf.sum) {
+    const S = tf.sum, cnt = {}; for (const v of Object.values(S)) if (v && v[0]) cnt[v[0]] = (cnt[v[0]] || 0) + 1;
+    const mx = Math.max(0, ...Object.values(cnt)); ay = Object.keys(cnt).sort().reverse().find(k => cnt[k] >= mx * 0.3) || ''; // çoğu fonun raporladığı en son ay
+    fo = tf.j.f.filter(r => !r[5] && S[r[0]] && S[r[0]][0] === ay && (S[r[0]][1] || 0) >= 5e7 && S[r[0]][3] != null)
+      .map(r => ({ s: r[0], n: r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] }));
   }
+  box.innerHTML = mvCard('Borsa İstanbul', 'hisseler · bugün', nm(bi), 'b', ['#borsa', 'bist', 'Tüm hisseler']) +
+    mvCard('Yatırım fonları', ay ? `son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'son 1 ay', fo, 't', ['#tum-fonlar', 'fon', 'Tüm fonlar']) +
+    mvCard('ABD borsası', 'Nasdaq, NYSE · bugün', nm(st), 'u', ['#borsa', 'us', 'Tüm ABD hisseleri']) +
+    mvCard('ETF’ler', 'büyük ve likit, kaldıraçsız · bugün', nm(et), 'u', ['#borsa', 'etf', 'Tüm ETF’ler']) +
+    mvCard('Kripto paralar', 'ilk 200 coin · bugün', cr, 'c', ['#kripto', 'kripto', 'Tüm kripto paralar']);
 }
-$('#mvDir').addEventListener('click', e => {
-  const b = e.target.closest('button[data-d]'); if (!b) return;
-  mvDir = +b.dataset.d; $$('#mvDir button').forEach(x => x.classList.toggle('on', x === b)); renderMovers();
-});
-$('#mvGrid').addEventListener('click', e => {
-  const li = e.target.closest('li[data-s]'); if (!li) return;
-  const k = li.dataset.k;
-  if (k === 'c') openChart(`BINANCE:${li.dataset.s}USDT`); else if (k === 'b' || k === 'f') openBist(li.dataset.s); else openSym(li.dataset.s);
-});
+{
+  const go = li => { const k = li.dataset.k, s = li.dataset.s; if (k === 'c') openChart(`BINANCE:${s}USDT`); else if (k === 't') openFund(s); else if (k === 'b') openBist(s); else openSym(s); };
+  $('#mvGrid').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) go(li); });
+  $('#mvGrid').addEventListener('keydown', e => { const li = e.target.closest('li[data-s]'); if (li && e.key === 'Enter') go(li); });
+  const start = () => { bvStart(); tfInit().then(renderMovers); renderMovers(); };
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '700px 0px' }).observe($('#yukselen-dusen'));
+}
 
 document.addEventListener('pvx:live', () => { if (bv.m === 'us') { bvMeta(); renderBV(); } renderMovers(); renderUsPrices(); ycCalc(); renderFav(); });
 document.addEventListener('pvx:bist', () => { if (bv.m === 'bist') { bvMeta(); renderBV(); } renderMovers(); renderFav(); });
@@ -2339,7 +2339,7 @@ function bvStart() {
     const b = Math.floor(Date.now() / 6e5);
     if (b !== pfBucket) { pfBucket = b; delete onceP.pf; loadPf().then(renderBV); }
   }, 120000);
-  setInterval(() => { if (document.visibilityState === 'visible' && $('#mvGrid').getBoundingClientRect().top < innerHeight) renderMovers(); }, 8000);
+  setInterval(() => { const r = $('#mvGrid').getBoundingClientRect(); if (document.visibilityState === 'visible' && r.top < innerHeight && r.bottom > 0) renderMovers(); }, 8000);
 }
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { bvStart(); o.disconnect(); } }, { rootMargin: '900px 0px' }).observe($('#borsa'));
 /* sol listedeki hisselere de fiyat ve değişim yaz */
