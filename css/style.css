@@ -1808,3 +1808,23 @@ body.col-lock{overflow:hidden}
   .lw-top{gap:4px}
   #bChart .lw-src{display:none}
 }
+
+/* fon grafikleri: aylık mumlar */
+.fch-lw{height:460px;margin-top:6px}
+.fp-chart.fp-lw{height:400px}
+.fp-chart.fp-lw .lw{padding:4px 0 0}
+#sideTop tr[data-f] td:first-child{width:64%}
+#sideTop tr[data-f] td:first-child small:first-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:640px){.fch-lw{height:420px}.fp-chart.fp-lw{height:360px}}
+.lw-cmp .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.lw-cmp{display:flex;align-items:center;gap:8px;min-width:0}
+.lw-cmp>span{flex:none}
+.lw-cmp .chips button{flex:none}
+.fch-lw,.fch-lw .lw{height:auto}
+.fch-lw .lw-plot{flex:none;height:360px}
+.fch-lw[style*="height"] .lw{height:100%}
+.fch-lw[style*="height"] .lw-plot{flex:1;height:auto}
+@media (max-width:640px){
+  .lw-src{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fch-lw .lw-plot{height:300px}
+}

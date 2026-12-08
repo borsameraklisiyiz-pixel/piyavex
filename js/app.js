@@ -214,6 +214,12 @@ async function fonChart(code) {
     box.innerHTML = head + `<p class="note fch-wait">${r && r[6] === 'E' ? 'Emeklilik fonlarının fiyat ve getirileri KAP’ta yayımlanmıyor, yalnızca TEFAS’ta var.' : M.length ? 'Grafik için en az iki aylık rapor gerekiyor; fonun geçmiş raporları KAP’tan sırayla aktarılıyor.' : 'Bu fonun aylık raporları henüz işlenmedi.'} Günlük fiyat grafiği için <a href="${esc(tefasUrl(code))}" target="_blank" rel="noopener">TEFAS’ta ${esc(code)} ↗</a>.</p>`;
     return;
   }
+  if (await loadLW()) {
+    if (chSym !== 'FON:' + code) return;
+    box.innerHTML = head + '<div class="fch-lw"></div>';
+    lwShow($('.fch-lw', box), 'FON:' + code, { cmp: [], list: ['TUFE', 'XU100', 'USDTRY', 'XAUTRY'], fund: 1 });
+    return;
+  }
   const P = M.slice(-fonChRng - 1), W = Math.max(300, box.clientWidth || 640), H = 330, L = 8, RR = 70, T = 14, B = 26;
   const t0 = 0, t1 = P.length - 1;
   let mn = Math.min(...P.map(x => x[3])), mx = Math.max(...P.map(x => x[3])); const pad = (mx - mn) * 0.08 || mx * 0.03 || 1; mn -= pad; mx += pad;
@@ -3344,7 +3350,7 @@ function niceTicks(mn, mx, n = 5) {
   const out = []; for (let v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(10));
   return out;
 }
-function bcNameOf(s) { return BH_NAME[s] || s; }
+function bcNameOf(s) { return BH_NAME[s] || String(s).replace(/^FON:/, ''); }
 // grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
 const BC_TYPES = [['cubuk', 'Çubuklar'], ['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['hlc', 'HLC alanı'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar'], ['hl', 'Yüksek-düşük'], ['ha', 'Heikin Ashi']];
 const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk', 'hlc', 'hl']);
@@ -3755,8 +3761,8 @@ function loadGI(s) {
 // periyotlar (TradingView'deki gibi) ve alttaki dönem düğmeleri: dönem seçilince uygun periyot da seçilir
 const LW_IV = [['15', '15 dk', 15], ['30', '30 dk', 30], ['60', '1 saat', 60], ['240', '4 saat', 240], ['G', '1 gün', 0], ['H', '1 hafta', 0], ['A', '1 ay', 0]];
 const LW_IVS = { 15: '15d', 30: '30d', 60: '1s', 240: '4s', G: '1G', H: '1H', A: '1A' };
-const LW_RNG = [['1G', '1G', 1, '15'], ['5G', '5G', 5, '30'], ['1A', '1A', 31, '60'], ['3A', '3A', 92, 'G'], ['6A', '6A', 183, 'G'], ['YB', 'YB', 0, 'G'], ['1Y', '1Y', 366, 'G'], ['5Y', '5Y', 1830, 'H'], ['T', 'Tümü', -1, 'H']];
-const LW_RNGT = { '1G': '1 gün', '5G': '5 gün', '1A': '1 ay', '3A': '3 ay', '6A': '6 ay', YB: 'Yılbaşından bu yana', '1Y': '1 yıl', '5Y': '5 yıl', T: 'Tüm geçmiş' };
+const LW_RNG = [['1G', '1G', 1, '15'], ['5G', '5G', 5, '30'], ['1A', '1A', 31, '60'], ['3A', '3A', 92, 'G'], ['6A', '6A', 183, 'G'], ['YB', 'YB', 0, 'G'], ['1Y', '1Y', 366, 'G'], ['3Y', '3Y', 1096, 'G'], ['5Y', '5Y', 1830, 'H'], ['T', 'Tümü', -1, 'H']];
+const LW_RNGT = { '1G': '1 gün', '5G': '5 gün', '1A': '1 ay', '3A': '3 ay', '6A': '6 ay', YB: 'Yılbaşından bu yana', '1Y': '1 yıl', '3Y': '3 yıl', '5Y': '5 yıl', T: 'Tüm geçmiş' };
 const LW_TYPES = [['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['ha', 'Heikin Ashi'], ['cubuk', 'Çubuklar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar']];
 const LW_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk']);
 const LW_PH = 118; // gösterge paneli yüksekliği
@@ -3770,6 +3776,16 @@ function lwTimeTxt(t, iv) {
 }
 // mumlar: {time (TSİ saatiyle UTC saniye), open, high, low, close, vol}
 async function lwBars(sym, iv) {
+  if (/^FON:/.test(sym)) {
+    const fp = await loadFP(sym.slice(4)).catch(() => null), M = fpRows(fp), out = [];
+    M.forEach((x, i) => {
+      const [y, m] = x[0].split('-').map(Number), prev = M[i - 1];
+      const o = prev && ayAdd(prev[0], 1) === x[0] ? prev[3] : x[4] != null ? x[3] / (1 + x[4] / 100) : prev ? prev[3] : x[3];
+      out.push({ time: Date.UTC(y, m - 1, 1) / 1000, open: o, high: Math.max(o, x[3]), low: Math.min(o, x[3]), close: x[3], vol: 0 });
+    });
+    out.ohlc = true; out.fund = true;
+    return out.length ? out : null;
+  }
   if (lwIntra(iv)) {
     const g = await loadGI(sym); if (!g) return null;
     const k = +iv * 60, out = [];
@@ -3794,7 +3810,11 @@ async function lwBars(sym, iv) {
   for (let i = 0; i < h.t.length; i++) {
     const c = h.c[i], o = h.o ? h.o[i] : c, hi = h.h ? h.h[i] : c, lo = h.l ? h.l[i] : c, vol = v && v[i] || 0, g = key(h.t[i]), L = out[out.length - 1];
     if (L && g === gk) { L.high = Math.max(L.high, hi); L.low = Math.min(L.low, lo); L.close = c; L.vol += vol; }
-    else { out.push({ time: h.t[i] * 86400, open: o, high: hi, low: lo, close: c, vol }); gk = g; }
+    else {
+      // haftalık mum pazartesiye, aylık mum ayın ilk gününe konur (fon ve enflasyonla aynı zaman ekseni)
+      const d = h.t[i], x = new Date(d * 864e5), t = iv === 'A' ? Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 1) / 1000 : iv === 'H' ? (Math.floor((d + 3) / 7) * 7 - 3) * 86400 : d * 86400;
+      out.push({ time: t, open: o, high: hi, low: lo, close: c, vol }); gk = g;
+    }
   }
   out.ohlc = !!h.o; out.hasV = !!v;
   return out.length > 1 ? out : null;
@@ -3810,6 +3830,7 @@ function lwColors(box) {
 const lwA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 function lwKill(box) {
   if (!box) return;
+  box.querySelectorAll && box.querySelectorAll('.fch-lw,.fp-lw').forEach(x => { if (x !== box) lwKill(x); });
   if (box._lw) { try { box._lw.chart && box._lw.chart.remove(); } catch { /* yok */ } box._lw = null; }
   box.style.height = ''; box._lwBase = 0;
 }
@@ -3832,7 +3853,7 @@ async function lwShow(box, sym, o) {
   const prev = box._lwSt || {}, sameSym = prev.sym === sym;
   const st = box._bc = box._lwSt = {
     sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
-    iv: sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: sameSym ? prev.rng : store.get('pvx.lwRng', '1A'),
+    fund: !!o.fund, iv: o.fund ? 'A' : sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1A')),
     mode: store.get('pvx.bcMode', 'mum'), ind: store.get('pvx.bcInd', [])
   };
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
@@ -3847,10 +3868,12 @@ async function lwShow(box, sym, o) {
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
   $('.lw-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); lwDraw(box); });
-  $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
+  $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
   $('.lw-rng', box).addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return; const r = LW_RNG.find(x => x[0] === b.dataset.r);
-    st.rng = r[0]; st.iv = st.noIntra && lwIntra(r[3]) ? 'G' : r[3]; store.set('pvx.lwRng', st.rng); store.set('pvx.lwIv', st.iv); lwDraw(box);
+    st.rng = r[0];
+    if (st.fund) { lwDraw(box); return; }
+    st.iv = st.noIntra && lwIntra(r[3]) ? 'G' : r[3]; store.set('pvx.lwRng', st.rng); store.set('pvx.lwIv', st.iv); lwDraw(box);
   });
   $('.lw-fs', box).addEventListener('click', () => {
     const fs = document.fullscreenElement;
@@ -3865,6 +3888,13 @@ async function lwShow(box, sym, o) {
   if (cm) cm.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const s = b.dataset.c; st.cmp.has(s) ? st.cmp.delete(s) : st.cmp.add(s); b.classList.toggle('on', st.cmp.has(s)); lwDraw(box); });
   if (!mkt.bist) await loadBist();
   if (box._bc !== st) return;
+  if (st.fund) {
+    st.noIntra = true;
+    $$('.lw-iv [data-iv]', box).forEach(b => { b.hidden = b.dataset.iv !== 'A'; });
+    $$('.lw-rng [data-r]', box).forEach(b => { b.hidden = ['1G', '5G', '1A'].includes(b.dataset.r); });
+    if (o.noRng) $('.lw-rng', box).hidden = true;
+    lwDraw(box); return;
+  }
   // gün içi verisi olmayanlarda (gram altın, enflasyon) gün içi periyotlar kapalı
   const gi = await loadGI(sym);
   if (box._bc !== st) return;
@@ -3877,7 +3907,8 @@ async function lwDraw(box) {
   const st = box._bc; if (!st || !st.lw) return;
   const LWC = window.LightweightCharts; if (!LWC) return;
   const tok = st.tok = (st.tok || 0) + 1;
-  if (st.noIntra && lwIntra(st.iv)) st.iv = 'G';
+  if (st.fund) st.iv = 'A';
+  else if (st.noIntra && lwIntra(st.iv)) st.iv = 'G';
   let bars = await lwBars(st.sym, st.iv);
   if (!bars && lwIntra(st.iv)) { st.iv = 'G'; bars = await lwBars(st.sym, 'G'); }
   const cmpS = [...st.cmp].filter(s => s !== st.sym);
@@ -3993,9 +4024,10 @@ async function lwDraw(box) {
     else if (r[2] === 5) { let k = n - 1, days = new Set(); while (k > 0 && (days.add(Math.floor(bars[k].time / 86400)), days.size <= 5)) k--; from = bars[k + 1].time; }
     else from = lastT - r[2] * 86400;
     let i0 = bars.findIndex(b => b.time >= from); if (i0 < 0) i0 = 0;
-    ts.setVisibleLogicalRange({ from: i0 - 0.5, to: n - 1 + 3 });
+    // az mum varsa çok geniş görünmesin: en az 20 (fonda 24) mumluk alan
+    ts.setVisibleLogicalRange({ from: Math.min(i0 - 0.5, n - (bars.fund ? 24 : 20)), to: n - 1 + 3 });
   } else ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 });
-  const src = intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
+  const src = bars.fund ? 'Aylık mumlar: gövde, önceki ay sonu ile ay sonu pay fiyatı arasıdır (KAP aylık portföy raporları). Ay içi en yüksek / en düşük fiyat yayımlanmadığı için fitil yoktur; günlük fiyat yalnızca TEFAS’ta.' : intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
   $('.lw-src', box).textContent = src;
   lwLegend(box, null);
   if (nP) requestAnimationFrame(() => requestAnimationFrame(() => { if (box._lw === L) lwLegend(box, null); }));
@@ -4021,7 +4053,8 @@ function lwLegend(box, p) {
     }
     h += '</div><div class="lw-l2">Eksen: görünen ilk güne göre yüzde değişim</div>';
   } else {
-    h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
+    if (bars.fund) h += `<span class="lw-ohlc">Önceki ay sonu <b class="${cls}">${fmtPx(d.open)}</b> Ay sonu <b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${fmtPct(d.open ? (d.close / d.open - 1) * 100 : 0)}</b></span></div>`;
+    else h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
     if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${b.live && !b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
     if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
   }
@@ -4207,7 +4240,7 @@ const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100']
 let eCmpOn = new Set();
 function etfChart(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E'];
-  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '3', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' },
+  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' },
     eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
 }
 const E_BENCH = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow Jones'], ['GLD', 'Altın'], ['SLV', 'Gümüş'], ['TLT', 'ABD uzun vadeli tahvil'], ['IBIT', 'Bitcoin']];
@@ -4796,7 +4829,7 @@ function renderSideTop() {
     if (!tf || !tf.j) { tfInit().then(renderSideTop); box.innerHTML = '<tr><td colspan="3" class="note">Fon listesi yükleniyor…</td></tr>'; return; }
     const S = tf.sum || {}, L = tf.j.f.filter(r => !q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q))
       .map(r => ({ r, s: S[r[0]] })).sort((a, b) => ((b.s && b.s[1]) || 0) - ((a.s && a.s[1]) || 0));
-    box.innerHTML = L.slice(0, SIDE_MAX).map(({ r, s }) => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="asset"><span class="tf-code">${esc(r[0])}</span><span><small>${esc(r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '')).slice(0, 34)}</small><small class="side-k">${r[6] === 'E' ? 'Emeklilik (BES)' : r[5] ? 'Serbest fon' : 'Yatırım fonu'}</small></span></span></td><td class="r num">${s && s[2] ? fmtPx(s[2]) : '<span class="mute">—</span>'}</td><td class="r">${s && s[3] != null ? `<span class="chg ${s[3] >= 0 ? 'up' : 'down'}">${fmtPct(s[3])}</span>` : '<span class="mute">—</span>'}<button type="button" class="side-go" data-fgo="${esc(r[0])}" aria-label="${esc(r[0])} fon sayfası" title="Fon sayfası">↗</button></td></tr>`).join('') || '<tr><td colspan="3" class="note">Eşleşen fon yok.</td></tr>';
+    box.innerHTML = L.slice(0, SIDE_MAX).map(({ r, s }) => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="asset"><span class="tf-code">${esc(r[0])}</span><span><small>${esc((kurShort(tfKur(r)) ? kurShort(tfKur(r)).toLocaleLowerCase('tr').replace(/(^|\s)\S/g, c => c.toLocaleUpperCase('tr')) + ' · ' : '') + r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s+FONU?$/, ''))}</small><small class="side-k">${r[6] === 'E' ? 'Emeklilik (BES)' : r[5] ? 'Serbest fon' : 'Yatırım fonu'}</small></span></span></td><td class="r num">${s && s[2] ? fmtPx(s[2]) : '<span class="mute">—</span>'}</td><td class="r">${s && s[3] != null ? `<span class="chg ${s[3] >= 0 ? 'up' : 'down'}">${fmtPct(s[3])}</span>` : '<span class="mute">—</span>'}<button type="button" class="side-go" data-fgo="${esc(r[0])}" aria-label="${esc(r[0])} fon sayfası" title="Fon sayfası">↗</button></td></tr>`).join('') || '<tr><td colspan="3" class="note">Eşleşen fon yok.</td></tr>';
     $('#sideNote').textContent = `${L.length.toLocaleString('tr-TR')} fon${L.length > SIDE_MAX ? `, ilk ${SIDE_MAX} gösteriliyor (aramayla daraltın)` : ''}. Pay fiyatı ve 1 aylık getiri son aylık rapordan (KAP); emeklilik fonlarının getirisi yalnızca TEFAS’ta. Satıra tıklayın, grafiği solda açılsın.`;
     return;
   }
@@ -5292,6 +5325,13 @@ function fpChart() {
   const pts = M.filter(x => x[0] >= base).map(x => [ayEnd(x[0]), x[3]]);
   if (pts.length < 2) {
     box.innerHTML = `<p class="note fp-wait">${M.length < 2 ? 'Grafik için en az iki aylık rapor gerekiyor. Fonun geçmiş aylardaki raporları KAP’tan sırayla aktarılıyor; birkaç gün içinde grafik dolacak.' : 'Bu dönem için yeterli aylık rapor yok. Daha kısa bir dönem seçin.'}</p>`;
+    return;
+  }
+  if (!window.LightweightCharts && !fst.lwTry) { fst.lwTry = 1; const st0 = fst; loadLW().then(L => { if (L && fst === st0) fpChart(); }); }
+  if (window.LightweightCharts) {
+    const key = fst.code + '|' + fst.rng + '|' + [...fst.cmp].sort().join(',');
+    box.classList.add('fp-lw'); $('#fpLeg').innerHTML = '';
+    if (box._fpKey !== key || !box._lw) { box._fpKey = key; lwShow(box, 'FON:' + fst.code, { fund: 1, cmp: [...fst.cmp], list: [], rng: fst.rng, noRng: 1 }); }
     return;
   }
   const cmp = [...fst.cmp].filter(s => s === 'TUFE' ? fst.tufe : fst.bh[s]);
