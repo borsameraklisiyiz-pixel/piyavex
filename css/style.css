@@ -1712,3 +1712,6 @@ body.col-lock{overflow:hidden}
 .dv-table tr.dv-gh.past small{color:var(--mute)}
 .dv-table tr.dv-ghp td{background:none;color:var(--mute);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:18px}
 #dvTabs [data-t="k"]{border-color:var(--bord)}
+
+.tf-bes{display:block;margin-top:6px;padding:8px 12px;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:500}
+.tf-bes a{font-weight:700}

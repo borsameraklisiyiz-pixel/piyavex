@@ -2834,7 +2834,8 @@ function renderMovers() {
   }
   box.innerHTML = mvCard('Borsa İstanbul', 'hisseler · bugün', nm(bi), 'b', ['#borsa', 'bist', 'Tüm hisseler']) +
     mvCard('Yatırım fonları', ay ? `son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'son 1 ay', fo, 't', ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']) +
-    (be.length >= 4 ? mvCard('Emeklilik fonları (BES)', `son 1 ay · ${ayAd(ay, true)} sonu raporu`, be, 't', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']) : '') +
+    (be.length >= 4 ? mvCard('Emeklilik fonları (BES)', `son 1 ay · ${ayAd(ay, true)} sonu raporu`, be, 't', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E'])
+      : `<div class="mv-card mva-card"><h4>Emeklilik fonları (BES)<small>getiriler TEFAS’ta</small></h4><p class="note">BES fonlarının günlük fiyat ve getirileri yalnızca TEFAS’ta yayımlanıyor; en çok yükselen ve düşen emeklilik fonlarını orada görebilirsiniz.</p><a class="mva-more" href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES getirileri ↗</a><a class="mva-more" href="#tum-fonlar" data-to="fon" data-ft="E">Tüm emeklilik fonları →</a></div>`) +
     mvCard('ABD borsası', 'Nasdaq, NYSE · bugün', nm(st), 'u', ['#borsa', 'us', 'Tüm ABD hisseleri']) +
     mvCard('ETF’ler', 'büyük ve likit, kaldıraçsız · bugün', nm(et), 'u', ['#borsa', 'etf', 'Tüm ETF’ler']) +
     mvCard('Kripto paralar', 'ilk 200 coin · bugün', cr, 'c', ['#kripto', 'kripto', 'Tüm kripto paralar']);
@@ -4755,6 +4756,8 @@ function tfRender() {
   tfThRender();
   const L = tfRows(), show = L.slice(0, tf.n);
   $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
+  // emeklilik fonlarının getirisi KAP raporlarında yok: TEFAS'ın BES getiri sayfasına yönlendir
+  if (tf.g === 'E' && !tf.th) { const S = tf.sum || {}, n = tf.j.f.filter(r => r[6] === 'E' && S[r[0]]).length; if (!n) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · <span class="tf-bes">Emeklilik fonlarının getirileri yalnızca TEFAS’ta yayımlanıyor: <a href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES fon getirileri ↗</a> · fona tıklayınca bilgileri, satırdaki TEFAS bağlantısıyla günlük fiyatı açılır.</span>`; }
   if (tf.th) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · Tema: <b>${esc(FTH.find(t => t[0] === tf.th)[1])}</b> <button type="button" class="th-clr" data-th="${tf.th}">Temayı kaldır ✕</button>`;
   body.innerHTML = show.map(r => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span></td><td class="tf-n">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${isKat(r) ? ' <em class="tf-kt" title="Faizsiz, katılım finansı ilkelerine uygun fon">Katılım</em>' : ''}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td class="tf-k">${esc(kurShort(tfKur(r)))}</td>${tfNums(r)}${tfFeeTax(r)}</tr>`).join('') ||
     '<tr><td colspan="11" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
@@ -4786,6 +4789,7 @@ document.addEventListener('click', e => {
 const fSheet = $('#fundSheet');
 let fCode = '';
 const kapUrl = r => `https://www.kap.org.tr/tr/fon-bilgileri/genel/${r[7] || r[0].toLowerCase()}`;
+var TEFAS_EMK = 'https://www.tefas.gov.tr/tr/fon-getirileri?fundType=EMK';
 const tefasUrl = c => 'https://www.tefas.gov.tr/FonAnaliz.aspx?FonKod=' + encodeURIComponent(c);
 const humanKey = k => k.replace(/([a-zı])([A-ZİÇĞÖŞÜ])/g, '$1 $2').replace(/^./, c => c.toLocaleUpperCase('tr')).replace(/ Yuzde$/, ' (%)').replace(/ Orani/g, ' oranı');
 function riskBar(v) {
