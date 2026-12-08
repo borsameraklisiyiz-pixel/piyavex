@@ -408,7 +408,8 @@ def yahoo_ohlc(sym):
                 o, h, l, c = (q.get(f) [k] if q.get(f) else None for f in ('open', 'high', 'low', 'close'))
                 if None in (o, h, l, c) or c <= 0:
                     continue
-                out[int((t + 3 * 3600) // 86400)] = (o, h, l, c)
+                vol = q.get('volume')
+                out[int((t + 3 * 3600) // 86400)] = (o, h, l, c, (vol[k] if vol else None) or 0)
             return out
         except urllib.error.HTTPError as e:
             if e.code == 404:
@@ -450,17 +451,19 @@ def bist_history(out):
             y = yahoo_ohlc(sym)
             if y:
                 # mumlar İş Yatırım kapanışına göre ölçeklenir (bölünme/bedelsiz farkları tutarlı olsun)
-                o_, h_, l_, hit = [], [], [], 0
+                o_, h_, l_, v_, hit = [], [], [], [], 0
                 for t, c in rows:
                     v = y.get(t)
                     if v and v[3] > 0:
                         k = c / v[3]
                         o, h, l = v[0] * k, v[1] * k, v[2] * k
-                        o_.append(g6(o)); h_.append(g6(max(h, o, c))); l_.append(g6(min(l, o, c))); hit += 1
+                        o_.append(g6(o)); h_.append(g6(max(h, o, c))); l_.append(g6(min(l, o, c))); v_.append(int(v[4] / k) if k > 0 else 0); hit += 1
                     else:
-                        o_.append(c); h_.append(c); l_.append(c)
+                        o_.append(c); h_.append(c); l_.append(c); v_.append(0)
                 if hit >= len(rows) * 0.6:
                     data.update(o=o_, h=h_, l=l_)
+                    if any(v_):
+                        data['v'] = v_
                     stats['mum'] += 1
         return sym, data
 
@@ -479,6 +482,105 @@ def bist_history(out):
             (d / f'{sym}.json').write_text(json.dumps(data, separators=(',', ':')))
             ok += 1
     print(f'BIST geçmişi: {ok} sembol ({stats["mum"]} mum verili), {empty} boş, {fail} hata', file=sys.stderr)
+
+
+GI_FX = {'USDTRY': 'TRY=X', 'EURTRY': 'EURTRY=X'}
+
+
+def yahoo_intra(ysym):
+    """Yahoo'dan son 60 günün 15 dakikalık mumları: [(unix saniye, o, h, l, c, hacim)]."""
+    if YH_STATE['off'] >= 12:
+        return None
+    url = YH_CHART + urllib.parse.quote(ysym) + '?range=60d&interval=15m&includePrePost=false'
+    for i in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:
+                j = json.loads(r.read())
+            res = (j.get('chart') or {}).get('result') or []
+            if not res:
+                return None
+            ts = res[0].get('timestamp') or []
+            q = ((res[0].get('indicators') or {}).get('quote') or [{}])[0]
+            col = {f: q.get(f) or [] for f in ('open', 'high', 'low', 'close', 'volume')}
+            out = []
+            for k, t in enumerate(ts):
+                try:
+                    o, h, l, c = (col[f][k] for f in ('open', 'high', 'low', 'close'))
+                except IndexError:
+                    continue
+                if None in (o, h, l, c) or c <= 0:
+                    continue
+                v = col['volume'][k] if k < len(col['volume']) else 0
+                out.append((int(t) // 900 * 900, o, max(h, o, c), min(l, o, c), c, int(v or 0)))
+            return out
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if e.code == 429:
+                YH_STATE['off'] += 1
+            if i < 2:
+                time.sleep(4 * (i + 1))
+                continue
+            return None
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            if i < 2:
+                time.sleep(3 * (i + 1))
+                continue
+            return None
+
+
+def bist_intraday(src, out, max_age=25 * 60):
+    """Gün içi grafik için her BIST hissesi, endeksi, borsa fonu ve dolar/euro için gi/SEMBOL.json:
+    {i: 15, t0: ilk mumun unix saniyesi, dt: mumlar arası 15 dakikalık adım sayısı, o, h, l, c, v}.
+    max_age: son toplamadan bu yana geçen süre bundan azsa hiçbir şey yapmaz (10 dakikalık işlerde yarım saatte bir)."""
+    ok_f = out / '_ok.json'
+    now = int(time.time())
+    try:
+        if now - json.loads(ok_f.read_text())['t'] < max_age:
+            print('gün içi veri yeni, atlandı', file=sys.stderr)
+            return False
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        syms = [s for s, n in json.loads((src / 'bist.json').read_text())['n'].items() if n[3] in ('H', 'X', 'E')]
+    except Exception as e:  # noqa: BLE001
+        print('bist.json yok, gün içi veri alınamadı:', e, file=sys.stderr)
+        return False
+    out.mkdir(parents=True, exist_ok=True)
+    g6 = lambda v: float(f'{v:.6g}')
+    jobs = [(s, s + '.IS') for s in syms] + list(GI_FX.items())
+    ok = empty = 0
+
+    def one(job):
+        s, ys = job
+        rows = yahoo_intra(ys)
+        if not rows or len(rows) < 2:
+            return s, None
+        seen = {}
+        for r in rows:  # aynı 15 dakikaya düşen son kayıt geçerli
+            seen[r[0]] = r
+        rows = [seen[t] for t in sorted(seen)][-2200:]
+        t0 = rows[0][0]
+        return s, {'i': 15, 't0': t0, 'dt': [(b[0] - a[0]) // 900 for a, b in zip(rows, rows[1:])],
+                   'o': [g6(r[1]) for r in rows], 'h': [g6(r[2]) for r in rows], 'l': [g6(r[3]) for r in rows],
+                   'c': [g6(r[4]) for r in rows], 'v': [r[5] for r in rows]}
+
+    with cf.ThreadPoolExecutor(4) as ex:
+        for f in cf.as_completed([ex.submit(one, j) for j in jobs]):
+            try:
+                s, data = f.result()
+            except Exception as e:  # noqa: BLE001
+                print('gün içi veri hatası:', e, file=sys.stderr)
+                continue
+            if data is None:
+                empty += 1
+                continue
+            (out / f'{s}.json').write_text(json.dumps(data, separators=(',', ':')))
+            ok += 1
+    print(f'gün içi (15 dk) veri: {ok} sembol, {empty} boş, Yahoo reddi {YH_STATE["off"]}', file=sys.stderr)
+    if ok:
+        ok_f.write_text(json.dumps({'t': now, 'n': ok, 'i': 15}))
+    return ok > 0
 
 
 def yeni_arz(out, now):
@@ -918,8 +1020,12 @@ def main():
     ap.add_argument('--out', default='live')
     ap.add_argument('--minutes', type=float, default=30, help='geçmiş doldurma için en fazla dakika')
     ap.add_argument('--limit', type=int, help='(kullanılmıyor)')
+    ap.add_argument('--intraday', metavar='KLASÖR', help='gün içi 15 dakikalık mumları bu klasöre yaz (bist.json --out klasöründen okunur)')
+    ap.add_argument('--intraday-age', type=float, default=25, help='son toplama bundan daha yeniyse (dakika) atla')
     a = ap.parse_args()
     out = Path(a.out)
+    if a.intraday and not (a.live or a.perf or a.bist_hist):
+        sys.exit(0 if bist_intraday(out, Path(a.intraday), a.intraday_age * 60) else 3)
     out.mkdir(parents=True, exist_ok=True)
     q = live(out) if a.live else None
     if a.bist_hist:

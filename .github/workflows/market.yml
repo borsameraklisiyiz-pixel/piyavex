@@ -74,6 +74,30 @@ jobs:
           git add -A
           git commit -q -m "Piyasa verisi $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" live
+      - name: Gün içi grafik verisi (15 dakikalık mumlar; gi dalı)
+        # seans içinde yarım saatte bir, seans dışında günde bir kez; hata olursa canlı veri etkilenmez
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.mode }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHED" = "21 * * * *" ] || [ "$MODE" = "news" ] || [ ! -f live/bist.json ]; then echo "atlandı"; exit 0; fi
+          h=$((10#$(date -u +%H%M))); d=$(date -u +%u); age=25
+          if [ "$d" -ge 6 ] || [ "$h" -lt 640 ] || [ "$h" -gt 1600 ]; then age=720; fi
+          last=$(curl -fsS "https://raw.githubusercontent.com/${REPO}/gi/_ok.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['t'])" 2>/dev/null || echo 0)
+          if [ -z "$MODE" ] && [ $(( $(date +%s) - last )) -lt $(( age * 60 )) ]; then echo "gün içi veri yeni ($(( ($(date +%s) - last) / 60 )) dk), atlandı"; exit 0; fi
+          mkdir -p gi
+          python3 -I scripts/market_data.py --out live --intraday gi --intraday-age 0 || { echo "gün içi veri alınamadı"; exit 0; }
+          cd gi
+          git init -q -b gi
+          git config user.name "PIYAVEX veri"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Gün içi veri $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" gi
       - name: Zamanlanmış işleri açık tut
         # GitHub, herkese açık depolarda 60 gün commit olmazsa zamanlanmış işleri kapatır; günde bir kez yeniden etkinleştirir
         if: github.event.schedule == '37 22 * * 1-5'

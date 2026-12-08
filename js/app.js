@@ -162,10 +162,10 @@ document.addEventListener('pvx:live', () => chAlmRender());
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => {
   chSym = sym; setTimeout(chAlmRender, 0);
-  if (/^FON:/.test(sym)) { const c = sym.slice(4); Promise.resolve().then(() => fonChart(c)); return; }
+  if (/^FON:/.test(sym)) { const c = sym.slice(4); lwKill(document.getElementById('tvChart')); document.getElementById('tvChart')._bcTok = (document.getElementById('tvChart')._bcTok || 0) + 1; Promise.resolve().then(() => fonChart(c)); return; }
   if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
   document.getElementById('tvChart').classList.remove('fch-on');
-  if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
+  { const b = document.getElementById('tvChart'); b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } }
   tv('tvChart', 'advanced-chart', {
     autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: THM(), style: '1',
     allow_symbol_change: false, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
@@ -2753,7 +2753,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x);
-  bcShow('bChart', s, { cmp: s === 'XU100' ? [] : ['XU100'], list: BC_CMP });
+  bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
   $('#bClose').focus();
@@ -3303,6 +3303,7 @@ const BC_CMP = ['XU100', 'XU030', 'USDTRY', 'EURTRY', 'XAUTRY', 'TUFE'];
 const BC_COL = ['#6e0d25', '#1d6fd6', '#d99a00', '#0f8a5f', '#7a4bd1', '#e0662b'];
 const BC_RNG = [['1A', '1 ay', 31], ['3A', '3 ay', 92], ['6A', '6 ay', 183], ['YB', 'Yılbaşı', 0], ['1Y', '1 yıl', 366], ['3Y', '3 yıl', 1096], ['5Y', '5 yıl', 1830]];
 const bhCache = {};
+function bistT() { const t = mkt.bist && mkt.bist.t, v = typeof t === 'number' ? t : Date.parse(t || ''); return isFinite(v) ? v : null; }
 function bhLive(s) {
   const b = mkt.bist; if (!b) return null;
   if (s === 'USDTRY' || s === 'EURTRY') return b.fx?.[s]?.[0] ?? null;
@@ -3323,15 +3324,16 @@ function loadBH(s) {
     let d = j.d0; const t = [d];
     for (const x of j.dd) { d += x; t.push(d); }
     const sc = a => a && a.length === j.c.length ? a.map(v => v * k) : null;
-    const o = sc(j.o), hi = sc(j.h), lo = sc(j.l);
-    return o && hi && lo ? { t, c: j.c.map(v => v * k), o, h: hi, l: lo } : { t, c: j.c.map(v => v * k) };
+    const o = sc(j.o), hi = sc(j.h), lo = sc(j.l), vv = j.v && j.v.length === j.c.length ? j.v : null;
+    return o && hi && lo ? { t, c: j.c.map(v => v * k), o, h: hi, l: lo, v: vv } : { t, c: j.c.map(v => v * k) };
   });
   return bhCache[s].then(h => {
     if (!h) return null;
-    const v = bhLive(s), today = Math.floor((Date.now() + 3 * 36e5) / 864e5);
-    if (v == null || today <= h.t[h.t.length - 1] || new Date(today * 864e5).getUTCDay() % 6 === 0) return h;
+    // son fiyat bugünün seansından geliyorsa (TSİ 10:00 sonrası) bugünün mumu eklenir; seans açılmadan sahte mum çizilmez
+    const v = bhLive(s), qt = (bistT() || Date.now()) + 3 * 36e5, today = Math.min(Math.floor((Date.now() + 3 * 36e5) / 864e5), Math.floor(qt / 864e5));
+    if (v == null || today <= h.t[h.t.length - 1] || new Date(today * 864e5).getUTCDay() % 6 === 0 || (!/TRY$/.test(s) && qt % 864e5 < 10 * 36e5)) return h;
     const pc = h.c[h.c.length - 1];
-    return h.o ? { t: h.t.concat(today), c: h.c.concat(v), o: h.o.concat(pc), h: h.h.concat(Math.max(pc, v)), l: h.l.concat(Math.min(pc, v)) }
+    return h.o ? { t: h.t.concat(today), c: h.c.concat(v), o: h.o.concat(pc), h: h.h.concat(Math.max(pc, v)), l: h.l.concat(Math.min(pc, v)), v: h.v ? h.v.concat(0) : null }
       : { t: h.t.concat(today), c: h.c.concat(v) };
   });
 }
@@ -3481,6 +3483,11 @@ document.addEventListener('click', e => { $$('details.bc-indw[open]').forEach(d 
 async function bcShow(id, sym, o = {}) {
   const box = document.getElementById(id); if (!box) return;
   tvPending.delete(id); if (tvObs) tvObs.unobserve(box); delete box.dataset.tvOn;
+  const tk = box._bcTok = (box._bcTok || 0) + 1;
+  if (!window.LightweightCharts) box.innerHTML = '<div class="lw"><div class="lw-plot"><p class="note lw-wait">Grafik yükleniyor…</p></div></div>';
+  if (await loadLW()) { if (box._bcTok === tk) lwShow(box, sym, o); return; }
+  if (box._bcTok !== tk) return;
+  lwKill(box);
   const st = box._bc = { sym, cmp: new Set(o.cmp || []), list: o.list || [], rng: box._bc?.rng || '1Y', mode: box._bc?.mode || store.get('pvx.bcMode', 'mum'), ind: box._bc?.ind || store.get('pvx.bcInd', []) };
   box.innerHTML = '<div class="bc"><p class="note bc-wait">Grafik yükleniyor…</p></div>';
   if (!mkt.bist) await loadBist();
@@ -3549,7 +3556,7 @@ function bcSetApply(box) {
   }
   bc.classList.toggle('nogrid', !s.grid);
 }
-function bcSetAll() { $$('.bc').forEach(bc => bcSetApply(bc.parentElement)); }
+function bcSetAll() { $$('.bc').forEach(bc => bcSetApply(bc.parentElement)); $$('.lw').forEach(w => { if (w.parentElement && w.parentElement._lw) lwDraw(w.parentElement); }); }
 function bcSetSave(p) { const s = Object.assign(bcSet(), p); store.set('pvx.bcSet', s); bcSetAll(); }
 function bcSetBind(box) {
   const m = $('.bc-setw', box); if (!m) return;
@@ -3718,6 +3725,328 @@ function bcHover(box, cx) {
   const w = tip.offsetWidth, left = px / geo.W * rc.width;
   tip.style.left = Math.max(4, Math.min(rc.width - w - 4, left + 12 > rc.width - w ? left - w - 12 : left + 12)) + 'px';
 }
+
+/* ======================= ETKİLEŞİMLİ GRAFİK (TradingView Lightweight Charts™, açık kaynak, Apache 2.0) =======================
+   BIST hisse, endeks, borsa fonu, dolar, euro ve gram altın: kaydırma, yakınlaştırma, artı imleç, gün içi periyotlar.
+   Gün içi mumlar: Yahoo Finance 15 dakikalık (gi dalı, seans içinde yarım saatte bir); günlük: İş Yatırım + Yahoo (live/bh). */
+var lwP = null;
+function loadLW() {
+  if (window.LightweightCharts) return Promise.resolve(window.LightweightCharts);
+  return lwP || (lwP = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = (location.protocol === 'file:' ? 'https://sinanlafinans.web.app/' : '') + 'js/lwc.min.js?v=5.3.0';
+    s.onload = () => res(window.LightweightCharts || null);
+    s.onerror = () => { lwP = null; res(null); };
+    document.head.appendChild(s);
+    setTimeout(() => res(window.LightweightCharts || null), 15000);
+  }));
+}
+const GI_RAW = LIVE_RAW.replace(/live\/$/, 'gi/');
+const giCache = {};
+function loadGI(s) {
+  if (s === 'TUFE' || s === 'XAUTRY') return Promise.resolve(null);
+  if (!giCache[s]) giCache[s] = fetchT(`${GI_RAW}${s}.json?v=${Math.floor(Date.now() / 9e5)}`, 20000).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (!j || !j.c || j.c.length < 2) { setTimeout(() => { delete giCache[s]; }, 6e5); return null; }
+    let t = j.t0; const T = [t]; for (const d of j.dt) { t += d * 900; T.push(t); }
+    return { T, o: j.o, h: j.h, l: j.l, c: j.c, v: j.v && j.v.length === j.c.length ? j.v : null };
+  });
+  return giCache[s];
+}
+// periyotlar (TradingView'deki gibi) ve alttaki dönem düğmeleri: dönem seçilince uygun periyot da seçilir
+const LW_IV = [['15', '15 dk', 15], ['30', '30 dk', 30], ['60', '1 saat', 60], ['240', '4 saat', 240], ['G', '1 gün', 0], ['H', '1 hafta', 0], ['A', '1 ay', 0]];
+const LW_IVS = { 15: '15d', 30: '30d', 60: '1s', 240: '4s', G: '1G', H: '1H', A: '1A' };
+const LW_RNG = [['1G', '1G', 1, '15'], ['5G', '5G', 5, '30'], ['1A', '1A', 31, '60'], ['3A', '3A', 92, 'G'], ['6A', '6A', 183, 'G'], ['YB', 'YB', 0, 'G'], ['1Y', '1Y', 366, 'G'], ['5Y', '5Y', 1830, 'H'], ['T', 'Tümü', -1, 'H']];
+const LW_RNGT = { '1G': '1 gün', '5G': '5 gün', '1A': '1 ay', '3A': '3 ay', '6A': '6 ay', YB: 'Yılbaşından bu yana', '1Y': '1 yıl', '5Y': '5 yıl', T: 'Tüm geçmiş' };
+const LW_TYPES = [['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['ha', 'Heikin Ashi'], ['cubuk', 'Çubuklar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar']];
+const LW_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk']);
+const LW_PH = 118; // gösterge paneli yüksekliği
+const lwIntra = iv => /^\d+$/.test(iv);
+const lwMon = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+function lwTimeTxt(t, iv) {
+  const d = new Date(t * 1000), day = `${d.getUTCDate()} ${lwMon[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`;
+  if (lwIntra(iv)) return `${day} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  if (iv === 'A') return `${lwMon[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return (iv === 'H' ? 'Hafta: ' : '') + new Date(t * 1000).toLocaleDateString('tr-TR', { weekday: iv === 'H' ? undefined : 'short', day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+}
+// mumlar: {time (TSİ saatiyle UTC saniye), open, high, low, close, vol}
+async function lwBars(sym, iv) {
+  if (lwIntra(iv)) {
+    const g = await loadGI(sym); if (!g) return null;
+    const k = +iv * 60, out = [];
+    for (let i = 0; i < g.c.length; i++) {
+      const tl = g.T[i] + 10800, day = Math.floor(tl / 86400) * 86400, b = day + Math.floor((tl - day) / k) * k, L = out[out.length - 1];
+      if (L && L.time === b) { L.high = Math.max(L.high, g.h[i]); L.low = Math.min(L.low, g.l[i]); L.close = g.c[i]; L.vol += g.v ? g.v[i] : 0; }
+      else out.push({ time: b, open: g.o[i], high: g.h[i], low: g.l[i], close: g.c[i], vol: g.v ? g.v[i] : 0 });
+    }
+    // canlı fiyatla son mumu güncelle (gün içi veri yarım saatte bir gelir)
+    const lv = bhLive(sym), L = out[out.length - 1];
+    if (lv != null && L && bistT()) {
+      const tl = Math.floor(bistT() / 1000) + 10800, day = Math.floor(tl / 86400) * 86400, b = day + Math.floor((tl - day) / k) * k, hm = (tl - day) / 3600, wd = new Date(day * 1000).getUTCDay();
+      if (b === L.time) { L.close = lv; L.high = Math.max(L.high, lv); L.low = Math.min(L.low, lv); }
+      else if (b > L.time && wd % 6 && hm >= 10 && hm < 18.2 && (sym.length > 6 || Math.abs(lv / L.close - 1) < 0.25)) out.push({ time: b, open: L.close, high: Math.max(L.close, lv), low: Math.min(L.close, lv), close: lv, vol: 0, live: 1 });
+    }
+    return out.length > 1 ? out : null;
+  }
+  const h = await loadBH(sym); if (!h) return null;
+  const v = h.v || null, out = [];
+  const key = iv === 'H' ? (d => Math.floor((d + 3) / 7)) : iv === 'A' ? (d => { const x = new Date(d * 864e5); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }) : (d => d);
+  let gk = null;
+  for (let i = 0; i < h.t.length; i++) {
+    const c = h.c[i], o = h.o ? h.o[i] : c, hi = h.h ? h.h[i] : c, lo = h.l ? h.l[i] : c, vol = v && v[i] || 0, g = key(h.t[i]), L = out[out.length - 1];
+    if (L && g === gk) { L.high = Math.max(L.high, hi); L.low = Math.min(L.low, lo); L.close = c; L.vol += vol; }
+    else { out.push({ time: h.t[i] * 86400, open: o, high: hi, low: lo, close: c, vol }); gk = g; }
+  }
+  out.ohlc = !!h.o; out.hasV = !!v;
+  return out.length > 1 ? out : null;
+}
+function lwColors(box) {
+  const s = bcSet(), cs = getComputedStyle(box), dkT = document.documentElement.dataset.theme === 'dark';
+  const bg = bcHex(s.bg); let dk = dkT;
+  if (bg) { const n = parseInt(bg.slice(1), 16); dk = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5; }
+  const card = cs.getPropertyValue('--card').trim() || (dk ? '#14171d' : '#ffffff');
+  return { up: bcHex(s.up) || BC_SET_DEF.up, dn: bcHex(s.dn) || BC_SET_DEF.dn, bg: bg || card, grid: s.grid, dk,
+    text: dk ? '#b2b5be' : '#4a4f5c', line: dk ? 'rgba(255,255,255,.07)' : 'rgba(42,46,57,.07)', cross: dk ? '#9598a1' : '#787b86' };
+}
+const lwA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function lwKill(box) {
+  if (!box) return;
+  if (box._lw) { try { box._lw.chart && box._lw.chart.remove(); } catch { /* yok */ } box._lw = null; }
+  box.style.height = ''; box._lwBase = 0;
+}
+// canlı fiyat: grafiği baştan kurmadan son mumu günceller (kullanıcının yakınlaştırması bozulmaz)
+async function lwLive(box) {
+  const st = box._bc, L = box._lw; if (!st || !st.lw || !L || !L.main || L.pct || L.mode === 'ha' || (st.ind || []).length) return;
+  const b = await lwBars(st.sym, st.iv); if (!b || !L.bars || box._lw !== L) return;
+  const x = b[b.length - 1], p = L.bars[L.bars.length - 1];
+  if (x.time < p.time || b.length > L.bars.length + 1) return;
+  const ohlc = ['mum', 'bos', 'cubuk'].includes(L.mode);
+  try {
+    L.main.update(ohlc ? { time: x.time, open: x.open, high: x.high, low: x.low, close: x.close } : L.mode === 'sutun' ? { time: x.time, value: x.close, color: x.close >= (b[b.length - 2] || x).close ? lwColors(box).up : lwColors(box).dn } : { time: x.time, value: x.close });
+    if (L.vol) L.vol.update({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? lwColors(box).up : lwColors(box).dn, 0.35) });
+    if (x.time === p.time) L.bars[L.bars.length - 1] = x; else L.bars.push(x);
+    L.disp = L.bars; lwLegend(box, null);
+  } catch { /* yok */ }
+}
+async function lwShow(box, sym, o) {
+  lwKill(box);
+  const prev = box._lwSt || {}, sameSym = prev.sym === sym;
+  const st = box._bc = box._lwSt = {
+    sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
+    iv: sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: sameSym ? prev.rng : store.get('pvx.lwRng', '1A'),
+    mode: store.get('pvx.bcMode', 'mum'), ind: store.get('pvx.bcInd', [])
+  };
+  if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
+  box.innerHTML = `<div class="lw"><div class="lw-top">
+      <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
+      <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${bcIndMenu(st)}${bcSetMenu()}
+      <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div>
+    <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span></div>
+    ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
+  const W = $('.lw', box);
+  $('.lw-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); lwDraw(box); });
+  $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
+  $('.lw-rng', box).addEventListener('click', e => {
+    const b = e.target.closest('[data-r]'); if (!b) return; const r = LW_RNG.find(x => x[0] === b.dataset.r);
+    st.rng = r[0]; st.iv = st.noIntra && lwIntra(r[3]) ? 'G' : r[3]; store.set('pvx.lwRng', st.rng); store.set('pvx.lwIv', st.iv); lwDraw(box);
+  });
+  $('.lw-fs', box).addEventListener('click', () => {
+    const fs = document.fullscreenElement;
+    if (fs) document.exitFullscreen(); else if (W.requestFullscreen) W.requestFullscreen().catch(() => W.classList.toggle('lw-max'));
+    else W.classList.toggle('lw-max');
+  });
+  bcSetBind(box);
+  $('.bc-indq input', box).addEventListener('input', e => { const q = e.target.value.toLocaleLowerCase('tr').trim(); $$('.bc-indm label', box).forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); $$('.bc-indg', box).forEach(g => { g.hidden = !$$('label:not([hidden])', g).length; }); });
+  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm input:checked', box).forEach(x => { x.checked = false; }); st.ind = []; store.set('pvx.bcInd', st.ind); lwDraw(box); });
+  $('.bc-indm', box).addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); lwDraw(box); });
+  const cm = $('.lw-cmp', box);
+  if (cm) cm.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const s = b.dataset.c; st.cmp.has(s) ? st.cmp.delete(s) : st.cmp.add(s); b.classList.toggle('on', st.cmp.has(s)); lwDraw(box); });
+  if (!mkt.bist) await loadBist();
+  if (box._bc !== st) return;
+  // gün içi verisi olmayanlarda (gram altın, enflasyon) gün içi periyotlar kapalı
+  const gi = await loadGI(sym);
+  if (box._bc !== st) return;
+  st.noIntra = !gi;
+  $$('.lw-iv [data-iv]', box).forEach(b => { if (lwIntra(b.dataset.iv) && !gi) { b.disabled = true; b.title = 'Bu sembol için gün içi veri yok'; } });
+  $$('.lw-rng [data-r]', box).forEach(b => { const r = LW_RNG.find(x => x[0] === b.dataset.r); if (!gi && lwIntra(r[3]) && r[2] <= 5) b.hidden = true; });
+  lwDraw(box);
+}
+async function lwDraw(box) {
+  const st = box._bc; if (!st || !st.lw) return;
+  const LWC = window.LightweightCharts; if (!LWC) return;
+  const tok = st.tok = (st.tok || 0) + 1;
+  if (st.noIntra && lwIntra(st.iv)) st.iv = 'G';
+  let bars = await lwBars(st.sym, st.iv);
+  if (!bars && lwIntra(st.iv)) { st.iv = 'G'; bars = await lwBars(st.sym, 'G'); }
+  const cmpS = [...st.cmp].filter(s => s !== st.sym);
+  const cmpB = await Promise.all(cmpS.map(s => lwBars(s, s === 'TUFE' && lwIntra(st.iv) ? 'G' : st.iv)));
+  if (st.tok !== tok || box._bc !== st) return;
+  const plot = $('.lw-plot', box);
+  if (!bars) { const w0 = $('.lw-wait', box); if (w0) w0.textContent = `${bcNameOf(st.sym)} için fiyat geçmişi henüz yok.`; return; }
+  const wt = $('.lw-wait', box); if (wt) wt.remove();
+  $$('.lw-iv [data-iv]', box).forEach(b => b.classList.toggle('on', b.dataset.iv === st.iv));
+  $$('.lw-rng [data-r]', box).forEach(b => b.classList.toggle('on', b.dataset.r === st.rng));
+  { const n = (st.ind || []).length, el = $('.bc-indn', box); if (el) el.textContent = n ? ` (${n})` : ''; }
+  const cmp = cmpS.map((s, i) => ({ s, b: cmpB[i], col: BC_COL[(i + 1) % BC_COL.length] })).filter(x => x.b);
+  const pct = cmp.length > 0, ohlc = bars.ohlc !== false, mode = pct ? 'cizgi' : (!ohlc && LW_OHLC.has(st.mode) ? 'alan' : st.mode);
+  const C = lwColors(box), intra = lwIntra(st.iv);
+  // göstergeler (karşılaştırmada kapalı): mevcut hesaplayıcıyla, mum dizisi üzerinden
+  const ind = pct ? null : bcInd(st, { t: bars.map((_, i) => i), c: bars.map(b => b.close), o: bars.map(b => b.open), h: bars.map(b => b.high), l: bars.map(b => b.low) }, i => i, bars.map((_, i) => i));
+  const nP = ind ? ind.panes.length : 0;
+  const baseH = box._lwBase || (box._lwBase = box.clientHeight || 460);
+  box.style.height = nP ? (baseH + nP * LW_PH) + 'px' : '';
+  // grafik bir kez kurulur; periyot/tür değişince seriler yenilenir
+  let L = box._lw;
+  const opts = {
+    autoSize: true,
+    layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 11, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: true, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
+    grid: { vertLines: { color: C.line, visible: C.grid }, horzLines: { color: C.line, visible: C.grid } },
+    crosshair: { mode: 0, vertLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' }, horzLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' } },
+    rightPriceScale: { borderVisible: false, mode: pct ? 2 : 0, scaleMargins: { top: 0.08, bottom: 0.12 } },
+    timeScale: { borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 4, minBarSpacing: 0.5,
+      tickMarkFormatter: (t, k) => { const d = new Date(t * 1000); return k === 0 ? String(d.getUTCFullYear()) : k === 1 ? lwMon[d.getUTCMonth()] : k === 2 ? String(d.getUTCDate()) : `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; } },
+    localization: { locale: 'tr-TR', timeFormatter: t => lwTimeTxt(t, st.iv) },
+    handleScroll: { vertTouchDrag: false }
+  };
+  if (!L) {
+    L = box._lw = { chart: LWC.createChart(plot, opts), ser: [] };
+    L.chart.subscribeCrosshairMove(p => lwLegend(box, p));
+  } else {
+    L.chart.applyOptions(opts);
+    L.ser.forEach(s => { try { L.chart.removeSeries(s); } catch { /* yok */ } }); L.ser = [];
+    while (L.chart.panes().length > 1) L.chart.removePane(L.chart.panes().length - 1);
+  }
+  const ch = L.chart, add = (T, o, pane) => { const s = ch.addSeries(T, Object.assign({ priceLineVisible: false, lastValueVisible: false }, o), pane || 0); L.ser.push(s); return s; };
+  // fiyat serisi
+  let disp = bars;
+  if (mode === 'ha') { let po = null, pc = null; disp = bars.map(x => { const c = (x.open + x.high + x.low + x.close) / 4, o2 = po == null ? (x.open + x.close) / 2 : (po + pc) / 2; po = o2; pc = c; return { time: x.time, open: o2, high: Math.max(x.high, o2, c), low: Math.min(x.low, o2, c), close: c }; }); }
+  const pxF = { type: 'custom', formatter: v => fmtPx(v), minMove: Math.pow(10, -pxDigits(bars[bars.length - 1].close)) };
+  const last = { priceLineVisible: true, lastValueVisible: true, priceLineStyle: 2, priceLineWidth: 1, priceFormat: pxF };
+  let main;
+  const ohlcD = disp.map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close }));
+  const lineD = bars.map(x => ({ time: x.time, value: x.close }));
+  if (mode === 'mum' || mode === 'ha') main = add(LWC.CandlestickSeries, Object.assign({ upColor: C.up, downColor: C.dn, borderVisible: false, wickUpColor: C.up, wickDownColor: C.dn }, last));
+  else if (mode === 'bos') main = add(LWC.CandlestickSeries, Object.assign({ upColor: 'rgba(0,0,0,0)', downColor: C.dn, borderVisible: true, borderUpColor: C.up, borderDownColor: C.dn, wickUpColor: C.up, wickDownColor: C.dn }, last));
+  else if (mode === 'cubuk') main = add(LWC.BarSeries, Object.assign({ upColor: C.up, downColor: C.dn, thinBars: false }, last));
+  if (main) main.setData(ohlcD);
+  else {
+    const col = pct ? BC_COL[0] : '#2962ff';
+    if (mode === 'alan') main = add(LWC.AreaSeries, Object.assign({ lineColor: col, topColor: lwA(col, 0.28), bottomColor: lwA(col, 0.02), lineWidth: 2 }, last));
+    else if (mode === 'base') main = add(LWC.BaselineSeries, Object.assign({ baseValue: { type: 'price', price: bars[0].close }, topLineColor: C.up, topFillColor1: lwA(C.up, 0.28), topFillColor2: lwA(C.up, 0.04), bottomLineColor: C.dn, bottomFillColor1: lwA(C.dn, 0.04), bottomFillColor2: lwA(C.dn, 0.28), lineWidth: 2 }, last));
+    else if (mode === 'sutun') main = add(LWC.HistogramSeries, Object.assign({ color: col }, last));
+    else main = add(LWC.LineSeries, Object.assign({ color: pct ? BC_COL[0] : col, lineWidth: 2, lineType: mode === 'adim' ? 1 : 0, pointMarkersVisible: mode === 'isaret', pointMarkersRadius: 2.5 }, last));
+    main.setData(mode === 'sutun' ? bars.map((x, i) => ({ time: x.time, value: x.close, color: i && x.close < bars[i - 1].close ? C.dn : C.up })) : lineD);
+  }
+  // hacim (fiyat panelinin alt kısmında)
+  const hasV = !pct && bars.some(x => x.vol > 0);
+  let vol = null;
+  if (hasV) {
+    vol = add(LWC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
+    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
+    vol.setData(bars.map(x => ({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? C.up : C.dn, 0.35) })));
+  }
+  // karşılaştırma: yüzde ölçeği (TradingView'deki gibi görünen ilk muma göre)
+  const cser = cmp.map(x => {
+    const s = add(LWC.LineSeries, { color: x.col, lineWidth: 2 });
+    const tset = new Set(bars.map(b => b.time)), d = x.b.filter(b => x.s === 'TUFE' || tset.has(b.time) || !intra).map(b => ({ time: b.time, value: b.close }));
+    s.setData(d); return { s, x };
+  });
+  // göstergeler
+  const col = c => c === 'var(--up)' ? C.up : c === 'var(--down)' ? C.dn : c;
+  const pts = v => bars.map((b, i) => v[i] == null || !isFinite(v[i]) ? { time: b.time } : { time: b.time, value: v[i] });
+  const ovS = [], paneS = [];
+  if (ind) {
+    for (const o2 of ind.ov) {
+      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: !!o2.leg && !o2.dots, priceLineVisible: false });
+      s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
+    }
+    ind.panes.forEach((p, j) => {
+      const pi = j + 1, ss = [];
+      if (p.hist) {
+        const hs = add(LWC.HistogramSeries, { lastValueVisible: false, priceFormat: { type: 'custom', formatter: v => fmtD(v, p.dig), minMove: 0.01 } }, pi);
+        hs.setData(bars.map((b, i) => { const v = p.hist[i]; if (v == null) return { time: b.time }; const upx = p.hcol === 'chg' ? (i === 0 || p.hist[i - 1] == null || v >= p.hist[i - 1]) : v >= 0; return { time: b.time, value: v, color: lwA(upx ? C.up : C.dn, 0.55) }; }));
+        ss.push({ s: hs, nm: p.name, col: C.up, hist: 1 });
+      }
+      p.lines.forEach(x => {
+        const lo = { color: x.col, lineWidth: 1, lastValueVisible: true, crosshairMarkerVisible: false, priceFormat: { type: 'custom', formatter: v => fmtD(v, p.dig), minMove: p.dig === 3 ? 0.001 : p.dig === 1 ? 0.1 : 0.01 } };
+        if (p.lo != null && p.hi != null) lo.autoscaleInfoProvider = () => ({ priceRange: { minValue: p.lo, maxValue: p.hi } });
+        const ls = add(LWC.LineSeries, lo, pi);
+        ls.setData(pts(x.v)); ss.push({ s: ls, nm: x.nm, col: x.col });
+      });
+      const g0 = ss[ss.length - 1] && ss[ss.length - 1].s;
+      if (g0) p.guides.forEach(v => g0.createPriceLine({ price: v, color: C.cross, lineWidth: 1, lineStyle: 2, axisLabelVisible: false }));
+      paneS.push({ p, ss });
+    });
+    const panes = ch.panes(); panes.forEach((pn, j) => { if (pn.setStretchFactor) pn.setStretchFactor(j ? 1 : Math.max(2, 4 - nP)); else if (j) pn.setHeight(LW_PH); });
+  }
+  L.main = main; L.vol = vol; L.bars = bars; L.disp = disp; L.cser = cser; L.ovS = ovS; L.paneS = paneS; L.pct = pct; L.mode = mode;
+  // görünen aralık
+  const ts = ch.timeScale(), n = bars.length, r = st.rng && LW_RNG.find(x => x[0] === st.rng);
+  if (r) {
+    const lastT = bars[n - 1].time;
+    let from;
+    if (r[2] === -1) from = bars[0].time;
+    else if (r[2] === 0) from = Date.UTC(new Date(lastT * 1000).getUTCFullYear(), 0, 1) / 1000;
+    else if (r[2] === 1) { const d0 = Math.floor(lastT / 86400) * 86400; from = d0; }
+    else if (r[2] === 5) { let k = n - 1, days = new Set(); while (k > 0 && (days.add(Math.floor(bars[k].time / 86400)), days.size <= 5)) k--; from = bars[k + 1].time; }
+    else from = lastT - r[2] * 86400;
+    let i0 = bars.findIndex(b => b.time >= from); if (i0 < 0) i0 = 0;
+    ts.setVisibleLogicalRange({ from: i0 - 0.5, to: n - 1 + 3 });
+  } else ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 });
+  const src = intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
+  $('.lw-src', box).textContent = src;
+  lwLegend(box, null);
+  if (nP) requestAnimationFrame(() => requestAnimationFrame(() => { if (box._lw === L) lwLegend(box, null); }));
+  if (!L.ro && window.ResizeObserver) { L.ro = new ResizeObserver(() => { if (box._lw === L && L.paneS && L.paneS.length) requestAnimationFrame(() => lwLegend(box, null)); }); L.ro.observe(plot); }
+}
+// sol üstteki bilgi satırı: imlecin üstündeki mumun açılış / yüksek / düşük / kapanış değeri
+function lwLegend(box, p) {
+  const st = box._bc, L = box._lw, leg = box && $('.lw-leg', box); if (!st || !L || !leg || !L.bars) return;
+  const bars = L.bars, n = bars.length;
+  let i = n - 1;
+  if (p && p.time != null) { const t = p.time; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].time <= t) lo = m; else hi = m - 1; } i = lo; }
+  const b = bars[i], d = L.disp[i] || b, pv = i ? bars[i - 1].close : b.open, chg = b.close - pv, cp = pv ? chg / pv * 100 : 0;
+  const ivT = (LW_IV.find(x => x[0] === st.iv) || [0, ''])[1], cls = chg >= 0 ? 'up-t' : 'down-t';
+  let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}</span>`;
+  if (L.pct) {
+    h += `<span><i style="background:${BC_COL[0]}"></i><b>${fmtPx(b.close)}</b> <b class="${cls}">${fmtPct(cp)}</b></span>`;
+    for (const { x } of L.cser) {
+      let lo = 0, hi = x.b.length - 1; const t = b.time;
+      if (x.b[0].time > t) { h += `<span class="lw-cs"><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} —</span>`; continue; }
+      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (x.b[m].time <= t) lo = m; else hi = m - 1; }
+      const a = x.b[lo], ap = lo ? x.b[lo - 1].close : a.open, ac = ap ? (a.close / ap - 1) * 100 : 0;
+      h += `<span class="lw-cs"><i style="background:${x.col}"></i>${esc(bcNameOf(x.s))} <b>${fmtPx(a.close)}</b> <b class="${ac >= 0 ? 'up-t' : 'down-t'}">${fmtPct(ac)}</b></span>`;
+    }
+    h += '</div><div class="lw-l2">Eksen: görünen ilk güne göre yüzde değişim</div>';
+  } else {
+    h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
+    if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${b.live && !b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
+    if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
+  }
+  leg.innerHTML = h;
+  // gösterge panellerinin başlıkları
+  if (L.paneS.length) {
+    const pr = $('.lw-plot', box).getBoundingClientRect(), pns = L.chart.panes();
+    let top = pns[0].getHeight() + 1;
+    let ph = $$('.lw-pl', box);
+    if (ph.length !== L.paneS.length) { $$('.lw-pl', box).forEach(x => x.remove()); L.paneS.forEach(() => { const e = document.createElement('div'); e.className = 'lw-pl'; $('.lw-plot', box).appendChild(e); }); ph = $$('.lw-pl', box); }
+    L.paneS.forEach(({ p, ss }, j) => {
+      const el = ph[j], pe = pns[j + 1] && pns[j + 1].getHTMLElement && pns[j + 1].getHTMLElement();
+      el.style.top = ((pe ? pe.getBoundingClientRect().top - pr.top : top) + 4) + 'px';
+      const vals = ss.filter(x => !x.hist).map(x => `<b style="color:${x.col}">${fmtD(p.lines.find(l => l.nm === x.nm)?.v[i], p.dig)}</b>`).join(' ');
+      const hv = p.hist ? p.hist[i] : null;
+      el.innerHTML = `${esc(p.name)} ${vals}${p.hist && !p.lines.length ? ` <b class="${hv >= 0 ? 'up-t' : 'down-t'}">${fmtD(hv, p.dig)}</b>` : ''}`;
+      top += L.chart.panes()[j + 1] ? L.chart.panes()[j + 1].getHeight() + 1 : LW_PH;
+    });
+  } else $$('.lw-pl', box).forEach(x => x.remove());
+}
+// canlı fiyat gelince açık grafiklerin son mumu güncellenir; tema / renk ayarı değişince yeniden çizilir
+document.addEventListener('pvx:bist', () => { $$('.lw').forEach(w => { const box = w.parentElement; if (box && box._lw) lwLive(box); }); });
+new MutationObserver(() => $$('.lw').forEach(w => { const box = w.parentElement; if (box && box._lw) lwDraw(box); })).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+document.addEventListener('fullscreenchange', () => $$('.lw').forEach(w => w.classList.toggle('lw-fsx', document.fullscreenElement === w)));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $$('.lw.lw-max').forEach(w => w.classList.remove('lw-max')); });
 
 /* kayan şeridin solunda BIST 100 ve BIST 30 (TradingView şeridi BIST göstermiyor) */
 function renderTapeBist() {
