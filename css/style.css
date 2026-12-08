@@ -1649,3 +1649,4 @@ body.col-lock{overflow:hidden}
 .bc-plot.bc-lt .bc-ax{fill:#6b7280}.bc-plot.bc-lt .bc-grid{stroke:#e5e7eb}.bc-plot.bc-lt .bc-pn{fill:#1f2430}
 .bc-plot.bc-lt .cu.hol rect{fill:transparent}
 @media (max-width:640px){.bc-setm{position:fixed;left:10px;right:10px;bottom:10px;top:auto;width:auto;z-index:1500;box-shadow:0 -6px 40px rgba(0,0,0,.25)}}
+.col-wait{margin:0 0 8px;padding:8px 10px;border-radius:9px;background:var(--soft)}

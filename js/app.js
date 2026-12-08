@@ -2337,6 +2337,7 @@ function renderBV() {
     `<tr><td colspan="${cols.length}" class="note">Bu filtrelere uyan ${noun} yok.</td></tr>`;
   $('#bvMore').hidden = list.length <= bv.lim;
   $('#bvCount').textContent = `${F[0].format(list.length)} ${noun}`;
+  if (bv.tab === 'S' && !$('#colSheet').hidden) colRender();
 }
 function bvMeta() {
   if (bv.m === 'kripto') { $('#bvMeta').textContent = `${F[0].format(cRows().length)} kripto para · Fiyatlar canlı (Binance), piyasa değeri ve getiriler: CoinGecko`; return; }
@@ -2461,24 +2462,29 @@ function colRender() {
     return;
   }
   $('#colQ').hidden = false;
-  const gs = COL_G.map(([id, l, cs]) => [id, l, cs.filter(colAv)]).filter(g => g[2].length);
+  const wait = colWait() ? '<p class="note col-wait">Temel veriler (F/K, EPS, temettü, teknikler…) yükleniyor; liste birazdan tamamlanacak.</p>' : '';
+  const gs = COL_G.filter(g => g[0] !== 'fon' || bv.f.kind === 'E').map(([id, l, cs]) => [id, l, cs.filter(colAv)]).filter(g => g[2].length);
   if (q) {
     $('#colTtl').textContent = 'Sütunlar';
     const hits = [...new Set(gs.flatMap(g => g[2]))].filter(c => flFold(colLbl(c) + ' ' + ((MET[c] || {}).t || '')).includes(q));
-    body.innerHTML = hits.map(colItem).join('') || '<p class="note">Bu adla sütun bulunamadı.</p>';
+    body.innerHTML = wait + (hits.map(colItem).join('') || '<p class="note">Bu adla sütun bulunamadı.</p>');
     return;
   }
   if (colSt.v === 'grp') {
     const g = gs.find(x => x[0] === colSt.g); if (!g) { colSt.v = 'root'; return colRender(); }
     $('#colTtl').textContent = g[1];
-    body.innerHTML = g[2].map(colItem).join('');
+    body.innerHTML = wait + g[2].map(colItem).join('');
     return;
   }
   $('#colTtl').textContent = 'Sütunlar';
-  body.innerHTML = gs.map(([id, l, cs]) => `<button type="button" class="col-g" data-g="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${COL_IC[id]}"/></svg><span>${esc(l)}</span><small>${cs.length}</small></button>`).join('')
+  body.innerHTML = wait + gs.map(([id, l, cs]) => `<button type="button" class="col-g" data-g="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${COL_IC[id]}"/></svg><span>${esc(l)}</span><small>${cs.length}</small></button>`).join('')
     + `<button type="button" class="col-reset" id="colReset">Varsayılan sütunlara dön</button>`;
 }
-function colOpen() { colSt = { v: 'root', g: '', t: '' }; $('#colQ').value = ''; $('#colSheet').hidden = false; document.body.classList.add('col-lock'); colRender(); }
+// temel veri dosyası henüz inmediyse (yavaş bağlantı) bekleniyor
+function colWait() { return bv.m !== 'kripto' && !(bv.m === 'bist' ? mkt.bfund : mkt.fund); }
+function colOpen() {
+  if (colWait()) loadFund(bv.m).then(() => { if (!$('#colSheet').hidden) colRender(); });
+  if (bv.m === 'bist' && !mkt.bsig) loadSig().then(() => { if (!$('#colSheet').hidden) colRender(); }); colSt = { v: 'root', g: '', t: '' }; $('#colQ').value = ''; $('#colSheet').hidden = false; document.body.classList.add('col-lock'); colRender(); }
 function colClose() { $('#colSheet').hidden = true; document.body.classList.remove('col-lock'); }
 function colToggle(c) {
   const u = userCols().slice(), i = u.indexOf(c);
