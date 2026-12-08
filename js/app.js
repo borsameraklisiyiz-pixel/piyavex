@@ -3089,7 +3089,8 @@ $('#almForm').addEventListener('submit', e => {
     mod.addEventListener('click', e => { if (e.target === mod) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mod.hidden) close(); });
     // iPhone/iPad ve Mac Safari’de yükleme istemi yok: düğme rehberi açar
-    if (ios || macSafari) show(true);
+    // tarayıcı yükleme istemi vermese de (uygulama içi tarayıcı, Samsung Internet, Firefox…) düğme görünür; o zaman rehber açılır
+    show(true);
     window.pvxInstall = open;
   }
   // çevrimdışı açılışta son sayfayı gösterebilmek ve yüklenebilirlik için hizmet çalışanı
