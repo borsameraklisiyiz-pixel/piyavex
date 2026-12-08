@@ -761,18 +761,30 @@ function startUS() {
 setInterval(() => { if (fhKey) renderUSFlow(); }, 700);
 $('#usSym').addEventListener('change', startUS);
 $('#fhKey').value = fhKey ? '••••••••' : '';
+// anahtar hesaba da kaydedilir (users/{uid}.fh): her cihazda, ana ekran uygulamasında tekrar sorulmaz
+function fhApply(v, msg) {
+  v = typeof v === 'string' ? v.trim().slice(0, 80) : '';
+  if (v === fhKey) return;
+  fhKey = v; store.set('pvx.fh', v);
+  $('#fhKey').value = v ? '••••••••' : '';
+  if (msg) $('#keyMsg').textContent = msg;
+  startUS(); if (v) pollStocks();
+}
+function fhCloud(v) {
+  if (!fbUser || !fbP) return;
+  fbP.then(f => f && f.db.collection('users').doc(fbUser.uid).set({ fh: v, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .catch(e => console.warn('Anahtar hesaba kaydedilemedi', e)));
+}
 $('#keyForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('#fhKey').value.trim();
   if (!v || v.startsWith('•')) return;
-  fhKey = v; store.set('pvx.fh', v);
-  $('#fhKey').value = '••••••••';
-  $('#keyMsg').textContent = 'Anahtar kaydedildi. Hisse fiyatları ve işlem bandı canlı.';
-  startUS(); pollStocks();
+  fhApply(v); fhCloud(fhKey);
+  $('#keyMsg').textContent = fbUser ? 'Anahtar kaydedildi ve hesabınıza eklendi; diğer cihazlarınızda da sorulmayacak.' : 'Anahtar bu tarayıcıya kaydedildi. Giriş yaparsanız tüm cihazlarınızda kullanılır.';
 });
 $('#fhClear').addEventListener('click', () => {
-  fhKey = ''; store.set('pvx.fh', ''); $('#fhKey').value = '';
-  $('#keyMsg').textContent = 'Anahtar silindi.'; startUS();
+  fhApply(''); fhCloud('');
+  $('#keyMsg').textContent = 'Anahtar silindi.';
 });
 startUS();
 
@@ -3283,6 +3295,9 @@ function onUser(u) {
     let first = true;
     fbUnsub = ref.onSnapshot(snap => {
       const d = snap.exists ? snap.data() : {}, cloud = Array.isArray(d.favs) ? d.favs : null;
+      // Finnhub anahtarı: hesapta varsa onu kullan; yoksa bu cihazdakini hesaba yükle
+      if (typeof d.fh === 'string') { if (!snap.metadata.hasPendingWrites && d.fh !== fhKey) fhApply(d.fh, d.fh ? 'Anahtar hesabınızdan yüklendi.' : ''); }
+      else if (fhKey && cloud && !snap.metadata.hasPendingWrites) fhCloud(fhKey);
       if (first) {
         first = false;
         if (cloud) { favSet(cloud); fbSyncSet(true); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir

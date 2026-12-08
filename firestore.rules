@@ -5,8 +5,10 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['favs', 'email', 'updated'])
-        && request.resource.data.favs is list && request.resource.data.favs.size() <= 200;
+        && request.resource.data.keys().hasOnly(['favs', 'email', 'updated', 'fh'])
+        && request.resource.data.favs is list && request.resource.data.favs.size() <= 200
+        // fh: kullanıcının kendi Finnhub anahtarı (tüm cihazlarında tekrar sorulmasın diye)
+        && (!('fh' in request.resource.data) || (request.resource.data.fh is string && request.resource.data.fh.size() <= 80));
     }
   }
 }

@@ -25,9 +25,25 @@ jobs:
         if: env.HAS_KEY == 'true'
         with:
           ref: main
+          fetch-depth: 2
       - uses: FirebaseExtended/action-hosting-deploy@v0
         if: env.HAS_KEY == 'true'
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: piyavex-45bc0
           channelId: live
+      - name: Firestore güvenlik kuralları (yalnız firestore.rules değişince)
+        if: env.HAS_KEY == 'true' && github.event_name != 'workflow_run'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          git fetch -q --depth=2 origin main || true
+          if [ "${{ github.event_name }}" = "push" ] && ! git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qx firestore.rules; then
+            echo "firestore.rules değişmedi; atlandı."; exit 0
+          fi
+          set +e
+          f="$RUNNER_TEMP/sa.json"; printf '%s' "$SA" > "$f"
+          GOOGLE_APPLICATION_CREDENTIALS="$f" npx -y firebase-tools@13 deploy --only firestore:rules --project piyavex-45bc0 --non-interactive
+          rc=$?; shred -u "$f" 2>/dev/null || rm -f "$f"; exit $rc
