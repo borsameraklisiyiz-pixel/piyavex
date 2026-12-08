@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=bccdd24b">
+<link rel="stylesheet" href="css/style.css?v=dfd7efaf">
 </head>
 <body>
 
@@ -83,9 +83,11 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#alim-satim" data-area="kripto">Canlı İşlemler</a>
       <a href="#karsilastir" data-area="kripto">Karşılaştır</a>
       <a href="#haberler">Haberler</a>
+      <button type="button" class="inst-nav" id="instNav" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Uygulamayı yükle</button>
     </nav>
     <div class="status" id="status" data-area="kripto" title="Canlı veri bağlantısı"><i></i><span>Bağlanıyor</span></div>
     <a class="pf-btn" id="pfBtn" href="#portfoy" title="Portföyüm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4"/><circle cx="16.5" cy="14" r="1.2"/></svg><span>Portföyüm</span><b id="pfBtnV"></b></a>
+    <button class="inst-btn" id="instBtn" type="button" hidden title="Sinanla Finans’ı uygulama olarak yükle" aria-label="Uygulamayı yükle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>Uygulamayı yükle</span></button>
     <button class="acct-btn" id="acctBtn" type="button" hidden><span>Giriş yap</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
@@ -864,6 +866,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </div>
 
+<div class="inst-bar" id="instBar" hidden role="region" aria-label="Uygulamayı yükle"><img src="/icon-192.png" alt="" width="40" height="40"><div><b>Sinanla Finans uygulaması</b><small>Ana ekrana ekleyin, uygulama gibi açılsın</small></div><button type="button" class="inst-bar-go" id="instBarGo">Yükle</button><button type="button" class="inst-bar-x" id="instBarX" aria-label="Kapat">×</button></div>
 <button class="fav-btn" id="favBtn" type="button" aria-expanded="false" aria-controls="favPanel">★ Favoriler</button>
 <aside class="fav-panel" id="favPanel" aria-label="Favoriler">
   <div class="fav-head"><h3>Favoriler</h3>
@@ -895,6 +898,40 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </form>
     <ul class="alm-list" id="almOwn"></ul>
     <p class="note">Alarm, site bir sekmede açıkken çalışır: fiyat hedefe ulaşınca ses, ekranda uyarı ve izin verdiyseniz bildirim gelir. Alarmlar bu cihazda saklanır. Fiyatlar gecikmeli olabilir (kripto canlı).</p>
+  </div>
+</div>
+
+<div class="modal" id="instModal" hidden role="dialog" aria-modal="true" aria-labelledby="instTitle">
+  <div class="modal-box inst-box">
+    <button type="button" class="modal-x" id="instX" aria-label="Kapat">×</button>
+    <div class="inst-hd"><img src="/icon-192.png" alt="" width="56" height="56"><div><h3 id="instTitle">Sinanla Finans uygulaması</h3><p class="mute">Ana ekranınıza ya da masaüstünüze ekleyin; kendi penceresinde, adres çubuğu olmadan bir uygulama gibi açılır. Mağazadan indirme gerekmez, yer kaplamaz, her zaman güncel kalır.</p></div></div>
+    <div class="inst-os" id="instIos" hidden>
+      <b>iPhone / iPad</b>
+      <ol>
+        <li>Bu sayfayı <b>Safari</b>’de açın (Chrome’da da olur).</li>
+        <li>Alttaki ya da üstteki <b>Paylaş</b> düğmesine dokunun <span class="inst-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span></li>
+        <li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>’yi seçin.</li>
+        <li>Sağ üstteki <b>Ekle</b>’ye dokunun. Simge ana ekranınızda belirir.</li>
+      </ol>
+    </div>
+    <div class="inst-os" id="instAnd" hidden>
+      <b>Android</b>
+      <ol>
+        <li>Chrome’da sağ üstteki <b>⋮</b> menüsünü açın.</li>
+        <li><b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>’ye dokunun.</li>
+        <li><b>Yükle</b> ile onaylayın. Simge uygulamalarınızın arasına eklenir.</li>
+      </ol>
+    </div>
+    <div class="inst-os" id="instPc" hidden>
+      <b>Bilgisayar</b>
+      <ol>
+        <li><b>Chrome / Edge:</b> adres çubuğunun sağındaki <b>yükle</b> simgesine tıklayın ya da menüden <b>Yayınla, kaydet ve paylaş → Sayfayı uygulama olarak yükle</b> (Edge: <b>Uygulamalar → Bu siteyi uygulama olarak yükle</b>).</li>
+        <li><b>Mac’te Safari:</b> <b>Dosya → Dock’a Ekle</b>.</li>
+        <li>Uygulama Başlat menüsünde / Dock’ta ve masaüstünde görünür.</li>
+      </ol>
+    </div>
+    <button type="button" class="btn" id="instGo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg> Şimdi yükle</button>
+    <p class="note">Uygulama bu sitenin kendisidir: aynı veriler, aynı hesap ve favoriler. Kaldırmak için simgeye uzun basıp “Kaldır” demeniz yeterli.</p>
   </div>
 </div>
 
@@ -987,6 +1024,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=7f87c1c0"></script>
+<script src="js/app.min.js?v=0572d88d"></script>
 </body>
 </html>

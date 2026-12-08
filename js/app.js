@@ -3050,6 +3050,53 @@ $('#almForm').addEventListener('submit', e => {
   almSave(); $('#almVal').value = ''; $('#almDir').textContent = 'Alarm kuruldu.'; almRender();
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 });
+// uygulama olarak yükleme (PWA): Android / bilgisayarda tek tıkla, iPhone’da adım adım
+{
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua), macSafari = !ios && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua);
+  const btn = $('#instBtn'), mod = $('#instModal');
+  let ev = null;
+  const bar = $('#instBar'), nav = $('#instNav');
+  const show = on => {
+    const v = !!on && !standalone() && location.protocol !== 'file:';
+    if (btn) btn.hidden = !v;
+    if (nav) nav.hidden = !v;
+    // dar ekranda üstte yer yok: bir kez alttan küçük bir şerit (kapatılınca 30 gün gösterilmez)
+    if (bar) bar.hidden = !v || Date.now() - (+store.get('pvx.instX', 0) || 0) < 30 * 864e5;
+  };
+  const open = () => {
+    $('#instIos').hidden = !ios; $('#instAnd').hidden = !android || ios; $('#instPc').hidden = ios || android;
+    $('#instGo').hidden = !ev; mod.hidden = false; $('#instX').focus();
+  };
+  const close = () => { mod.hidden = true; };
+  const barOff = () => { if (bar) bar.hidden = true; store.set('pvx.instX', Date.now()); };
+  const go = async () => {
+    if (!ev) { open(); return; }
+    const e = ev; ev = null;
+    try { e.prompt(); const r = await e.userChoice; if (r && r.outcome === 'accepted') { show(false); close(); return; } } catch (_) {}
+    show(false); // istem bir kez kullanılabilir; tarayıcı yenisini verirse düğme yeniden görünür
+  };
+  if (btn && mod) {
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; show(true); if (!mod.hidden) $('#instGo').hidden = false; });
+    window.addEventListener('appinstalled', () => { ev = null; show(false); close(); });
+    btn.addEventListener('click', go);
+    nav && nav.addEventListener('click', () => { const mb = $('#menuBtn'); if (mb && mb.getAttribute('aria-expanded') === 'true') mb.click(); go(); });
+    bar && $('#instBarGo').addEventListener('click', () => { bar.hidden = true; go(); });
+    bar && $('#instBarX').addEventListener('click', barOff);
+    $('#instGo').addEventListener('click', go);
+    $('#instX').addEventListener('click', close);
+    mod.addEventListener('click', e => { if (e.target === mod) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mod.hidden) close(); });
+    // iPhone/iPad ve Mac Safari’de yükleme istemi yok: düğme rehberi açar
+    if (ios || macSafari) show(true);
+    window.pvxInstall = open;
+  }
+  // çevrimdışı açılışta son sayfayı gösterebilmek ve yüklenebilirlik için hizmet çalışanı
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).catch(() => {}); });
+  }
+}
 const almClose = () => { $('#almModal').hidden = true; almK = null; };
 $('#almX').addEventListener('click', almClose);
 $('#almModal').addEventListener('click', e => { if (e.target.id === 'almModal') almClose(); });
