@@ -770,11 +770,9 @@ function fhApply(v, msg) {
   if (msg) $('#keyMsg').textContent = msg;
   startUS(); if (v) pollStocks();
 }
-function fhCloud(v) {
-  if (!fbUser || !fbP) return;
-  fbP.then(f => f && f.db.collection('users').doc(fbUser.uid).set({ fh: v, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
-    .catch(e => console.warn('Anahtar hesaba kaydedilemedi', e)));
-}
+// hesapta 'k:<anahtar>' kaydı; 'k:' = kullanıcı anahtarı sildi
+const fhEntry = () => fhKey ? 'k:' + fhKey : store.get('pvx.fhx', 0) ? 'k:' : null;
+function fhCloud(v) { store.set('pvx.fhx', v ? 0 : 1); if (fbUser) fbSave(true); }
 $('#keyForm').addEventListener('submit', e => {
   e.preventDefault();
   const v = $('#fhKey').value.trim();
@@ -3296,8 +3294,9 @@ function onUser(u) {
     fbUnsub = ref.onSnapshot(snap => {
       const d = snap.exists ? snap.data() : {}, cloud = Array.isArray(d.favs) ? d.favs : null;
       // Finnhub anahtarı: hesapta varsa onu kullan; yoksa bu cihazdakini hesaba yükle
-      if (typeof d.fh === 'string') { if (!snap.metadata.hasPendingWrites && d.fh !== fhKey) fhApply(d.fh, d.fh ? 'Anahtar hesabınızdan yüklendi.' : ''); }
-      else if (fhKey && cloud && !snap.metadata.hasPendingWrites) fhCloud(fhKey);
+      const ke = cloud && cloud.find(k => typeof k === 'string' && k.startsWith('k:'));
+      if (ke != null) { if (!snap.metadata.hasPendingWrites) store.set('pvx.fhx', ke.length > 2 ? 0 : 1); if (!snap.metadata.hasPendingWrites && ke.slice(2) !== fhKey) fhApply(ke.slice(2), ke.length > 2 ? 'Anahtar hesabınızdan yüklendi.' : ''); }
+      else if (fhKey && cloud && !snap.metadata.hasPendingWrites) fbSave(true);   // bu cihazdaki anahtar hesaba
       if (first) {
         first = false;
         if (cloud) { favSet(cloud); fbSyncSet(true); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
@@ -3312,7 +3311,7 @@ function fbSave(now) {
   if (!fbUser || !fbP) return;
   clearTimeout(fbSaveT);
   fbSaveT = setTimeout(() => fbP.then(f => f && f.db.collection('users').doc(fbUser.uid)
-    .set({ favs, email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .set({ favs: fhEntry() != null ? [...favs.slice(0, 199), fhEntry()] : favs, email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .then(() => fbSyncSet(true), e => { console.warn('Firestore kayıt', e); fbSyncSet(false, e); })), now ? 0 : 600);
 }
 function favSet(list) {
