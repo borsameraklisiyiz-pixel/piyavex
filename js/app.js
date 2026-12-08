@@ -3067,6 +3067,14 @@ $('#almForm').addEventListener('submit', e => {
   };
   const open = () => {
     $('#instIos').hidden = !ios; $('#instAnd').hidden = !android || ios; $('#instPc').hidden = ios || android;
+    if (ios) {
+      // iOS: Safari ve Chrome’da ana ekrana ekleme var; uygulama içi tarayıcıda yok → Safari’de aç
+      const chr = /CriOS/.test(ua), oth = /FxiOS|EdgiOS|OPiOS/.test(ua), saf = !chr && !oth && /Safari\//.test(ua) && /Version\//.test(ua);
+      const iab = !saf && !chr && !oth;
+      $('#instSaf').hidden = saf; $('#instChr').hidden = chr || iab;
+      $('#instChrOl').hidden = !chr; $('#instSafOl').hidden = chr; $('#instIab').hidden = !iab;
+      if (iab) $('#instSafOl').before($('#instIab'));
+    }
     $('#instGo').hidden = !ev; mod.hidden = false; $('#instX').focus();
   };
   const close = () => { mod.hidden = true; };
@@ -3086,6 +3094,11 @@ $('#almForm').addEventListener('submit', e => {
     bar && $('#instBarX').addEventListener('click', barOff);
     $('#instGo').addEventListener('click', go);
     $('#instX').addEventListener('click', close);
+    $('#instCopy').addEventListener('click', async e => {
+      const u = 'https://sinanlafinans.web.app/', b = e.currentTarget;
+      try { await navigator.clipboard.writeText(u); b.textContent = 'Kopyalandı ✓'; } catch (_) { prompt('Bağlantı:', u); }
+      setTimeout(() => { b.textContent = 'Bağlantıyı kopyala'; }, 2000);
+    });
     mod.addEventListener('click', e => { if (e.target === mod) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mod.hidden) close(); });
     // iPhone/iPad ve Mac Safari’de yükleme istemi yok: düğme rehberi açar

@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=dfd7efaf">
+<link rel="stylesheet" href="css/style.css?v=9cdcbdbc">
 </head>
 <body>
 
@@ -907,12 +907,22 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="inst-hd"><img src="/icon-192.png" alt="" width="56" height="56"><div><h3 id="instTitle">Sinanla Finans uygulaması</h3><p class="mute">Ana ekranınıza ya da masaüstünüze ekleyin; kendi penceresinde, adres çubuğu olmadan bir uygulama gibi açılır. Mağazadan indirme gerekmez, yer kaplamaz, her zaman güncel kalır.</p></div></div>
     <div class="inst-os" id="instIos" hidden>
       <b>iPhone / iPad</b>
-      <ol>
-        <li>Bu sayfayı <b>Safari</b>’de açın (Chrome’da da olur).</li>
-        <li>Alttaki ya da üstteki <b>Paylaş</b> düğmesine dokunun <span class="inst-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span></li>
+      <div class="inst-open" id="instOpen">
+        <a class="inst-ob" id="instSaf" href="x-safari-https://sinanlafinans.web.app/">Safari’de aç</a>
+        <a class="inst-ob" id="instChr" href="googlechromes://sinanlafinans.web.app/">Chrome’da aç</a>
+        <button type="button" class="inst-ob ghost" id="instCopy">Bağlantıyı kopyala</button>
+      </div>
+      <ol id="instSafOl">
+        <li><b>Safari</b>’de alttaki <b>Paylaş</b> düğmesine dokunun <span class="inst-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span> (görünmüyorsa önce alttaki <b>•••</b> düğmesine dokunun).</li>
         <li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>’yi seçin.</li>
+        <li><b>Web Uygulaması olarak aç</b> açık kalsın, sağ üstteki <b>Ekle</b>’ye dokunun. Simge ana ekranınızda belirir.</li>
+      </ol>
+      <ol id="instChrOl" hidden>
+        <li><b>Chrome</b>’da adres çubuğunun sağındaki <b>Paylaş</b> düğmesine dokunun <span class="inst-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span></li>
+        <li><b>Ana Ekrana Ekle</b>’yi seçin (görünmüyorsa <b>Daha fazla</b>’ya dokunun).</li>
         <li>Sağ üstteki <b>Ekle</b>’ye dokunun. Simge ana ekranınızda belirir.</li>
       </ol>
+      <p class="inst-iab" id="instIab" hidden>Sayfa bir uygulamanın (WhatsApp, Instagram…) içinde açıldı; buradan ana ekrana eklenemez. Yukarıdaki <b>Safari’de aç</b> düğmesine dokunun, sonra şu adımları izleyin:</p>
     </div>
     <div class="inst-os" id="instAnd" hidden>
       <b>Android</b>
@@ -1026,6 +1036,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=cb9800ee"></script>
+<script src="js/app.min.js?v=4d7bd3d1"></script>
 </body>
 </html>
