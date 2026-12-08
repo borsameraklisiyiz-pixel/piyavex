@@ -4875,7 +4875,8 @@ $('#areaSw').addEventListener('click', e => { const b = e.target.closest('button
 var rk = { t: null, n: 45 };
 {
   // eski bölümler sekmelerin içine taşınır (sayfa akışından kalkar)
-  const ka = $('#kim-aldi'), yc = $('#yatirsaydin');
+  const ka = $('#kim-aldi'), yc = $('#yatirsaydin'), ipo = $('#halka-arz');
+  if (ipo) { $('#rkIpo').appendChild(ipo); ipo.classList.add('rk-in'); }
   if (ka) { $('#rkKa').appendChild(ka); ka.classList.add('rk-in'); }
   if (yc) { $('#rkYc').appendChild(yc); yc.classList.add('rk-in'); }
 }
@@ -4921,7 +4922,7 @@ function rkTab(t) {
   if (!t) return;
   rk.t = t;
   $$('#rkTabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#rkRank').hidden = !RK_T[t]; $('#rkKa').hidden = t !== 'ka'; $('#rkYc').hidden = t !== 'yc';
+  $('#rkRank').hidden = !RK_T[t]; $('#rkKa').hidden = t !== 'ka'; $('#rkYc').hidden = t !== 'yc'; $('#rkIpo').hidden = t !== 'ipo';
   if (RK_T[t]) rkRender();
   else window.dispatchEvent(new Event('resize'));   // sekme açılınca içindeki grafikler boyutlansın
 }
@@ -4933,9 +4934,9 @@ document.addEventListener('pvx:area', () => rkTab(rk.t));
 document.addEventListener('pvx:live', () => { if (RK_T[rk.t]) rkRender(); });
 // eski bağlantılar (#kim-aldi, #yatirsaydin) ilgili sekmeyi açar
 document.addEventListener('click', e => {
-  const l = e.target.closest('a[href="#kim-aldi"],a[href="#yatirsaydin"],a[href="#siralamalar"]'); if (!l) return;
+  const l = e.target.closest('a[href="#kim-aldi"],a[href="#yatirsaydin"],a[href="#siralamalar"],a[href="#halka-arz"]'); if (!l) return;
   e.preventDefault();
-  const hr = l.getAttribute('href'), t = hr === '#kim-aldi' ? 'ka' : hr === '#yatirsaydin' ? 'yc' : RK_T[rk.t] ? rk.t : 'h52';
+  const hr = l.getAttribute('href'), t = hr === '#kim-aldi' ? 'ka' : hr === '#yatirsaydin' ? 'yc' : hr === '#halka-arz' ? 'ipo' : RK_T[rk.t] ? rk.t : 'h52';
   if (!visibleIn($('#rkTabs [data-t="' + t + '"]'), area)) setArea('us');
   rkTab(t);
   // menü kapanıp alan değişince düzen oturur; sonra kaydır
@@ -4943,7 +4944,7 @@ document.addEventListener('click', e => {
 });
 {
   const h = location.hash;
-  setTimeout(() => { rkTab(h === '#kim-aldi' ? 'ka' : h === '#yatirsaydin' ? 'yc' : 'h52'); if (h === '#kim-aldi' || h === '#yatirsaydin') $('#siralamalar').scrollIntoView(); }, 0);
+  setTimeout(() => { rkTab(h === '#kim-aldi' ? 'ka' : h === '#yatirsaydin' ? 'yc' : h === '#halka-arz' ? 'ipo' : 'h52'); if (h === '#kim-aldi' || h === '#yatirsaydin' || h === '#halka-arz') $('#siralamalar').scrollIntoView(); }, 0);
 }
 
 // gizli bir bölüme giden bağlantı: o bölümün alanına geç
