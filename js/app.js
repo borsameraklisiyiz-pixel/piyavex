@@ -165,9 +165,42 @@ const chart = sym => {
   if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
   tv('tvChart', 'advanced-chart', {
     autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: THM(), style: '1',
-    allow_symbol_change: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
+    allow_symbol_change: false, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
   });
 };
+/* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
+   BIST hisse/endeks/fon → sitenin kendi grafiği; ABD hisse ve ETF → TradingView; kripto → Binance paritesi */
+var chSugL = [], chSugI = 0;
+function chSugFind(q0) {
+  const q = q0.trim().toLocaleUpperCase('tr').replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''); if (!q) return [];
+  const C = [], sc = (s, n) => s === q ? 10 : s.startsWith(q) ? 6 - Math.min(3, s.length - q.length) * 0.5 : s.includes(q) ? 2 : String(n || '').toLocaleUpperCase('tr').includes(q) ? 1 : 0;
+  for (const x of (typeof mkt !== 'undefined' && mkt.brows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + 0.3 + Math.min(1, (x.tv || 0) / 1e10), 'BIST:' + x.s, x.s, cleanCo(x.n), x.t === 'X' ? 'BIST endeksi' : x.t === 'E' ? 'Borsa İstanbul fonu' : 'Borsa İstanbul']); }
+  for (const x of (typeof mkt !== 'undefined' && mkt.rows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + Math.min(1, (x.cap || x.aum / 1e6 || 0) / 1e6), x.s, x.s, cleanCo(x.n), x.t === 'E' ? 'ABD ETF' : 'ABD hissesi']); }
+  for (const s of Object.keys(prices)) { const r = sc(s, coinName(s)); if (r) C.push([r + (rankOf(s) <= 50 ? 0.8 : 0), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto']); }
+  C.sort((a, b) => b[0] - a[0]);
+  const seen = new Set(); return C.filter(c => !seen.has(c[1]) && seen.add(c[1])).slice(0, 8);
+}
+function chSugShow() {
+  const ul = $('#chSug'), q = $('#chQ').value; chSugL = chSugFind(q); chSugI = 0;
+  const wait = q.trim() && !chSugL.length && !(mkt.brows || []).length;
+  ul.innerHTML = chSugL.map((c, i) => `<li role="option" data-sym="${esc(c[1])}" class="${i === chSugI ? 'on' : ''}" aria-selected="${i === chSugI}"><b>${esc(c[2])}</b><span>${esc(c[3])}</span><small>${esc(c[4])}</small></li>`).join('')
+    || (q.trim() ? `<li class="none">${wait ? 'Liste yükleniyor…' : 'Bulunamadı'}</li>` : '');
+  ul.hidden = !ul.innerHTML; $('.ch-srch').setAttribute('aria-expanded', !ul.hidden);
+}
+function chGo(sym, label) {
+  $('#chQ').value = ''; $('#chSug').hidden = true; $('.ch-srch').setAttribute('aria-expanded', false);
+  $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
+  chart(sym); $('#tvChart').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('#chQ').addEventListener('focus', () => { bvStart(); loadBist().then(() => { if (document.activeElement === $('#chQ')) chSugShow(); }); });
+$('#chQ').addEventListener('input', chSugShow);
+$('#chQ').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!chSugL.length) return; e.preventDefault(); chSugI = (chSugI + (e.key === 'ArrowDown' ? 1 : chSugL.length - 1)) % chSugL.length; $$('#chSug li').forEach((li, i) => { li.classList.toggle('on', i === chSugI); li.setAttribute('aria-selected', i === chSugI); }); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (chSugL[chSugI]) chGo(chSugL[chSugI][1]); }
+  else if (e.key === 'Escape') { $('#chSug').hidden = true; }
+});
+$('#chSug').addEventListener('mousedown', e => { const li = e.target.closest('li[data-sym]'); if (li) { e.preventDefault(); chGo(li.dataset.sym); } });
+$('#chQ').addEventListener('blur', () => setTimeout(() => { $('#chSug').hidden = true; }, 150));
 { // ilk grafik: kayıtlı piyasa alanının ilk sekmesi
   let a0 = null; try { a0 = localStorage.getItem('pvx-area'); } catch { /* yok */ }
   const c0 = { us: 'FOREXCOM:NSXUSD', etf: 'AMEX:SPY', fon: 'BIST:USDTRY', kripto: 'BINANCE:BTCUSDT' }[a0] || 'BIST:XU100';
