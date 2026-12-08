@@ -1982,6 +1982,8 @@ function fmtMet(k, v, x) {
     case 'gun': return v ? `<span class="${k === 'dnd' ? 'down-t' : 'up-t'}">${F[0].format(v)} gün</span>` : '<span class="mute">0</span>';
     case 'hf': return v ? `<span class="${k === 'wdn' ? 'down-t' : 'up-t'}">${F[0].format(v)} hafta</span>` : '<span class="mute">0</span>';
     case 'ord': return v > 0 ? '<span class="up-t">Yükselen</span>' : v < 0 ? '<span class="down-t">Düşen</span>' : '<span class="mute">Karışık</span>';
+    case 'txt': return esc(String(v));
+    case 'dt': return new Date(v * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
     case 'xs': { const g = v >= 0 ? v : -v - 0.5; return `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v >= 0 ? '↑' : '↓'} ${g ? F[0].format(g) + ' gün önce' : 'bugün'}</span>`; }
   }
   return esc(String(v));
@@ -2133,6 +2135,7 @@ function cmpOk(x, k) {
   return m[2] === '>' ? a < b : a > b;
 }
 function bvVal(x, k) {
+  if (k.startsWith('x_')) return xVal(x, k);
   if (k === 'per') return rowPer(x, bv.per);
   if (k.startsWith('p:')) return rowPer(x, k.slice(2));
   if (k === 'ch') return x.c;
@@ -2153,7 +2156,11 @@ function bvCols() {
   if (bv.tab === 'S') {
     const cmpK = Object.keys(bv.f).filter(f => f.startsWith('cmp:') && bv.f[f]).flatMap(f => f.slice(4).split(/[<>]/));
     const act = Object.keys(bv.f).filter(f => f !== 'kind' && !f.startsWith('cmp:') && bv.f[f] && (MET[f] || f === 'sec'));
-    const extra = [...new Set([...userCols(), ...act, ...cmpK])].filter(c => c !== 'px' && c !== 'ch' && metHas(c));
+    const uc = userCols();
+    if (uc.some(c => c.startsWith('x_'))) xMeta();
+    const extra = [...new Set([...uc, ...act, ...cmpK])].filter(c => c !== 'px' && c !== 'ch' && metHas(c));
+    extra.forEach(c => { if (c.startsWith('x_')) xNeed(c); });
+    const sk = (bv.sort[skey()] || [])[0]; if (sk && sk.startsWith('x_') && extra.includes(sk)) xNeed(sk);
     return ['rank', 'name', 'px', ...extra, 'add'];
   }
   if (k === 'E') return bv.m === 'us' ? ['rank', 'name', 'px', 'per', 'aum', 'er', 'f1m', 'av', 'spark'] : ['rank', 'name', 'px', 'per', 'tv', 'vol', 'er', 'spark'];
@@ -2162,6 +2169,7 @@ function bvCols() {
 // bu piyasada hiç verisi olmayan ölçüt gizlenir (ör. ABD'de EMA 8, BIST'te temettü süreklilik yılı)
 const metHasC = {};
 function metHas(f) {
+  if (f.startsWith('x_')) return xHas(f);
   const kd = kindNow(), rows = srcRows(), key = `${bv.m}|${kd}|${f}|${rows.length}|${mkt.bsig ? 1 : 0}|${bv.m === 'bist' ? (mkt.bfund ? 1 : 0) : (mkt.fund ? 1 : 0)}|${bv.m === 'kripto' ? Object.keys(cgMeta).length : ''}`;
   if (!(key in metHasC)) metHasC[key] = f === 'sec' ? bv.m !== 'kripto' : (!MET[f] && !f.startsWith('p:')) || rows.some(x => x.t === kd && bvVal(x, f) != null);
   return metHasC[key];
@@ -2181,7 +2189,7 @@ function bvList() {
   }
   const [k, dir] = bv.sort[skey()];
   if ((bv.tab === 'H' || bv.tab === 'E') && !q && (k === 'c' || k === 'rv' || k === 'per' || k.startsWith('p:'))) list = list.filter(liquid);
-  const str = k === 'n' || k === 'sec';
+  const str = k === 'n' || k === 'sec' || (MET[k] || {}).f === 'txt';
   return list.slice().sort((a, b) => {
     const va = bvVal(a, k), vb = bvVal(b, k);
     if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
@@ -2433,6 +2441,28 @@ var COL_G = [
   ['fon', 'Fon bilgileri', ['aum', 'er', 'f1m', 'f3m', 'f1y', 'nav']],
 ];
 var colSt = { v: 'root', g: '', t: '' };
+/* ek sütunlar: katalog data/scr_fields.json ([anahtar, TradingView alanı, grup, ad, biçim]); her alanın verisi canlı daldaki x/{us|bist}/{anahtar}.json */
+var XF = { cat: null, ok: null, g: {}, d: {} };
+function xMeta() {
+  return memo('xmeta', () => Promise.all([repoGet('data/scr_fields.json'), liveGet('x/_ok.json', 6e5)]).then(([c, ok]) => {
+    XF.cat = Array.isArray(c) ? c : []; XF.ok = ok || {};
+    for (const [k, tv, g, l, f] of XF.cat) { if (!MET[k]) MET[k] = { l, f, t: tv }; (XF.g[g] = XF.g[g] || []).push(k); }
+    if (!$('#colSheet').hidden) colRender();
+    if (bv.tab === 'S' && userCols().some(c => c.startsWith('x_'))) renderBV();
+  }));
+}
+function xHas(k) {
+  if (!XF || !XF.ok || !MET[k] || bv.m === 'kripto' || kindNow() !== 'H') return false;
+  const o = XF.ok[bv.m]; return !!(o && o[k]);
+}
+function xNeed(k) {
+  const m = bv.m;
+  return memo('x|' + m + '|' + k, () => liveGet(`x/${m}/${k}.json`, 36e5).then(j => { XF.d[m + '|' + k] = j || {}; renderBV(); }));
+}
+function xVal(x, k) {
+  const d = XF && XF.d[x.m + '|' + k]; if (!d) return null;
+  const v = d[x.s]; return v == null ? null : v;
+}
 function colLbl(c) {
   if (c === '@e') return 'Üssel hareketli ortalama (EMA)';
   if (c === '@s') return 'Basit hareketli ortalama (SMA)';
@@ -2463,7 +2493,7 @@ function colRender() {
   }
   $('#colQ').hidden = false;
   const wait = colWait() ? '<p class="note col-wait">Temel veriler (F/K, EPS, temettü, teknikler…) yükleniyor; liste birazdan tamamlanacak.</p>' : '';
-  const gs = COL_G.filter(g => g[0] !== 'fon' || bv.f.kind === 'E').map(([id, l, cs]) => [id, l, cs.filter(colAv)]).filter(g => g[2].length);
+  const gs = COL_G.filter(g => g[0] !== 'fon' || bv.f.kind === 'E').map(([id, l, cs]) => [id, l, [...cs, ...(XF.g[id] || [])].filter(colAv)]).filter(g => g[2].length);
   if (q) {
     $('#colTtl').textContent = 'Sütunlar';
     const hits = [...new Set(gs.flatMap(g => g[2]))].filter(c => flFold(colLbl(c) + ' ' + ((MET[c] || {}).t || '')).includes(q));
@@ -2483,6 +2513,7 @@ function colRender() {
 // temel veri dosyası henüz inmediyse (yavaş bağlantı) bekleniyor
 function colWait() { return bv.m !== 'kripto' && !(bv.m === 'bist' ? mkt.bfund : mkt.fund); }
 function colOpen() {
+  xMeta();
   if (colWait()) loadFund(bv.m).then(() => { if (!$('#colSheet').hidden) colRender(); });
   if (bv.m === 'bist' && !mkt.bsig) loadSig().then(() => { if (!$('#colSheet').hidden) colRender(); }); colSt = { v: 'root', g: '', t: '' }; $('#colQ').value = ''; $('#colSheet').hidden = false; document.body.classList.add('col-lock'); colRender(); }
 function colClose() { $('#colSheet').hidden = true; document.body.classList.remove('col-lock'); }

@@ -135,18 +135,22 @@ CFD_TICK = ['TVC:GOLD', 'TVC:SILVER', 'TVC:UKOIL', 'TVC:USOIL', 'TVC:DXY', 'TVC:
 US_IDX = ['SP:SPX', 'NASDAQ:NDX', 'DJ:DJI', 'NASDAQ:IXIC', 'TVC:RUT', 'CBOE:VIX']
 
 
-def tv_scan(market, payload):
+def tv_scan(market, payload, tries=40):
     """TradingView tarayıcısından satırlar: [(sembol, {alan: değer})]. Bilinmeyen alanı atıp yeniden dener."""
     cols = list(payload['columns'])
     hdr = {'User-Agent': UA, 'Content-Type': 'application/json', 'Accept': 'application/json',
            'Origin': 'https://www.tradingview.com', 'Referer': 'https://www.tradingview.com/'}
-    for i in range(40):
+    for i in range(tries):
         req = urllib.request.Request(TVS + market + '/scan', data=json.dumps(dict(payload, columns=cols)).encode(), headers=hdr)
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
                 j = json.loads(r.read())
         except urllib.error.HTTPError as e:
             msg = e.read().decode('utf-8', 'replace')
+            try:
+                msg += ' ' + str(json.loads(msg).get('error') or '')
+            except Exception:  # noqa: BLE001
+                pass
             bad = [c for c in cols if f'"{c}"' in msg or f' {c}' in msg]
             if e.code == 400 and bad:
                 print(f'{market}: bilinmeyen alan atlandı: {bad[0]}', file=sys.stderr)
@@ -657,6 +661,69 @@ def eco_cal(out, now):
                                  'e': ev}, ensure_ascii=False, separators=(',', ':')))
 
 
+def ext_scan(out, now):
+    """Tarayıcının ek sütunları (data/scr_fields.json kataloğu): her alan ayrı dosya, x/{us|bist}/{anahtar}.json = {sembol: değer}.
+    Saatte bir yenilenir; TradingView'in tanımadığı alanlar atlanır, _ok.json gelen alanları ve dolu satır sayısını tutar."""
+    okf = out / 'x' / '_ok.json'
+    try:
+        old = json.loads(okf.read_text())
+        age = time.time() - dt.datetime.strptime(old['t'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc).timestamp()
+        if age < 55 * 60:
+            return
+    except Exception:  # noqa: BLE001
+        old = {}
+    cat = json.loads((Path(__file__).resolve().parent.parent / 'data' / 'scr_fields.json').read_text(encoding='utf-8'))
+    ok = {'t': now}
+    for mk, market in (('us', 'america'), ('bist', 'turkey')):
+        flt = [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']}]
+        if mk == 'us':
+            flt.append({'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX']})
+        vals, got = {}, {}
+        for i in range(0, len(cat), 50):
+            part = cat[i:i + 50]
+            cols = ['name'] + [c[1] for c in part]
+            try:
+                rows = tv_scan(market, {'columns': cols, 'range': [0, 9000], 'filter': flt,
+                                        'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'}}, tries=len(cols) + 6)
+            except Exception as e:  # noqa: BLE001
+                print(f'ek sütunlar ({mk}) alınamadı:', e, file=sys.stderr)
+                continue
+            for key, tvf, _g, _l, fm in part:
+                d = {}
+                for _, x in rows:
+                    s, v = x.get('name'), x.get(tvf)
+                    if not s or v is None:
+                        continue
+                    if isinstance(v, str):
+                        if fm == 'txt' and v.strip():
+                            d[s] = v.strip()[:60]
+                        continue
+                    if not isinstance(v, (int, float)) or isinstance(v, bool) or v != v or v in (float('inf'), float('-inf')):
+                        continue
+                    if fm == 'dt':
+                        if v > 0:
+                            d[s] = int(v)
+                    elif fm == 'px':
+                        d[s] = float(f'{v:.6g}')
+                    else:
+                        d[s] = g4(v)
+                if d:
+                    vals[key], got[key] = d, len(d)
+        if not got:
+            if mk in old:
+                ok[mk] = old[mk]
+            continue
+        dd = out / 'x' / mk
+        dd.mkdir(parents=True, exist_ok=True)
+        for key, d in vals.items():
+            (dd / f'{key}.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')))
+        ok[mk] = got
+        print(f'ek sütunlar ({mk}):', len(got), 'alan', file=sys.stderr)
+    if len(ok) > 1:
+        okf.parent.mkdir(parents=True, exist_ok=True)
+        okf.write_text(json.dumps(ok, separators=(',', ':')))
+
+
 def live(out):
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     try:
@@ -670,6 +737,10 @@ def live(out):
         bist_sig(out, now)
     except Exception as e:  # noqa: BLE001
         print('BIST sinyalleri hesaplanamadı:', e, file=sys.stderr)
+    try:
+        ext_scan(out, now)
+    except Exception as e:  # noqa: BLE001
+        print('ek sütunlar hesaplanamadı:', e, file=sys.stderr)
     src, e1y = 'TradingView', {}
     try:
         q = tv_us(out, now)
