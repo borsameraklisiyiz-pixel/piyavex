@@ -4933,11 +4933,13 @@ document.addEventListener('pvx:area', () => rkTab(rk.t));
 document.addEventListener('pvx:live', () => { if (RK_T[rk.t]) rkRender(); });
 // eski bağlantılar (#kim-aldi, #yatirsaydin) ilgili sekmeyi açar
 document.addEventListener('click', e => {
-  const l = e.target.closest('a[href="#kim-aldi"],a[href="#yatirsaydin"]'); if (!l) return;
+  const l = e.target.closest('a[href="#kim-aldi"],a[href="#yatirsaydin"],a[href="#siralamalar"]'); if (!l) return;
   e.preventDefault();
-  const t = l.getAttribute('href') === '#kim-aldi' ? 'ka' : 'yc';
+  const hr = l.getAttribute('href'), t = hr === '#kim-aldi' ? 'ka' : hr === '#yatirsaydin' ? 'yc' : RK_T[rk.t] ? rk.t : 'h52';
   if (!visibleIn($('#rkTabs [data-t="' + t + '"]'), area)) setArea('us');
-  rkTab(t); $('#siralamalar').scrollIntoView({ behavior: 'smooth' });
+  rkTab(t);
+  // menü kapanıp alan değişince düzen oturur; sonra kaydır
+  setTimeout(() => $('#siralamalar').scrollIntoView(), 120); setTimeout(() => $('#siralamalar').scrollIntoView(), 900);
 });
 {
   const h = location.hash;
