@@ -1828,3 +1828,14 @@ body.col-lock{overflow:hidden}
   .lw-src{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fch-lw .lw-plot{height:300px}
 }
+
+/* sermaye artırımı / geri alım bildirimleri */
+.ca-d{white-space:nowrap;font-weight:600;font-size:13px}
+.ca-d small{display:block;color:var(--mute);font-weight:500}
+.ca-s{max-width:520px;font-size:13.5px;line-height:1.4}
+.ca-s small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.ca-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--soft);color:var(--ink);margin:0 5px 3px 0}
+.ca-tag.up{background:rgba(15,138,95,.12);color:var(--up)}
+.ca-tag.down{background:rgba(200,36,63,.1);color:var(--down)}
+.ca-k{white-space:nowrap;font-weight:600;font-size:13px}
+@media (max-width:640px){.ca-s{min-width:180px;font-size:12.5px}}

@@ -5722,9 +5722,40 @@ function dvCalRender() {
   $('#dvCnt').textContent = `${up.length.toLocaleString('tr-TR')} yaklaşan temettü (3 ay içinde) · ${past.length.toLocaleString('tr-TR')} son iki haftada hak kullanılan`;
   $('#dvNote').textContent = 'Hak kullanım günü: bu gün ve sonrasında alınan hisse o temettüyü almaz; temettü için hisseyi bir önceki işlem gününün kapanışına kadar almış olmak gerekir. Tutar stopaj öncesi hisse başına brüt tutardır; verim tek seferlik temettünün güncel fiyata oranıdır. Yalnızca şirketin açıkladığı ve veri kaynağına (TradingView) işlenmiş temettüler görünür; tarih ve tutarı KAP’taki bildirimden teyit edin.';
 }
+// KAP şirket bildirimleri: sermaye artırımı / azaltımı ve pay geri alımları (fon dalı ca.json, yarım saatte bir)
+var caJ = null, caP = null;
+function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
+const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
+function caRender() {
+  const ga = dv.t === 'ga';
+  $('#dvHead').innerHTML = `<tr><th>Tarih</th><th>Hisse</th><th>${ga ? 'Bildirim' : 'Bildirim ve tür'}</th><th class="num">Fiyat</th><th class="num">KAP</th></tr>`;
+  if (caJ === null) { $('#dvBody').innerHTML = '<tr><td colspan="5" class="note">Bildirimler yükleniyor…</td></tr>'; caLoad().then(() => { if (dv.t === 'sa' || dv.t === 'ga') dvRender(); }); $('#dvMore').hidden = true; $('#dvCnt').textContent = ''; return; }
+  if (!caJ) { $('#dvBody').innerHTML = '<tr><td colspan="5" class="note">Bildirim listesi henüz hazır değil; KAP’tan yarım saatte bir alınıyor.</td></tr>'; $('#dvMore').hidden = true; $('#dvCnt').textContent = ''; return; }
+  const q = dv.q.toLocaleUpperCase('tr').trim();
+  const L = caJ.e.filter(r => r[3] === dv.t && (!q || r[2].includes(q) || String(r[6]).toLocaleUpperCase('tr').includes(q) || String(r[5]).toLocaleUpperCase('tr').includes(q)));
+  const day = s => new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  $('#dvBody').innerHTML = L.slice(0, dv.n).map(r => {
+    const x = mkt.brows && mkt.brows.find(b => b.s === r[2]), tg = ga ? [] : caTags(r[5] || r[4]);
+    return `<tr data-s="${esc(r[2])}" data-m="bist" tabindex="0"><td class="ca-d">${esc(day(r[1]))}<small>${esc(r[1].slice(11))}</small></td>
+      <td><span class="asset">${x ? rowLogo(x) : ''}<span><b>${esc(r[2])}</b><small>${esc(cleanCo(r[6]))}</small></span></span></td>
+      <td class="ca-s">${tg.map(([t, c]) => `<span class="ca-tag ${c}">${t}</span>`).join('')}<span>${esc(r[5] || r[4])}</span>${r[5] && r[4] && !ga ? `<small>${esc(r[4])}</small>` : ''}</td>
+      <td class="num">${x && x.p != null ? `${fmtPx(x.p)}<br><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '<span class="mute">—</span>'}</td>
+      <td class="num"><a href="https://www.kap.org.tr/tr/Bildirim/${encodeURIComponent(r[0])}" target="_blank" rel="noopener" class="ca-k">Bildirim ↗</a></td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="note">${q ? 'Eşleşen bildirim yok.' : 'Son bir yılda bildirim yok.'}</td></tr>`;
+  $('#dvMore').hidden = L.length <= dv.n;
+  const n30 = L.filter(r => r[1] >= new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).length;
+  $('#dvCnt').textContent = `${L.length.toLocaleString('tr-TR')} bildirim (son bir yıl) · son 30 günde ${n30}`;
+  $('#dvNote').textContent = ga ? 'Şirketlerin kendi paylarını borsadan geri alımına ilişkin KAP bildirimleri. Alınan lot ve fiyat bildirim metnindedir; satıra tıklayınca hisse sayfası, “Bildirim” bağlantısıyla KAP’taki asıl metin açılır.'
+    : 'Bedelsiz (iç kaynaklardan), bedelli (yeni pay satışı), tahsisli artırımlar ve sermaye azaltımlarına ilişkin KAP bildirimleri: yönetim kurulu kararı, SPK başvurusu, onay ve hak kullanım duyuruları ayrı bildirimler olarak listelenir. Oran ve tarihler bildirim metnindedir; KAP’taki asıl metinden teyit edin.';
+}
 function dvRender() {
   if (!dv) return;
   $('#dvCalM').hidden = dv.t !== 'k';
+  if (dv.t === 'sa' || dv.t === 'ga') {
+    $('#dvMin').hidden = true; $('.dv-table').classList.add('dv-stk'); $('.dv-table').classList.remove('dv-cal');
+    $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === dv.t));
+    caRender(); return;
+  }
   if (dv.t === 'k') {
     $('#dvMin').hidden = true; $('.dv-table').classList.add('dv-stk', 'dv-cal');
     $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === 'k'));
@@ -5776,12 +5807,12 @@ $('#dvQ').addEventListener('input', e => { dv.q = e.target.value; dv.n = DV_PAGE
 $('#dvMin').addEventListener('change', e => { const w = (dv.min === 'up') !== (e.target.value === 'up'); dv.min = e.target.value; dv.n = DV_PAGE; if (w) dv.sort = ''; dvRender(); });
 $('#dvMore').addEventListener('click', () => { dv.n += DV_PAGE * 2; dvRender(); });
 $('#dvCalM').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; dv.km = b.dataset.m; dv.n = DV_PAGE; dvRender(); });
-$('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th || dv.t === 'k') return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
+$('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th || dv.t === 'k' || dv.t === 'sa' || dv.t === 'ga') return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
 function dvOpen(tr) {
   if (tr.dataset.f) return openFund(tr.dataset.f);
   if (tr.dataset.m === 'bist') openBist(tr.dataset.s); else openSym(tr.dataset.s);
 }
-$('#dvBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-s],tr[data-f]'); if (tr) dvOpen(tr); });
+$('#dvBody').addEventListener('click', e => { if (e.target.closest('a')) return; const tr = e.target.closest('tr[data-s],tr[data-f]'); if (tr) dvOpen(tr); });
 $('#dvBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-s],tr[data-f]'); if (tr) dvOpen(tr); } });
 document.addEventListener('pvx:live', () => { if (dv && dv.started && dv.t !== 'b') dvRender(); });
 document.addEventListener('pvx:bist', () => { if (dv && dv.started && (dv.t === 'b' || dv.t === 'e')) dvRender(); });
