@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=512e073a">
+<link rel="stylesheet" href="css/style.css?v=e5691d4c">
 </head>
 <body>
 
@@ -310,7 +310,11 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <div class="scr-bar" id="scrBar" hidden>
         <div class="scr-m-w"><span class="bv-pre-l">Takipçi</span><div class="chips sm scr-m" id="scrM" role="group" aria-label="Takipçi: hangi piyasa"></div></div>
         <div class="scr-tools"><button type="button" class="scr-btn" id="scrF" aria-expanded="false" aria-controls="bvFilters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Filtreler</span><i id="scrFn" hidden></i></button><button type="button" class="scr-btn" id="scrC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v16H4zM14 4h6v16h-6z"/></svg><span>Sütunlar</span></button></div>
-        <div class="bv-pre-w" id="bvPreW"><span class="bv-pre-l">Hazır taramalar</span><div class="chips sm bv-pre" id="bvPre" role="group" aria-label="Hazır taramalar"></div></div>
+        <div class="bv-pre-w" id="bvPreW">
+          <button type="button" class="pre-ttl" id="preTtl" aria-haspopup="menu" aria-expanded="false" aria-controls="preMenu"><span id="preName">Hisse</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="pre-row"><div class="bv-pre" id="bvPre" role="group" aria-label="Hazır taramalar"></div><button type="button" class="pre-more" id="preMore" aria-haspopup="menu" aria-expanded="false" aria-controls="preMenu">Daha fazla<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          <div class="pre-menu" id="preMenu" role="menu" hidden></div>
+        </div>
         <div class="bv-act" id="bvAct" hidden></div>
       </div>
       <div class="bv-filters" id="bvFilters" hidden>
@@ -949,6 +953,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=10ca2e5f"></script>
+<script src="js/app.min.js?v=60198ce4"></script>
 </body>
 </html>

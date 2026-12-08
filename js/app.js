@@ -2141,7 +2141,7 @@ function bvVal(x, k) {
   if (k === 'ch') return x.c;
   if (k === 'px') return x.p;
   if (k === 'up') { const t = fundOf(x, 'tgt'); return t && x.p ? (t / x.p - 1) * 100 : null; }
-  if (k === 'd50' || k === 'd200' || k === 'h52d' || k === 'l52d') { const t = fundOf(x, { d50: 's50', d200: 's200', h52d: 'h52', l52d: 'l52' }[k]); return t && x.p ? (x.p / t - 1) * 100 : null; }
+  if (k === 'd50' || k === 'd200' || k === 'h52d' || k === 'l52d') { const t = fundOf(x, { d50: 's50', d200: 's200', h52d: 'h52', l52d: 'l52' }[k]) || (k === 'h52d' ? xVal(x, 'x_price_52_week_high') : k === 'l52d' ? xVal(x, 'x_price_52_week_low') : null); return t && x.p ? (x.p / t - 1) * 100 : null; }
   if (k === 'p1y') return rowPer(x, '1Y');
   if (k === 'sec') return secTr(x);
   if (k in SIG_D) return SIG_D[k](x);
@@ -2154,6 +2154,7 @@ function bvCols() {
   const k = kindNow();
   if (bv.tab === 'X') return ['name', 'px', 'p:1H', 'p:1A', 'p:3A', 'p:6A', 'p:YB', 'p:1Y', 'p:5Y', 'spark'];
   if (bv.tab === 'S') {
+    preSync();
     const cmpK = Object.keys(bv.f).filter(f => f.startsWith('cmp:') && bv.f[f]).flatMap(f => f.slice(4).split(/[<>]/));
     const act = Object.keys(bv.f).filter(f => f !== 'kind' && !f.startsWith('cmp:') && bv.f[f] && (MET[f] || f === 'sec'));
     const uc = userCols();
@@ -2185,7 +2186,7 @@ function bvList() {
   if (bv.th && kind === 'E' && bv.m === 'us' && bv.tab === 'E') list = list.filter(x => etfTheme(x, bv.th));
   if (bv.tab === 'S') for (const [k, spec] of Object.entries(bv.f)) {
     if (k === 'kind' || !spec) continue;
-    list = list.filter(x => k === 'sec' ? x.sec === spec : k.startsWith('cmp:') ? cmpOk(x, k) : spec === 'xu' || spec === 'xd' ? maCross(x, k) === spec : inRange(bvVal(x, k), spec));
+    list = list.filter(x => k === 'sec' ? spec.split('|').includes(x.sec) : k.startsWith('cmp:') ? cmpOk(x, k) : spec === 'xu' || spec === 'xd' ? maCross(x, k) === spec : inRange(bvVal(x, k), spec));
   }
   const [k, dir] = bv.sort[skey()];
   if ((bv.tab === 'H' || bv.tab === 'E') && !q && (k === 'c' || k === 'rv' || k === 'per' || k.startsWith('p:'))) list = list.filter(liquid);
@@ -2241,43 +2242,98 @@ function optsOf(f) {
   return typeof o === 'function' ? o(bv.m) : o;
 }
 /* hazır taramalar: tek tıkla filtre seti (değerler filtre seçeneklerindeki aralıklarla aynı) */
+/* hazır taramalar: [kimlik, ad, açıklama, filtre kategorisi, filtreler, sıralama, sütunlar]
+   ilk altısı harf düğmesi olarak görünür (H, E, E, E, Y, S), gerisi "Daha fazla" menüsünde */
+const TECH_SEC = m => m === 'bist' ? 'Electronic Technology|Technology Services' : 'Technology';
+const XCASH = 'x_cash_n_short_term_invest_fq';
 const BV_PRE = [
+  ['all', 'Hisse', 'Bütün hisseler, piyasa değerine göre', 'pop', {}, ['cap', -1]],
+  ['cap', 'En kapitalize', 'Piyasa değeri en büyük şirketler', 'gen', m => ({ cap: m === 'bist' ? '50000-1e12' : '10000-1e12' }), ['cap', -1], ['cap', 'vol', 'pe', 'eps', 'dy', 'sec', 'rec']],
+  ['ni', 'En yüksek net gelir', 'Son 12 ayda en çok net kâr eden şirketler', 'inc', { ni: '0-1e18' }, ['ni', -1], ['ni', 'nm', 'rev', 'revg', 'eps', 'x_earnings_release_date', 'sec']],
+  ['cash', 'En yüksek nakit', 'Kasasında en çok nakit ve kısa vadeli yatırım olan şirketler', 'lev', {}, () => xHas(XCASH) ? [XCASH, -1] : ['ndebt', 1], [XCASH, 'ndebt', 'debt', 'cr', 'cap', 'sec']],
+  ['yzd', 'Yeni zirveye yakın ve değerinin altında', 'Yıllık zirveye %5’ten yakın, F/K 15 altı', 'tek', { h52d: '-5-1e9', pe: '0-15' }, ['h52d', -1], ['h52d', 'pe', 'peg', 'p1y', 'cap', 'sec']],
+  ['tekno', 'Sağlıklı büyüyen teknoloji hisseleri', 'Teknoloji sektörü; satışlar %10’dan fazla büyüyor, net marj %10 üstü', 'buy', m => ({ sec: TECH_SEC(m), revg: '10-1e9', nm: '10-1e9' }), ['revg', -1], ['revg', 'epsg', 'nm', 'roe', 'pe', 'cap', 'sec']],
+  ['karli', 'Yüksek sermaye verimliliğine sahip hisse senetleri', 'Özkaynak kârlılığı %20, yatırılan sermaye kârlılığı %15 üstü', 'prof', { roe: '20-1e9', roic: '15-1e9' }, ['roic', -1], ['roic', 'roe', 'roa', 'nm', 'pe', 'cap', 'sec']],
+  ['kucuk', 'Güçlü performans küçük sermayeli şirketler', 'Küçük piyasa değeri, son 1 yılda %50’den fazla yükselen', 'tek', m => ({ cap: m === 'bist' ? '0-5000' : '300-2000', p1y: '50-1e9' }), ['p1y', -1], ['p1y', 'per', 'cap', 'vol', 'rv', 'sec']],
+  ['azborc', 'Borç azaltımı ve iş büyümesi', 'Net borç/FAVÖK 1 altı, satış büyümesi %15 üstü', 'buy', { nde: '-1e9-1', revg: '15-1e9' }, ['revg', -1], ['revg', 'nde', 'de', 'ndebt', 'cap', 'sec']],
+  ['prens', 'Temettü prensleri', '10 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '10-1e9' }, ['dgy', -1], ['dgy', 'dy', 'payout', 'dpsg', 'cap', 'sec']],
+  ['kral', 'Temettü kralları', '50 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '50-1e9' }, ['dgy', -1], ['dgy', 'dy', 'payout', 'dpsg', 'cap', 'sec']],
+  ['yukucuz', 'Yükselişte ve değerinin altında', 'Fiyat 50 günlük ortalamanın üstünde, F/K 15 altı', 'tek', { d50: '0-1e9', pe: '0-15' }, ['d50', -1], ['d50', 'd200', 'pe', 'p1y', 'cap', 'sec']],
+  ['buyuk', 'Büyük, verimli ve yenilikçi', 'Büyük şirket, özkaynak kârlılığı %15 ve satış büyümesi %10 üstü', 'prof', m => ({ cap: m === 'bist' ? '100000-1e12' : '10000-1e12', roe: '15-1e9', revg: '10-1e9' }), ['cap', -1], ['cap', 'roe', 'revg', 'x_research_and_dev_ratio_ttm', 'pe', 'sec']],
+  ['iki', 'İkiye katlandı', 'Son 1 yılda %100’den fazla yükselen', 'tek', { p1y: '100-1e9' }, ['p1y', -1], ['p1y', 'per', 'cap', 'vol', 'sec']],
+  ['aristo', 'Temettü aristokratları', '25 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '25-1e9' }, ['dgy', -1], ['dgy', 'dy', 'payout', 'dpsg', 'cap', 'sec']],
+  ['temettu', 'Yüksek temettü', 'Temettü verimi %5 üstü', 'div', { dy: '5-1e9' }, ['dy', -1], ['dy', 'dps', 'payout', 'pe', 'cap', 'sec']],
   ['ucuz', 'Ucuz hisseler', 'F/K 10 altı ve PD/DD 1 altı', 'mul', { pe: '0-10', pb: '0-1' }, ['pe', 1]],
   ['kalite', 'Kârlı ve ucuz', 'Özkaynak kârlılığı %20 üstü, F/K 10 altı', 'pop', { roe: '20-1e9', pe: '0-10' }, ['roe', -1]],
-  ['temettu', 'Yüksek temettü', 'Temettü verimi %5 üstü', 'tgt', { dy: '5-1e9' }, ['dy', -1]],
   ['nakit', 'Borçsuz şirketler', 'Net nakitte, kaldıraç 0,5 altı', 'lev', { nde: '-1e9-0', de: '0-0.5' }, ['cap', -1]],
-  ['karli', 'Yüksek sermaye verimliliği', 'Özkaynak kârlılığı %20, yatırılan sermaye kârlılığı %15 üstü', 'prof', { roe: '20-1e9', roic: '15-1e9' }, ['roic', -1]],
-  ['kucuk', 'Güçlü performans, küçük şirket', 'Küçük piyasa değeri, son 1 yılda %50’den fazla yükselen', 'tek', m => ({ cap: m === 'bist' ? '0-5000' : '300-2000', p1y: '50-1e9' }), ['p1y', -1]],
-  ['azborc', 'Az borçlu ve büyüyen', 'Net borç/FAVÖK 1 altı, satış büyümesi %15 üstü', 'buy', { nde: '-1e9-1', revg: '15-1e9' }, ['revg', -1]],
-  ['kral', 'Temettü kralları', '50 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '50-1e9' }, ['dgy', -1]],
-  ['aristo', 'Temettü aristokratları', '25 yıl ve üstü kesintisiz temettü artışı', 'div', { dgy: '25-1e9' }, ['dgy', -1]],
-  ['yukucuz', 'Yükselişte ve ucuz', 'Fiyat 50 günlük ortalamanın üstünde, F/K 15 altı', 'tek', { d50: '0-1e9', pe: '0-15' }, ['d50', -1]],
-  ['buyuk', 'Büyük, verimli ve büyüyen', 'Büyük şirket, özkaynak kârlılığı %15 ve satış büyümesi %10 üstü', 'prof', m => ({ cap: m === 'bist' ? '100000-1e12' : '10000-1e12', roe: '15-1e9', revg: '10-1e9' }), ['cap', -1]],
-  ['iki', 'İkiye katlananlar', 'Son 1 yılda %100’den fazla yükselen', 'tek', { p1y: '100-1e9' }, ['p1y', -1]],
+  ['likit', 'Güçlü bilanço', 'Cari oran 2 üstü, kaldıraç 0,5 altı', 'lev', { cr: '2-1e9', de: '0-0.5' }, ['cr', -1]],
+  ['buyume', 'Hızlı büyüyenler', 'Satış ve hisse başı kâr büyümesi %25 üstü', 'inc', { revg: '25-1e9', epsg: '25-1e9' }, ['epsg', -1]],
+  ['hedef', 'Hedef fiyata uzak', 'Analist hedef fiyatına %30’dan fazla potansiyel', 'tgt', { up: '30-1e9' }, ['up', -1], ['up', 'tgt', 'rec', 'pe', 'cap', 'sec']],
   ['zirve', '52 hafta zirvesinde', 'Yıllık zirveye %3’ten yakın', 'tek', { h52d: '-3-1e9' }, ['h52d', -1]],
   ['asat', 'Aşırı satımda', 'RSI 30’un altında', 'tek', { rsi: '0-30' }, ['rsi', 1]],
+  ['rvol', 'Olağandışı hacim', 'Bugünkü hacim ortalamanın 2 katından fazla', 'pv', { rv: '2-1e9' }, ['rv', -1], ['rv', 'vol', 'tv', 'per', 'cap', 'sec']],
+  ['tal', 'Teknik görünüm: güçlü al', 'Ortalamalar ve osilatörler birlikte güçlü al', 'tek', { ta: '0.5-1.1' }, ['ta', -1]],
   ['ema', 'EMA 5-8-13 yükselişte', 'EMA 5 > EMA 8 > EMA 13 ve fiyat EMA 5’in üstünde', 'sig', { eord: '1-1', e5: '0-1e9' }, ['r5', -1]],
   ['hafta', 'Bir haftadır artıda', 'Son 5 işlem günü üst üste artı kapanış', 'sig', { upd: '5-1e9' }, ['upd', -1]],
   ['ustun', 'Tüm ortalamaların üstünde', 'Fiyat bütün EMA ve SMA’ların üstünde', 'sig', { mall: '100-100' }, ['r5', -1]],
   ['altin', 'Altın kesişim', 'SMA 50, son 20 günde SMA 200’ü yukarı kesti', 'sig', { x50_200: '0-20' }, ['x50_200', 1]],
-  ['tal', 'Teknik görünüm: güçlü al', 'Ortalamalar ve osilatörler birlikte güçlü al', 'tek', { ta: '0.5-1.1' }, ['ta', -1]],
-  ['buyume', 'Hızlı büyüyenler', 'Satış ve hisse başı kâr büyümesi %25 üstü', 'inc', { revg: '25-1e9', epsg: '25-1e9' }, ['epsg', -1]],
-  ['hedef', 'Hedef fiyata uzak', 'Analist hedef fiyatına %30’dan fazla potansiyel', 'tgt', { up: '30-1e9' }, ['up', -1]],
-  ['likit', 'Güçlü bilanço', 'Cari oran 2 üstü, kaldıraç 0,5 altı', 'lev', { cr: '2-1e9', de: '0-0.5' }, ['cr', -1]],
 ];
+const PRE_MAIN = 6;
 const preF = p => typeof p[4] === 'function' ? p[4](bv.m) : p[4];
-const bvPreOn = () => { const f = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v); return BV_PRE.find(p => { const q = preF(p); return Object.keys(q).length === f.length && f.every(([k, v]) => q[k] === v); }); };
+const preS = p => typeof p[5] === 'function' ? p[5](bv.m) : p[5];
+function preMatch(p) {
+  const f = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v), q = preF(p);
+  return Object.keys(q).length === f.length && f.every(([k, v]) => q[k] === v);
+}
+// seçili tarama: açıkça seçilen (filtreleri değişmediyse) ya da filtreleri birebir tutan
+function bvPreOn() {
+  const c = bv.pre && BV_PRE.find(p => p[0] === bv.pre);
+  if (c && preMatch(c)) return c;
+  return BV_PRE.find(p => Object.keys(preF(p)).length && preMatch(p)) || (preMatch(BV_PRE[0]) ? BV_PRE[0] : undefined);
+}
+// tarama değişince sütunları da onunkine çevir (kullanıcı sütunla oynarsa onunki kalır)
+function preSync() {
+  const on = bvPreOn(), id = on ? on[0] : null;
+  if (id !== bv.pre) { bv.pre = id; if (id) bv.pc = on[6] || null; }
+}
 // verisi hiç gelmeyen ölçütlere dayalı taramalar gizlenir (ör. temettü süreklilik yılı)
-const preHas = p => { const rows = srcRows().filter(x => x.t === 'H'); return Object.keys(preF(p)).every(k => rows.some(x => bvVal(x, k) != null)); };
+const preHas = p => { const rows = srcRows().filter(x => x.t === 'H'); return Object.keys(preF(p)).every(k => k === 'sec' || rows.some(x => bvVal(x, k) != null)); };
+const preLet = p => p[1].charAt(0).toLocaleUpperCase('tr');
 function bvPreset(id) {
   const p = BV_PRE.find(x => x[0] === id); if (!p) return;
-  if (bvPreOn() === p) { bv.f = { kind: 'H' }; bv.lim = 50; renderBV(); return; }
-  bv.f = Object.assign({ kind: 'H' }, preF(p)); bv.cat = p[3]; bv.sort[skey()] = p[5]; bv.lim = 50; renderBV();
+  bv.pre = id; bv.pc = p[6] || null;
+  bv.f = Object.assign({ kind: 'H' }, preF(p)); if (p[3]) bv.cat = p[3]; bv.sort[skey()] = preS(p); bv.lim = 50; preClose(); renderBV();
+  if (typeof p[5] === 'function' || (p[6] || []).some(c => c.startsWith('x_'))) xMeta().then(() => { if (bv.pre === id) { bv.sort[skey()] = preS(p); renderBV(); } });
+}
+function preRender() {
+  const on = bvPreOn(), main = BV_PRE.slice(0, PRE_MAIN), more = BV_PRE.slice(PRE_MAIN).filter(p => p === on || preHas(p));
+  $('#preName').textContent = on ? on[1] : Object.keys(bv.f).some(k => k !== 'kind' && bv.f[k]) ? 'Özel tarama' : 'Hisse';
+  $('#bvPre').innerHTML = main.map(p => `<button type="button" data-pre="${p[0]}" title="${esc(p[1] + ' — ' + p[2])}" aria-label="${esc(p[1])}" class="${on === p ? 'on' : ''}"><b aria-hidden="true">${esc(preLet(p))}</b><span>${esc(p[1])}</span></button>`).join('');
+  const mb = $('#preMore'); mb.hidden = !more.length; mb.classList.toggle('on', !!on && more.includes(on));
+  if (!$('#preMenu').hidden) preMenu(preMenuAll);
+}
+var preMenuAll = false;
+function preMenu(allList) {
+  preMenuAll = allList;
+  const on = bvPreOn(), list = BV_PRE.filter(p => (p === on || preHas(p)) && (allList || BV_PRE.indexOf(p) >= PRE_MAIN)), m = $('#preMenu');
+  m.innerHTML = list.map(p => `<button type="button" role="menuitem" data-pre="${p[0]}" class="${on === p ? 'on' : ''}"><span>${esc(p[1])}</span><small>${esc(p[2])}</small></button>`).join('');
+  m.hidden = false; $('#preTtl').setAttribute('aria-expanded', allList); $('#preMore').setAttribute('aria-expanded', !allList);
+  // masaüstünde menü tıklanan düğmenin altında açılır (mobilde alttan açılan pencere)
+  const btn = allList ? $('#preTtl') : $('#preMore'), wrap = $('#bvPreW');
+  if (innerWidth > 640) { m.style.top = (btn.offsetTop + btn.offsetHeight + 6) + 'px'; m.style.left = Math.max(0, Math.min(btn.offsetLeft, wrap.clientWidth - m.offsetWidth)) + 'px'; }
+  else { m.style.top = ''; m.style.left = ''; }
+}
+function preClose() { const m = $('#preMenu'); if (m) { m.hidden = true; $('#preTtl').setAttribute('aria-expanded', false); $('#preMore').setAttribute('aria-expanded', false); } }
+// "10-1e9" gibi aralıkları okunur yaz: "≥ 10", "≤ 0", "5 – 10"
+function specTxt(sp) {
+  const m = String(sp).match(/^(-?[\d.e]+)-(-?[\d.e]+)$/); if (!m) return String(sp);
+  const a = +m[1], b = +m[2], n = v => F[2].format(v).replace(/,00$/, '');
+  return Math.abs(b) >= 1e8 ? '≥ ' + n(a) : Math.abs(a) >= 1e8 ? '≤ ' + n(b) : a === b ? n(a) : n(a) + ' – ' + n(b);
 }
 function catsNow() { return bv.m === 'kripto' ? CATS.K : CATS[bv.f.kind]; }
 function renderFilters() {
   const kind = bv.f.kind, cats = catsNow();
-  { const on = bvPreOn(); $('#bvPreW').hidden = kind !== 'H'; $('#bvPre').innerHTML = BV_PRE.filter(p => on === p || preHas(p)).map(p => `<button type="button" data-pre="${p[0]}" title="${esc(p[2])}" class="${on === p ? 'on' : ''}">${esc(p[1])}</button>`).join(''); }
+  $('#bvPreW').hidden = kind !== 'H' || bv.m === 'kripto'; preRender();
   if (!cats.some(c => c[0] === bv.cat)) bv.cat = cats[0][0];
   const active = Object.keys(bv.f).filter(f => f !== 'kind' && bv.f[f]);
   $('#bvKind').innerHTML = [['H', 'Hisse'], ['E', bv.m === 'bist' ? 'Fon' : 'ETF']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('');
@@ -2287,7 +2343,8 @@ function renderFilters() {
   // etkin filtreler: çip olarak (tıklayınca kalkar)
   const chips = active.map(f => {
     if (f.startsWith('cmp:')) { const m = f.match(/^cmp:(\w+)([<>])(\w+)$/); return [f, `${maLbl(m[1])} ${m[2] === '>' ? '>' : '<'} ${maLbl(m[3])}`]; }
-    const o = (optsOf(f) || []).find(o => o[0] === bv.f[f]); return [f, `${f === 'sec' ? 'Sektör' : MET[f] ? MET[f].l : f}: ${o ? o[1] : bv.f[f]}`];
+    if (f === 'sec' && bv.f[f].includes('|')) return [f, 'Sektör: ' + bv.f[f].split('|').map(s => secTr({ m: bv.m, sec: s })).join(', ')];
+    const o = (optsOf(f) || []).find(o => o[0] === bv.f[f]); return [f, `${f === 'sec' ? 'Sektör' : MET[f] ? MET[f].l : f}: ${o ? o[1] : specTxt(bv.f[f])}`];
   });
   $('#bvAct').hidden = !chips.length;
   $('#bvAct').innerHTML = chips.map(([f, l]) => `<button type="button" data-fdel="${esc(f)}" title="Filtreyi kaldır">${esc(l)} <i>✕</i></button>`).join('');
@@ -2357,7 +2414,7 @@ function bvMeta() {
     : `Son güncelleme: ${t} · ${F[0].format(Object.keys(l.q).length)} hisse ve ETF · Kaynak: ${l.src || 'Nasdaq'} (gecikmeli)`;
 }
 function setMkt(m) {
-  if (bv.m !== m) { bv.m = m; bv.tab = m === 'kripto' ? 'S' : 'H'; bv.f = { kind: 'H' }; bv.lim = 50; bv.q = ''; bv.th = ''; $('#bvSearch').value = ''; }
+  if (bv.m !== m) { bv.m = m; bv.tab = m === 'kripto' ? 'S' : 'H'; bv.f = { kind: 'H' }; bv.pre = null; bv.pc = null; bv.lim = 50; bv.q = ''; bv.th = ''; $('#bvSearch').value = ''; }
   $$('#bvMkt button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#bvMkt').hidden = m === 'kripto';
   $('#bvTitle').textContent = m === 'kripto' ? 'Kripto Para Tarayıcısı' : m === 'bist' ? 'Borsa İstanbul’a Genel Bakış' : 'ABD Borsasına Genel Bakış';
@@ -2393,6 +2450,11 @@ $('#bvPer').addEventListener('click', e => {
 });
 $('#bvKind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === bv.f.kind) return; bv.f = { kind: b.dataset.k }; bv.lim = 50; renderBV(); });
 $('#bvPre').addEventListener('click', e => { const b = e.target.closest('button[data-pre]'); if (b) bvPreset(b.dataset.pre); });
+$('#preMenu').addEventListener('click', e => { const b = e.target.closest('button[data-pre]'); if (b) bvPreset(b.dataset.pre); });
+$('#preTtl').addEventListener('click', e => { e.stopPropagation(); if (!$('#preMenu').hidden && preMenuAll) preClose(); else preMenu(true); });
+$('#preMore').addEventListener('click', e => { e.stopPropagation(); if (!$('#preMenu').hidden && !preMenuAll) preClose(); else preMenu(false); });
+document.addEventListener('click', e => { const m = $('#preMenu'); if (m && !m.hidden && !m.contains(e.target)) preClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#preMenu').hidden) preClose(); });
 $('#bvCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b) return; bv.cat = b.dataset.c; renderBV(); });
 $('#bvFl').addEventListener('change', e => { const s = e.target.closest('select[data-f]'); if (!s) return; bv.f[s.dataset.f] = s.value; bv.lim = 50; renderBV(); });
 function flFold(v) { return String(v || '').toLocaleUpperCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[İIı]/g, 'I'); }
@@ -2403,8 +2465,8 @@ bv.fOpen = false;
 bv.cols = (() => { try { const o = JSON.parse(localStorage.getItem('pvx-cols')); if (o && typeof o === 'object') return o; } catch { /* yok */ } return {}; })();
 function colKey() { return bv.m === 'kripto' ? 'kripto' : bv.m + ':' + bv.f.kind; }
 function colDef() { return bv.m === 'kripto' ? COL_DEF.K : bv.f.kind === 'E' ? (bv.m === 'us' ? COL_DEF.uE : COL_DEF.bE) : COL_DEF.H; }
-function userCols() { if (!COL_DEF) return []; const a = (bv.cols || {})[colKey()]; return Array.isArray(a) ? a : colDef(); }
-function colsSave(a) { if (a) bv.cols[colKey()] = a; else delete bv.cols[colKey()]; try { localStorage.setItem('pvx-cols', JSON.stringify(bv.cols)); } catch { /* özel mod */ } }
+function userCols() { if (!COL_DEF) return []; if (bv.pc && bv.f.kind === 'H') return bv.pc; const a = (bv.cols || {})[colKey()]; return Array.isArray(a) ? a : colDef(); }
+function colsSave(a) { bv.pc = null; if (a) bv.cols[colKey()] = a; else delete bv.cols[colKey()]; try { localStorage.setItem('pvx-cols', JSON.stringify(bv.cols)); } catch { /* özel mod */ } }
 function scrRender() {
   if (!SCR_M) return;
   const cur = SCR_M.find(o => o[2] === bv.m && o[3] === bv.f.kind) || SCR_M[0];
@@ -2412,7 +2474,7 @@ function scrRender() {
   const n = Object.keys(bv.f).filter(f => f !== 'kind' && bv.f[f]).length;
   $('#scrFn').hidden = !n; $('#scrFn').textContent = n;
   $('#scrF').classList.toggle('on', bv.fOpen); $('#scrF').setAttribute('aria-expanded', bv.fOpen);
-  $('#bvPreW').hidden = bv.f.kind !== 'H' || !$('#bvPre').children.length;
+  $('#bvPreW').hidden = bv.f.kind !== 'H' || bv.m === 'kripto' || !$('#bvPre').children.length;
 }
 function scrSet(id) {
   const o = SCR_M.find(x => x[0] === id); if (!o) return;
