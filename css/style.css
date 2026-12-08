@@ -1884,3 +1884,25 @@ body.col-lock{overflow:hidden}
 .inst-ob[hidden]{display:none}
 .inst-ob.ghost{background:none;color:var(--bord)}
 .inst-iab{font-size:13.5px;margin:8px 0 0;line-height:1.45}
+
+/* sıralamalar */
+.rk-tabs{margin:0 0 14px;flex-wrap:wrap}
+.rk-panel{padding:18px 18px 12px}
+.rk-hd h3{margin:0 0 2px;font-size:19px}
+.rk-hd p{margin:0 0 10px;font-size:13.5px}
+.rk-n{margin:0 0 10px}
+.rk-list{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
+.rk-list li{break-inside:avoid;display:grid;grid-template-columns:26px 28px 70px 1fr 64px;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer}
+.rk-list li:nth-child(odd){background:var(--soft)}
+.rk-list li:hover{outline:1px solid var(--line)}
+.rk-list li.note{display:block;cursor:default;background:none}
+.rk-i{color:var(--mute);font-size:12.5px;text-align:right}
+.rk-s{font-size:14px}
+.rk-bar{height:16px;display:block}
+.rk-bar i{display:block;height:100%;border-radius:3px;background:var(--down)}
+.rk-bar i.up{background:var(--up)}
+.rk-v{font-weight:700;font-size:13.5px;text-align:left;white-space:nowrap}
+.rk-pane>.band.rk-in{padding:0;background:none;border:0}
+.rk-pane>.band.rk-in>.wrap{padding:0;max-width:none}
+.rk-pane>.band.rk-in .sec-head h2{display:none}
+@media (max-width:760px){.rk-list{columns:1}.rk-list li{grid-template-columns:24px 26px 62px 1fr 60px;gap:6px}}

@@ -4870,6 +4870,80 @@ function setArea(a, opts = {}) {
   document.dispatchEvent(new Event('pvx:area'));
 }
 $('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) setArea(b.dataset.a); });
+
+/* ---------- Sıralamalar: zirveden uzaklık + Kim aldı + 1.000 $ (sekmeler) ---------- */
+var rk = { t: null, n: 45 };
+{
+  // eski bölümler sekmelerin içine taşınır (sayfa akışından kalkar)
+  const ka = $('#kim-aldi'), yc = $('#yatirsaydin');
+  if (ka) { $('#rkKa').appendChild(ka); ka.classList.add('rk-in'); }
+  if (yc) { $('#rkYc').appendChild(yc); yc.classList.add('rk-in'); }
+}
+const RK_T = {
+  h52: ['52 haftalık zirveden uzaklık', 'Fiyatın son bir yılın en yüksek kapanışının ne kadar altında olduğu.'],
+  ath: ['Tüm zamanların zirvesinden uzaklık', 'Fiyatın, hissenin bugüne kadarki en yüksek fiyatının ne kadar altında olduğu.'],
+  l52: ['52 haftalık dipten yükseliş', 'Fiyatın son bir yılın en düşük fiyatından ne kadar yukarıda olduğu.']
+};
+const rkM = () => area === 'bist' ? 'bist' : 'us';
+function rkX(m, k) {
+  if (XF.d[m + '|' + k]) return true;
+  memo('x|' + m + '|' + k, () => liveGet(`x/${m}/${k}.json`, 36e5).then(j => { XF.d[m + '|' + k] = j || {}; if (rk.t && RK_T[rk.t]) rkRender(); }));
+  return false;
+}
+function rkVal(x, t) {
+  if (t === 'h52') { const h = fundOf(x, 'h52') || xVal(x, 'x_price_52_week_high'); return h ? Math.min(0, (x.p / h - 1) * 100) : null; }
+  if (t === 'l52') { const l = fundOf(x, 'l52') || xVal(x, 'x_price_52_week_low'); return l ? Math.max(0, (x.p / l - 1) * 100) : null; }
+  const a = xVal(x, 'x_high_all'); return a ? Math.min(0, (x.p / a - 1) * 100) : null;
+}
+function rkRender() {
+  const t = rk.t; if (!RK_T[t]) return;
+  const m = rkM(), rows = m === 'bist' ? mkt.brows : mkt.rows;
+  $('#rkTitle').textContent = (m === 'bist' ? 'Borsa İstanbul' : 'ABD') + ' · ' + RK_T[t][0];
+  $('#rkSub').textContent = RK_T[t][1];
+  if (m === 'bist') { if (!mkt.bfund) loadFund('bist'); } else { if (!mkt.fund) loadFund('us'); if (!mkt.live) loadLive(); }
+  const need = t === 'ath' ? ['x_high_all'] : t === 'h52' ? ['x_price_52_week_high'] : ['x_price_52_week_low'];
+  const ready = need.map(k => rkX(m, k)).every(Boolean);
+  const pop = (rows || []).filter(x => x.t === 'H' && x.p && x.tv).sort((a, b) => b.tv - a.tv).slice(0, rk.n);
+  const all = pop.map(x => ({ x, v: rkVal(x, t) })), wait = all.filter(o => o.v === undefined).length;
+  const L = all.filter(o => o.v != null).sort((a, b) => b.v - a.v);
+  if (!L.length) { $('#rkList').innerHTML = `<li class="note">${ready && rows && rows.length ? 'Bu sıralama için veri yok.' : 'Yükleniyor…'}</li>`; $('#rkNote').textContent = ''; return; }
+  const mx = Math.max(...L.map(o => Math.abs(o.v)), 1);
+  $('#rkList').innerHTML = L.map((o, i) => {
+    const x = o.x, w = Math.max(2, Math.abs(o.v) / mx * 100), up = o.v >= 0 && t === 'l52';
+    return `<li data-s="${esc(x.s)}" data-m="${x.m}" tabindex="0"><span class="rk-i">${i + 1}</span>${rowLogo(x)}<b class="rk-s">${esc(x.s)}</b>
+      <span class="rk-bar"><i class="${up ? 'up' : 'down'}" style="width:${w.toFixed(1)}%"></i></span><span class="rk-v ${up ? 'up-t' : 'down-t'}">${fmtPct(o.v)}</span></li>`;
+  }).join('');
+  $('#rkNote').textContent = `${m === 'bist' ? 'Borsa İstanbul’da' : 'ABD’de'} işlem tutarı en yüksek ${rk.n} hisse; anlık fiyat ile ${t === 'l52' ? 'yıllık en düşük' : t === 'h52' ? 'yıllık en yüksek' : 'tüm zamanların en yüksek'} fiyat karşılaştırılır. ${wait ? ` ${wait} hisse kontrol ediliyor…` : ''} Satıra dokununca hisse sayfası açılır.`;
+}
+function rkTab(t) {
+  const vis = $$('#rkTabs button').filter(b => visibleIn(b, area));
+  if (!vis.some(b => b.dataset.t === t)) t = (vis.find(b => b.dataset.t === rk.t) || vis[0] || {}).dataset?.t;
+  if (!t) return;
+  rk.t = t;
+  $$('#rkTabs button').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#rkRank').hidden = !RK_T[t]; $('#rkKa').hidden = t !== 'ka'; $('#rkYc').hidden = t !== 'yc';
+  if (RK_T[t]) rkRender();
+  else window.dispatchEvent(new Event('resize'));   // sekme açılınca içindeki grafikler boyutlansın
+}
+$('#rkTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) rkTab(b.dataset.t); });
+$('#rkN').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; rk.n = +b.dataset.n; $$('#rkN button').forEach(x => x.classList.toggle('on', x === b)); rkRender(); });
+$('#rkList').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) dvOpen(li); });
+$('#rkList').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li[data-s]'); if (li) dvOpen(li); } });
+document.addEventListener('pvx:area', () => rkTab(rk.t));
+document.addEventListener('pvx:live', () => { if (RK_T[rk.t]) rkRender(); });
+// eski bağlantılar (#kim-aldi, #yatirsaydin) ilgili sekmeyi açar
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href="#kim-aldi"],a[href="#yatirsaydin"]'); if (!l) return;
+  e.preventDefault();
+  const t = l.getAttribute('href') === '#kim-aldi' ? 'ka' : 'yc';
+  if (!visibleIn($('#rkTabs [data-t="' + t + '"]'), area)) setArea('us');
+  rkTab(t); $('#siralamalar').scrollIntoView({ behavior: 'smooth' });
+});
+{
+  const h = location.hash;
+  setTimeout(() => { rkTab(h === '#kim-aldi' ? 'ka' : h === '#yatirsaydin' ? 'yc' : 'h52'); if (h === '#kim-aldi' || h === '#yatirsaydin') $('#siralamalar').scrollIntoView(); }, 0);
+}
+
 // gizli bir bölüme giden bağlantı: o bölümün alanına geç
 document.addEventListener('click', e => {
   const l = e.target.closest('a[href^="#"]'); if (!l) return;
