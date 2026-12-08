@@ -139,6 +139,7 @@ function chKey(sym) {
   if (CH_MAP[sym]) return CH_MAP[sym];
   const [ex, s0] = sym.includes(':') ? sym.split(':') : ['', sym], s = (s0 || '').toUpperCase();
   if (ex === 'BINANCE' && /USDT$/.test(s)) return 'c:' + s.slice(0, -4);
+  if (ex === 'FON') return 't:' + s;
   if (ex === 'BIST') { const x = (mkt.brows || []).find(r => r.s === s); return x ? favKey(x) : 'b:' + s; }
   if (mkt.bist && mkt.bist.fx && mkt.bist.fx[s]) return 'x:' + s;
   if (/^(FX_IDC|FX|TVC|SP|DJ|CBOE|OANDA|FOREXCOM)$/.test(ex)) return 'x:' + s;
@@ -161,7 +162,9 @@ document.addEventListener('pvx:live', () => chAlmRender());
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => {
   chSym = sym; setTimeout(chAlmRender, 0);
-  if (/^BIST:/i.test(sym)) { const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
+  if (/^FON:/.test(sym)) { const c = sym.slice(4); Promise.resolve().then(() => fonChart(c)); return; }
+  if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
+  document.getElementById('tvChart').classList.remove('fch-on');
   if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
   tv('tvChart', 'advanced-chart', {
     autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: THM(), style: '1',
@@ -177,6 +180,7 @@ function chSugFind(q0) {
   for (const x of (typeof mkt !== 'undefined' && mkt.brows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + 0.3 + Math.min(1, (x.tv || 0) / 1e10), 'BIST:' + x.s, x.s, cleanCo(x.n), x.t === 'X' ? 'BIST endeksi' : x.t === 'E' ? 'Borsa İstanbul fonu' : 'Borsa İstanbul']); }
   for (const x of (typeof mkt !== 'undefined' && mkt.rows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + Math.min(1, (x.cap || x.aum / 1e6 || 0) / 1e6), x.s, x.s, cleanCo(x.n), x.t === 'E' ? 'ABD ETF' : 'ABD hissesi']); }
   for (const s of Object.keys(prices)) { const r = sc(s, coinName(s)); if (r) C.push([r + (rankOf(s) <= 50 ? 0.8 : 0), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto']); }
+  if (tf && tf.j) for (const f of tf.j.f) { const r = sc(f[0], f[1]); if (r) C.push([r - 0.2, 'FON:' + f[0], f[0], f[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 50), f[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu']); }
   C.sort((a, b) => b[0] - a[0]);
   const seen = new Set(); return C.filter(c => !seen.has(c[1]) && seen.add(c[1])).slice(0, 8);
 }
@@ -192,7 +196,44 @@ function chGo(sym, label) {
   $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym));
   chart(sym); $('#tvChart').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
-$('#chQ').addEventListener('focus', () => { bvStart(); loadBist().then(() => { if (document.activeElement === $('#chQ')) chSugShow(); }); });
+// fon grafiği: KAP aylık raporlarındaki ay sonu pay fiyatları (günlük fiyat yalnızca TEFAS'ta)
+var fonChRng = 36;
+async function fonChart(code) {
+  const box = document.getElementById('tvChart'); box._bc = null; box.classList.add('fch-on');
+  box.innerHTML = '<p class="note fch-wait">Fon grafiği yükleniyor…</p>';
+  await tfInit().catch(() => null);
+  const fp = await loadFP(code).catch(() => null);
+  if (chSym !== 'FON:' + code) return;
+  const r = tf && tf.by && tf.by.get(code), M = ((fp && fp.m) || []).filter(x => x[3]);
+  const name = r ? r[1] : code, kind = r ? (r[6] === 'E' ? 'Emeklilik fonu (BES)' : r[5] ? 'Serbest fon' : 'Yatırım fonu') : 'Fon';
+  const last = M[M.length - 1], pc = v => v == null ? '<span class="mute">—</span>' : `<span class="chg ${v >= 0 ? 'up' : 'down'}">${fmtPct(v)}</span>`;
+  const head = `<div class="fch-h"><div><b>${esc(code)}</b> <small>${esc(kind)}</small><p>${esc(name)}</p></div>
+    ${last ? `<div class="fch-r"><span><small>Pay fiyatı (${esc(ayAd(last[0], true))} sonu)</small><b>${fmtPx(last[3])} ₺</b></span><span><small>1 ay</small>${pc(last[4])}</span><span><small>Yılbaşı</small>${pc(last[5])}</span><span><small>1 yıl</small>${pc(last[6])}</span></div>` : ''}
+    <div class="fch-a"><button type="button" class="btn small" data-fgo="${esc(code)}">Fon sayfası</button><a class="btn ghost-d small" href="${esc(tefasUrl(code))}" target="_blank" rel="noopener">TEFAS ↗</a></div></div>`;
+  if (M.length < 2) {
+    box.innerHTML = head + `<p class="note fch-wait">${r && r[6] === 'E' ? 'Emeklilik fonlarının fiyat ve getirileri KAP’ta yayımlanmıyor, yalnızca TEFAS’ta var.' : M.length ? 'Grafik için en az iki aylık rapor gerekiyor; fonun geçmiş raporları KAP’tan sırayla aktarılıyor.' : 'Bu fonun aylık raporları henüz işlenmedi.'} Günlük fiyat grafiği için <a href="${esc(tefasUrl(code))}" target="_blank" rel="noopener">TEFAS’ta ${esc(code)} ↗</a>.</p>`;
+    return;
+  }
+  const P = M.slice(-fonChRng - 1), W = Math.max(300, box.clientWidth || 640), H = 330, L = 8, RR = 70, T = 14, B = 26;
+  const t0 = 0, t1 = P.length - 1;
+  let mn = Math.min(...P.map(x => x[3])), mx = Math.max(...P.map(x => x[3])); const pad = (mx - mn) * 0.08 || mx * 0.03 || 1; mn -= pad; mx += pad;
+  const X = i => L + (i - t0) / ((t1 - t0) || 1) * (W - L - RR), Y = v => T + (mx - v) / (mx - mn) * (H - T - B);
+  let g = niceTicks(mn, mx).map(v => `<line x1="${L}" x2="${W - RR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="bc-grid"/><text x="${W - RR + 6}" y="${(Y(v) + 4).toFixed(1)}" class="bc-ax">${fmtPx(v)}</text>`).join('');
+  const step = Math.max(1, Math.ceil(P.length / Math.max(2, Math.floor((W - L - RR) / 70))));
+  P.forEach((x, i) => { if ((i % step === 0 && t1 - i >= step * 0.6) || i === t1) g += `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === t1 ? 'end' : 'middle'}" class="bc-ax">${esc(ayAd(x[0], true))}</text>`; });
+  const up = P[t1][3] >= P[0][3], col = up ? 'var(--cu,#0f8a5f)' : 'var(--cd,#c8243f)', pts = P.map((x, i) => `${X(i).toFixed(1)},${Y(x[3]).toFixed(1)}`).join(' ');
+  g += `<polygon points="${X(0).toFixed(1)},${H - B} ${pts} ${X(t1).toFixed(1)},${H - B}" fill="${col}" opacity=".08"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2"/>`;
+  g += P.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x[3]).toFixed(1)}" r="2.6" fill="var(--card)" stroke="${col}" stroke-width="1.6"><title>${esc(ayAd(x[0]))}: ${fmtPx(x[3])} ₺</title></circle>`).join('');
+  const chg = (P[t1][3] / P[0][3] - 1) * 100;
+  box.innerHTML = head + `<div class="fch-bar"><div class="seg2" role="group" aria-label="Dönem">${[[12, '1 yıl'], [36, '3 yıl'], [60, '5 yıl']].map(([n, l]) => `<button type="button" data-fr="${n}" class="${n === fonChRng ? 'on' : ''}">${l}</button>`).join('')}</div><span>${esc(ayAd(P[0][0], true))} – ${esc(ayAd(P[t1][0], true))}: ${pc(chg)}</span></div>
+    <svg class="fch-svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(code)} ay sonu pay fiyatı">${g}</svg>
+    <p class="note fch-n">Ay sonu pay fiyatları (KAP aylık portföy raporları). Günlük fiyat yalnızca TEFAS’ta yayımlanır.</p>`;
+}
+document.getElementById('tvChart').addEventListener('click', e => {
+  const b = e.target.closest('[data-fr]'); if (b && /^FON:/.test(chSym)) { fonChRng = +b.dataset.fr; fonChart(chSym.slice(4)); return; }
+  const f = e.target.closest('[data-fgo]'); if (f) openFund(f.dataset.fgo);
+});
+$('#chQ').addEventListener('focus', () => { bvStart(); const re = () => { if (document.activeElement === $('#chQ')) chSugShow(); }; loadBist().then(re); tfInit().then(re).catch(() => {}); });
 $('#chQ').addEventListener('input', chSugShow);
 $('#chQ').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { if (!chSugL.length) return; e.preventDefault(); chSugI = (chSugI + (e.key === 'ArrowDown' ? 1 : chSugL.length - 1)) % chSugL.length; $$('#chSug li').forEach((li, i) => { li.classList.toggle('on', i === chSugI); li.setAttribute('aria-selected', i === chSugI); }); }
@@ -4409,17 +4450,47 @@ function chartTabFor(sym) {
 }
 
 /* yan tablo: alanın en çok işlem görenleri (kriptoda canlı kripto tablosu) */
+var side = { v: 'top', q: '' };
+const SIDE_MAX = 300;
 function renderSideTop() {
   const box = $('#sideTop'); if (!box || area === 'kripto') return;
   const bist = area === 'bist' || area === 'fon', ty = area === 'fon' || area === 'etf' ? 'E' : 'H';
-  const rows = (bist ? mkt.brows : mkt.rows || []).filter(x => x.t === ty && x.p != null).sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 10);
-  $('#sideTopH').innerHTML = { bist: 'Borsa İstanbul — en çok işlem gören hisseler', fon: 'En çok işlem gören fonlar', us: 'ABD — en çok işlem gören hisseler', etf: 'En çok işlem gören ETF’ler' }[area] + ` <a href="#borsa">Tümünü gör</a>`;
+  const tabs = [['top', 'En çok işlem'], ['all', { bist: 'Tüm hisseler', us: 'Tüm hisseler', fon: 'Borsa fonları', etf: 'Tüm ETF’ler' }[area]]].concat(bist ? [['fon', area === 'fon' ? 'Yatırım ve BES fonları' : 'Fonlar']] : []);
+  if (!tabs.some(t => t[0] === side.v)) side.v = 'top';
+  $('#sideTabs').innerHTML = tabs.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === side.v ? 'on' : ''}">${esc(l)}</button>`).join('');
+  $('#sideQ').hidden = side.v === 'top';
+  $('#sideTopH').innerHTML = { bist: 'Borsa İstanbul', fon: 'Fonlar', us: 'ABD hisseleri', etf: 'ETF’ler' }[area] + ` <a href="${side.v === 'fon' ? '#tum-fonlar' : '#borsa'}">Tümünü gör</a>`;
+  const q = side.q.trim().toLocaleUpperCase('tr');
+  if (side.v === 'fon') {
+    // KAP'taki yatırım ve emeklilik fonları; fiyat ve getiri son aylık rapordan
+    $('#sideTopKind').textContent = 'Fon'; $('#sideTopCur').textContent = 'Pay fiyatı'; $('#sideTopChg').textContent = '1 ay';
+    if (!tf || !tf.j) { tfInit().then(renderSideTop); box.innerHTML = '<tr><td colspan="3" class="note">Fon listesi yükleniyor…</td></tr>'; return; }
+    const S = tf.sum || {}, L = tf.j.f.filter(r => !q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q))
+      .map(r => ({ r, s: S[r[0]] })).sort((a, b) => ((b.s && b.s[1]) || 0) - ((a.s && a.s[1]) || 0));
+    box.innerHTML = L.slice(0, SIDE_MAX).map(({ r, s }) => `<tr data-f="${esc(r[0])}" tabindex="0"><td><span class="asset"><span class="tf-code">${esc(r[0])}</span><span><small>${esc(r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '')).slice(0, 34)}</small><small class="side-k">${r[6] === 'E' ? 'Emeklilik (BES)' : r[5] ? 'Serbest fon' : 'Yatırım fonu'}</small></span></span></td><td class="r num">${s && s[2] ? fmtPx(s[2]) : '<span class="mute">—</span>'}</td><td class="r">${s && s[3] != null ? `<span class="chg ${s[3] >= 0 ? 'up' : 'down'}">${fmtPct(s[3])}</span>` : '<span class="mute">—</span>'}<button type="button" class="side-go" data-fgo="${esc(r[0])}" aria-label="${esc(r[0])} fon sayfası" title="Fon sayfası">↗</button></td></tr>`).join('') || '<tr><td colspan="3" class="note">Eşleşen fon yok.</td></tr>';
+    $('#sideNote').textContent = `${L.length.toLocaleString('tr-TR')} fon${L.length > SIDE_MAX ? `, ilk ${SIDE_MAX} gösteriliyor (aramayla daraltın)` : ''}. Pay fiyatı ve 1 aylık getiri son aylık rapordan (KAP); emeklilik fonlarının getirisi yalnızca TEFAS’ta. Satıra tıklayın, grafiği solda açılsın.`;
+    return;
+  }
+  $('#sideTopChg').textContent = 'Bugün';
+  let rows = (bist ? mkt.brows : mkt.rows || []).filter(x => x.t === ty && x.p != null);
+  if (q) rows = rows.filter(x => x.s.includes(q) || String(x.n).toLocaleUpperCase('tr').includes(q));
+  rows = rows.sort((a, b) => (b.tv || 0) - (a.tv || 0));
+  const nAll = rows.length; rows = rows.slice(0, side.v === 'top' ? 10 : SIDE_MAX);
+  $('#sideNote').textContent = side.v === 'top' ? 'İşlem değerine göre ilk 10. Satıra tıklayın, grafiği solda açılsın; ↗ ile sayfası açılır. Veriler gecikmelidir.'
+    : `${nAll.toLocaleString('tr-TR')} ${ty === 'E' ? 'fon' : 'hisse'}${nAll > SIDE_MAX ? `, işlem değerine göre ilk ${SIDE_MAX} (aramayla daraltın)` : ''}. Satıra tıklayın, grafiği solda açılsın; ↗ ile sayfası açılır.`;
   $('#sideTopKind').textContent = { fon: 'Fon', etf: 'ETF' }[area] || 'Hisse';
   $('#sideTopCur').textContent = bist ? 'Fiyat (₺)' : 'Fiyat ($)';
-  box.innerHTML = rows.length ? rows.map(x => `<tr data-s="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 26)}</small></span></span></td><td class="r num">${fmtPx(x.p)}</td><td class="r"><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${x.c == null ? '—' : fmtPct(x.c)}</span></td></tr>`).join('')
+  box.innerHTML = rows.length ? rows.map(x => `<tr data-s="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 26)}</small></span></span></td><td class="r num">${fmtPx(x.p)}</td><td class="r"><span class="chg ${x.c >= 0 ? 'up' : 'down'}">${x.c == null ? '—' : fmtPct(x.c)}</span><button type="button" class="side-go" data-sgo="${esc(x.s)}" aria-label="${esc(x.s)} sayfası" title="Sayfası">↗</button></td></tr>`).join('')
     : '<tr><td colspan="3" class="note">Veriler yükleniyor…</td></tr>';
 }
-$('#sideTop').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (!tr) return; area === 'bist' || area === 'fon' ? openBist(tr.dataset.s) : openSym(tr.dataset.s); });
+$('#sideTop').addEventListener('click', e => {
+  const go = e.target.closest('[data-sgo]'); if (go) { const s = go.dataset.sgo; area === 'bist' || area === 'fon' ? openBist(s) : openSym(s); return; }
+  const fg = e.target.closest('[data-fgo]'); if (fg) { openFund(fg.dataset.fgo); return; }
+  const f = e.target.closest('tr[data-f]'); if (f) { chGo('FON:' + f.dataset.f); return; }
+  const tr = e.target.closest('tr[data-s]'); if (!tr) return; chGo(area === 'bist' || area === 'fon' ? 'BIST:' + tr.dataset.s : tr.dataset.s);
+});
+$('#sideTabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; side.v = b.dataset.v; side.q = ''; $('#sideQ').value = ''; if (side.v !== 'top') bvStart(); renderSideTop(); });
+$('#sideQ').addEventListener('input', e => { side.q = e.target.value; renderSideTop(); });
 $('#sideTop').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('tr[data-s]')?.click(); });
 
 /* ana sayfa kartı: BIST'te günün en çok yükselen ve düşenleri (işlem hacmi yüksek hisseler arasından) */

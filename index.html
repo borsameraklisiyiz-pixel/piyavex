@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=86f8cdf7">
+<link rel="stylesheet" href="css/style.css?v=fe71fc92">
 </head>
 <body>
 
@@ -173,13 +173,15 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="panel" data-area="bist fon us etf">
         <h3 class="h-link" id="sideTopH">En çok işlem gören</h3>
-        <div class="scroll">
+        <div class="seg2 side-tabs" id="sideTabs" role="tablist"><button type="button" data-v="top" class="on">En çok işlem</button><button type="button" data-v="all">Tüm hisseler</button><button type="button" data-v="fon">Fonlar</button></div>
+        <input class="side-q" id="sideQ" type="search" placeholder="Listede ara" autocomplete="off" spellcheck="false" aria-label="Listede ara" hidden>
+        <div class="scroll side-scroll">
           <table class="mk-table">
-            <thead><tr><th id="sideTopKind">Hisse</th><th class="r" id="sideTopCur">Fiyat</th><th class="r">Bugün</th></tr></thead>
+            <thead><tr><th id="sideTopKind">Hisse</th><th class="r" id="sideTopCur">Fiyat</th><th class="r" id="sideTopChg">Bugün</th></tr></thead>
             <tbody id="sideTop"></tbody>
           </table>
         </div>
-        <p class="note">İşlem değerine göre ilk 10. Satıra tıklayın, sayfası açılsın. Veriler gecikmelidir.</p>
+        <p class="note" id="sideNote">İşlem değerine göre ilk 10. Satıra tıklayın, grafiği solda açılsın; ↗ ile sayfası açılır. Veriler gecikmelidir.</p>
       </div>
       <div class="panel" data-area="kripto">
         <h3 class="h-link">Kripto — canlı <a href="#kripto">Tümünü gör</a></h3>
@@ -983,6 +985,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=456baec3"></script>
+<script src="js/app.min.js?v=91be9e97"></script>
 </body>
 </html>
