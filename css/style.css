@@ -1906,3 +1906,8 @@ body.col-lock{overflow:hidden}
 .rk-pane>.band.rk-in>.wrap{padding:0;max-width:none}
 .rk-pane>.band.rk-in .sec-head h2{display:none}
 @media (max-width:760px){.rk-list{columns:1}.rk-list li{grid-template-columns:24px 26px 62px 1fr 60px;gap:6px}}
+
+.rk-mk{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;margin:0 10px 10px 0;vertical-align:top}
+.rk-mk button{border:0;background:none;padding:7px 16px;border-radius:999px;font:700 14px "Plus Jakarta Sans",sans-serif;color:var(--mute);cursor:pointer}
+.rk-mk button.on{background:var(--bord);color:#fff}
+.rk-n{display:inline-flex;vertical-align:top}

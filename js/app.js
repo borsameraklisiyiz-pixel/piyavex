@@ -4872,7 +4872,7 @@ function setArea(a, opts = {}) {
 $('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) setArea(b.dataset.a); });
 
 /* ---------- Sıralamalar: zirveden uzaklık + Kim aldı + 1.000 $ (sekmeler) ---------- */
-var rk = { t: null, n: 45 };
+var rk = { t: null, n: 45, m: null };
 {
   // eski bölümler sekmelerin içine taşınır (sayfa akışından kalkar)
   const ka = $('#kim-aldi'), yc = $('#yatirsaydin'), ipo = $('#halka-arz');
@@ -4885,7 +4885,7 @@ const RK_T = {
   ath: ['Tüm zamanların zirvesinden uzaklık', 'Fiyatın, hissenin bugüne kadarki en yüksek fiyatının ne kadar altında olduğu.'],
   l52: ['52 haftalık dipten yükseliş', 'Fiyatın son bir yılın en düşük fiyatından ne kadar yukarıda olduğu.']
 };
-const rkM = () => area === 'bist' ? 'bist' : 'us';
+const rkM = () => rk.m || (area === 'bist' || area === 'fon' ? 'bist' : 'us');
 function rkX(m, k) {
   if (XF.d[m + '|' + k]) return true;
   memo('x|' + m + '|' + k, () => liveGet(`x/${m}/${k}.json`, 36e5).then(j => { XF.d[m + '|' + k] = j || {}; if (rk.t && RK_T[rk.t]) rkRender(); }));
@@ -4901,7 +4901,8 @@ function rkRender() {
   const m = rkM(), rows = m === 'bist' ? mkt.brows : mkt.rows;
   $('#rkTitle').textContent = (m === 'bist' ? 'Borsa İstanbul' : 'ABD') + ' · ' + RK_T[t][0];
   $('#rkSub').textContent = RK_T[t][1];
-  if (m === 'bist') { if (!mkt.bfund) loadFund('bist'); } else { if (!mkt.fund) loadFund('us'); if (!mkt.live) loadLive(); }
+  $$('#rkMk button').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (m === 'bist') { if (!mkt.bist && !rk.bl) { rk.bl = 1; loadBist().then(() => rkRender()); } if (!mkt.bfund) loadFund('bist').then(() => rkRender()); } else { if (!mkt.fund) loadFund('us'); if (!mkt.live) loadLive(); }
   const need = t === 'ath' ? ['x_high_all'] : t === 'h52' ? ['x_price_52_week_high'] : ['x_price_52_week_low'];
   const ready = need.map(k => rkX(m, k)).every(Boolean);
   const pop = (rows || []).filter(x => x.t === 'H' && x.p && x.tv).sort((a, b) => b.tv - a.tv).slice(0, rk.n);
@@ -4927,10 +4928,12 @@ function rkTab(t) {
   else window.dispatchEvent(new Event('resize'));   // sekme açılınca içindeki grafikler boyutlansın
 }
 $('#rkTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) rkTab(b.dataset.t); });
+$('#rkMk').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; rk.m = b.dataset.m; rkRender(); });
+document.addEventListener('pvx:bist', () => { if (RK_T[rk.t] && rkM() === 'bist') rkRender(); });
 $('#rkN').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; rk.n = +b.dataset.n; $$('#rkN button').forEach(x => x.classList.toggle('on', x === b)); rkRender(); });
 $('#rkList').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) dvOpen(li); });
 $('#rkList').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = e.target.closest('li[data-s]'); if (li) dvOpen(li); } });
-document.addEventListener('pvx:area', () => rkTab(rk.t));
+document.addEventListener('pvx:area', () => { rk.m = null; rkTab(rk.t); });
 document.addEventListener('pvx:live', () => { if (RK_T[rk.t]) rkRender(); });
 // eski bağlantılar (#kim-aldi, #yatirsaydin) ilgili sekmeyi açar
 document.addEventListener('click', e => {

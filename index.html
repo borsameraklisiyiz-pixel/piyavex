@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1a76ddde">
+<link rel="stylesheet" href="css/style.css?v=224e1b94">
 </head>
 <body>
 
@@ -477,15 +477,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Popüler hisseler zirvelerinden ne kadar uzakta; şirket ve yöneticiler ne aldı, ne sattı; 1.000 $ yatırsaydınız bugün ne olurdu?</p>
     </div>
     <div class="chips rk-tabs" id="rkTabs" role="tablist" aria-label="Sıralama">
-      <button type="button" data-t="h52" data-area="us bist">52 hafta zirvesinden uzaklık</button>
-      <button type="button" data-t="ath" data-area="us bist">Tüm zamanların zirvesinden</button>
-      <button type="button" data-t="l52" data-area="us bist">52 hafta dibinden yükseliş</button>
+      <button type="button" data-t="h52">52 hafta zirvesinden uzaklık</button>
+      <button type="button" data-t="ath">Tüm zamanların zirvesinden</button>
+      <button type="button" data-t="l52">52 hafta dibinden yükseliş</button>
       <button type="button" data-t="ka" data-area="us">Kim aldı, kim sattı?</button>
       <button type="button" data-t="yc" data-area="us etf">1.000 $ yatırsaydınız</button>
       <button type="button" data-t="ipo">Yeni halka arzlar</button>
     </div>
     <div class="panel rk-panel" id="rkRank" hidden>
       <div class="rk-hd"><h3 id="rkTitle"></h3><p class="mute" id="rkSub"></p></div>
+      <div class="seg2 rk-mk" id="rkMk" role="group" aria-label="Piyasa"><button type="button" data-m="bist">Borsa İstanbul</button><button type="button" data-m="us">ABD</button></div>
       <div class="chips sm rk-n" id="rkN" role="group" aria-label="Kaç hisse"><button type="button" data-n="45" class="on">En popüler 45</button><button type="button" data-n="100">100</button></div>
       <ol class="rk-list" id="rkList"></ol>
       <p class="note" id="rkNote"></p>
@@ -1062,6 +1063,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=04b9951d"></script>
+<script src="js/app.min.js?v=df0d7b10"></script>
 </body>
 </html>
