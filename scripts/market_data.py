@@ -117,6 +117,7 @@ DIV = [('dxr', 'dividend_ex_date_recent'), ('dpr', 'dividend_payment_date_recent
 DAY = {k for k, _ in DIV if k[1] in 'xp'}  # tarih alanları: gün sayısı (1970'ten beri) olarak saklanır
 FUND += DIV + [('dps', 'dps_common_stock_prim_issue_fy')]
 # hisse tarayıcı: teknikler, büyüme, marjlar, değerleme ve temettü sürekliliği (bilinmeyen alan tv_scan'de atlanır)
+FUND += [(k.lower(), k) for k in ('EMA5', 'EMA10', 'EMA20', 'EMA30', 'EMA50', 'EMA100', 'EMA200', 'SMA5', 'SMA10', 'SMA20', 'SMA30', 'SMA100')]
 FUND += [('rsi', 'RSI'), ('s50', 'SMA50'), ('s200', 'SMA200'), ('ta', 'Recommend.All'), ('h52', 'price_52_week_high'), ('l52', 'price_52_week_low'),
          ('vola', 'Volatility.M'), ('revq', 'total_revenue_qoq_growth_fq'), ('epsq', 'earnings_per_share_diluted_qoq_growth_fq'),
          ('nig', 'net_income_yoy_growth_ttm'), ('ebg', 'ebitda_yoy_growth_ttm'), ('ptm', 'pre_tax_margin'), ('fcfm', 'free_cash_flow_margin_ttm'),
@@ -139,7 +140,7 @@ def tv_scan(market, payload):
     cols = list(payload['columns'])
     hdr = {'User-Agent': UA, 'Content-Type': 'application/json', 'Accept': 'application/json',
            'Origin': 'https://www.tradingview.com', 'Referer': 'https://www.tradingview.com/'}
-    for i in range(12):
+    for i in range(40):
         req = urllib.request.Request(TVS + market + '/scan', data=json.dumps(dict(payload, columns=cols)).encode(), headers=hdr)
         try:
             with urllib.request.urlopen(req, timeout=90) as r:
@@ -508,6 +509,154 @@ def yeni_arz(out, now):
         (out / 'yeni.json').write_text(json.dumps(res, separators=(',', ':')))
 
 
+SIG_E = [5, 8, 9, 10, 13, 20, 21, 26, 30, 34, 50, 55, 89, 100, 144, 200]
+SIG_S = [5, 10, 20, 30, 50, 100, 150, 200]
+
+
+def bist_sig(out, now):
+    """Hisse tarayıcı için BIST teknik sinyalleri (günlük kapanışlardan, bugünkü anlık fiyat eklenerek):
+    fiyatın her EMA/SMA'ya uzaklığı (%), üst üste artı/eksi kapanış günleri, üst üste artı kapanan haftalar,
+    5 günlük getiri ve ortalama kesişimlerinden bu yana geçen gün (+ yukarı, − aşağı kesişim)."""
+    d = out / 'bh'
+    try:
+        b = json.loads((out / 'bist.json').read_text())
+        q, kinds = b.get('q') or {}, {k: v[3] for k, v in (b.get('n') or {}).items()}
+    except Exception as e:  # noqa: BLE001
+        print('bist.json yok, sinyal hesaplanamadı:', e, file=sys.stderr)
+        return
+    if not d.is_dir():
+        return
+    today = int((time.time() + 3 * 3600) // 86400)
+
+    def ema(c, n):
+        k, v, out_ = 2 / (n + 1), None, []
+        for i, x in enumerate(c):
+            if i + 1 < n:
+                out_.append(None)
+                continue
+            v = sum(c[:n]) / n if v is None else v + k * (x - v)
+            out_.append(v)
+        return out_
+
+    def sma(c, n):
+        out_, s_ = [], 0.0
+        for i, x in enumerate(c):
+            s_ += x
+            if i >= n:
+                s_ -= c[i - n]
+            out_.append(s_ / n if i + 1 >= n else None)
+        return out_
+
+    def cross(a, b_, look=30):
+        """a ile b'nin son kesişiminden bu yana geçen gün: + yukarı, − aşağı; yoksa None."""
+        L = len(a)
+        for j in range(L - 1, max(L - 1 - look, 0), -1):
+            if None in (a[j], b_[j], a[j - 1], b_[j - 1]):
+                return None
+            if (a[j] > b_[j]) != (a[j - 1] > b_[j - 1]):
+                g = L - 1 - j
+                return g if a[j] > b_[j] else -g - 0.5  # −0,5: aynı gün aşağı kesişimi 0'dan ayırır
+        return None
+
+    res = {}
+    for p in d.glob('*.json'):
+        sym = p.stem
+        if kinds.get(sym) != 'H':
+            continue
+        try:
+            j = json.loads(p.read_text())
+            c, days = list(j['c']), [j['d0']]
+            for x in j['dd']:
+                days.append(days[-1] + x)
+        except Exception:  # noqa: BLE001
+            continue
+        px = (q.get(sym) or [None])[0]
+        if isinstance(px, (int, float)) and px > 0 and days[-1] < today and abs(px / c[-1] - 1) > 1e-9:
+            c.append(px)
+            days.append(today)
+        if len(c) < 30:
+            continue
+        last = c[-1]
+        dist = lambda m: None if m is None or m <= 0 else round((last / m - 1) * 100, 2)
+        E = {n: ema(c, n) for n in SIG_E}
+        S = {n: sma(c, n) for n in SIG_S}
+        up = dn = 0
+        for i in range(len(c) - 1, 0, -1):
+            if c[i] > c[i - 1] and not dn:
+                up += 1
+            elif c[i] < c[i - 1] and not up:
+                dn += 1
+            else:
+                break
+        wk, wcl = 0, {}
+        for dd_, x in zip(days, c):
+            wcl[(dd_ + 3) // 7] = x  # haftanın son kapanışı (pazartesi başlangıçlı hafta)
+        ws = [wcl[k] for k in sorted(wcl)]
+        wdn = 0
+        for i in range(len(ws) - 1, 0, -1):
+            if ws[i] > ws[i - 1] and not wdn:
+                wk += 1
+            elif ws[i] < ws[i - 1] and not wk:
+                wdn += 1
+            else:
+                break
+        r5 = round((last / c[-6] - 1) * 100, 2) if len(c) > 6 and c[-6] else None
+        xu = xd = 0  # bugün fiyatın yukarı / aşağı kestiği ortalamalar (bit maskesi, SIG_E + SIG_S sırası)
+        for b_i, m in enumerate([E[n] for n in SIG_E] + [S[n] for n in SIG_S]):
+            if m[-1] is None or m[-2] is None:
+                continue
+            if c[-1] > m[-1] and c[-2] <= m[-2]:
+                xu |= 1 << b_i
+            elif c[-1] < m[-1] and c[-2] >= m[-2]:
+                xd |= 1 << b_i
+        res[sym] = ([dist(E[n][-1]) for n in SIG_E] + [dist(S[n][-1]) for n in SIG_S] +
+                    [up, dn, wk, wdn, r5, cross(E[5], E[13]), cross(E[9], E[21]), cross(E[20], E[50]), cross(S[50], S[200]), xu, xd, days[-1]])
+    cols = [f'e{n}' for n in SIG_E] + [f's{n}' for n in SIG_S] + ['upd', 'dnd', 'wup', 'wdn', 'r5', 'x5_13', 'x9_21', 'x20_50', 'x50_200', 'xu', 'xd', 'gun']
+    print('BIST sinyalleri:', len(res), 'hisse', file=sys.stderr)
+    if len(res) > 100:
+        (out / 'bist_sig.json').write_text(json.dumps({'t': now, 'cols': cols, 'a': res}, separators=(',', ':')))
+
+
+def eco_cal(out, now):
+    """Ekonomik takvim: bu hafta ve gelecek hafta (TradingView takvimi). Saatte bir yenilenir; gelmezse eski dosya kalır."""
+    f = out / 'takvim.json'
+    try:
+        old = json.loads(f.read_text())
+        age = time.time() - dt.datetime.strptime(old['t'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=dt.timezone.utc).timestamp()
+        if age < 55 * 60:
+            return
+    except Exception:  # noqa: BLE001
+        pass
+    today = dt.datetime.now(dt.timezone.utc).date()
+    mon = today - dt.timedelta(days=today.weekday())
+    frm, to = mon - dt.timedelta(days=1), mon + dt.timedelta(days=21)
+    q = urllib.parse.urlencode({'from': frm.isoformat() + 'T00:00:00.000Z', 'to': to.isoformat() + 'T00:00:00.000Z',
+                                'countries': 'US,TR,EU,DE,GB,CN,JP', 'minImportance': '-1'})
+    hdr = {'User-Agent': UA, 'Accept': 'application/json', 'Origin': 'https://www.tradingview.com', 'Referer': 'https://www.tradingview.com/'}
+    try:
+        with urllib.request.urlopen(urllib.request.Request('https://economic-calendar.tradingview.com/events?' + q, headers=hdr), timeout=60) as r:
+            j = json.loads(r.read())
+    except Exception as e:  # noqa: BLE001
+        print('ekonomik takvim alınamadı:', e, file=sys.stderr)
+        return
+    ev = []
+    for x in j.get('result') or []:
+        try:
+            t = int(dt.datetime.strptime(x['date'][:19], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=dt.timezone.utc).timestamp())
+        except Exception:  # noqa: BLE001
+            continue
+        num = lambda v: v if isinstance(v, (int, float)) else None
+        ev.append([t, x.get('country') or '', x.get('title') or x.get('indicator') or '', x.get('importance', -1),
+                   num(x.get('actual')), num(x.get('forecast')), num(x.get('previous')),
+                   x.get('unit') or '', x.get('scale') or '', x.get('period') or '', x.get('category') or ''])
+    ev.sort(key=lambda e: e[0])
+    print('ekonomik takvim:', len(ev), 'olay', file=sys.stderr)
+    if ev:
+        f.write_text(json.dumps({'t': now, 'w0': (mon - dt.date(1970, 1, 1)).days,
+                                 'cols': ['t', 'ulke', 'baslik', 'onem', 'gercek', 'beklenti', 'onceki', 'birim', 'olcek', 'donem', 'kategori'],
+                                 'e': ev}, ensure_ascii=False, separators=(',', ':')))
+
+
 def live(out):
     now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     try:
@@ -516,6 +665,11 @@ def live(out):
         print('BIST verisi alınamadı:', e, file=sys.stderr)
     bist_ta(out, now)
     yeni_arz(out, now)
+    eco_cal(out, now)
+    try:
+        bist_sig(out, now)
+    except Exception as e:  # noqa: BLE001
+        print('BIST sinyalleri hesaplanamadı:', e, file=sys.stderr)
     src, e1y = 'TradingView', {}
     try:
         q = tv_us(out, now)

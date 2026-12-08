@@ -1536,3 +1536,49 @@ button.nav-dd-sub{border:0;background:none;width:100%;text-align:left;font-famil
 @media (max-width:640px){.ipo-k{grid-template-columns:repeat(3,minmax(0,1fr))}.ipo-k b{font-size:15px}}
 /* mobil menü ekrandan uzunsa kendi içinde kaysın */
 @media (max-width:900px){.nav.open{max-height:calc(100vh - 66px);max-height:calc(100dvh - 66px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:28px}}
+
+/* ekonomik takvim: gelecek hafta listesi */
+.eco-list{max-height:680px;overflow:auto}
+.eco-hl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.eco-hl b{width:100%;font-size:14px}.eco-hl span{font-weight:600;font-size:14px}.eco-hl small{color:var(--mute);font-weight:500}
+.eco-t{width:100%;border-collapse:collapse;font-size:14px}
+.eco-t th{position:sticky;top:0;background:var(--card,#fff);text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line)}
+.eco-t td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.eco-t .num{text-align:right;white-space:nowrap}
+.eco-t td small{color:var(--mute)}
+.eco-t tr.eco-day td{background:var(--soft);font-weight:700;font-size:13px;text-transform:capitalize}
+.eco-t tr.rate td{background:color-mix(in srgb,var(--bord) 8%,transparent)}
+.eco-c{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--soft);white-space:nowrap}
+.eco-imp{display:inline-flex;gap:2px;vertical-align:middle;margin-right:4px}.eco-imp i{width:5px;height:11px;border-radius:2px;background:var(--line)}
+.eco-imp.i-1 i:nth-child(1),.eco-imp.i0 i:nth-child(-n+2),.eco-imp.i1 i{background:#e0701d}.eco-imp.i1 i{background:var(--bord)}
+.eco-cm{display:none}
+@media (max-width:640px){.eco-ch,.eco-pv{display:none}.eco-cm{display:block;font-size:11.5px;color:var(--mute);font-weight:600;margin-bottom:2px}.eco-t{font-size:13px}.eco-t td,.eco-t th{padding:8px 5px}.eco-list{max-height:none}}
+
+/* tarayıcı: ortalama karşılaştırma kuralı */
+.bv-cmp{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:grid;gap:8px}
+.bv-cmp b{font-size:13px;color:var(--mute)}
+.bv-cmp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bv-cmp-row select{min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:14px "Plus Jakarta Sans",sans-serif;background:var(--card);color:var(--ink)}
+.bv-cmp-row button,.bv-cmp-on button{min-height:38px;border:1px solid var(--bord);background:var(--bord);color:#fff;border-radius:10px;padding:0 14px;font:600 14px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.bv-cmp-on{display:flex;flex-wrap:wrap;gap:6px}.bv-cmp-on button{background:var(--soft);color:var(--ink);border-color:var(--line);min-height:32px;font-size:13px}
+
+/* tarayıcı: filtre arama, etkin filtre çipleri, EMA/SMA kartı */
+.bv-fq{margin:4px 0 10px}.bv-fq input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px "Plus Jakarta Sans",sans-serif;background:var(--card);color:var(--ink)}
+.bv-act{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.bv-act button{border:1px solid var(--bord);background:color-mix(in srgb,var(--bord) 10%,transparent);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.bv-act button i{font-style:normal;color:var(--bord);margin-left:4px}
+.bv-mab{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);display:grid;gap:10px}
+.bv-mab b{font-size:14px}
+.bv-mab-row{display:grid;grid-template-columns:110px 110px minmax(0,1fr) auto;gap:8px;align-items:end}
+.bv-mab-row label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.bv-mab-row select{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:14px "Plus Jakarta Sans",sans-serif;background:var(--card);color:var(--ink);width:100%}
+.bv-mab-row select:disabled{opacity:.75}
+.mab-add{min-height:40px;border:0;background:var(--bord);color:#fff;border-radius:10px;padding:0 18px;font:600 14px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+@media (max-width:640px){.bv-mab-row{grid-template-columns:1fr 1fr}.bv-mab-row .mab-cw{grid-column:1/-1}.mab-add{grid-column:1/-1}}
+
+/* grafikte fiyat alarmı */
+.ch-alm-bar{display:flex;justify-content:flex-end;margin:-2px 0 8px}
+.ch-alm{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:600 13.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.ch-alm small{color:var(--mute);font-weight:600}
+.ch-alm.on{border-color:var(--bord);background:color-mix(in srgb,var(--bord) 10%,transparent)}
+.ch-alm:hover{border-color:var(--bord)}

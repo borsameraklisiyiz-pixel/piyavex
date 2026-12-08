@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=7b77e8e5">
+<link rel="stylesheet" href="css/style.css?v=bf6fa3ab">
 </head>
 <body>
 
@@ -168,6 +168,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <button data-s="BINANCE:ETHUSDT" data-area="kripto">Ethereum</button>
           <button data-s="BINANCE:SOLUSDT" data-area="kripto">Solana</button>
         </div>
+        <div class="ch-alm-bar" id="chAlm"></div>
         <div class="tv-chart" id="tvChart"></div>
       </div>
       <div class="panel" data-area="bist fon us etf">
@@ -309,7 +310,9 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <div class="bv-filters" id="bvFilters" hidden>
         <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür"></div><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
         <div class="bv-pre-w" id="bvPreW"><span class="bv-pre-l">Hazır taramalar</span><div class="chips sm bv-pre" id="bvPre" role="group" aria-label="Hazır taramalar"></div></div>
+        <div class="bv-fq"><input type="search" id="bvFq" placeholder="Filtre ara: EMA, SMA, RSI, F/K, temettü…" aria-label="Filtre ara" autocomplete="off"></div>
         <div class="chips sm bv-cats" id="bvCats" role="group" aria-label="Filtre kategorisi"></div>
+        <div class="bv-act" id="bvAct" hidden></div>
         <div class="bv-fl" id="bvFl"></div>
         <p class="note">Tablo sütunları seçtiğiniz kategoriye göre değişir. Takas ve aracı kurum dağılımı verisi şimdilik yok.</p>
       </div>
@@ -666,11 +669,13 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div class="panel eco-panel">
       <div class="eco-bar">
+        <div class="seg2" id="ecoWk" role="group" aria-label="Hafta"><button type="button" data-w="0" class="on">Bu Hafta</button><button type="button" data-w="1">Gelecek Hafta</button></div>
         <div class="seg2" id="ecoImp" role="group" aria-label="Önem"><button type="button" data-i="0,1" class="on">Önemli</button><button type="button" data-i="1">Çok önemli</button><button type="button" data-i="-1,0,1">Tümü</button></div>
         <div class="chips sm" id="ecoCty" role="group" aria-label="Ülke"><button type="button" data-c="us,tr,eu,de,gb,cn,jp" class="on">Hepsi</button><button type="button" data-c="tr">Türkiye</button><button type="button" data-c="us">ABD</button><button type="button" data-c="eu,de">Avrupa</button><button type="button" data-c="gb">İngiltere</button><button type="button" data-c="cn">Çin</button><button type="button" data-c="jp">Japonya</button></div>
       </div>
       <div class="tv-box eco-box" id="tvEco"></div>
-      <p class="note">Merkez bankası faiz kararları “Çok önemli” filtresinde de görünür. Satıra tıklayınca ayrıntısı açılır. Kaynak: TradingView.</p>
+      <div class="eco-list" id="ecoList" hidden></div>
+      <p class="note" id="ecoNote">Merkez bankası faiz kararları “Çok önemli” filtresinde de görünür. Satıra tıklayınca ayrıntısı açılır. Kaynak: TradingView.</p>
     </div>
   </div>
 </section>
@@ -768,7 +773,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <!-- ETF PAGE -->
 <div class="sheet" id="etfSheet" hidden role="dialog" aria-modal="true" aria-labelledby="eTitle">
   <div class="sheet-in">
-    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="eClose" type="button">← Geri</button><span>ETF sayfası</span><span id="eFav"></span><button class="btn small" id="eCmp" type="button">Karşılaştırmaya ekle</button></div>
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="eClose" type="button">← Geri</button><span>ETF sayfası</span><span id="eFav"></span><span id="eAlm"></span><button class="btn small" id="eCmp" type="button">Karşılaştırmaya ekle</button></div>
     <div class="wrap">
       <header class="e-head">
         <div><h2 id="eTitle">QQQ</h2><p id="eName"></p></div>
@@ -933,6 +938,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=2bc19d75"></script>
+<script src="js/app.min.js?v=bdd8f0b0"></script>
 </body>
 </html>

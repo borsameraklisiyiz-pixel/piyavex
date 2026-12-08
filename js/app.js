@@ -131,8 +131,31 @@ function tvMount(box, file, cfg) {
   c.appendChild(s);
   box.appendChild(c);
 }
+/* grafikte fiyat alarmı: açık grafiğin sembolü için (hisse, endeks, döviz, emtia, ETF, kripto) */
+var chSym = '';
+var CH_MAP = { 'BIST:USDTRY': 'x:USDTRY', 'BIST:EURTRY': 'x:EURTRY', 'BIST:XAUTRY': 'x:XAUTRYG', 'FOREXCOM:NSXUSD': 'x:NDX', 'FOREXCOM:SPXUSD': 'x:SPX', 'FOREXCOM:DJI': 'x:DJI' };
+function chKey(sym) {
+  if (!sym) return null;
+  if (CH_MAP[sym]) return CH_MAP[sym];
+  const [ex, s0] = sym.includes(':') ? sym.split(':') : ['', sym], s = (s0 || '').toUpperCase();
+  if (ex === 'BINANCE' && /USDT$/.test(s)) return 'c:' + s.slice(0, -4);
+  if (ex === 'BIST') { const x = (mkt.brows || []).find(r => r.s === s); return x ? favKey(x) : 'b:' + s; }
+  if (mkt.bist && mkt.bist.fx && mkt.bist.fx[s]) return 'x:' + s;
+  if (/^(FX_IDC|FX|TVC|SP|DJ|CBOE|OANDA|FOREXCOM)$/.test(ex)) return 'x:' + s;
+  return 'u:' + s;
+}
+function chAlmRender() {
+  const box = document.getElementById('chAlm'); if (!box) return;
+  const k = chKey(chSym); if (!k) { box.innerHTML = ''; return; }
+  let x = null; try { x = favInfo(k); } catch { x = null; }
+  const n = alarms.filter(a => a.k === k && !a.done).length;
+  box.innerHTML = `<button type="button" class="ch-alm${n ? ' on' : ''}" data-chalm="${esc(k)}"><span aria-hidden="true">${n ? '🔔' : '🔕'}</span> ${n ? `${n} alarm kurulu` : 'Fiyat alarmı kur'}${x && x.s ? ` · <b>${esc(x.s)}</b>` : ''}${x && x.p != null ? ` <small>${almPx(x, x.p)}</small>` : ''}</button>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-chalm]'); if (b) { e.stopPropagation(); almOpen(b.dataset.chalm); } }, true);
+document.addEventListener('pvx:live', () => chAlmRender());
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => {
+  chSym = sym; setTimeout(chAlmRender, 0);
   if (/^BIST:/i.test(sym)) { const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
   if (document.getElementById('tvChart')._bc) { document.getElementById('tvChart')._bc = null; document.getElementById('tvChart').innerHTML = ''; }
   tv('tvChart', 'advanced-chart', {
@@ -890,7 +913,7 @@ function openEtf(sym) {
   eSym = sym; eLimit = 25; $('#eSearch').value = '';
   $('#eTopH').textContent = 'En ağır 5 şirket';
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
-  $('#eFav').innerHTML = favStar('u:' + sym);
+  $('#eFav').innerHTML = favStar('u:' + sym); $('#eAlm').innerHTML = almBtn('u:' + sym);
   $('#eName').textContent = r[1];
   const h = holdings(sym);
   eList = h || []; eHasChg = false;
@@ -1837,6 +1860,7 @@ const curM = m => m === 'bist' ? '₺' : '$', mulOf = m => m === 'bist' ? 10 : 1
 const PN = (a, b) => [['0-1e18', a], ['-1e18-0', b]];
 const P_PROF = [['20-1e9', '%20 üstü'], ['10-20', '%10–20'], ['0-10', '%0–10'], ['-1e9-0', 'Negatif']];
 const P_MARG = [['30-1e9', '%30 üstü'], ['15-30', '%15–30'], ['0-15', '%0–15'], ['-1e9-0', 'Negatif']];
+var XS_O = [['0-0', 'Bugün yukarı kesti'], ['0-5', 'Son 5 günde yukarı kesti'], ['0-20', 'Son 20 günde yukarı kesti'], ['-0.5--0.5', 'Bugün aşağı kesti'], ['-5.5--0.1', 'Son 5 günde aşağı kesti'], ['-20.5--0.1', 'Son 20 günde aşağı kesti']];
 const P_GROW = [['25-1e9', '%25 üstü'], ['10-25', '%10–25'], ['0-10', '%0–10'], ['-1e9-0', 'Küçülen']];
 const P_CR = [['2-1e9', '2 üstü'], ['1-2', '1–2'], ['0-1', '1 altı']];
 const P_RET = [['50-1e9', '+%50 üstü'], ['25-1e9', '+%25 üstü'], ['10-1e9', '+%10 üstü'], ['0-1e9', 'Artıda'], ['-1e9-0', 'Ekside'], ['-1e9--10', '−%10 altı'], ['-1e9--25', '−%25 altı']];
@@ -1908,8 +1932,27 @@ const MET = {
   payout: { l: 'Temettü dağıtım oranı', f: '%', o: [['0-30', '%30 altı'], ['30-60', '%30–60'], ['60-100', '%60–100'], ['100-1e9', '%100 üstü (kârdan fazla)']], t: 'Kârın temettü olarak dağıtılan payı' },
   dgy: { l: 'Kesintisiz temettü artışı', f: 'yr', o: [['50-1e9', '50+ yıl (temettü kralı)'], ['25-1e9', '25+ yıl (aristokrat)'], ['10-1e9', '10+ yıl'], ['5-1e9', '5+ yıl']], t: 'Temettüyü üst üste kaç yıldır artırıyor' },
   dpy: { l: 'Kesintisiz temettü ödemesi', f: 'yr', o: [['25-1e9', '25+ yıl'], ['10-1e9', '10+ yıl'], ['5-1e9', '5+ yıl']], t: 'Üst üste kaç yıldır temettü ödüyor' },
-  dpsg: { l: 'Temettü büyümesi', f: 'pct', o: P_GROW, t: 'Hisse başı temettünün yıllık değişimi' }
+  dpsg: { l: 'Temettü büyümesi', f: 'pct', o: P_GROW, t: 'Hisse başı temettünün yıllık değişimi' },
+  // sinyaller (BIST: günlük kapanışlardan hesaplanır)
+  upd: { l: 'Üst üste artı kapanış', f: 'gun', o: [['2-1e9', '2+ gün'], ['3-1e9', '3+ gün'], ['5-1e9', '5+ gün (bir hafta)'], ['7-1e9', '7+ gün'], ['10-1e9', '10+ gün']], t: 'Kaç işlem günüdür üst üste artıda kapanıyor' },
+  dnd: { l: 'Üst üste eksi kapanış', f: 'gun', o: [['2-1e9', '2+ gün'], ['3-1e9', '3+ gün'], ['5-1e9', '5+ gün (bir hafta)'], ['7-1e9', '7+ gün']], t: 'Kaç işlem günüdür üst üste ekside kapanıyor' },
+  wup: { l: 'Üst üste artı hafta', f: 'hf', o: [['1-1e9', 'Bu hafta artıda'], ['2-1e9', '2+ hafta'], ['3-1e9', '3+ hafta'], ['4-1e9', '4+ hafta'], ['6-1e9', '6+ hafta']], t: 'Kaç haftadır üst üste artıda kapanıyor (bu hafta dahil)' },
+  wdn: { l: 'Üst üste eksi hafta', f: 'hf', o: [['1-1e9', 'Bu hafta ekside'], ['2-1e9', '2+ hafta'], ['3-1e9', '3+ hafta'], ['4-1e9', '4+ hafta']] },
+  r5: { l: 'Getiri (5 gün)', f: 'pct', o: [['10-1e9', '%10 üstü'], ['5-1e9', '%5 üstü'], ['0-1e9', 'Pozitif'], ['-1e9-0', 'Negatif'], ['-1e9--5', '−%5 altı']] },
+  eord: { l: 'EMA 5 / 8 / 13 sıralaması', f: 'ord', o: [['1-1', 'Yükselen (5 > 8 > 13)'], ['-1--1', 'Düşen (5 < 8 < 13)']], t: 'Kısa vadeli üssel ortalamaların dizilişi' },
+  eord2: { l: 'EMA 20 / 50 / 200 sıralaması', f: 'ord', o: [['1-1', 'Yükselen (20 > 50 > 200)'], ['-1--1', 'Düşen (20 < 50 < 200)']], t: 'Orta ve uzun vadeli ortalamaların dizilişi' },
+  mall: { l: 'Ortalamaların üstünde', f: '%', o: [['100-100', 'Hepsinin üstünde'], ['50-100', 'Çoğunun üstünde'], ['0-50', 'Çoğunun altında'], ['0-0', 'Hepsinin altında']], t: 'Fiyatın üstünde bulunduğu hareketli ortalamaların oranı' },
+  x5_13: { l: 'EMA 5 / EMA 13 kesişimi', f: 'xs', o: XS_O, t: 'Kısa ortalamanın uzun ortalamayı kestiği gün' },
+  x9_21: { l: 'EMA 9 / EMA 21 kesişimi', f: 'xs', o: XS_O },
+  x20_50: { l: 'EMA 20 / EMA 50 kesişimi', f: 'xs', o: XS_O },
+  x50_200: { l: 'SMA 50 / SMA 200 kesişimi', f: 'xs', o: [['0-20', 'Altın kesişim (son 20 gün)'], ['0-5', 'Altın kesişim (son 5 gün)'], ['-20.5--0.1', 'Ölüm kesişimi (son 20 gün)'], ['-5.5--0.1', 'Ölüm kesişimi (son 5 gün)']], t: '50 günlük ortalamanın 200 günlüğü yukarı (altın) ya da aşağı (ölüm) kesmesi' },
 };
+var MA_E = [5, 8, 9, 10, 13, 20, 21, 26, 30, 34, 50, 55, 89, 100, 144, 200], MA_S = [5, 10, 20, 30, 50, 100, 150, 200];
+var MA_K = MA_E.map(n => 'e' + n).concat(MA_S.map(n => 's' + n));
+var MA_O = [['0-1e9', 'Fiyat üstünde'], ['-1e9-0', 'Fiyat altında'], ['xu', 'Fiyat bugün yukarı kesti'], ['xd', 'Fiyat bugün aşağı kesti'],
+  ['0-2', 'Fiyat hemen üstünde (%0–2)'], ['-2-0', 'Fiyat hemen altında (%0–2)'], ['5-1e9', 'Fiyat %5’ten fazla üstünde'], ['-1e9--5', 'Fiyat %5’ten fazla altında']];
+MA_K.forEach(k => { const e = k[0] === 'e', n = k.slice(1); MET[k] = { l: `${e ? 'EMA' : 'SMA'} ${n}`, f: 'pct', o: m => m === 'bist' ? MA_O : MA_O.filter(o => o[0][0] !== 'x'), t: `Fiyatın ${n} günlük ${e ? 'üssel' : 'basit'} hareketli ortalamaya uzaklığı (%)` }; });
+var maLbl = k => MET[k] ? MET[k].l : k;
 function taTxt(v) { return v >= 0.5 ? 'Güçlü al' : v >= 0.1 ? 'Al' : v > -0.1 ? 'Nötr' : v > -0.5 ? 'Sat' : 'Güçlü sat'; }
 const recTr = v => v <= 1.5 ? 'Güçlü al' : v <= 2.5 ? 'Al' : v <= 3.5 ? 'Tut' : v <= 4.5 ? 'Sat' : 'Güçlü sat';
 function fmtMet(k, v, x) {
@@ -1928,6 +1971,10 @@ function fmtMet(k, v, x) {
     case 'x1': return F[1].format(v);
     case 'ta': return `<span class="rec ${v >= 0.1 ? 'r1' : v > -0.1 ? 'r3' : 'r5'}">${taTxt(v)}</span>`;
     case 'yr': return `${F[0].format(v)} yıl`;
+    case 'gun': return v ? `<span class="${k === 'dnd' ? 'down-t' : 'up-t'}">${F[0].format(v)} gün</span>` : '<span class="mute">0</span>';
+    case 'hf': return v ? `<span class="${k === 'wdn' ? 'down-t' : 'up-t'}">${F[0].format(v)} hafta</span>` : '<span class="mute">0</span>';
+    case 'ord': return v > 0 ? '<span class="up-t">Yükselen</span>' : v < 0 ? '<span class="down-t">Düşen</span>' : '<span class="mute">Karışık</span>';
+    case 'xs': { const g = v >= 0 ? v : -v - 0.5; return `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v >= 0 ? '↑' : '↓'} ${g ? F[0].format(g) + ' gün önce' : 'bugün'}</span>`; }
   }
   return esc(String(v));
 }
@@ -1936,6 +1983,8 @@ const CATS = {
     ['gen', 'Genel bilgiler', ['sec', 'cap', 'float', 'beta', 'emp']],
     ['pv', 'Fiyat ve hacim', ['px', 'ch', 'per', 'tv', 'vol', 'rv']],
     ['tek', 'Teknikler', ['rsi', 'ta', 'd50', 'd200', 'h52d', 'l52d', 'vola', 'p1y']],
+    ['ma', 'Hareketli ortalamalar', MA_K, ['e5', 'e8', 'e13', 'e21', 'e50', 'e200', 's50', 's200']],
+    ['sig', 'Sinyaller', ['upd', 'dnd', 'wup', 'wdn', 'r5', 'eord', 'eord2', 'mall', 'x5_13', 'x9_21', 'x20_50', 'x50_200']],
     ['mul', 'Değerleme', ['pe', 'pb', 'ps', 'evebitda', 'peg', 'pfcf']],
     ['prof', 'Karlılık', ['roe', 'roa', 'roic', 'gm', 'om', 'nm']],
     ['buy', 'Büyüme', ['revg', 'revq', 'epsg', 'epsq', 'nig', 'ebg']],
@@ -2030,12 +2079,36 @@ function tfThRender() {
   const rows = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]));
   box.innerHTML = FTH.map(([k, l, fn]) => [k, l, rows.filter(fn).length]).filter(t => t[2] > 0).map(([k, l, n]) => thCard(k, l, n, tf.th === k, k)).join('');
 }
-const bv = { m: 'us', tab: 'H', per: '1A', lim: 50, q: '', th: '', f: { kind: 'H' }, cat: 'pop',
+const bv = { m: 'us', tab: 'H', per: '1A', lim: 50, q: '', fq: '', th: '', f: { kind: 'H' }, cat: 'pop',
   sort: { 'us:H': ['cap', -1], 'us:E': ['aum', -1], 'us:S': ['tv', -1], 'bist:H': ['cap', -1], 'bist:X': ['ord', 1], 'bist:E': ['tv', -1], 'bist:S': ['tv', -1] } };
 const TABS = { us: [['H', 'Hisseler'], ['E', 'ETF'], ['S', 'Hisse tarayıcı']], bist: [['H', 'Hisseler'], ['X', 'Endeksler'], ['E', 'Fonlar (BYF)'], ['S', 'Hisse tarayıcı']] };
 const skey = () => `${bv.m}:${bv.tab}`;
 const kindNow = () => bv.tab === 'S' ? bv.f.kind : bv.tab;
 const srcRows = () => bv.m === 'bist' ? mkt.brows : mkt.rows;
+/* BIST sinyalleri: bist_sig.json (EMA/SMA uzaklıkları, üst üste artı kapanış, kesişimler) */
+function loadSig() { return memo('bsig', () => liveGet('bist_sig.json', 6e5).then(j => { if (j && j.a) { j.ix = Object.fromEntries(j.cols.map((c, i) => [c, i])); mkt.bsig = j; } return j; })); }
+function sigOf(x, k) {
+  const j = mkt.bsig; if (x.m !== 'bist' || !j || !(k in j.ix)) return undefined;
+  const r = j.a[x.s]; if (!r) return undefined; return r[j.ix[k]];
+}
+const maD = (x, k) => bvVal(x, k);
+// fiyat bugün ortalamayı kesti mi: 'xu' yukarı, 'xd' aşağı (yalnızca BIST)
+function maCross(x, k) {
+  const j = mkt.bsig, i = MA_K.indexOf(k); if (x.m !== 'bist' || !j || i < 0) return null;
+  const r = j.a[x.s]; if (!r) return null;
+  return r[j.ix.xu] & (1 << i) ? 'xu' : r[j.ix.xd] & (1 << i) ? 'xd' : '';
+}
+var SIG_D = {
+  eord: x => { const a = maD(x, 'e5'), b = maD(x, 'e8'), c = maD(x, 'e13'); return a == null || b == null || c == null ? null : a < b && b < c ? 1 : a > b && b > c ? -1 : 0; },
+  eord2: x => { const a = maD(x, 'e20'), b = maD(x, 'e50'), c = maD(x, 'e200'); return a == null || b == null || c == null ? null : a < b && b < c ? 1 : a > b && b > c ? -1 : 0; },
+  mall: x => { const v = MA_K.map(k => maD(x, k)).filter(d => d != null); return v.length < 4 ? null : v.filter(d => d > 0).length / v.length * 100; },
+};
+// ortalama karşılaştırma kuralı: 'cmp:e5>e13' → EMA 5, EMA 13'ün üstünde (uzaklığı küçük olan ortalama daha yüksektir)
+function cmpOk(x, k) {
+  const m = k.match(/^cmp:(\w+)([<>])(\w+)$/); if (!m) return true;
+  const a = maD(x, m[1]), b = maD(x, m[3]); if (a == null || b == null) return false;
+  return m[2] === '>' ? a < b : a > b;
+}
 function bvVal(x, k) {
   if (k === 'per') return rowPer(x, bv.per);
   if (k.startsWith('p:')) return rowPer(x, k.slice(2));
@@ -2045,6 +2118,9 @@ function bvVal(x, k) {
   if (k === 'd50' || k === 'd200' || k === 'h52d' || k === 'l52d') { const t = fundOf(x, { d50: 's50', d200: 's200', h52d: 'h52', l52d: 'l52' }[k]); return t && x.p ? (x.p / t - 1) * 100 : null; }
   if (k === 'p1y') return rowPer(x, '1Y');
   if (k === 'sec') return secTr(x);
+  if (k in SIG_D) return SIG_D[k](x);
+  { const v = sigOf(x, k); if (v !== undefined) return v; }
+  if (/^[es]\d+$/.test(k)) { const t = fundOf(x, k === 's50' || k === 's200' ? k : (k[0] === 'e' ? 'ema' : 'sma') + k.slice(1)); return t && x.p ? (x.p / t - 1) * 100 : null; }
   if (k in x) return x[k];
   return fundOf(x, k);
 }
@@ -2053,11 +2129,21 @@ function bvCols() {
   if (bv.tab === 'X') return ['name', 'px', 'p:1H', 'p:1A', 'p:3A', 'p:6A', 'p:YB', 'p:1Y', 'p:5Y', 'spark'];
   if (bv.tab === 'S') {
     const cat = CATS[k].find(c => c[0] === bv.cat) || CATS[k][0];
-    const extra = cat[2].filter(c => c !== 'px' && c !== 'ch');
+    const cmpK = Object.keys(bv.f).filter(f => f.startsWith('cmp:') && bv.f[f]).flatMap(f => f.slice(4).split(/[<>]/));
+    const act = Object.keys(bv.f).filter(f => f !== 'kind' && f !== 'sec' && !f.startsWith('cmp:') && bv.f[f] && MET[f]);
+    const base = [...new Set([...act, ...cmpK, ...(cat[3] ? cat[2].filter(f => bv.f[f]).concat(cat[3]) : cat[2])])];
+    const extra = base.filter(c => c !== 'px' && c !== 'ch' && metHas(c));
     return ['rank', 'name', 'px', ...(extra.includes('per') ? [] : ['per']), ...extra, ...(k === 'H' ? (extra.includes('cap') ? [] : ['cap']) : (extra.includes('tv') ? [] : ['tv']))];
   }
   if (k === 'E') return bv.m === 'us' ? ['rank', 'name', 'px', 'per', 'aum', 'er', 'f1m', 'av', 'spark'] : ['rank', 'name', 'px', 'per', 'tv', 'vol', 'er', 'spark'];
   return ['rank', 'name', 'px', 'per', 'tv', 'vol', 'rv', 'cap', 'pe', 'sec', 'spark'];
+}
+// bu piyasada hiç verisi olmayan ölçüt gizlenir (ör. ABD'de EMA 8, BIST'te temettü süreklilik yılı)
+const metHasC = {};
+function metHas(f) {
+  const rows = srcRows(), key = `${bv.m}|${f}|${rows.length}|${mkt.bsig ? 1 : 0}|${bv.m === 'bist' ? (mkt.bfund ? 1 : 0) : (mkt.fund ? 1 : 0)}`;
+  if (!(key in metHasC)) metHasC[key] = !MET[f] || f === 'sec' || rows.some(x => x.t === 'H' && bvVal(x, f) != null);
+  return metHasC[key];
 }
 const inRange = (v, spec) => { if (!spec) return true; if (v == null) return false; const m = spec.match(/^(-?[\d.e]+)-(-?[\d.e]+)$/); return !m || (v >= +m[1] && v <= +m[2]); };
 const liquid = x => x.m === 'bist'
@@ -2070,7 +2156,7 @@ function bvList() {
   if (bv.th && kind === 'E' && bv.m === 'us' && bv.tab === 'E') list = list.filter(x => etfTheme(x, bv.th));
   if (bv.tab === 'S') for (const [k, spec] of Object.entries(bv.f)) {
     if (k === 'kind' || !spec) continue;
-    list = list.filter(x => k === 'sec' ? x.sec === spec : inRange(bvVal(x, k), spec));
+    list = list.filter(x => k === 'sec' ? x.sec === spec : k.startsWith('cmp:') ? cmpOk(x, k) : spec === 'xu' || spec === 'xd' ? maCross(x, k) === spec : inRange(bvVal(x, k), spec));
   }
   const [k, dir] = bv.sort[skey()];
   if ((bv.tab === 'H' || bv.tab === 'E') && !q && (k === 'c' || k === 'rv' || k === 'per' || k.startsWith('p:'))) list = list.filter(liquid);
@@ -2139,6 +2225,10 @@ const BV_PRE = [
   ['iki', 'İkiye katlananlar', 'Son 1 yılda %100’den fazla yükselen', 'tek', { p1y: '100-1e9' }, ['p1y', -1]],
   ['zirve', '52 hafta zirvesinde', 'Yıllık zirveye %3’ten yakın', 'tek', { h52d: '-3-1e9' }, ['h52d', -1]],
   ['asat', 'Aşırı satımda', 'RSI 30’un altında', 'tek', { rsi: '0-30' }, ['rsi', 1]],
+  ['ema', 'EMA 5-8-13 yükselişte', 'EMA 5 > EMA 8 > EMA 13 ve fiyat EMA 5’in üstünde', 'sig', { eord: '1-1', e5: '0-1e9' }, ['r5', -1]],
+  ['hafta', 'Bir haftadır artıda', 'Son 5 işlem günü üst üste artı kapanış', 'sig', { upd: '5-1e9' }, ['upd', -1]],
+  ['ustun', 'Tüm ortalamaların üstünde', 'Fiyat bütün EMA ve SMA’ların üstünde', 'sig', { mall: '100-100' }, ['r5', -1]],
+  ['altin', 'Altın kesişim', 'SMA 50, son 20 günde SMA 200’ü yukarı kesti', 'sig', { x50_200: '0-20' }, ['x50_200', 1]],
   ['tal', 'Teknik görünüm: güçlü al', 'Ortalamalar ve osilatörler birlikte güçlü al', 'tek', { ta: '0.5-1.1' }, ['ta', -1]],
   ['buyume', 'Hızlı büyüyenler', 'Satış ve hisse başı kâr büyümesi %25 üstü', 'inc', { revg: '25-1e9', epsg: '25-1e9' }, ['epsg', -1]],
   ['hedef', 'Hedef fiyata uzak', 'Analist hedef fiyatına %30’dan fazla potansiyel', 'tgt', { up: '30-1e9' }, ['up', -1]],
@@ -2161,7 +2251,41 @@ function renderFilters() {
   $('#bvKind').innerHTML = [['H', 'Hisse'], ['E', bv.m === 'bist' ? 'Fon' : 'ETF']].map(([k, l]) => `<button type="button" data-k="${k}" class="${k === kind ? 'on' : ''}">${l}</button>`).join('');
   $('#bvCats').innerHTML = cats.map(([id, l, ks]) => `<button type="button" data-c="${id}" class="${id === bv.cat ? 'on' : ''}">${esc(l)}${ks.some(f => bv.f[f]) ? ' <i class="dot"></i>' : ''}</button>`).join('');
   const cat = cats.find(c => c[0] === bv.cat);
-  $('#bvFl').innerHTML = cat[2].filter(f => optsOf(f)).map(f => `<label><span>${esc(MET[f].l)}</span><select data-f="${f}"><option value="">Hepsi</option>${optsOf(f).map(([v, l]) => `<option value="${esc(v)}"${bv.f[f] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('');
+  if (bv.m === 'bist' && !mkt.bsig && !onceP.bsig) loadSig().then(j => { if (j && bv.tab === 'S' && bv.m === 'bist') renderBV(); });
+  // etkin filtreler: çip olarak (tıklayınca kalkar)
+  const chips = active.map(f => {
+    if (f.startsWith('cmp:')) { const m = f.match(/^cmp:(\w+)([<>])(\w+)$/); return [f, `${maLbl(m[1])} ${m[2] === '>' ? '>' : '<'} ${maLbl(m[3])}`]; }
+    const o = (optsOf(f) || []).find(o => o[0] === bv.f[f]); return [f, `${f === 'sec' ? 'Sektör' : MET[f] ? MET[f].l : f}: ${o ? o[1] : bv.f[f]}`];
+  });
+  $('#bvAct').hidden = !chips.length;
+  $('#bvAct').innerHTML = chips.map(([f, l]) => `<button type="button" data-fdel="${esc(f)}" title="Filtreyi kaldır">${esc(l)} <i>✕</i></button>`).join('');
+  // filtre arama: tüm kategorilerde ada göre (EMA yazınca EMA kartı çıkar)
+  const q = flFold(bv.fq || '').trim();
+  let fs, mab = [];
+  if (q) {
+    const all = [...new Set(cats.flatMap(c => c[2]))].filter(f => !MA_K.includes(f));
+    fs = all.filter(f => MET[f] && flFold(MET[f].l + ' ' + (MET[f].t || '')).includes(q));
+    if (kind === 'H') {
+      if ('EMA USTEL HAREKETLI ORTALAMA EXPONENTIAL MOVING AVERAGE'.includes(q) || /^E(MA)?\s*\d+$/.test(q)) mab.push('e');
+      if ('SMA BASIT HAREKETLI ORTALAMA SIMPLE MOVING AVERAGE MA'.includes(q) || /^S(MA)?\s*\d+$/.test(q)) mab.push('s');
+    }
+  } else if (cat[0] === 'ma') { fs = []; mab = ['e', 's']; }
+  else fs = cat[2];
+  const mabHtml = t => {
+    const pre = t === 'e' ? 'EMA' : 'SMA', ks = MA_K.filter(k => k[0] === t && metHas(k));
+    if (!ks.length) return '';
+    const qn = (q.match(/\d+/) || [])[0], n0 = ks.includes(t + qn) ? t + qn : ks.includes(t + '50') ? t + '50' : ks[0];
+    const others = MA_K.filter(metHas);
+    return `<div class="bv-mab" data-t="${t}"><b>${pre} · ${t === 'e' ? 'Üssel' : 'Basit'} hareketli ortalama</b><div class="bv-mab-row">
+      <label><span>Periyot</span><select class="mab-n">${ks.map(k => `<option value="${k}"${k === n0 ? ' selected' : ''}>${k.slice(1)}</option>`).join('')}</select></label>
+      <label><span>Zaman</span><select disabled><option>1 gün</option></select></label>
+      <label class="mab-cw"><span>Koşul</span><select class="mab-c"><optgroup label="Fiyata göre">${optsOf(n0).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</optgroup>
+        <optgroup label="Şu ortalamanın üstünde">${others.map(k => `<option value="&gt;${k}">${esc(maLbl(k))} üstünde</option>`).join('')}</optgroup>
+        <optgroup label="Şu ortalamanın altında">${others.map(k => `<option value="&lt;${k}">${esc(maLbl(k))} altında</option>`).join('')}</optgroup></select></label>
+      <button type="button" class="mab-add">Ekle</button></div></div>`;
+  };
+  $('#bvFl').innerHTML = mab.map(mabHtml).join('') + fs.filter(f => optsOf(f) && metHas(f)).map(f => `<label><span>${esc(MET[f].l)}</span><select data-f="${f}"><option value="">Hepsi</option>${optsOf(f).map(([v, l]) => `<option value="${esc(v)}"${bv.f[f] === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`).join('')
+    + (q && !mab.length && !fs.length ? '<p class="note">Bu adla filtre bulunamadı.</p>' : '');
   $('#bvReset').textContent = active.length ? `Filtreleri temizle (${active.length})` : 'Filtreleri temizle';
   $('#bvReset').disabled = !active.length;
 }
@@ -2201,6 +2325,7 @@ function setMkt(m) {
   $$('#bvMkt button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('#bvTitle').textContent = m === 'bist' ? 'Borsa İstanbul’a Genel Bakış' : 'ABD Borsasına Genel Bakış';
   $('#bvSearch').placeholder = m === 'bist' ? 'Ara: THYAO, Aselsan, XU100…' : 'Ara: AAPL, Nvidia, SPY…';
+  if (m === 'bist' && !onceP.bsig) loadSig().then(j => { if (j && bv.m === 'bist') renderBV(); });
   if (m === 'bist' && !mkt.bist) loadBist().then(j => { if (!j && bv.m === 'bist') $('#bvMeta').textContent = 'Borsa İstanbul verisi şu an alınamadı; birazdan yeniden denenecek.'; });
   loadFund(m).then(() => renderBV());
   bvMeta(); renderBV();
@@ -2231,6 +2356,17 @@ $('#bvKind').addEventListener('click', e => { const b = e.target.closest('button
 $('#bvPre').addEventListener('click', e => { const b = e.target.closest('button[data-pre]'); if (b) bvPreset(b.dataset.pre); });
 $('#bvCats').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b) return; bv.cat = b.dataset.c; renderBV(); });
 $('#bvFl').addEventListener('change', e => { const s = e.target.closest('select[data-f]'); if (!s) return; bv.f[s.dataset.f] = s.value; bv.lim = 50; renderBV(); });
+function flFold(v) { return String(v || '').toLocaleUpperCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[İIı]/g, 'I'); }
+$('#bvFq').addEventListener('input', e => { bv.fq = e.target.value; renderFilters(); });
+$('#bvAct').addEventListener('click', e => { const b = e.target.closest('[data-fdel]'); if (!b) return; delete bv.f[b.dataset.fdel]; bv.lim = 50; renderBV(); });
+$('#bvFl').addEventListener('click', e => {
+  const b = e.target.closest('.mab-add'); if (!b) return;
+  const box = b.closest('.bv-mab'), k = box.querySelector('.mab-n').value, c = box.querySelector('.mab-c').value;
+  if (c[0] === '>' || c[0] === '<') { if (c.slice(1) === k) return; bv.f['cmp:' + k + c[0] + c.slice(1)] = '1'; }
+  else bv.f[k] = c;
+  if (!bv.sort[skey()] || !MA_K.includes(bv.sort[skey()][0])) bv.sort[skey()] = [k, c[0] === '<' || c === '-1e9-0' || c === '-2-0' || c === '-1e9--5' || c === 'xd' ? 1 : -1];
+  bv.lim = 50; renderBV();
+});
 $('#bvReset').addEventListener('click', () => { bv.f = { kind: bv.f.kind }; bv.lim = 50; renderBV(); });
 $('#bvMore').addEventListener('click', () => { bv.lim += 100; renderBV(); });
 function openSym(s) {
@@ -2534,6 +2670,7 @@ function almRender() {
   const sec = $('#almSec'); if (sec) { sec.hidden = !alarms.length; $('#almList').innerHTML = alarms.map(almRow).join(''); }
   if (almK && !$('#almModal').hidden) $('#almOwn').innerHTML = alarms.filter(a => a.k === almK).map(almRow).join('');
   $$('.alm-btn').forEach(b => { const on = almOn(b.dataset.alm); b.classList.toggle('on', on); b.textContent = on ? '🔔' : '🔕'; });
+  chAlmRender();
 }
 function almOpen(k) {
   almK = k; const x = favInfo(k);
@@ -3616,10 +3753,78 @@ function ipoStart() {
   document.addEventListener('pvx:area', () => { if (!ipo) return; const t = { us: 'u', etf: 'e', fon: 'f', bist: 'b' }[document.body.dataset.area]; if (t && t !== ipo.t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } });
 }
 /* ======================= EKONOMİK TAKVİM (TradingView takvim aracı) ======================= */
+var ECO_C = { US: ['ABD', 'Fed'], TR: ['Türkiye', 'TCMB'], EU: ['Euro Bölgesi', 'Avrupa Merkez Bankası'], DE: ['Almanya', 'Almanya'], GB: ['İngiltere', 'İngiltere Merkez Bankası'], CN: ['Çin', 'Çin Merkez Bankası'], JP: ['Japonya', 'Japonya Merkez Bankası'] };
+var ECO_TR = [
+  [/^(Fed |ECB |BoE |BoJ |PBoC |TCMB |CBRT )?Interest Rate Decision$/i, c => `${(ECO_C[c] || [c, c])[1]} faiz kararı`],
+  [/Deposit Facility Rate/i, 'Mevduat faizi oranı'], [/Marginal Lending Rate/i, 'Marjinal kredi faizi'], [/Loan Prime Rate (\d+)Y/i, (c, m) => `Kredi faiz oranı (${m[1]} yıl)`],
+  [/FOMC (Meeting )?Minutes/i, 'Fed toplantı tutanakları'], [/FOMC Economic Projections/i, 'Fed ekonomik projeksiyonları'], [/Monetary Policy (Meeting )?(Minutes|Summary)/i, 'Para politikası toplantı özeti'],
+  [/Monetary Policy Statement/i, 'Para politikası açıklaması'], [/Press Conference/i, 'Basın toplantısı'], [/Fed Chair (\w+) Speech/i, (c, m) => `Fed Başkanı ${m[1]} konuşması`],
+  [/^(\w+) Speech$/i, (c, m) => `${m[1]} konuşması`], [/Inflation Report/i, 'Enflasyon raporu'],
+  [/Non Farm Payrolls/i, 'Tarım dışı istihdam'], [/Unemployment Rate/i, 'İşsizlik oranı'], [/Initial Jobless Claims/i, 'Haftalık işsizlik başvuruları'], [/Continuing Jobless Claims/i, 'Devam eden işsizlik başvuruları'],
+  [/ADP Employment Change/i, 'ADP özel sektör istihdamı'], [/JOLTs Job Openings/i, 'JOLTS açık iş sayısı'], [/Average Hourly Earnings/i, 'Ortalama saatlik kazanç'], [/Employment Change/i, 'İstihdam değişimi'],
+  [/Core PCE Price Index/i, 'Çekirdek PCE fiyat endeksi'], [/PCE Price Index/i, 'PCE fiyat endeksi'], [/Core Inflation Rate/i, 'Çekirdek enflasyon'], [/Inflation Rate/i, 'Enflasyon'],
+  [/Core CPI/i, 'Çekirdek TÜFE'], [/\bCPI\b/i, 'TÜFE'], [/Core PPI/i, 'Çekirdek ÜFE'], [/\bPPI\b/i, 'ÜFE'], [/Producer Price/i, 'Üretici fiyatları'],
+  [/GDP Growth Rate/i, 'Büyüme (GSYH)'], [/\bGDP\b/i, 'GSYH'], [/Retail Sales/i, 'Perakende satışlar'], [/Industrial Production/i, 'Sanayi üretimi'], [/Capacity Utilization/i, 'Kapasite kullanım oranı'],
+  [/ISM Manufacturing PMI/i, 'ISM imalat PMI'], [/ISM Services PMI/i, 'ISM hizmet PMI'], [/Manufacturing PMI/i, 'İmalat PMI'], [/Services PMI/i, 'Hizmet PMI'], [/Composite PMI/i, 'Bileşik PMI'],
+  [/Balance of Trade/i, 'Dış ticaret dengesi'], [/Current Account/i, 'Cari işlemler dengesi'], [/Budget Balance/i, 'Bütçe dengesi'], [/Foreign Exchange Reserves/i, 'Döviz rezervleri'],
+  [/Michigan Consumer Sentiment/i, 'Michigan tüketici güveni'], [/Consumer Confidence/i, 'Tüketici güveni'], [/Business Confidence/i, 'İş dünyası güveni'], [/ZEW Economic Sentiment/i, 'ZEW ekonomik güven'], [/Ifo Business Climate/i, 'Ifo iş ortamı'],
+  [/Durable Goods Orders/i, 'Dayanıklı mal siparişleri'], [/Factory Orders/i, 'Fabrika siparişleri'], [/Building Permits/i, 'İnşaat izinleri'], [/Housing Starts/i, 'Konut başlangıçları'],
+  [/Existing Home Sales/i, 'İkinci el konut satışları'], [/New Home Sales/i, 'Yeni konut satışları'], [/Pending Home Sales/i, 'Bekleyen konut satışları'], [/House Price Index/i, 'Konut fiyat endeksi'],
+  [/Crude Oil Inventories/i, 'Ham petrol stokları'], [/Tourist Arrivals/i, 'Turist girişleri'], [/Car Production/i, 'Otomobil üretimi'], [/Exports/i, 'İhracat'], [/Imports/i, 'İthalat'],
+];
+function ecoTitle(e) {
+  let t = e[2], suf = '';
+  const m0 = t.match(/\s+(YoY|MoM|QoQ|Final|Prel|Flash|Adv)\b\.?\s*(YoY|MoM|QoQ)?$/i);
+  const S = { yoy: 'yıllık', mom: 'aylık', qoq: 'çeyreklik', final: 'kesin', prel: 'öncü', flash: 'öncü', adv: 'öncü' };
+  if (m0) { suf = [m0[1], m0[2]].filter(Boolean).map(x => S[x.toLowerCase()]).join(', '); t = t.slice(0, m0.index); }
+  for (const [re, tr] of ECO_TR) { const m = t.match(re); if (m) { t = typeof tr === 'function' ? tr(e[1], m) : tr; break; } }
+  return suf ? `${t} (${suf})` : t;
+}
+function ecoPer(p) {
+  const M = { Jan: 'Oca', Feb: 'Şub', Mar: 'Mar', Apr: 'Nis', May: 'May', Jun: 'Haz', Jul: 'Tem', Aug: 'Ağu', Sep: 'Eyl', Oct: 'Eki', Nov: 'Kas', Dec: 'Ara' };
+  return String(p).replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => M[m]).replace(/\bQ([1-4])\b/g, '$1. çeyrek').replace(/\bH([12])\b/g, '$1. yarıyıl');
+}
+function ecoVal(v, e) {
+  if (v == null) return '—';
+  const sc = { K: ' bin', M: ' mn', B: ' mr', T: ' tn' }[e[8]] || '', u = e[7];
+  const n = F[Math.abs(v) >= 100 || Number.isInteger(v) ? 0 : Math.abs(v) >= 10 ? 1 : 2].format(Math.abs(v)), sg = v < 0 ? '−' : '';
+  return u === '%' ? `${sg}%${n}` : `${sg}${n}${sc}${u && u !== '%' ? ' ' + u : ''}`;
+}
+var eco = { i: '0,1', c: 'us,tr,eu,de,gb,cn,jp', w: '0', j: null };
+const ecoIsRate = e => /Interest Rate Decision|Deposit Facility Rate|Loan Prime Rate/i.test(e[2]);
+function ecoRender() {
+  const box = $('#ecoList'), j = eco.j;
+  if (!j || !j.e) { box.innerHTML = '<p class="note">Gelecek haftanın takvimi hazırlanıyor. Biraz sonra yeniden deneyin.</p>'; return; }
+  const w0 = j.w0 * 864e5, nowMon = (() => { const d = new Date(); const dd = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); return dd - ((new Date(dd).getUTCDay() + 6) % 7) * 864e5; })();
+  const from = nowMon + 7 * 864e5 * (+eco.w), to = from + 7 * 864e5;
+  const cs = eco.c.toUpperCase().split(','), imp = eco.i.split(',').map(Number);
+  const tz = { timeZone: 'Europe/Istanbul' };
+  const L = j.e.filter(e => e[0] * 1e3 >= from - 3 * 36e5 && e[0] * 1e3 < to - 3 * 36e5 && cs.includes(e[1]) && (imp.includes(e[3]) || ecoIsRate(e)));
+  const rates = L.filter(ecoIsRate);
+  const dk = t => new Date(t * 1e3).toLocaleDateString('tr-TR', Object.assign({ weekday: 'long', day: 'numeric', month: 'long' }, tz));
+  const hm = t => new Date(t * 1e3).toLocaleTimeString('tr-TR', Object.assign({ hour: '2-digit', minute: '2-digit' }, tz));
+  const dot = i => `<span class="eco-imp i${i}" title="${['Düşük', 'Orta', 'Yüksek'][i + 1] || ''} önem"><i></i><i></i><i></i></span>`;
+  let h = `<div class="eco-hl"><b>${rates.length ? 'Merkez bankası toplantıları' : 'Bu dönemde faiz kararı yok'}</b>${rates.map(e => `<span>${esc(ecoTitle(e))} <small>${esc(dk(e[0]))}, ${hm(e[0])}${e[5] != null ? ' · beklenti ' + ecoVal(e[5], e) : ''}</small></span>`).join('')}</div>`;
+  if (!L.length) h += '<p class="note">Seçili filtrelerde olay yok.</p>';
+  let day = '';
+  const ga = L.some(e => e[4] != null), nc = ga ? 6 : 5;
+  h += `<table class="eco-t"><thead><tr><th>Saat</th><th class="eco-ch">Ülke</th><th>Olay</th>${ga ? '<th class="num">Gerçekleşen</th>' : ''}<th class="num">Beklenti</th><th class="num eco-pv">Önceki</th></tr></thead><tbody>`;
+  for (const e of L) {
+    const d = dk(e[0]); if (d !== day) { day = d; h += `<tr class="eco-day"><td colspan="${nc}">${esc(d)}</td></tr>`; }
+    h += `<tr class="${ecoIsRate(e) ? 'rate' : ''}"><td>${hm(e[0])}</td><td class="eco-ch"><span class="eco-c">${esc((ECO_C[e[1]] || [e[1]])[0])}</span></td><td><span class="eco-cm">${esc((ECO_C[e[1]] || [e[1]])[0])}</span>${dot(e[3])} <b>${esc(ecoTitle(e))}</b>${e[9] ? ` <small>${esc(ecoPer(e[9]))}</small>` : ''}</td>${ga ? `<td class="num">${e[4] == null ? '<span class="mute">—</span>' : '<b>' + ecoVal(e[4], e) + '</b>'}</td>` : ''}<td class="num">${ecoVal(e[5], e)}</td><td class="num mute eco-pv">${ecoVal(e[6], e)}</td></tr>`;
+  }
+  box.innerHTML = h + `</tbody></table><p class="note">Saatler Türkiye saatidir. Faiz kararları önem filtresinden bağımsız her zaman gösterilir. Güncelleme: ${esc(new Date(j.t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}. Kaynak: TradingView ekonomik takvimi.</p>`;
+}
 {
-  const eco = { i: '0,1', c: 'us,tr,eu,de,gb,cn,jp' };
-  const show = () => tv('tvEco', 'events', { width: '100%', height: '100%', isTransparent: true, importanceFilter: eco.i, countryFilter: eco.c });
+  const show = () => {
+    const nx = eco.w !== '0';
+    $('#tvEco').hidden = nx; $('#ecoList').hidden = !nx; $('#ecoNote').hidden = nx;
+    if (!nx) tv('tvEco', 'events', { width: '100%', height: '100%', isTransparent: true, importanceFilter: eco.i, countryFilter: eco.c });
+    else if (eco.j) ecoRender();
+    else { $('#ecoList').innerHTML = '<p class="note">Yükleniyor…</p>'; liveGet('takvim.json', 18e5).then(j => { eco.j = j; ecoRender(); }); }
+  };
   show();
+  $('#ecoWk').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b || b.dataset.w === eco.w) return; eco.w = b.dataset.w; $$('#ecoWk button').forEach(x => x.classList.toggle('on', x === b)); show(); });
   $('#ecoImp').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b || b.dataset.i === eco.i) return; eco.i = b.dataset.i; $$('#ecoImp button').forEach(x => x.classList.toggle('on', x === b)); show(); });
   $('#ecoCty').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === eco.c) return; eco.c = b.dataset.c; $$('#ecoCty button').forEach(x => x.classList.toggle('on', x === b)); show(); });
 }
@@ -4575,7 +4780,7 @@ function fundHtml(r, d, fp) {
       ${d && d.web && /^https?:\/\//.test(d.web) ? `<a class="btn ghost-d" href="${esc(d.web)}" target="_blank" rel="noopener">Kurucunun sayfası ↗</a>` : ''}
     </div>`;
   const px = L ? `<div class="fp-hpx"><span>${esc(ayAd(L[0]))} sonu pay fiyatı</span><b>₺${fmtPx(L[3])}</b>${L[4] != null ? `<em class="chg ${L[4] >= 0 ? 'up' : 'down'}">${fmtPct(L[4])}</em>` : ''}</div>` : '';
-  return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])} ${favStar('t:' + r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
+  return `<header class="fs-head"><div class="fp-hl"><p class="fs-kind">${r[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu'} · ${esc(r[3])} · ${esc(r[4])}${r[5] ? ' · Serbest' : ''}</p><h2 id="fTitle">${esc(r[0])} ${favStar('t:' + r[0])}${almBtn('t:' + r[0])}</h2><p class="fs-name">${esc(r[1])}</p><p class="fs-kur">${esc(kur)}</p></div>${px}</header>${links}
     <div class="fs-grid"><div class="fs-main">${main}</div><aside class="fs-side">${side}</aside></div>
     ${pos ? `<div class="fp-posw">${pos}</div>` : ''}${more ? `<div class="fp-more">${more}</div>` : ''}${sim ? `<section class="panel fs-card fp-sim"><h3>Benzer fonlar</h3>${sim}</section>` : ''}`;
 }
