@@ -802,8 +802,8 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 /* mum grafik */
 .bc-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .bc-mode button{padding:6px 10px;font-size:13px}
-.bc-plot .cu line{stroke:#0f8a5f;stroke-width:1}.bc-plot .cu rect{fill:#0f8a5f}
-.bc-plot .cdn line{stroke:#c8243f;stroke-width:1}.bc-plot .cdn rect{fill:#c8243f}
+.bc-plot .cu line{stroke:var(--cu,#0f8a5f);stroke-width:1}.bc-plot .cu rect{fill:var(--cu,#0f8a5f)}
+.bc-plot .cdn line{stroke:var(--cd,#c8243f);stroke-width:1}.bc-plot .cdn rect{fill:var(--cd,#c8243f)}
 .bc-tip span b:first-child{display:inline;margin:0}
 @media (max-width:640px){.bc-rng button{padding:6px 7px;font-size:12.5px}.bc-mode button{padding:6px 9px}}
 /* ---- piyasa alanları: Borsa İstanbul / ABD / Kripto ---- */
@@ -1410,7 +1410,7 @@ body[data-area="bist"] .hero-in>.quotes,body[data-area="fon"] .hero-in>.quotes{d
 
 /* grafik türü seçici ve türler */
 .bc-type select{appearance:none;-webkit-appearance:none;border:1px solid var(--line);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 10px center;color:var(--ink);border-radius:999px;padding:6px 28px 6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
-.bc-plot .cu.hol rect{fill:var(--card);stroke:#0f8a5f;stroke-width:1.2}
+.bc-plot .cu.hol rect{fill:var(--card);stroke:var(--cu,#0f8a5f);stroke-width:1.2}
 .bc-plot .cb line{stroke-width:1.6}
 .bc-area.strong.up{fill:rgba(15,138,95,.2)}.bc-area.strong.down{fill:rgba(200,36,63,.2)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -1582,3 +1582,70 @@ button.nav-dd-sub{border:0;background:none;width:100%;text-align:left;font-famil
 .ch-alm small{color:var(--mute);font-weight:600}
 .ch-alm.on{border-color:var(--bord);background:color-mix(in srgb,var(--bord) 10%,transparent)}
 .ch-alm:hover{border-color:var(--bord)}
+
+/* takipçi: piyasa seçimi, Filtreler / Sütunlar düğmeleri */
+.scr-bar{display:grid;gap:10px;margin:0 0 12px}
+.scr-bar[hidden]{display:none}
+.scr-m-w{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.scr-m{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}.scr-m button{flex:none}
+.scr-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px}
+.scr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:600 15px "Plus Jakarta Sans",sans-serif;cursor:pointer;position:relative}
+.scr-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.scr-btn.on{border-color:var(--bord);background:color-mix(in srgb,var(--bord) 8%,transparent)}
+.scr-btn i{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;border-radius:11px;background:var(--ink);color:var(--card);font:700 12px/22px "Plus Jakarta Sans",sans-serif;font-style:normal;padding:0 5px}
+.scr-btn i[hidden]{display:none}
+.bv-ftl{font-size:15px}
+th.col-add,td.col-add{position:sticky;right:0;width:44px;min-width:44px;padding:0 4px !important;background:var(--card);text-align:center}
+.col-add-b{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 22px/1 "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.col-add-b:hover{border-color:var(--bord);color:var(--bord)}
+/* sütunlar penceresi */
+.col-sheet{position:fixed;inset:0;z-index:2000;background:rgba(15,10,12,.45);display:flex;align-items:flex-end;justify-content:center}
+.col-sheet[hidden]{display:none}
+.col-box{width:min(520px,100%);max-height:86dvh;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+@media (min-width:700px){.col-sheet{align-items:center}.col-box{border-radius:18px;max-height:80vh}}
+.col-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.col-head h3{flex:1;margin:0;font-size:19px}
+.col-back,.col-x{width:36px;height:36px;border:0;background:none;color:var(--ink);font-size:28px;line-height:1;cursor:pointer;border-radius:9px}
+.col-back[hidden]{display:none}
+#colQ{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px "Plus Jakarta Sans",sans-serif;background:var(--card);color:var(--ink);margin-bottom:8px}
+#colQ[hidden]{display:none}
+.col-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.col-g,.col-it{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);padding:13px 4px;font:500 16px "Plus Jakarta Sans",sans-serif;text-align:left;cursor:pointer}
+.col-g svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.col-g span,.col-it span{flex:1}
+.col-g small{color:var(--mute);font-size:14px}
+.col-it i{font-style:normal;font-weight:700;color:var(--mute);width:22px;text-align:center}
+.col-it.on i{color:var(--bord)}.col-it.on span{font-weight:700}
+.col-lbl{margin:6px 0 8px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.col-cfg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.col-cfg label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.col-cfg select{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:16px "Plus Jakarta Sans",sans-serif;background:var(--card);color:var(--ink)}
+.col-ok{margin:12px 0 6px;min-height:46px;border:0;border-radius:12px;background:var(--bord);color:#fff;font:600 15px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.col-chips{display:flex;flex-wrap:wrap;gap:6px}.col-chips button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.col-reset{margin-top:12px;align-self:flex-start;border:0;background:none;color:var(--bord);font:600 14px "Plus Jakarta Sans",sans-serif;cursor:pointer;padding:6px 4px}
+body.col-lock{overflow:hidden}
+@media (max-width:640px){.scr-bar .bv-pre{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.scr-bar .bv-pre button{flex:none}.scr-bar .bv-pre-w{display:grid;gap:6px}}
+
+/* grafik görünüm ayarları */
+.bc-setw{position:relative}
+.bc-setw summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;user-select:none}
+.bc-setw summary::-webkit-details-marker{display:none}
+.bc-setw summary svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.bc-setw[open] summary{border-color:var(--bord);color:var(--bord)}
+.bc-setm{position:absolute;z-index:6;top:calc(100% + 6px);left:0;width:270px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.14);padding:12px;display:grid;gap:8px}
+.bc-setm b{font-size:13px}
+.bc-setr{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.bc-setr label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:9px;padding:4px 4px 4px 9px;min-height:0;margin:0}
+.bc-setr input[type=color]{width:34px;height:28px;border:0;padding:0;background:none;cursor:pointer;min-height:0}
+.bc-setr .bc-chk{justify-content:flex-start;padding:6px 8px}.bc-chk input{width:16px;height:16px;margin:0;min-height:0}
+.bc-sets{display:flex;flex-wrap:wrap;gap:6px}
+.bc-sets button{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 9px;font:600 12px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.bc-sets i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.bc-setx{justify-self:start;border:0;background:none;color:var(--bord);font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer;padding:2px 0}
+.bc.nogrid .bc-grid{display:none}
+.bc-plot{border-radius:8px}
+.bc-plot.bc-dk .bc-ax{fill:#aab2c0}.bc-plot.bc-dk .bc-grid{stroke:rgba(255,255,255,.08)}.bc-plot.bc-dk .bc-pn{fill:#e6e9ef}
+.bc-plot.bc-dk .cu.hol rect{fill:transparent}
+.bc-plot.bc-lt .bc-ax{fill:#6b7280}.bc-plot.bc-lt .bc-grid{stroke:#e5e7eb}.bc-plot.bc-lt .bc-pn{fill:#1f2430}
+.bc-plot.bc-lt .cu.hol rect{fill:transparent}
+@media (max-width:640px){.bc-setm{position:fixed;left:10px;right:10px;bottom:10px;top:auto;width:auto;z-index:1500;box-shadow:0 -6px 40px rgba(0,0,0,.25)}}

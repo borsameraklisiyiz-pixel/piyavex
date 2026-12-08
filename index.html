@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=bf6fa3ab">
+<link rel="stylesheet" href="css/style.css?v=2d0326c7">
 </head>
 <body>
 
@@ -288,7 +288,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- MARKET OVERVIEW -->
-<section class="band bv" id="borsa" data-area="bist fon us etf">
+<section class="band bv" id="borsa" data-area="bist fon us etf kripto">
   <div class="wrap">
     <div class="sec-head">
       <h2 id="bvTitle">ABD Borsasına Genel Bakış</h2>
@@ -307,14 +307,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         </div></div>
       </div>
       <div class="chips sm bv-quick" id="bvQuick" role="group" aria-label="Hızlı sıralama"></div>
-      <div class="bv-filters" id="bvFilters" hidden>
-        <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür"></div><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
+      <div class="scr-bar" id="scrBar" hidden>
+        <div class="scr-m-w"><span class="bv-pre-l">Takipçi</span><div class="chips sm scr-m" id="scrM" role="group" aria-label="Takipçi: hangi piyasa"></div></div>
+        <div class="scr-tools"><button type="button" class="scr-btn" id="scrF" aria-expanded="false" aria-controls="bvFilters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Filtreler</span><i id="scrFn" hidden></i></button><button type="button" class="scr-btn" id="scrC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v16H4zM14 4h6v16h-6z"/></svg><span>Sütunlar</span></button></div>
         <div class="bv-pre-w" id="bvPreW"><span class="bv-pre-l">Hazır taramalar</span><div class="chips sm bv-pre" id="bvPre" role="group" aria-label="Hazır taramalar"></div></div>
+        <div class="bv-act" id="bvAct" hidden></div>
+      </div>
+      <div class="bv-filters" id="bvFilters" hidden>
+        <div class="bv-fhead"><div class="seg2" id="bvKind" role="group" aria-label="Tür" hidden></div><b class="bv-ftl">Filtreler</b><button class="btn ghost-d small" id="bvReset" type="button">Filtreleri temizle</button></div>
         <div class="bv-fq"><input type="search" id="bvFq" placeholder="Filtre ara: EMA, SMA, RSI, F/K, temettü…" aria-label="Filtre ara" autocomplete="off"></div>
         <div class="chips sm bv-cats" id="bvCats" role="group" aria-label="Filtre kategorisi"></div>
-        <div class="bv-act" id="bvAct" hidden></div>
         <div class="bv-fl" id="bvFl"></div>
-        <p class="note">Tablo sütunları seçtiğiniz kategoriye göre değişir. Takas ve aracı kurum dağılımı verisi şimdilik yok.</p>
+        <p class="note">Sütunları tablonun sağındaki + düğmesiyle ekleyip çıkarabilirsiniz; filtre eklediğiniz ölçüt de tabloda sütun olarak görünür. Takas ve aracı kurum dağılımı verisi şimdilik yok.</p>
       </div>
       <p class="count" id="bvCount"></p>
       <div class="scroll bv-scroll"><table class="bv-table"><thead id="bvHead"></thead><tbody id="bvRows"><tr><td class="note">Veriler yükleniyor…</td></tr></tbody></table></div>
@@ -923,6 +927,13 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </footer>
 
 <div id="pvxWarn" class="pvx-warn" hidden></div>
+<div class="col-sheet" id="colSheet" hidden role="dialog" aria-modal="true" aria-labelledby="colTtl">
+  <div class="col-box">
+    <div class="col-head"><button type="button" class="col-back" id="colBack" aria-label="Geri" hidden>‹</button><h3 id="colTtl">Sütunlar</h3><button type="button" class="col-x" id="colX" aria-label="Kapat">×</button></div>
+    <input type="search" id="colQ" placeholder="Ara: EMA, F/K, temettü…" autocomplete="off" aria-label="Sütun ara">
+    <div class="col-body" id="colBody"></div>
+  </div>
+</div>
 <script>
 /* Sinanla Finans ön kontrol: sade JS, her tarayıcıda çalışır */
 (function () {
@@ -938,6 +949,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=bdd8f0b0"></script>
+<script src="js/app.min.js?v=d7f697b3"></script>
 </body>
 </html>
