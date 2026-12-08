@@ -44,6 +44,9 @@ def low(s):
 
 def kind(subj, summ):
     s, m = low(subj), low(summ)
+    # tahvil/bono, fon kullanım raporu, sermaye tavanı ve izahname bildirimleri dışarıda
+    if s.startswith('pay dışı') or 'fonun kullanım' in s or 'tavan' in s or 'izahname' in s or 'tedbir' in s or 'özsermaye' in s:
+        return None
     if 'geri al' in s or ('geri al' in m and 'pay' in m):
         return 'ga'
     if 'sermaye artırım' in s or 'sermaye azaltım' in s or 'bedelsiz' in s or 'bedelli' in s or 'tahsisli' in s:
@@ -64,7 +67,7 @@ def main():
     son = None
     try:
         j = json.loads(f.read_text())
-        old = {r[0]: r for r in j.get('e', [])}
+        old = {r[0]: r for r in j.get('e', []) if kind(r[4], r[5])}  # süzgeç değişirse eski kayıtlar da yeniden elenir
         son = date.fromisoformat(j['son'])
     except Exception:  # noqa: BLE001
         pass

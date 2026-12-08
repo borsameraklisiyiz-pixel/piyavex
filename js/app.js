@@ -5735,7 +5735,7 @@ function caRender() {
   const L = caJ.e.filter(r => r[3] === dv.t && (!q || r[2].includes(q) || String(r[6]).toLocaleUpperCase('tr').includes(q) || String(r[5]).toLocaleUpperCase('tr').includes(q)));
   const day = s => new Date(s.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   $('#dvBody').innerHTML = L.slice(0, dv.n).map(r => {
-    const x = mkt.brows && mkt.brows.find(b => b.s === r[2]), tg = ga ? [] : caTags(r[5] || r[4]);
+    const x = mkt.brows && mkt.brows.find(b => b.s === r[2]), tg = ga ? (/elden çıkar|satış/i.test(r[4] + ' ' + r[5]) ? [['Satış', 'down']] : [['Alım', 'up']]) : caTags(r[5] || r[4]);
     return `<tr data-s="${esc(r[2])}" data-m="bist" tabindex="0"><td class="ca-d">${esc(day(r[1]))}<small>${esc(r[1].slice(11))}</small></td>
       <td><span class="asset">${x ? rowLogo(x) : ''}<span><b>${esc(r[2])}</b><small>${esc(cleanCo(r[6]))}</small></span></span></td>
       <td class="ca-s">${tg.map(([t, c]) => `<span class="ca-tag ${c}">${t}</span>`).join('')}<span>${esc(r[5] || r[4])}</span>${r[5] && r[4] && !ga ? `<small>${esc(r[4])}</small>` : ''}</td>
@@ -5745,7 +5745,7 @@ function caRender() {
   $('#dvMore').hidden = L.length <= dv.n;
   const n30 = L.filter(r => r[1] >= new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)).length;
   $('#dvCnt').textContent = `${L.length.toLocaleString('tr-TR')} bildirim (son bir yıl) · son 30 günde ${n30}`;
-  $('#dvNote').textContent = ga ? 'Şirketlerin kendi paylarını borsadan geri alımına ilişkin KAP bildirimleri. Alınan lot ve fiyat bildirim metnindedir; satıra tıklayınca hisse sayfası, “Bildirim” bağlantısıyla KAP’taki asıl metin açılır.'
+  $('#dvNote').textContent = ga ? 'Şirketlerin kendi paylarını borsadan geri alımı (Alım) ve daha önce geri aldığı payları satması (Satış) hakkındaki KAP bildirimleri. Lot ve fiyat bildirim metnindedir; satıra tıklayınca hisse sayfası, “Bildirim” bağlantısıyla KAP’taki asıl metin açılır.'
     : 'Bedelsiz (iç kaynaklardan), bedelli (yeni pay satışı), tahsisli artırımlar ve sermaye azaltımlarına ilişkin KAP bildirimleri: yönetim kurulu kararı, SPK başvurusu, onay ve hak kullanım duyuruları ayrı bildirimler olarak listelenir. Oran ve tarihler bildirim metnindedir; KAP’taki asıl metinden teyit edin.';
 }
 function dvRender() {
