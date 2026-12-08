@@ -1682,3 +1682,33 @@ body.col-lock{overflow:hidden}
   .pre-row{gap:6px}
   .pre-menu{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:70vh;border-radius:16px}
 }
+
+/* alarm penceresi: yön ve hızlı hedef */
+.alm-op{display:grid;grid-template-columns:1fr 1fr;margin:4px 0 10px}
+.alm-op button{justify-content:center}
+.alm-op button[data-op="u"].on{background:var(--up,#0f8a5f);color:#fff}
+.alm-op button[data-op="d"].on{background:var(--down,#c8243f);color:#fff}
+.alm-q{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.alm-q button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font:600 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+.alm-q button.up{color:var(--up,#0f8a5f)}.alm-q button.down{color:var(--down,#c8243f)}
+.alm-q button:hover{border-color:currentColor}
+#bAlmBar{margin:10px 0 8px}
+
+/* fonların hisse tercihleri */
+.fh-s{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.fh-s span{display:grid;min-width:0}
+.fh-s small{color:var(--mute);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fh-n{font-size:15px}
+.fh-table tbody tr{cursor:pointer}
+.fh-table tbody tr:hover{background:var(--soft)}
+.fh-bar{margin-bottom:6px}
+@media (max-width:640px){.fh-s small{max-width:120px}.fh-table td,.fh-table th{padding-left:6px;padding-right:6px;font-size:13px}}
+
+/* temettü takvimi */
+.dv-calm{flex:none}
+.dv-calm button{padding:7px 12px}
+.dv-table tr.dv-gh td{background:var(--soft);padding:9px 12px;font-size:13.5px;position:sticky;left:0;border-top:1px solid var(--line)}
+.dv-table tr.dv-gh small{color:var(--bord);font-weight:700;margin-left:6px}
+.dv-table tr.dv-gh.past small{color:var(--mute)}
+.dv-table tr.dv-ghp td{background:none;color:var(--mute);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:18px}
+#dvTabs [data-t="k"]{border-color:var(--bord)}

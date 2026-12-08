@@ -62,6 +62,10 @@ def req(url, body=None, timeout=60, tries=3):
             raise
 
 
+E_CODES = set()   # emeklilik fonu kodları (main doldurur): bildirim konuları tanı için sayılır
+E_DIAG = {}
+
+
 def reports(d0: date, d1: date):
     """[d0, d1] aralığındaki portföy dağılım raporu bildirimleri (KAP tek sorguda en çok 2000 kayıt verir; aralık bölünür)"""
     out, step = [], 3
@@ -73,7 +77,11 @@ def reports(d0: date, d1: date):
             step = 1
             continue
         for r in rows:
-            if (r.get('subject') or '').strip() == 'Portföy Dağılım Raporu' and r.get('attachmentCount') and r.get('fundCode'):
+            subj = (r.get('subject') or '').strip()
+            if r.get('fundCode') in E_CODES:
+                E_DIAG[subj] = E_DIAG.get(subj, 0) + 1
+            ok = subj == 'Portföy Dağılım Raporu' or (r.get('fundCode') in E_CODES and 'Portföy' in subj and 'Dağılım' in subj)
+            if ok and r.get('attachmentCount') and r.get('fundCode'):
                 out.append(r)
         d = e + timedelta(days=1)
         step = 3
@@ -454,6 +462,8 @@ def discover(st, today, back_days):
         b0 = max(limit, back - timedelta(days=back_days))
         n += add(reports(b0, back - timedelta(days=1)))
         st['back'] = b0.isoformat()
+    top = sorted(E_DIAG.items(), key=lambda kv: -kv[1])[:8]
+    print(f'emeklilik fonu bildirimleri (konu: adet): {top}', file=sys.stderr)
     return n
 
 
@@ -654,7 +664,7 @@ def write_hold(out):
 
     Her fonun en son aylık raporundaki BIST hisseleri; önceki lot, bir önceki ayın raporundan (yoksa null).
     """
-    H = {}
+    H, EXIT = {}, {}
     for p in out.glob('*.json'):
         if p.name.startswith(('_', '.')):
             continue
@@ -663,6 +673,12 @@ def write_hold(out):
         ay = son.get('ay')
         if not son.get('h') or not ay:
             continue
+        # önceki ayda tutup bu ay hiç tutmadığı hisseler: fondan çıkış
+        if (j.get('once') or {}).get('h'):
+            now_s = {x[0] for x in son['h'] if x[1] == 'Hisse senedi'}
+            for x in j['once']['h']:
+                if x[1] == 'Hisse senedi' and x[3] and x[0] not in now_s and re.fullmatch(r'[A-ZÇĞİÖŞÜ0-9]{3,6}', x[0] or ''):
+                    EXIT.setdefault(x[0], []).append([p.stem, x[3], ay])
         tot = None
         for r in reversed(j.get('m') or []):
             if r[0] == ay:
@@ -677,17 +693,67 @@ def write_hold(out):
             if cls != 'Hisse senedi' or not re.fullmatch(r'[A-ZÇĞİÖŞÜ0-9]{3,6}', sym or '') or not w:
                 continue
             tl = round(tot * w / 100) if tot else None
-            H.setdefault(sym, []).append([p.stem, w, lot, prev.get(sym) if (j.get('once') or {}).get('h') else None, ay, tl])
+            H.setdefault(sym, []).append([p.stem, w, lot, prev.get(sym, 0) if (j.get('once') or {}).get('h') else None, ay, tl])
     hd = out / 'hs'
     hd.mkdir(exist_ok=True)
     for f in hd.glob('*.json'):
-        if f.stem not in H:
+        if f.stem not in H and not f.stem.startswith('_'):
             f.unlink()
     t = now_iso()
     for sym, rows in H.items():
         rows.sort(key=lambda r: -(r[5] or 0))
         (hd / f'{sym}.json').write_text(json.dumps({'t': t, 'f': rows}, ensure_ascii=False, separators=(',', ':')))
     print(f'fon pozisyonu: {len(H)} hisse', file=sys.stderr)
+    write_top(hd, H, EXIT, t)
+
+
+def write_top(hd, H, EXIT, t):
+    """Fonlar bölümündeki "fonların hisse tercihleri" özeti: hs/_top.json
+    h: [[hisse, tutan_fon, toplam_TL, toplam_lot, artıran, azaltan, yeni_giren, çıkan, net_lot, tahmini_net_TL], ...]
+    Net alım/satım önceki ayın raporu olan fonlardan hesaplanır; TL karşılığı fonların bildirdiği ay sonu değer/lot oranıyla tahmindir."""
+    # yalnızca çoğu fonun raporladığı son ay: farklı aylar karışmasın
+    months, funds = {}, {}
+    for L in H.values():
+        for r in L:
+            funds.setdefault(r[4], set()).add(r[0])
+    for k, v in funds.items():
+        months[k] = len(v)
+    ay = max(months, key=lambda k: (months[k], k)) if months else None
+    # son ay ve bir önceki ay: fonların çoğu raporunu ayın ilk haftalarında yayımlar, yeni ay tamamlanana dek önceki ay da sayılır
+    if ay:
+        y, m = int(ay[:4]), int(ay[5:7])
+        ay0 = f'{y - (m == 1)}-{12 if m == 1 else m - 1:02d}'
+    else:
+        ay0 = None
+    ok = {ay, ay0}
+    rows = []
+    for sym in set(H) | set(EXIT):
+        L, X = [r for r in H.get(sym, []) if r[4] in ok], [x for x in EXIT.get(sym, []) if x[2] in ok]
+        if not L and not X:
+            continue
+        px = sorted(r[5] / r[2] for r in L if r[5] and r[2])
+        price = px[len(px) // 2] if px else None
+        up = dn = new = 0
+        net = 0.0
+        for r in L:
+            if r[3] is None:
+                continue
+            d = (r[2] or 0) - r[3]
+            if r[3] == 0:
+                new += 1
+            elif d > r[3] * 0.001:
+                up += 1
+            elif d < -r[3] * 0.001:
+                dn += 1
+            net += d
+        for x in X:
+            net -= x[1]
+        tot_tl = sum(r[5] or 0 for r in L)
+        tot_lot = sum(r[2] or 0 for r in L)
+        rows.append([sym, len(L), round(tot_tl), round(tot_lot), up, dn, new, len(X), round(net), round(net * price) if price else None])
+    rows.sort(key=lambda r: (-r[1], -r[2]))
+    (hd / '_top.json').write_text(json.dumps({'t': t, 'ay': ay, 'ay0': ay0, 'nf': len(set().union(*(funds.get(k, set()) for k in ok))), 'nf1': months.get(ay, 0), 'h': rows}, ensure_ascii=False, separators=(',', ':')))
+    print(f'fon tercihleri: {len(rows)} hisse, en yaygın rapor ayı {ay}', file=sys.stderr)
 
 
 def sample(out_root, codes, days):
@@ -733,6 +799,7 @@ def main():
     # öncelik: herkese açık yatırım fonları, sonra emeklilik, en son serbest fonlar
     rows = funds.get('f') or []
     prio = [r[0] for r in rows if r[6] == 'Y' and not r[5]] + [r[0] for r in rows if r[6] == 'E'] + [r[0] for r in rows if r[6] == 'Y' and r[5]]
+    E_CODES.update(r[0] for r in rows if r[6] == 'E')
     run(root, a.budget, a.back_days, prio)
 
 

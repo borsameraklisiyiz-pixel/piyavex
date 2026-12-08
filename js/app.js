@@ -144,12 +144,17 @@ function chKey(sym) {
   if (/^(FX_IDC|FX|TVC|SP|DJ|CBOE|OANDA|FOREXCOM)$/.test(ex)) return 'x:' + s;
   return 'u:' + s;
 }
-function chAlmRender() {
-  const box = document.getElementById('chAlm'); if (!box) return;
-  const k = chKey(chSym); if (!k) { box.innerHTML = ''; return; }
+function almBar(k) {
   let x = null; try { x = favInfo(k); } catch { x = null; }
-  const n = alarms.filter(a => a.k === k && !a.done).length;
-  box.innerHTML = `<button type="button" class="ch-alm${n ? ' on' : ''}" data-chalm="${esc(k)}"><span aria-hidden="true">${n ? '🔔' : '🔕'}</span> ${n ? `${n} alarm kurulu` : 'Fiyat alarmı kur'}${x && x.s ? ` · <b>${esc(x.s)}</b>` : ''}${x && x.p != null ? ` <small>${almPx(x, x.p)}</small>` : ''}</button>`;
+  const own = alarms.filter(a => a.k === k && !a.done), n = own.length;
+  const lst = own.slice(0, 3).map(a => `${a.op === 'u' ? '▲' : '▼'} ${x ? almPx(x, a.v) : a.v}`).join(' · ');
+  return `<button type="button" class="ch-alm${n ? ' on' : ''}" data-chalm="${esc(k)}"><span aria-hidden="true">${n ? '🔔' : '🔕'}</span> ${n ? `${n} alarm: ${lst}` : 'Fiyat alarmı kur'}${x && x.s ? ` · <b>${esc(x.s)}</b>` : ''}${x && x.p != null ? ` <small>${almPx(x, x.p)}</small>` : ''}</button>`;
+}
+function chAlmRender() {
+  const box = document.getElementById('chAlm');
+  if (box) { const k = chKey(chSym); box.innerHTML = k ? almBar(k) : ''; }
+  const bb = document.getElementById('bAlmBar');
+  if (bb && bb.dataset.k) bb.innerHTML = almBar(bb.dataset.k);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-chalm]'); if (b) { e.stopPropagation(); almOpen(b.dataset.chalm); } }, true);
 document.addEventListener('pvx:live', () => chAlmRender());
@@ -2671,6 +2676,7 @@ function openBist(s) {
   $('#bRet').innerHTML = retTable(rows);
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
   $('#bAlm').innerHTML = almBtn(favKey(x));
+  $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x);
   bcShow('bChart', s, { cmp: s === 'XU100' ? [] : ['XU100'], list: BC_CMP });
@@ -2759,9 +2765,11 @@ async function bFonPos(x) {
   const s = x.s;
   const [j] = await Promise.all([fonGet(`fp/hs/${s}.json`, 36e5), tfInit().catch(() => null)]);
   if (bSym !== s) return;
-  const L = (j && j.f) || [];
-  if (!L.length) { box.hidden = false; box.innerHTML = `<h3>Fon pozisyonu</h3><p class="note">Raporları okunan fonlardan hiçbiri ${esc(s)} tutmuyor ya da bu hissenin raporları henüz işlenmedi.</p>`; return; }
-  const ay = L.map(r => r[4]).sort().pop();
+  const L0 = (j && j.f) || [];
+  if (!L0.length) { box.hidden = false; box.innerHTML = `<h3>Fon pozisyonu</h3><p class="note">Raporları okunan fonlardan hiçbiri ${esc(s)} tutmuyor ya da bu hissenin raporları henüz işlenmedi.</p>`; return; }
+  const ay = L0.map(r => r[4]).sort().pop();
+  // son iki ayın raporları sayılır (Fonların Hisse Tercihleri tablosuyla aynı); daha eski raporlu fonlar ayrıca belirtilir
+  const L = L0.filter(r => r[4] >= ayAdd(ay, -1)), eski = L0.length - L.length;
   const totTL = L.reduce((a, r) => a + (r[5] || 0), 0), totLot = L.reduce((a, r) => a + (r[2] || 0), 0);
   const up = L.filter(r => r[3] != null && r[2] > r[3] * 1.001).length, dn = L.filter(r => r[3] != null && r[2] < r[3] * 0.999).length;
   const yeni = L.filter(r => r[3] === 0).length;
@@ -2779,7 +2787,7 @@ async function bFonPos(x) {
     <div class="tbl-wrap"><table class="tbl fpos-t"><thead><tr><th>Fon</th><th>Fon adı</th><th class="num">Fondaki ağırlık</th><th class="num">Lot</th><th class="num">Lot değişimi</th><th class="num">Değer</th></tr></thead>
     <tbody>${L.slice(0, N).map(row).join('')}</tbody><tbody hidden>${L.slice(N).map(row).join('')}</tbody></table></div>
     ${L.length > N ? `<button type="button" class="btn ghost-d small fpos-more">Tümünü göster (${L.length})</button>` : ''}
-    <p class="note">Fonların ay sonu pozisyonlarıdır; fon raporları ayda bir yayımlanır, son raporu daha eski olan fonlarda ay ayrıca yazılır. Lot değişimi bir önceki ayın raporuna göredir. Satıra tıklayınca fon sayfası açılır.</p>`;
+    <p class="note">Fonların ay sonu pozisyonlarıdır; fon raporları ayda bir yayımlanır, son raporu daha eski olan fonlarda ay ayrıca yazılır.${eski ? ` Son raporu ${esc(ayAd(ayAdd(ay, -1)))} ayından eski olan ${eski} fon sayılmadı.` : ''} Lot değişimi bir önceki ayın raporuna göredir. Satıra tıklayınca fon sayfası açılır.</p>`;
 }
 $('#bFonP').addEventListener('click', e => {
   if (e.target.closest('.fpos-more')) { const b = e.target.closest('.fpos-more'); $('#bFonP tbody[hidden]').hidden = false; b.remove(); return; }
@@ -2802,7 +2810,7 @@ function mvCard(title, sub, list, kind, more) {
   const up = L.slice().sort((a, b) => b.c - a.c).slice(0, 5), dn = L.slice().sort((a, b) => a.c - b.c).slice(0, 5);
   const body = L.length < 4 ? '<p class="note">Veriler yükleniyor…</p>'
     : `<div class="mva-col"><h5 class="up">▲ Yükselenler</h5><ol>${mvList(up, kind)}</ol></div><div class="mva-col"><h5 class="down">▼ Düşenler</h5><ol>${mvList(dn, kind)}</ol></div>`;
-  return `<div class="mv-card mva-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4>${body}${more ? `<a class="mva-more" href="${more[0]}"${more[1] ? ` data-to="${more[1]}"` : ''}>${esc(more[2])} →</a>` : ''}</div>`;
+  return `<div class="mv-card mva-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4>${body}${more ? `<a class="mva-more" href="${more[0]}"${more[1] ? ` data-to="${more[1]}"` : ''}${more[3] ? ` data-ft="${more[3]}"` : ''}>${esc(more[2])} →</a>` : ''}</div>`;
 }
 function renderMovers() {
   const box = $('#mvGrid'); if (!box) return;
@@ -2814,15 +2822,19 @@ function renderMovers() {
   if (et.length < 20) et = mkt.rows.filter(x => x.t === 'E' && !lev.test(x.n) && us.data.indexOf(us.bySym.get(x.s)) < 2000);
   const cr = Object.keys(prices).filter(s => !STABLES.has(s) && rankOf(s) <= 200 && prices[s].p).map(s => ({ s, n: coinName(s), p: prices[s].p, c: prices[s].c }));
   // yatırım fonları: günlük fiyat yok; son aylık rapora göre 1 aylık getiri, 50 mn ₺ üstü herkese açık fonlar
-  let fo = [], ay = '';
+  let fo = [], be = [], ay = '';
   if (tf && tf.j && tf.sum) {
     const S = tf.sum, cnt = {}; for (const v of Object.values(S)) if (v && v[0]) cnt[v[0]] = (cnt[v[0]] || 0) + 1;
     const mx = Math.max(0, ...Object.values(cnt)); ay = Object.keys(cnt).sort().reverse().find(k => cnt[k] >= mx * 0.3) || ''; // çoğu fonun raporladığı en son ay
-    fo = tf.j.f.filter(r => !r[5] && S[r[0]] && S[r[0]][0] === ay && (S[r[0]][1] || 0) >= 5e7 && S[r[0]][3] != null)
-      .map(r => ({ s: r[0], n: r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] }));
+    const fm = r => ({ s: r[0], n: r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+|EMEKLİLİK\s+YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] });
+    const okF = r => !r[5] && S[r[0]] && S[r[0]][0] === ay && (S[r[0]][1] || 0) >= 5e7 && S[r[0]][3] != null;
+    fo = tf.j.f.filter(r => r[6] !== 'E' && okF(r)).map(fm);
+    // emeklilik (BES) fonları: aylık raporu okunabilenler; veri yoksa kart gösterilmez
+    be = tf.j.f.filter(r => r[6] === 'E' && okF(r)).map(fm);
   }
   box.innerHTML = mvCard('Borsa İstanbul', 'hisseler · bugün', nm(bi), 'b', ['#borsa', 'bist', 'Tüm hisseler']) +
-    mvCard('Yatırım fonları', ay ? `son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'son 1 ay', fo, 't', ['#tum-fonlar', 'fon', 'Tüm fonlar']) +
+    mvCard('Yatırım fonları', ay ? `son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'son 1 ay', fo, 't', ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']) +
+    (be.length >= 4 ? mvCard('Emeklilik fonları (BES)', `son 1 ay · ${ayAd(ay, true)} sonu raporu`, be, 't', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']) : '') +
     mvCard('ABD borsası', 'Nasdaq, NYSE · bugün', nm(st), 'u', ['#borsa', 'us', 'Tüm ABD hisseleri']) +
     mvCard('ETF’ler', 'büyük ve likit, kaldıraçsız · bugün', nm(et), 'u', ['#borsa', 'etf', 'Tüm ETF’ler']) +
     mvCard('Kripto paralar', 'ilk 200 coin · bugün', cr, 'c', ['#kripto', 'kripto', 'Tüm kripto paralar']);
@@ -2921,21 +2933,39 @@ function almRender() {
   $$('.alm-btn').forEach(b => { const on = almOn(b.dataset.alm); b.classList.toggle('on', on); b.textContent = on ? '🔔' : '🔕'; });
   chAlmRender();
 }
+var almOpSel = 'u', almOpSet = false;
+function almOpUi() { $$('#almOp button').forEach(b => { const on = b.dataset.op === almOpSel; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+function almDirTxt() {
+  const x = favInfo(almK), v = parseFloat($('#almVal').value);
+  if (!isFinite(v) || v <= 0) { $('#almDir').textContent = ''; return; }
+  const ch = x.p ? ` (şimdikinden ${fmtPct((v / x.p - 1) * 100)})` : '';
+  const bad = x.p != null && (almOpSel === 'u' ? v <= x.p : v >= x.p);
+  $('#almDir').textContent = (almOpSel === 'u' ? `Fiyat ${almPx(x, v)} ve üstüne çıkınca haber verilir${ch}.` : `Fiyat ${almPx(x, v)} ve altına inince haber verilir${ch}.`) + (bad ? ' Fiyat zaten bu seviyede; alarm hemen çalışır.' : '');
+}
 function almOpen(k) {
   almK = k; const x = favInfo(k);
   $('#almTitle').textContent = `${x.s} fiyat alarmı`;
   $('#almNow').textContent = x.p != null ? `Şimdiki fiyat: ${almPx(x, x.p)}` : 'Şimdiki fiyat henüz yüklenmedi.';
-  $('#almVal').value = ''; $('#almDir').textContent = '';
+  $('#almVal').value = ''; $('#almDir').textContent = ''; almOpSel = 'u'; almOpSet = false; almOpUi();
+  $('#almQ').innerHTML = x.p != null ? [-10, -5, -2, 2, 5, 10].map(p => `<button type="button" data-q="${p}" class="${p < 0 ? 'down' : 'up'}">${p > 0 ? '+' : '−'}%${Math.abs(p)}</button>`).join('') : '';
   $('#almModal').hidden = false; almRender(); $('#almVal').focus();
 }
+$('#almOp').addEventListener('click', e => { const b = e.target.closest('[data-op]'); if (!b) return; almOpSel = b.dataset.op; almOpSet = true; almOpUi(); almDirTxt(); });
+$('#almQ').addEventListener('click', e => {
+  const b = e.target.closest('[data-q]'); if (!b) return; const x = favInfo(almK); if (x.p == null) return;
+  const p = +b.dataset.q, v = x.p * (1 + p / 100), d = v >= 100 ? 2 : v >= 1 ? 4 : 6;
+  $('#almVal').value = String(+v.toFixed(d)); almOpSel = p > 0 ? 'u' : 'd'; almOpSet = true; almOpUi(); almDirTxt();
+});
 $('#almVal').addEventListener('input', () => {
   const x = favInfo(almK), v = parseFloat($('#almVal').value);
-  $('#almDir').textContent = !isFinite(v) || x.p == null ? '' : v >= x.p ? `Fiyat ${almPx(x, v)} ve üstüne çıkınca haber verilir.` : `Fiyat ${almPx(x, v)} ve altına inince haber verilir.`;
+  // yön elle seçilmediyse girilen fiyata göre kendiliğinden
+  if (!almOpSet && isFinite(v) && x.p != null) { almOpSel = v >= x.p ? 'u' : 'd'; almOpUi(); }
+  almDirTxt();
 });
 $('#almForm').addEventListener('submit', e => {
   e.preventDefault();
   const x = favInfo(almK), v = parseFloat($('#almVal').value); if (!isFinite(v) || v <= 0) return;
-  alarms.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), k: almK, v, op: x.p == null || v >= x.p ? 'u' : 'd', t: Date.now() });
+  alarms.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), k: almK, v, op: almOpSel, t: Date.now() });
   almSave(); $('#almVal').value = ''; $('#almDir').textContent = 'Alarm kuruldu.'; almRender();
   if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
 });
@@ -5178,8 +5208,53 @@ const DV_COLS = {
   etf: [['s', 'ETF / BYF'], ['sec', 'Piyasa', 0, 1], ['p', 'Fiyat', 1, 1], ['dy', 'Verim', 1], ['amt', '<span class="dv-dl">Pay başı</span><span class="dv-ds">Tutar</span>', 1], ['ex', '<span class="dv-dl">Hak kullanım</span><span class="dv-ds">Tarih</span>', 1], ['pay', 'Ödeme', 1, 1], ['r1y', '1 yıl getiri', 1, 1]],
   fon: [['s', 'Kod'], ['n', 'Fon adı'], ['kur', 'Kurucu', 0, 1], ['v', 'Büyüklük', 1, 1], ['r1', '1 ay', 1, 1], ['ry', 'Yılbaşı', 1, 1], ['r12', '1 yıl', 1], ['fee', 'Yönetim ücreti', 1, 1], ['tax', 'Stopaj', 1]],
 };
+// temettü takvimi: hak kullanım (temettüsüz işlem) gününe göre, geçen 2 hafta ve önümüzdeki 3 ay
+function dvCalRender() {
+  const m = dv.km || 'b', rows = (m === 'b' ? mkt.brows : mkt.rows) || [], ok = m === 'b' ? !!(mkt.bfund && rows.length) : !!(mkt.fund && rows.length);
+  $('#dvHead').innerHTML = '<tr><th>Hisse</th><th class="num">Hisse başı</th><th class="num">Verim</th><th class="num dv-h">Ödeme günü</th><th class="num">Durum</th></tr>';
+  if (!ok) { $('#dvBody').innerHTML = '<tr><td colspan="5" class="note">Veriler yükleniyor…</td></tr>'; $('#dvCnt').textContent = ''; $('#dvMore').hidden = true; return; }
+  const today = Math.floor(Date.now() / 864e5), q = dv.q.toLocaleUpperCase('tr').trim(), E = [];
+  for (const x of rows) {
+    if (x.t !== 'H') continue;
+    if (q && !x.s.includes(q) && !String(x.n).toLocaleUpperCase('tr').includes(q)) continue;
+    const g = k => fundOf(x, k), seen = new Set();
+    for (const [ex, pay, amt] of [[g('dxu'), g('dpu'), g('dau')], [g('dxr'), g('dpr'), g('dar')]]) {
+      if (ex == null || seen.has(ex) || ex < today - 14 || ex > today + 92) continue;
+      seen.add(ex); E.push({ x, ex, pay, amt, dy: x.p && amt ? amt / x.p * 100 : null });
+    }
+  }
+  E.sort((a, b) => a.ex - b.ex || (b.x.cap || 0) - (a.x.cap || 0));
+  // önce bugün ve sonrası, geçmiş en sonda
+  const up = E.filter(e => e.ex >= today), past = E.filter(e => e.ex < today).reverse(), L = [...up, ...past];
+  const show = L.slice(0, dv.n), wd = n => new Date(n * 864e5).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  let last = null, h = '';
+  for (const e of show) {
+    if (e.ex !== last) {
+      const d = e.ex - today, tag = d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : d > 0 ? `${d} gün sonra` : `${-d} gün önce`;
+      if (last !== null && last >= today && e.ex < today) h += '<tr class="dv-gh dv-ghp"><td colspan="5">Geçen iki hafta</td></tr>';
+      h += `<tr class="dv-gh${d < 0 ? ' past' : ''}"><td colspan="5"><b>${esc(wd(e.ex))}</b> <small>${tag}</small></td></tr>`;
+      last = e.ex;
+    }
+    const x = e.x, d = e.ex - today;
+    h += `<tr data-s="${esc(x.s)}" data-m="${x.m}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span></td>
+      <td class="num"><b>${e.amt == null ? '—' : dvAmt(e.amt) + ' ' + curOf(x)}</b></td><td class="num">${e.dy ? `<b class="dv-y">%${F[2].format(e.dy)}</b>` : '<span class="mute">—</span>'}</td>
+      <td class="num dv-h">${e.pay == null ? '<span class="mute">—</span>' : dvDay(e.pay)}</td><td class="num">${d < 0 ? '<span class="mute">Hak kullanıldı</span>' : d === 0 ? '<b class="dv-nx">Bugün</b>' : `<span class="dv-nx">${d} gün</span>`}</td></tr>`;
+  }
+  $('#dvBody').innerHTML = h || '<tr><td colspan="5" class="note">Bu aralıkta açıklanmış temettü yok.</td></tr>';
+  $('#dvMore').hidden = L.length <= dv.n;
+  $('#dvCnt').textContent = `${up.length.toLocaleString('tr-TR')} yaklaşan temettü (3 ay içinde) · ${past.length.toLocaleString('tr-TR')} son iki haftada hak kullanılan`;
+  $('#dvNote').textContent = 'Hak kullanım günü: bu gün ve sonrasında alınan hisse o temettüyü almaz; temettü için hisseyi bir önceki işlem gününün kapanışına kadar almış olmak gerekir. Tutar stopaj öncesi hisse başına brüt tutardır; verim tek seferlik temettünün güncel fiyata oranıdır. Yalnızca şirketin açıkladığı ve veri kaynağına (TradingView) işlenmiş temettüler görünür; tarih ve tutarı KAP’taki bildirimden teyit edin.';
+}
 function dvRender() {
   if (!dv) return;
+  $('#dvCalM').hidden = dv.t !== 'k';
+  if (dv.t === 'k') {
+    $('#dvMin').hidden = true; $('.dv-table').classList.add('dv-stk', 'dv-cal');
+    $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === 'k'));
+    $$('#dvCalM button').forEach(b => b.classList.toggle('on', b.dataset.m === (dv.km || 'b')));
+    dvCalRender(); return;
+  }
+  $('.dv-table').classList.remove('dv-cal');
   const kind = dv.t === 'f' ? 'fon' : dv.t === 'e' ? 'etf' : 'stock', cols = DV_COLS[kind];
   if (!cols.some(c => c[0] === dv.sort)) { dv.sort = kind === 'fon' ? 'v' : dv.min === 'up' ? 'ex' : 'dy'; dv.dir = dv.min === 'up' && kind !== 'fon' ? 1 : -1; }
   $('#dvHead').innerHTML = `<tr>${cols.map(([k, l, n, h]) => `<th data-s="${k}" class="${n ? 'num ' : ''}${h ? 'dv-h ' : ''}${dv.sort === k ? 'on' : ''}" data-dir="${dv.sort === k ? (dv.dir > 0 ? '▲' : '▼') : ''}">${l}</th>`).join('')}</tr>`;
@@ -5212,18 +5287,19 @@ function dvInit() {
   if (dv && dv.started) return;
   if (!dv) dv = { t: 'b', q: '', min: '0', sort: 'dy', dir: -1, n: DV_PAGE };
   dv.started = true;
-  const a = document.body.dataset.area; dv.t = a === 'us' ? 'u' : a === 'etf' ? 'e' : 'b';
+  const a = document.body.dataset.area; dv.t = a === 'us' ? 'u' : a === 'etf' ? 'e' : 'b'; dv.km = a === 'us' ? 'u' : 'b';
   bvStart();
   usReady.then(() => { loadLive().then(dvRender); loadFund('us').then(dvRender); });
   loadBist().then(dvRender); loadFund('bist').then(dvRender);
   tfInit().then(dvRender);
   dvRender();
 }
-$('#dvTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; dv.t = b.dataset.t; dv.n = DV_PAGE; dv.sort = ''; if (dv.t === 'f') tfInit().then(dvRender); dvRender(); });
+$('#dvTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!dv || !dv.started) dvInit(); dv.t = b.dataset.t; dv.n = DV_PAGE; dv.sort = ''; if (dv.t === 'f') tfInit().then(dvRender); dvRender(); });
 $('#dvQ').addEventListener('input', e => { dv.q = e.target.value; dv.n = DV_PAGE; dvRender(); });
 $('#dvMin').addEventListener('change', e => { const w = (dv.min === 'up') !== (e.target.value === 'up'); dv.min = e.target.value; dv.n = DV_PAGE; if (w) dv.sort = ''; dvRender(); });
 $('#dvMore').addEventListener('click', () => { dv.n += DV_PAGE * 2; dvRender(); });
-$('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
+$('#dvCalM').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; dv.km = b.dataset.m; dv.n = DV_PAGE; dvRender(); });
+$('#dvHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th || dv.t === 'k') return; if (dv.sort === th.dataset.s) dv.dir = -dv.dir; else { dv.sort = th.dataset.s; dv.dir = th.classList.contains('num') ? -1 : 1; } dvRender(); });
 function dvOpen(tr) {
   if (tr.dataset.f) return openFund(tr.dataset.f);
   if (tr.dataset.m === 'bist') openBist(tr.dataset.s); else openSym(tr.dataset.s);
@@ -5291,5 +5367,45 @@ document.addEventListener('click', e => {
     b.addEventListener('click', () => { setTheme(THM() === 'dark' ? 'light' : 'dark'); lbl(); });
     const snd = $('#sndBtn'); if (snd) row.insertBefore(b, snd); else row.appendChild(b);
   }
+}
+
+/* ======================= FONLARIN HİSSE TERCİHLERİ (KAP aylık portföy raporları; fp/hs/_top.json) ======================= */
+var fh = { j: null, t: 'n', q: '', lim: 25, started: false };
+const FH_SORT = { n: r => r[1] * 1e13 + r[2] / 1e3, b: r => r[9] || 0, s: r => -(r[9] || 0), y: r => r[6] * 1e13 + r[2] / 1e3, v: r => r[2] };
+function fhRender() {
+  const body = $('#fhBody'); if (!body) return;
+  if (!fh.j) { body.innerHTML = `<tr><td colspan="7" class="note">${fh.j === false ? 'Fon portföy özeti henüz hazır değil; fon verisi yarım saatte bir güncellenir.' : 'Veriler yükleniyor…'}</td></tr>`; return; }
+  const q = fh.q.trim().toLocaleUpperCase('tr'), nm = s => { const b = mkt.bist && mkt.bist.n && mkt.bist.n[s]; return b ? cleanCo(b[0]) : ''; };
+  let L = fh.j.h.filter(r => r[1] > 0 || fh.t === 's');
+  if (fh.t === 'b') L = L.filter(r => (r[9] || 0) > 0);
+  if (fh.t === 's') L = L.filter(r => (r[9] || 0) < 0);
+  if (fh.t === 'y') L = L.filter(r => r[6] > 0);
+  if (q) L = L.filter(r => r[0].includes(q) || nm(r[0]).toLocaleUpperCase('tr').includes(q));
+  const f = FH_SORT[fh.t]; L = L.slice().sort((a, b) => f(b) - f(a));
+  const net = r => r[9] == null ? '<span class="mute">—</span>' : `<span class="chg ${r[9] > 0 ? 'up' : r[9] < 0 ? 'down' : ''}">${r[9] > 0 ? '▲ ' : r[9] < 0 ? '▼ ' : ''}${tl(Math.abs(r[9]))}</span>`;
+  body.innerHTML = L.slice(0, fh.lim).map((r, i) => {
+    const x = mkt.brows && mkt.brows.find(b => b.s === r[0]);
+    return `<tr data-s="${esc(r[0])}" tabindex="0"><td class="num hide-m mute">${i + 1}</td><td><span class="fh-s">${x ? rowLogo(x) : ''}<span><b>${esc(r[0])}</b><small>${esc(nm(r[0]))}</small></span></span></td>
+      <td class="num"><b class="fh-n">${r[1]}</b> <small class="mute">fon</small></td><td class="num">${tl(r[2])}</td>
+      <td class="num"><span class="up-t">${r[4]}</span> / <span class="down-t">${r[5]}</span></td><td class="num">${r[6] ? `<span class="fpos-new">${r[6]} yeni</span>` : '0'} / ${r[7] ? `<span class="down-t">${r[7]} çıktı</span>` : '0'}</td><td class="num">${net(r)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="note">Eşleşen hisse yok.</td></tr>';
+  $('#fhMore').hidden = L.length <= fh.lim;
+  const a1 = fh.j.ay ? ayAd(fh.j.ay) : '', a0 = fh.j.ay0 ? ayAd(fh.j.ay0) : '';
+  $('#fhCnt').textContent = `${fmtNum(L.length)} hisse · ${fmtNum(fh.j.nf)} fonun ${a0 ? a0 + ' ve ' : ''}${a1} sonu raporu`;
+  $('#fhNote').textContent = 'Fonların ay sonu pozisyonlarıdır; her fonun en son raporu (son iki ay) kullanılır. Artıran/azaltan ve net alım-satım bir önceki aya göre lot değişiminden hesaplanır; TL karşılığı fonların bildirdiği ay sonu değer üzerinden tahminidir. Yalnızca raporları okunabilen yatırım fonları sayılır; emeklilik fonları dahil değildir.';
+}
+function fhStart() {
+  if (fh.started) return; fh.started = true;
+  fonGet('fp/hs/_top.json', 36e5).then(j => { fh.j = j && Array.isArray(j.h) ? j : false; fhRender(); });
+  if (!mkt.bist) loadBist().then(fhRender);
+}
+$('#fhTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; fh.t = b.dataset.t; fh.lim = 25; $$('#fhTabs button').forEach(x => x.classList.toggle('on', x === b)); fhRender(); });
+$('#fhQ').addEventListener('input', e => { fh.q = e.target.value; fh.lim = 25; fhRender(); });
+$('#fhMore').addEventListener('click', () => { fh.lim += 50; fhRender(); });
+{
+  const go = tr => { const s = tr.dataset.s; if (mkt.brows && mkt.brows.find(r => r.s === s)) openBist(s); else loadBist().then(() => openBist(s)); };
+  $('#fhBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr) go(tr); });
+  $('#fhBody').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
+  new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fhStart(); } }, { rootMargin: '600px 0px' }).observe($('#fon-hisse'));
 }
 }
