@@ -1,0 +1,202 @@
+# AFT_2026.11.pdf 02.12.2026 17:05:32 11. Ay
+                                                                                                                                   
+                                           AFT-AK PORTFÖY YENI TEKNOLOJILER Y.HISSE FONU                                           
+                                                                                                                                   
+                                                             Kasım-2026                                                            
+   I-FONU TANITICI BİLGİLER                                                                                                        
+                                                                                                                                   
+   A-)Fonun Adı                            :  AFT-AK PORTFÖY YENI TEKNOLOJILER Y.HISSE FONU                                        
+   B-)Kurucunun Ünvanı                     :  AKPORTFOY YÖNETİMİ A.Ş.                                                              
+                                                                                                                                   
+   C-)Yöneticinin Ünvanı                   :  AKPORTFOY YÖNETİMİ A.Ş.                                                              
+   D-)Toplam Değer/Net Varlık Değeri       :  13.378.629.141,28                                                                    
+   E-) Katılma Payı Sayısı                 :  16.309.874.058,000                                                                   
+   F-)Fonun Kuruluş Tarihi                 :  25 Ocak 2010                                                                         
+                                                                                                                                   
+   G-)Fonun Süresi                         :  Süresizdir.                                                                          
+   II-FONUN PERFORMANSINA İLİŞKİN BİLGİLER                                                                                         
+   A-)Ay Sonu Pay Fiyatı (TL)              :  0,820278                                                                             
+                                                                                                                                   
+   B-)Önceki Ay Pay Fiyatı (TL)            :  0,917313                                                                             
+   C-)Aylık Pay Fiyatı Artış Oranı (TL)    :  -10,58                                                                               
+   D-)Yılbaşına Göre Fiyat Artış Oranı     :  -4,26                                                                                
+                                                                                                                                   
+   E-)Yıllık Pay Fiyatı Artış Oranı        :  0,65                                                                                 
+   F-)Aylık Ortalama Portföydeki Menkul Kıymetler Yüzdesi                                                                          
+      a-)Hisse Senedi                      :  99,21                                                                                
+      b-)Hazine Bonosu                     :  0,00                                                                                 
+      c-)Devlet Tahvili                    :  0,00                                                                                 
+                                                                                                                                   
+      d-)Özel Sektör Tahvili               :  0,00                                                                                 
+      e-)Kira Sertifikaları                :  0,00                                                                                 
+      f-)Finansman Bonusu                  :  0,00                                                                                 
+      g-)TPP-TPP Borçlanma                 :  0,00                                                                                 
+                                                                                                                                   
+      g2-)BPP-BPP Borçlanma                :  0,00                                                                                 
+      h-)Opsiyon                           :  0,00                                                                                 
+      i-) Varant                           :  0,00                                                                                 
+      j-)Değerli Maden                     :  0,00                                                                                 
+                                                                                                                                   
+      k-)Mevduat                           :  0,00                                                                                 
+      l-) Katilim Hesabı                   :  0,00                                                                                 
+      m-)Diğer                             :  0,00                                                                                 
+      n-)Teminat                           :  0,00                                                                                 
+      o-)Yatırım Fonu                      :  0,23                                                                                 
+      p-)Borsa Yatırım Fonu                :  0,00                                                                                 
+                                                                                                                                   
+      r-)Repo-Trepo                        :  0,56                                                                                 
+      s-)Taahhütlü Alış-Satış İşlemleri    :  0,00                                                                                 
+      t-) Vaad Sözleşmesi İşlemleri        :  0.00                                                                                 
+   G-)Aylık Ortalama Portföy Devir Hızı (TL)                                                                                       
+                                                                                                                                   
+      a-)Hisse Senedi                      :  0,00                                                                                 
+      b-)Hazine Bonosu                     :  0,00                                                                                 
+      c-)Devlet Tahvili                    :  0,00                                                                                 
+      d-)Opsiyon                           :  0,00                                                                                 
+      e-)Varant                            :  0,00                                                                                 
+                                                                                                                                   
+      f-)Diğer                             :  0,13                                                                                 
+   H-)Portföyün Ortalama Vadesi            :  0,00                                                                                 
+                                                                                                                                   
+   I-)Katılma Payı İhraçlarından Kaynaklanan Nakit Girişleri (TL) : 0,00                                                           
+   İ-)Katılma Payı İadelerinden Kaynaklanan Nakit Çıkışları (TL) : 0,00                                                            
+                                                                                                                                   
+   III-FON PORTFÖY DEĞERİ TABLOSU                                                                                                  
+                                                                                                                                   
+                                                                                                                                   
+                          VADEYE       NOMİNAL FAİZ              SATIN İÇ           BORSA                            TOPLAMTOPLAM  
+             DÖVİZ İHRAÇCI VADE                           BİRİM ALIŞ       REPO TEMİNAT   NET DÖNÜŞ GÜNLÜK BR     GRUP             
+    MENKUL KIYMET          KALAN ISIN KODU FAİZ ÖDEME NOMİNAL DEĞER ALIŞ İSKONTO    SÖZLEŞM              TOPLAM DEĞER (FPD (FTD    
+             CİNSİ KURUM TARİHİ                            FİYATI            TUTARI        TUTARI  DEĞER          (%)              
+                           GÜN         ORANI SAYISI              TARİHİ ORANI (%)    E NO                             GÖRE) GÖRE)  
+   HİSSE SENETLERİ                                                                                                                 
+   Hisse Yabancı                                                                                                                   
+   ADI US    USD ANALOG                              7.034,00 381,977647 18/11/26                  352,660000 125.815.321,21 0,94 0,94 0,94
+                 DEVICES       US0326541051                                                                                        
+                  INC                                                                                                              
+   AMAT US   USD AMAT US       US0382221051          10.659,00 610,820922 07/10/26                 331,080000 178.988.188,35 1,34 1,33 1,34
+   AMD US    USD ADVANCED      US0079031078          11.966,00 201,798571 22/10/26                 433,200000 262.913.211,43 1,97 1,96 1,97
+                 MICRO                                                                                                             
+   AMGN US   USD AMGN US       US0311621009          6.102,00 366,480757 12/11/26                  475,250000 147.085.307,37 1,10 1,09 1,10
+   AMZN US   USD AMAZON.C      US0231351067          87.355,00 215,139328 06/07/26                 256,890000 1.138.177.327,87 8,53 8,47 8,51
+                 OM INC                                                                                                            
+   ANT US    USD ANTHROPI                            50.000,00 110,479311 20/11/26                 97,670000 247.688.678,25 1,86 1,84 1,85
+                 C PBC         US03703U1079                                                                                        
+                 CMN A                                                                                                             
+   APP US    USD  APP          US03831W1080          14.055,00 285,666259 20/11/26                 401,820000 286.442.438,88 2,15 2,13 2,14
+   ASML US   USD ASML US       USN070592100          2.057,00 1.756,977992 07/10/26               1.336,290000 139.415.151,07 1,04 1,04 1,04
+   AVGO US   USD BROADCO       US11135F1012          20.233,00 318,244882 09/10/26                 323,370000 331.844.765,68 2,49 2,47 2,48
+                 M LTD                                                                                                             
+   BABA US   USD ALIBABA                             46.931,00 133,659281 15/10/26                 89,310000 212.586.098,28 1,59 1,58 1,59
+                 GROUP                                                                                                             
+                               US01609W1027                                                                                        
+                 HOLDING                                                                                                           
+                  LTD                                                                                                              
+   CRDO US   USD CREDO                               34.900,00 200,409769 09/10/26                 120,850000 213.917.859,97 1,60 1,59 1,60
+                TECHNOLO       KYG254571055                                                                                        
+                GY GROUP                                                                                                           
+   CRWV US   USD COREWEA                            128.005,00 92,538661 07/10/26                  45,170000 293.259.431,32 2,20 2,18 2,19
+                VE INC-CL      US21873S1087                                                                                        
+                   A                                                                                                               
+   GOOGL US  USD GOOGL US      US02079K3059          75.786,00 277,291087 28/07/26                 280,850000 1.079.539.101,38 8,09 8,03 8,07
+   INTC US   USD INTEL         US4581401001          99.718,00 115,395277 30/09/26                 58,340000 295.063.131,87 2,21 2,20 2,21
+                CORP COM                                                                                                           
+   KLAC US   USD KLAC US       US4824801009          37.380,00 230,373581 07/10/26                 145,280000 275.435.612,52 2,06 2,05 2,06
+   LRCX US   USD  LAM                                22.294,00 333,879654 07/10/26                 197,520000 223.343.870,08 1,67 1,66 1,67
+                RESEARCH       US5128073062                                                                                        
+
+                                                                                                                                   
+                                           AFT-AK PORTFÖY YENI TEKNOLOJILER Y.HISSE FONU                                           
+                                                                                                                                   
+                                                             Kasım-2026                                                            
+                          VADEYE       NOMİNAL FAİZ              SATIN İÇ           BORSA                            TOPLAMTOPLAM  
+             DÖVİZ İHRAÇCI VADE                           BİRİM ALIŞ       REPO TEMİNAT   NET DÖNÜŞ GÜNLÜK BR     GRUP             
+    MENKUL KIYMET          KALAN ISIN KODU FAİZ ÖDEME NOMİNAL DEĞER ALIŞ İSKONTO    SÖZLEŞM              TOPLAM DEĞER (FPD (FTD    
+             CİNSİ KURUM TARİHİ                            FİYATI            TUTARI        TUTARI  DEĞER          (%)              
+                           GÜN         ORANI SAYISI              TARİHİ ORANI (%)    E NO                             GÖRE) GÖRE)  
+                 CORP                                                                                                              
+   META US   USD FACEBOOK      US30303M1027          20.864,00 665,949020 15/10/26                 634,720000 671.668.097,22 5,03 5,00 5,02
+                  INC                                                                                                              
+   MRVL US   USD MARVELL                             13.462,00 257,093433 15/10/26                 145,850000 99.584.324,83 0,75 0,74 0,74
+                TECHNOLO       US5738741041                                                                                        
+                  GY                                                                                                               
+   MSFT US   USD MICROSOF      US5949181045          67.505,00 432,359227 20/11/26                 493,400000 1.689.312.712,76 12,65 12,58 12,63
+                 T CORP                                                                                                            
+   MU US     USD MICRON                              38.784,00 661,343012 19/08/26                 680,130000 1.337.887.183,50 10,02 9,95 10,00
+                TECHNOLO       US5951121038                                                                                        
+                  GY                                                                                                               
+   NBIS US   USD NEBİUS        NL0009805522          32.328,00 241,639108 09/10/26                 92,690000 151.980.085,03 1,14 1,13 1,14
+                GROUP NV                                                                                                           
+   NOW US    USD SERVICEN      US81762P1021          29.736,00 107,679879 27/10/26                 91,440000 137.909.355,55 1,03 1,03 1,03
+                 OW INC                                                                                                            
+   NVDA US   USD NVDA US       US67066G1040         165.605,00 180,340244 01/10/26                 148,330000 1.245.883.416,95 9,33 9,27 9,31
+   SKHY US   USD SK HYNİX      US78392B2060         125.796,00 164,781253 22/07/26                 126,890000 809.597.564,07 6,07 6,02 6,05
+                  INC.                                                                                                             
+   SMSN LI   USD SAMSUNG                             4.385,00 3.030,613932 27/07/26               3.568,300000 793.607.788,26 5,95 5,90 5,93
+                ELECTRON       US7960508882                                                                                        
+                  ICS                                                                                                              
+   SNDK US   USD SANDISK       US80004C2008          26.936,00 213,396286 20/11/26                 91,990000 125.674.939,78 0,94 0,93 0,94
+                  ORD                                                                                                              
+   STX US    USD STX US        IE00BKVD2N49          4.304,00 865,765651 23/09/26                  548,210000 119.672.449,26 0,90 0,89 0,89
+   TSM US    USD TAIWAN                              23.755,00 262,157555 07/10/26                 366,260000 441.285.329,28 3,31 3,28 3,30
+                SEMICOND       US8740391003                                                                                        
+                  UC                                                                                                               
+   TXN US    USD TEXAS                               9.422,00 305,078432 17/11/26                  286,620000 136.969.715,95 1,03 1,02 1,02
+                INSTRUME       US8825081040                                                                                        
+                 NTS INC                                                                                                           
+   WDC US    USD WESTERN       US9581021055          8.503,00 501,129959 23/09/26                  312,850000 134.922.165,17 1,01 1,00 1,01
+                 DIGITAL                                                                                                           
+   GRUP TOPLAMI                                    1.225.860,00                                        13.347.470.623,14 100,00 99,30 99,77
+   GRUP TOPLAMI                                   1.225.860,00                                        13.347.470.623,14 100,00 99,30 99,77
+   T.REPO                                                                                                                          
+   TRT120929T12 TL HAZİNE 01/12/26 0 TRT120929T12 38,99 2 53.000.000,00 38,990000 30/11/26 58.985.880,00 82279563 53.056.615,62 38,990000 53.056.615,62 85,48 0,40 0,40
+   TRT150927T11 TL HAZİNE 01/12/26 0 TRT150927T11 38,99 2 2.000.000,00 38,990000 30/11/26 2.435.190,00 82279563 2.002.136,44 38,990000 2.002.136,44 3,23 0,01 0,01
+   TRT151227T16 TL HAZİNE 01/12/26 0 TRT151227T16 38,99 2 7.000.000,00 38,990000 30/11/26 4.308.690,00 82279563 7.007.477,53 38,990000 7.007.477,53 11,29 0,05 0,05
+   GRUP TOPLAMI                                   62.000.000,00                                           62.066.229,59 100,00 0,46 0,46
+   GRUP TOPLAMI                                  62.000.000,00                                           62.066.229,59 100,00 0,46 0,46
+   DİĞER                                                                                                                           
+   Y.Fonu Türk                                                                                                                     
+   ALE AKPORTFÖY TL ALE                            1.237.549,00 13,000502 12/10/26                 14,868281 18.400.226,28 57,65 0,14 0,14
+   PARA PİYASASI AKPORTFÖ      TRYAKBK00870                                                                                        
+   FONU            Y                                                                                                               
+   EML-AK PORTFÖY TL AK                            6.163.404,00 0,973488 12/12/25                   1,176794 7.253.056,85 22,73 0,05 0,05
+   EMLAK SEKTÖRÜ PORTFÖY                                                                                                           
+                               TRYAKPO01904                                                                                        
+   DEĞİŞKEN FON YÖNETİMİ                                                                                                           
+                  A.Ş                                                                                                              
+   PUR -AK PORTFÖY TL AKPORTFO                      543.468,00 7,978702 26/06/26                   11,523393 6.262.595,35 19,62 0,05 0,05
+   IKINCI KISA VADELI Y        TRYAKPO00534                                                                                        
+   SERBEST(TL) FON                                                                                                                 
+   GRUP TOPLAMI                                    7.944.421,00                                           31.915.878,48 100,00 0,24 0,24
+   Döviz                                                                                                                           
+   EUR       EUR  EU              EUR                2.355,26 55,843007 30/11/26                   55,334600 130.327,37 0,00 0,00 0,00
+   GBP       GBP HAZİNE           GBP                  0,53 5,283019 30/11/26                      66,179300  35,08 0,00 0,00 0,00 
+   USD       USD  FED             USD                55.745,17 50,370397 30/11/26                  50,719500 2.827.367,15 0,00 0,00 0,02
+   GRUP TOPLAMI                                     58.100,96                                             2.957.729,60 0,00 0,00 0,02
+   GRUP TOPLAMI                                   8.002.521,96                                           34.873.608,08 100,00 0,24 0,26
+   FON PORTFÖY DEĞERİ                                                                                 13.441.452.731,21 100,00     
+   IV-FON TOPLAM DEĞERİ TABLOSU                                                                                                    
+   AÇIKLAMA                         TUTAR                ORAN%                                                                     
+   A-)FON PORTFÖY DEĞERİ          13.441.452.731,21           100,47 %                                                             
+   B-)HAZIR DEĞERLER                 3.648.662,70              0,03 %                                                              
+   C-)ALACAKLAR                            0,00                0,00 %                                                              
+   D-)DİĞER VARLIKLAR                      0,00                0,00 %                                                              
+   E-)BORÇLAR                       -66.472.252,63             -0,50 %                                                             
+   F-)İHTİYAT                              0,00                0,00 %                                                              
+   G-)VERGİ                                0,00                0,00 %                                                              
+   FON TOPLAM DEĞERİ              13.378.629.141,28          100,00 %                                                              
+   V-AY İÇİNDE YAPILAN GİDERLER                                                                                                    
+   AÇIKLAMA                            TUTAR                ORAN%                                                                  
+   Portföye Alımlarda ve portföyden      205.580,19             0,0015 %                                                           
+   Satımlarda Ödenen Komisyonlar                                                                                                   
+   Fon Yönetim Ücreti                  31.874.866,42            0,2383 %                                                           
+   Mevzuat Gereği Yapılması Zorunlu Tescil 3.567,00             0,0000 %                                                           
+   ve İlan Giderleri                                                                                                               
+   Portföydeki Varlıkların Saklanması   1.654.794,68            0,0124 %                                                           
+   Hizmetleri İçin Ödenen Ücretler                                                                                                 
+   Fonun Mükellefi Olduğu Vergi Ödemeleri  1.876,20             0,0000 %                                                           
+   Bağımsız Denetim Kuruluşlarına Ödenen  21.971,56             0,0002 %                                                           
+   Denetim Ücreti                                                                                                                  
+   Lisans Giderleri                        8.340,00             0,0001 %                                                           
+                                       33.770.996,05            0,2525 %                                                           
+   VI-A-GEÇEN AY İÇİNDE RÜÇHAN HAKKI KULLANIMI,BEDELSİZ HİSSE SENEDİ ALIMI, TEMMETTÜ VE ANAPARA TAHSİLATINA İLİŞKİN AÇIKLAMALAR    
