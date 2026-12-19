@@ -1,0 +1,159 @@
+# KIS - KASIM.pdf 02.12.2026 20:02:49 11. Ay
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                              KASIM 2026                                                                            
+                                                                                                                    
+       1- FONU TANITICI BİLGİLER                                                                                    
+        A. FONUN ADI     : KIS Astra Portföy Kira Sertifikası Katılım (Döviz) Fonu                                  
+        B. KURUCUNUN ÜNVANI : ASTRA PORTFOY YÖNETİMİ A.Ş.                                                           
+        C. YÖNETİCİ UNVANI : ASTRA PORTFOY YÖNETİMİ A.Ş.                                                            
+        D. FON TUTAR     : 10.000.000.000,00                                                                        
+        E. TOPLAM DEĞER/NET VARLIK DEĞERİ : 73.184.489,98                                                           
+        F. KATILMA PAYI SAYISI : 316.322.744,00                                                                     
+        G. FONUN KURULUŞ TARİHİ : 18/08/2005                                                                        
+        H. FONUN SÜRESİ  : SÜRESİZ                                                                                  
+       2- FONUN PERFORMANSINA İLİŞKİN BİLGİLER                                                                      
+        A. AY SONU KATILMA PAYI FİYATI : 0,231360                                                                   
+        B. ÖNCEKİ AY KATILMA PAYI FİYATI : 0,227465                                                                 
+        C. AYLIK KATILMA PAYI FİYATI ARTIŞ ORANI : %1,71                                                            
+        D. YILBAŞINA GÖRE FİYAT ARTIŞ ORANI : %16,52                                                                
+        E. YILLIK KATILMA PAYI FİYATI ARTIŞ ORANI : %19,42                                                          
+        F. AYLIK ORTALAMA PORTFÖYDEKİ MENKUL KIYMETLER YÜZDESİ                                                      
+         Hisse Senedi    : %0,00                                                                                    
+         Varant          : %0,00                                                                                    
+         Devlet Tahvili  : %0,00                                                                                    
+         Özel Sektör Tahvili : %0,00                                                                                
+         Finansman Bonosu :                                                                                         
+         Banka Bonosu    : %0,00                                                                                    
+         Hazine Bonosu   :                                                                                          
+         Devlet Tahvili Repo : %0,00                                                                                
+         Hazine Bonosu Repo : %0,00                                                                                 
+         Kuponlar Repo   :                                                                                          
+         Varlığa Dayalı Menkuller : %0,00                                                                           
+                         :                                                                                          
+         Katılma Hesabı  : %0,00                                                                                    
+         Katılma Belgesi :                                                                                          
+         GOS             : %0,00                                                                                    
+         GES             :                                                                                          
+         Takasbank Para Piyasası : %0,00                                                                            
+         Kıymetli Madenler : %0,00                                                                                  
+         VİOP            : %0,00                                                                                    
+         VİOP Nakit Teminat İşlemleri :                                                                             
+                         : %0,00                                                                                    
+         Euro Bond (Euro Tahvil Türk) : %0,00                                                                       
+                         : %0,00                                                                                    
+         SWAP            : %0,00                                                                                    
+         Yabancı Hisse Senetleri :                                                                                  
+                         : %0,00                                                                                    
+         Vadeli Mevduat Döviz :                                                                                     
+         Borsa Yatırım Fonu : %0,00                                                                                 
+         G. AYLIK ORTALAMA TEDAVÜL ORANI : %3,20                                                                    
+         H. AYLIK ORTALAMA PORTFÖY DEVİR HIZI :                                                                     
+         Hisse Senedi    : %0,00                                                                                    
+         Sabit Getirili Menkul Kıymet : %0,00                                                                       
+
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+         Takasbank Para Piyasası : %0,00                                                                            
+         Repo            : %0,00                                                                                    
+         I. PORTFÖYÜN ORTALAMA VADESİ : 935,90                                                                      
+         S. KATILMA PAYI İHRAÇLARINDAN KAYNAKLANAN NAKİT GİRİŞLERİ : 253.686,18                                     
+         T. KATILMA PAYI İADELERİNDEN KAYNAKLANAN NAKİT ÇIKIŞLARI : 2.746.197,46                                    
+       3- FON PORTFÖY DEĞERİ TABLOSU                                                                                
+                                               FAİZ                         BORSA                        TOPLAM     
+                DÖVİZ        VADE          NOMİNAL ÖDEME BİRİM ALIŞ SATIN ALIM İÇ İSKONTO REPO TEMİNAT SÖZLEŞME NET GERİ DÖNÜŞ GÜNLÜK BR (FTD GÖRE
+         MENKUL KIYMET CİNSİ İHRAÇCI KURUM TARİHİ VKG ISIN KODU FAİZ ORANI SAYISI NOMİNAL DEĞER FİYATI TARİHİ ORANI (%) TUTARI NO TUTARI DEĞER TOPLAM DEĞER GRUP (%) TOPLAM (%))
+        A) HİSSE SENETLERİ                                                                                          
+        B) VARANTLAR                                                                                                
+        C) DEVLET TAHVİLİ VE BONOLAR                                                                                
+        D) BANKA BONOLARI                                                                                           
+        E) FİNANSMAN BONOLARI                                                                                       
+        F) ÖZEL SEKTÖR TAHVİLLERİ                                                                                   
+        G) GELİR ORTAKLIĞI SENETLERİ                                                                                
+        H) GELİRE ENDEKSLİ SENETLER                                                                                 
+        I) KİRA SERTİFİKALARI                                                                                       
+                USD Hazine / Turkish Treasury 24.02.27 86 XS2441287773 0,04 6 400.000,00 103,224761 17.06.25 0,050056 102,453000 20.785.459,73 33,72% 28,59% 28,40
+                USD Hazine / Turkish Treasury 14.01.29 776 XS2689091846 0,04 6 100.000,00 110,106765 03.06.26 106,426000 5.397.873,51 8,76% 7,42% 7,38
+                USD Hazine / Turkish Treasury 01.09.30 1371 XS3072231809 0,03 6 400.000,00 103,637500 25.06.26 0,009049 99,938000 20.275.221,56 32,89% 27,89% 27,70
+                USD TÜRK TELEKOMİNİKASYON 30.10.30 1430 XS3190446636 0,03 6 100.000,00 101,381943 29.06.26 0,017352 96,525000 4.895.699,74 7,94% 6,73% 6,69
+                   A.Ş.                                                                                             
+                USD Emlak Katılım Varlık Kiralama 01.06.31 1644 XS3386678844 0,04 6 200.000,00 101,723610 17.11.26 0,005237 101,461000 10.292.102,38 16,70% 14,16% 14,06
+                   A.Ş.                                                                                             
+        GRUP TOPLAMI                                1.200.000,00                             61.646.356,92 %84,79 84,23
+        J) VARLIĞA DAYALI MENKUL KIYMETLER                                                                          
+        K) YABANCI SABİT GETİRİLİ MENKUL KIYMETLER                                                                  
+        L) ALTIN VE KIYMETLİ MADENLER                                                                               
+        M) KATILMA HESAPLARI                                                                                        
+        N) KATILMA BELGELERİ                                                                                        
+                 TRY ASTRA PORTFÖY YÖNETİMİ OPU      250.365,00 1,059082 20.11.26       1,083993 271.393,91 2,45% 0,37% 0,37
+                   A.Ş.                                                                                             
+                USD PBK - USD       PBK - USD        99.875,00 1,215253 30.10.26        1,198715 6.072.222,77 54,92% 8,35% 8,30
+                 TRY RR1 RE-PIE PORTFÖY RR1          95.800,00 6,735822 06.11.26        23,008843 2.204.247,16 19,94% 3,03% 3,01
+                   YÖNETİMİ A.Ş. IOT TECH                                                                           
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY RTF RE-PIE PORTFÖY RTF           160,00 9.401,986750 11.08.23    15.679,132577 2.508.661,21 22,69% 3,45% 3,43
+                   YÖNETİMİ A.Ş. COLENDİ                                                                            
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+        GRUP TOPLAMI                                 446.200,00                              11.056.525,05 %15,21 15,11
+        O) VİOP İŞLEMLERİ                                                                                           
+        P) OPSİYON                                                                                                  
+        R) VİOP NAKİT TEMİNAT İŞLEMLERİ                                                                             
+        S) DÖVİZE ENDEKSLİ TAHVİLLER                                                                                
+        T) REPO / TERS REPO                                                                                         
+        U) PARA PİYASASI                                                                                            
+        V) MEVDUAT                                                                                                  
+        Y) BORSA YATIRIM FONLARI (BYF)                                                                              
+        Z) DİĞER                                                                                                    
+       4- FON TOPLAM DEĞERİ TABLOSU                                                                                 
+
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                          Tutar %                                                                   
+        A. FON PORTFÖY DEĞERİ          72.702.881,97 %99,34                                                         
+        B. HAZIR DEĞERLER               845.988,45 %1,16                                                            
+        C. ALACAKLAR                      0,01 %0,00                                                                
+        D. DİĞER VARLIKLAR                0,00 %0,00                                                                
+        E. BORÇLAR                      364.380,45 -%0,50                                                           
+        FON TOPLAM DEĞERİ              73.184.489,98                                                                
+       5- AY İÇİNDE YAPILAN GİDERLER                                                                                
+        Açıklama                       Toplam Tutar                                                                 
+        370001 Fon Yönetim Ücreti        73.104,91                                                                  
+        370002 Denetim Ücreti            8.700,00                                                                   
+        370005 Vergi, Resim ve Harçlar   1.876,20                                                                   
+        370006 Saklama Giderleri         15.916,85                                                                  
+        370045 Fon Saklama Ücreti        58.000,00                                                                  
+        370099 Diğer Giderler            2.160,00                                                                   
+        TOPLAM:                         159.757,96                                                                  
+       6- A-Geçen Ay İçinde Rüçhan Hakkı Kullanımı, Bedelsiz Pay Alımı, Temettü ve Anapara Tahsilatına İlişkin      
+       Açıklamalar                                                                                                  
+        Açıklama                          Nominal                                                                   
+          B-Geçen Ay İçinde Yatırım Fonlarına İlişkin Mevzuatta Meydana Gelen Değişme ve Hukuki İhtilaflarla İlgili 
+       Açıklamalar                                                                                                  
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
