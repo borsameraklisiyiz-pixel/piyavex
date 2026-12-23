@@ -4222,7 +4222,7 @@ async function lwBars(sym, iv) {
   const key = iv === 'H' ? (d => Math.floor((d + 3) / 7)) : iv === 'A' ? (d => { const x = new Date(d * 864e5); return x.getUTCFullYear() * 12 + x.getUTCMonth(); }) : (d => d);
   let gk = null;
   for (let i = 0; i < h.t.length; i++) {
-    const c = h.c[i], o = h.o ? h.o[i] : c, hi = h.h ? h.h[i] : c, lo = h.l ? h.l[i] : c, vol = v && v[i] || 0, g = key(h.t[i]), L = out[out.length - 1];
+    const c = h.c[i], o = h.o ? h.o[i] : (i ? h.c[i - 1] : c), hi = h.h ? h.h[i] : Math.max(o, c), lo = h.l ? h.l[i] : Math.min(o, c), vol = v && v[i] || 0, g = key(h.t[i]), L = out[out.length - 1];
     if (L && g === gk) { L.high = Math.max(L.high, hi); L.low = Math.min(L.low, lo); L.close = c; L.vol += vol; }
     else {
       // haftalık mum pazartesiye, aylık mum ayın ilk gününe konur (fon ve enflasyonla aynı zaman ekseni)
@@ -4230,7 +4230,8 @@ async function lwBars(sym, iv) {
       out.push({ time: t, open: o, high: hi, low: lo, close: c, vol }); gk = g;
     }
   }
-  out.ohlc = !!h.o; out.hasV = !!v;
+  // açılış verisi yoksa mum, önceki kapanıştan bu kapanışa çizilir (fitilsiz)
+  out.ohlc = true; out.syn = !h.o; out.hasV = !!v;
   return out.length > 1 ? out : null;
 }
 function lwColors(box) {

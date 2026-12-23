@@ -2360,3 +2360,4 @@ html[data-theme="dark"]{
 .lw-acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .lw-l2 .lw-acts [data-ck]{width:22px!important;height:22px!important;border-radius:4px!important;background:none!important;box-shadow:none!important}
 @media (hover:none){.lw-acts{display:inline-flex;opacity:.75}}
+.lw-l2>span>b{margin-left:5px}
