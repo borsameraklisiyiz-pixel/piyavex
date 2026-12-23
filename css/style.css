@@ -2233,3 +2233,30 @@ html[data-theme="dark"]{
 .chart-panel #tvChart{container-type:inline-size}
 .bc-mam{width:270px!important}.bc-mam label{white-space:nowrap}
 .tvx .bc-indm{left:0!important;right:auto!important;max-width:calc(100vw - 40px)}
+
+/* hisse detayındaki grafik de aynı görünüm: siyah zemin, solda çizim araçları, sade çubuklar */
+#bChart{background:var(--bg);border:1px solid var(--line)}
+#bChart>.lw,.fch-lw>.lw{padding:0;background:var(--bg)}
+#bChart .lw-top{height:42px;padding:0 6px;border-bottom:1px solid var(--line);flex:none}
+#bChart .lw-mid{gap:0}
+#bChart .lw-draw{width:46px;padding:6px 4px;gap:4px;border-right:1px solid var(--line);align-items:center}
+#bChart .lw-draw button{width:34px;height:34px;border-radius:6px}
+#bChart .lw-draw svg{width:20px;height:20px}
+#bChart .lw-bot{border-top:1px solid var(--line);margin:0;padding:3px 6px;flex:none;flex-wrap:nowrap}
+#bChart .lw-cmp,#bChart .lw-src{display:none!important}
+#bChart .lw-leg{font-size:13px}
+#bChart .lw-top .lw-symb,#bChart .lw-top .lw-ivb,#bChart .lw-top .bc-type select,#bChart .lw-top .bc-indw summary,#bChart .lw-top .lw-cur button{font-size:14px;font-weight:600}
+
+
+.fch-lw .lw-top{height:42px;padding:0 6px;border-bottom:1px solid var(--line)}
+.fch-lw .lw-draw{width:46px;padding:6px 4px;gap:4px;border-right:1px solid var(--line);align-items:center}
+.fch-lw .lw-draw button{width:34px;height:34px;border-radius:6px}
+.fch-lw .lw-src{display:none!important}
+#bChart{container-type:inline-size}
+@media (max-width:640px){
+  #bChart{height:520px!important}
+  #tvChart .lw-draw,#bChart .lw-draw,.gw-pane .lw-draw,.fch-lw .lw-draw{width:36px;padding:4px 2px;gap:2px;overflow-y:auto}
+  #tvChart .lw-draw button,#bChart .lw-draw button,.gw-pane .lw-draw button,.fch-lw .lw-draw button{width:30px;height:30px}
+  #tvChart .lw-draw svg,#bChart .lw-draw svg,.gw-pane .lw-draw svg,.fch-lw .lw-draw svg{width:17px;height:17px}
+  .lw-mid{min-height:0}
+}

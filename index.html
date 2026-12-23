@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=d1861664">
+<link rel="stylesheet" href="css/style.css?v=2afe7a16">
 </head>
 <body>
 
@@ -55,14 +55,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Piyasalar <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD Borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="forex">Forex</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#grafik" data-gw>Grafik ekranı: tüm piyasalar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#halka-arz">Yeni Halka Arzlar</a><a href="#siralamalar">Sıralamalar: zirveden uzaklık</a><a href="#temettu" data-dt="sa">Sermaye Artırımları</a><a href="#kim-aldi">Kim Aldı, Kim Sattı?</a><a href="#yatirsaydin">1.000 $ Yatırsaydınız</a></div>
       </div>
-      <a href="#grafik" class="opt" data-gw>Grafik</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Emtia &amp; Döviz <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu nav-mega"><div><button type="button" class="nav-dd-sub" aria-expanded="false">Emtia <i aria-hidden="true">▾</i></button><a href="#piyasalar" data-chart="BIST:XAUTRY">Gram Altın (TL)</a><a href="#piyasalar" data-chart="OANDA:XAUUSD">Altın (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XAGUSD">Gümüş (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XPTUSD">Platin (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XPDUSD">Paladyum (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XCUUSD">Bakır ($)</a><a href="#piyasalar" data-chart="OANDA:BCOUSD">Brent Petrol ($)</a><a href="#piyasalar" data-chart="OANDA:WTICOUSD">WTI Petrol ($)</a><a href="#piyasalar" data-chart="OANDA:NATGASUSD">Doğal Gaz ($)</a><a href="#piyasalar" data-chart="CAPITALCOM:DXY">Dolar Endeksi (DXY)</a></div><div><button type="button" class="nav-dd-sub" aria-expanded="false">Döviz <i aria-hidden="true">▾</i></button><a href="#piyasalar" data-chart="FX_IDC:USDTRY">Dolar/TL</a><a href="#piyasalar" data-chart="FX_IDC:EURTRY">Euro/TL</a><a href="#piyasalar" data-chart="FX_IDC:GBPTRY">Sterlin/TL</a><a href="#piyasalar" data-chart="FX_IDC:CHFTRY">İsviçre Frangı/TL</a><a href="#piyasalar" data-chart="FX_IDC:JPYTRY">Japon Yeni/TL</a><a href="#piyasalar" data-chart="FX_IDC:CNYTRY">Çin Yuanı/TL</a><a href="#piyasalar" data-chart="FX_IDC:RUBTRY">Rus Rublesi/TL</a><a href="#piyasalar" data-chart="FX_IDC:SARTRY">Suudi Riyali/TL</a><a href="#piyasalar" data-chart="FX_IDC:AEDTRY">BAE Dirhemi/TL</a><a href="#piyasalar" data-chart="FX_IDC:CADTRY">Kanada Doları/TL</a><a href="#piyasalar" data-chart="FX_IDC:AUDTRY">Avustralya Doları/TL</a><a href="#piyasalar" data-chart="FX:EURUSD">Euro/Dolar</a></div></div>
       </div>
       <a href="#borsa" data-area="bist">Hisseler</a>
-      <a href="#bist-karsilastir" data-area="bist">Karşılaştır</a>
-      <a href="#analizler" data-area="bist">Analizler</a>
+      <div class="nav-dd" data-area="bist">
+        <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+      </div>
+      <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-to="fon">Fonların Hisse Tercihleri</a><a href="#borsa" data-to="fon">Borsa Yatırım Fonları</a><a href="#bist-karsilastir" data-to="fon">Fon Karşılaştır</a></div>
