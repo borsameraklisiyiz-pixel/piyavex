@@ -310,6 +310,51 @@ def best(cik, tags, cut):
     return out
 
 
+def _last_quarter(buy):
+    """Son raporlanan çeyreğin geri alım tutarı: 10-Q/10-K dönem başından birikimli verilir, iki raporun farkı alınır."""
+    f = {}
+    for x in (buy or {}).get('units', {}).get('USD', []):
+        if not x.get('start'):
+            continue
+        k = (x['start'], x['end'])
+        if k not in f or x.get('filed', '') > f[k].get('filed', ''):
+            f[k] = x
+    if not f:
+        return None
+    D = lambda a, b: (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days
+    end = max(k[1] for k in f)
+    cands = sorted((k for k in f if k[1] == end), key=lambda k: D(*k))
+    for k in cands:
+        n = D(*k)
+        if n <= 100:
+            return end, f[k]['val'], f[k].get('form', '')
+        prev = [p for p in f if p[0] == k[0] and 75 <= D(p[1], end) <= 100]
+        if prev:
+            v = f[k]['val'] - f[max(prev, key=lambda p: p[1])]['val']
+            return (end, v, f[k].get('form', '')) if v >= 0 else None
+    return None
+
+
+def buyback_top(us, n=40):
+    """Nasdaq şirketlerinin son çeyrekte hisse geri alımına ödediği tutar → data/bb_top.json"""
+    name = {norm(r[0]): (r[0], r[1]) for r in us if r[2] == 'NASDAQ'}
+    cut = (dt.date.today() - dt.timedelta(days=200)).isoformat()
+    out = []
+    for p in SECD.glob('*.json'):
+        sym = p.stem
+        if sym not in name:
+            continue
+        try:
+            q = _last_quarter(json.loads(p.read_text()).get('buy'))
+        except (ValueError, KeyError, TypeError):
+            continue
+        if q and q[0] >= cut and q[1] > 0:
+            out.append([name[sym][0], name[sym][1], q[0], q[1], q[2]])
+    out.sort(key=lambda r: -r[3])
+    (DATA / 'bb_top.json').write_text(json.dumps({'t': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'r': out[:n]}, ensure_ascii=False, separators=(',', ':')))
+    print('geri alım sıralaması:', len(out), 'Nasdaq şirketi', file=sys.stderr)
+
+
 def buybacks(cik_map, us, limit_min=2000, max_age_days=6, budget=2600):
     """Piyasa değeri 2 mr $ üzeri şirketlerin geri alım / hisse satışı / hisse sayısı verisi."""
     SECD.mkdir(parents=True, exist_ok=True)
@@ -718,6 +763,7 @@ def main():
     if a.only != 'insider':
         frames(cik)
         buybacks(cik, us)
+        buyback_top(us)
     if a.only != 'buyback':
         insider(a.days, universe(cik, us))
 

@@ -56,6 +56,76 @@ def kind(subj, summ):
     return None
 
 
+DET_URL = 'https://www.kap.org.tr/tr/Bildirim/'
+DET_DAYS = 40
+
+
+def _num(x):
+    x = x.strip().replace('.', '').replace(',', '.')
+    try:
+        return float(x)
+    except ValueError:
+        return None
+
+
+def ga_rows(s):
+    """Bildirim sayfasındaki 'Geri Alım İşlemlerinin Detayları' tablosu → [[tarih, nominal TL, fiyat TL]]"""
+    import html as H
+    import re
+    s = s.replace('\\u003c', '<').replace('\\u003e', '>').replace('\\"', '"').replace('\\u0026', '&')
+    i = s.find('Geri Alım İşlemlerinin Detayları')
+    if i < 0:
+        return []
+    j = s.find('</table>', i)
+    out = []
+    for tr in re.findall(r'<tr[^>]*>(.*?)</tr>', s[i:j], flags=re.S):
+        td = [H.unescape(re.sub(r'<[^>]+>', '', c)).strip() for c in re.findall(r'<td[^>]*>(.*?)</td>', tr, flags=re.S)]
+        if len(td) < 5 or not re.fullmatch(r'\d{2}\.\d{2}\.\d{4}', td[1]):
+            continue
+        nom, px = _num(td[2]), _num(td[4])
+        if nom and px and 0 < px < 1e6:
+            parts = [x.strip() for x in td[0].split(',')]
+            code = next((x for x in parts if re.fullmatch(r'[A-Z0-9]{3,6}', x) and not x.startswith('TR')), '')
+            out.append([f'{td[1][6:]}-{td[1][3:5]}-{td[1][:2]}', nom, px, code])
+    return out
+
+
+def ga_details(out, E, today, budget=250):
+    """Son DET_DAYS gündeki geri alım bildirimlerinin işlem satırları; her tarih için o tarihi içeren en yeni bildirim esas alınır
+    (bildirimler program başından beri yapılan işlemleri tekrar listeleyebilir)."""
+    cf = out / 'ga_det.json'
+    try:
+        cache = json.loads(cf.read_text())
+    except Exception:  # noqa: BLE001
+        cache = {}
+    cut = (today - timedelta(days=DET_DAYS)).isoformat()
+    todo = [r for r in E if r[3] == 'ga' and r[1][:10] >= cut and str(r[0]) not in cache]
+    n = 0
+    for r in sorted(todo, key=lambda r: r[1], reverse=True)[:budget]:
+        try:
+            req = urllib.request.Request(DET_URL + str(r[0]), headers={'User-Agent': UA, 'Accept-Language': 'tr'})
+            with urllib.request.urlopen(req, timeout=60) as x:
+                rows = ga_rows(x.read().decode('utf-8', 'ignore'))
+        except Exception as ex:  # noqa: BLE001
+            print('geri alım ayrıntısı alınamadı', r[0], repr(ex)[:120], file=sys.stderr)
+            continue
+        cache[str(r[0])] = [r[2], r[1], rows]
+        n += 1
+        time.sleep(0.8)
+    cache = {k: v for k, v in cache.items() if v[1][:10] >= cut}
+    cf.write_text(json.dumps(cache, separators=(',', ':')))
+    by = {}
+    for sym, pd, rows in sorted(cache.values(), key=lambda v: v[1]):
+        # işlem gören pay kodu bildirimde yazar (ör. İş Bankası bildirimi ISATR ile gelir, alınan pay ISCTR'dir)
+        for c in {(x[3] if len(x) > 3 and x[3] else sym) for x in rows}:
+            rc = [x for x in rows if (x[3] if len(x) > 3 and x[3] else sym) == c]
+            for d in {x[0] for x in rc}:
+                by.setdefault(c, {})[d] = [x[:3] for x in rc if x[0] == d]
+    gd = {s: [x for d in sorted(m) if d >= cut for x in m[d]] for s, m in by.items()}
+    print(f'geri alım ayrıntısı: {n} yeni bildirim okundu, {len(cache)} bildirim, {len(gd)} şirket', file=sys.stderr)
+    return {s: v for s, v in gd.items() if v}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='fon')
@@ -110,7 +180,12 @@ def main():
         return
     cut = (today - timedelta(days=KEEP_DAYS)).isoformat()
     E = sorted((r for r in old.values() if r[1] >= cut), key=lambda r: r[1], reverse=True)
-    f.write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'son': ok_to.isoformat(), 'e': E}, ensure_ascii=False, separators=(',', ':')))
+    try:
+        gd = ga_details(out, E, today)
+    except Exception as ex:  # noqa: BLE001
+        print('geri alım ayrıntısı hatası:', repr(ex)[:200], file=sys.stderr)
+        gd = {}
+    f.write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'son': ok_to.isoformat(), 'e': E, 'gd': gd}, ensure_ascii=False, separators=(',', ':')))
     print(f'KAP şirket bildirimleri: {len(E)} kayıt ({sum(r[3] == "sa" for r in E)} sermaye, {sum(r[3] == "ga" for r in E)} geri alım), {n_new} yeni; {d0} - {ok_to}', file=sys.stderr)
     print('konular:', sorted(subj_n.items(), key=lambda x: -x[1])[:15], file=sys.stderr)
 

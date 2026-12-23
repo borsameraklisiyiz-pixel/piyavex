@@ -1544,16 +1544,42 @@ function kaBarsRender(t) {
     src: `Kaynak: SEC Form 4. Aynı kişinin aynı hissedeki işlemleri toplandı. Tutarlar yaklaşıktır.${rows.some(r => r.who.endsWith(' *')) ? ' * 10b5-1 önceden planlanmış işlem içerir.' : ''}` });
 }
 // Borsa İstanbul: son 30 günde en çok geri alım bildirimi yapan şirketler (KAP)
+const tlAmt = v => v >= 1e9 ? '₺' + F[1].format(v / 1e9) + ' mr' : v >= 1e6 ? '₺' + F[1].format(v / 1e6) + ' mn' : '₺' + F[0].format(Math.round(v));
+const usdAmt = v => v >= 1e9 ? '$' + F[1].format(v / 1e9) + ' mr' : '$' + F[1].format(v / 1e6) + ' mn';
+let bbTop;
 function gaBarsRender() {
   const el = $('#gaBars'); if (!el) return;
   if (!dv || dv.t !== 'ga' || !caJ) { el.hidden = true; return; }
-  const lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), M = new Map();
-  for (const r of caJ.e) { if (r[3] !== 'ga' || r[1] < lim || /elden çıkar|satış/i.test(r[4] + ' ' + r[5])) continue; const m = M.get(r[2]) || { s: r[2], who: cleanCo(r[6]), v: 0, d: r[1] }; m.v++; if (r[1] > m.d) m.d = r[1]; M.set(r[2], m); }
-  const rows = [...M.values()].sort((a, b) => b.v - a.v || (b.d > a.d ? 1 : -1)).slice(0, 10).map(m => { const x = mkt.brows && mkt.brows.find(b => b.s === m.s); return { s: m.s, m: 'bist', who: m.who, note: `Son bildirim: ${trDate(m.d.slice(0, 10))}`, v: m.v, logo: x ? rowLogo(x) : '' }; });
-  const d1 = new Date(), d0 = new Date(Date.now() - 30 * 864e5), fd = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-  rankBars(el, { title: 'Son 30 günde en çok pay geri alımı yapanlar', sub: `${fd(d0)} – ${fd(d1)} · KAP geri alım bildirimleri`, unit: 'Bildirim sayısı',
-    rows, fmt: v => v.toLocaleString('tr-TR') + ' bildirim', totL: 'İlk 10 şirketin toplam geri alım bildirimi',
-    src: 'Kaynak: KAP. Her alım günü ayrı bildirimdir; sıralama bildirim sayısına göredir. Lot ve tutar bildirim metninde yazar.' });
+  el.hidden = false;
+  const lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), d1 = new Date(), d0 = new Date(Date.now() - 30 * 864e5), fd = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const co = {}; for (const r of caJ.e) if (r[3] === 'ga' && !co[r[2]]) co[r[2]] = cleanCo(r[6]);
+  const bLogo = s => { const x = mkt.brows && mkt.brows.find(b => b.s === s); return x ? rowLogo(x) : ''; };
+  const gd = caJ.gd && Object.keys(caJ.gd).length ? caJ.gd : null;
+  if (gd) {
+    // KAP bildirimlerindeki işlem satırları: nominal tutar (TL) × işlem fiyatı
+    const rows = Object.entries(gd).map(([s, xs]) => { const y = xs.filter(x => x[0] >= lim); return { s, m: 'bist', who: co[s] || cleanCo((mkt.brows && (mkt.brows.find(b => b.s === s) || {}).n) || ''), v: y.reduce((t, x) => t + x[1] * x[2], 0), n: new Set(y.map(x => x[0])).size, d: y.reduce((t, x) => x[0] > t ? x[0] : t, '') }; })
+      .filter(r => r.v > 0).sort((a, b) => b.v - a.v).slice(0, 10).map(r => Object.assign(r, { note: `${r.n} işlem günü · son: ${trDate(r.d)}`, logo: bLogo(r.s) }));
+    rankBars($('#gaBarsT'), { title: 'Borsa İstanbul: son 30 günde en çok pay geri alan şirketler', sub: `${fd(d0)} – ${fd(d1)} · KAP geri alım bildirimleri`, unit: 'Geri alım tutarı',
+      rows, fmt: tlAmt, totL: 'İlk 10 şirketin toplam geri alımı',
+      src: 'Kaynak: KAP. Tutar, bildirimlerdeki her işlemin nominal tutarı × işlem fiyatıdır (yaklaşık, TL).' });
+  } else {
+    const M = new Map();
+    for (const r of caJ.e) { if (r[3] !== 'ga' || r[1] < lim || /elden çıkar|satış/i.test(r[4] + ' ' + r[5])) continue; const m = M.get(r[2]) || { s: r[2], who: cleanCo(r[6]), v: 0, d: r[1] }; m.v++; if (r[1] > m.d) m.d = r[1]; M.set(r[2], m); }
+    const rows = [...M.values()].sort((a, b) => b.v - a.v || (b.d > a.d ? 1 : -1)).slice(0, 10).map(m => ({ s: m.s, m: 'bist', who: m.who, note: `Son bildirim: ${trDate(m.d.slice(0, 10))}`, v: m.v, logo: bLogo(m.s) }));
+    rankBars($('#gaBarsT'), { title: 'Borsa İstanbul: son 30 günde en çok pay geri alımı yapanlar', sub: `${fd(d0)} – ${fd(d1)} · KAP geri alım bildirimleri`, unit: 'Bildirim sayısı',
+      rows, fmt: v => v.toLocaleString('tr-TR') + ' bildirim', totL: 'İlk 10 şirketin toplam geri alım bildirimi',
+      src: 'Kaynak: KAP. Tutarlar hazırlanıyor; şimdilik sıralama bildirim sayısına göre.' });
+  }
+  const us = () => {
+    const R2 = (bbTop && bbTop.r || []).slice(0, 10);
+    if (!R2.length) { $('#gaBarsU').innerHTML = '<p class="note">Nasdaq geri alım verisi yükleniyor…</p>'; return; }
+    const rows = R2.map(r => ({ s: r[0], m: 'us', who: r[1], note: `Çeyrek sonu: ${trDate(r[2])} · ${r[4]}`, v: r[3], logo: logo(r[0], false, 'sm') }));
+    rankBars($('#gaBarsU'), { title: 'Nasdaq: son çeyrekte en çok hisse geri alan şirketler', sub: 'Şirketlerin son 10-Q / 10-K raporu', unit: 'Geri alım tutarı',
+      rows, fmt: usdAmt, totL: 'İlk 10 şirketin toplam geri alımı',
+      src: 'Kaynak: SEC (şirketlerin çeyrek raporları). ABD şirketleri geri alımı günlük değil, çeyrek raporlarında açıklar.' });
+  };
+  if (bbTop === undefined) { bbTop = null; repoGet('data/bb_top.json').then(j => { bbTop = j || { r: [] }; us(); }).catch(() => { bbTop = { r: [] }; us(); }); }
+  us();
 }
 /* ---------- Kim aldı, kim sattı: şirket geri alımları (SEC XBRL, canlı) ve yönetici işlemleri (Form 4) ---------- */
 const SEC_API = 'https://data.sec.gov/api/xbrl/';

@@ -2361,3 +2361,8 @@ html[data-theme="dark"]{
 .lw-l2 .lw-acts [data-ck]{width:22px!important;height:22px!important;border-radius:4px!important;background:none!important;box-shadow:none!important}
 @media (hover:none){.lw-acts{display:inline-flex;opacity:.75}}
 .lw-l2>span>b{margin-left:5px}
+
+/* geri alım: solda Borsa İstanbul, sağda Nasdaq */
+.rb2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.rb2>.rb{margin:0;min-width:0}
+@media (max-width:900px){.rb2{grid-template-columns:1fr}}
