@@ -3569,7 +3569,7 @@ const BC_IND = [
 const BC_INDF = BC_IND.flatMap(g => g[1]);
 const bcIndOf = k => BC_INDF.find(x => x[0] === k);
 function bcIndMenu(st) {
-  return `<details class="bc-indw"><summary>Göstergeler<b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div>${BC_IND.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir. Hacim isteyen göstergeler (OBV, MFI, VWAP) için hacim verisi olmadığından eklenmedi.</p></div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div>${BC_IND.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir. Hacim isteyen göstergeler (OBV, MFI, VWAP) için hacim verisi olmadığından eklenmedi.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -4058,6 +4058,9 @@ async function lwShow(box, sym, o) {
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
   box.innerHTML = `<div class="lw"><div class="lw-top">
+      <button type="button" class="lw-symb" title="Sembol ara: tüm piyasalar" aria-label="Sembol ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><b>${esc(/^FON:/.test(sym) ? sym.slice(4) : sym)}</b></button>
+      <span class="lw-sep"></span>
+      <button type="button" class="lw-ivb" aria-haspopup="true" aria-expanded="false" title="Periyot"><b></b><i aria-hidden="true">▾</i></button>
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
@@ -4074,7 +4077,10 @@ async function lwShow(box, sym, o) {
   const cu = $('.lw-cur', box);
   if (cu) cu.addEventListener('click', e => { const b = e.target.closest('[data-cur]'); if (!b || b.dataset.cur === st.cur) return; st.cur = b.dataset.cur; store.set('pvx.lwCur', st.cur); if (box._dw) { box._dw.list = store.get(box._dw.key(), []); box._dw.sel = -1; } lwDraw(box); });
   $('.lw-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); lwDraw(box); });
-  $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
+  $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; W.querySelector('.lw-top').classList.remove('iv-open'); st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
+  $('.lw-ivb', box).addEventListener('click', e => { e.stopPropagation(); if (st.fund) return; const t = W.querySelector('.lw-top'); t.classList.toggle('iv-open'); e.currentTarget.setAttribute('aria-expanded', t.classList.contains('iv-open')); });
+  document.addEventListener('click', e => { if (!e.target.closest('.lw-ivb,.lw-iv')) { const t = W.querySelector('.lw-top'); if (t) t.classList.remove('iv-open'); } });
+  $('.lw-symb', box).addEventListener('click', () => { const g = document.getElementById('gw'); if (typeof gwOpen === 'function' && g) { if (g.hidden) gwOpen(/^FON:/.test(sym) ? sym : 'BIST:' + sym); g.classList.add('side-on'); setTimeout(() => { const q = document.getElementById('gwQ'); if (q) q.focus(); }, 80); } });
   $('.lw-rng', box).addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return; const r = LW_RNG.find(x => x[0] === b.dataset.r);
     st.rng = r[0];
@@ -4167,6 +4173,7 @@ async function lwDraw(box) {
   if (!bars) { const w0 = $('.lw-wait', box); if (w0) w0.textContent = `${bcNameOf(st.sym)} için fiyat geçmişi henüz yok.`; return; }
   const wt = $('.lw-wait', box); if (wt) wt.remove();
   $$('.lw-iv [data-iv]', box).forEach(b => b.classList.toggle('on', b.dataset.iv === st.iv));
+  { const ib = $('.lw-ivb b', box); if (ib) ib.textContent = LW_IVS[st.iv] || st.iv; const iw = $('.lw-ivb', box); if (iw) iw.title = 'Periyot: ' + ((LW_IV.find(x => x[0] === st.iv) || [0, ''])[1]); }
   $$('.lw-cur [data-cur]', box).forEach(b => b.classList.toggle('on', b.dataset.cur === st.cur));
   $$('.lw-rng [data-r]', box).forEach(b => b.classList.toggle('on', b.dataset.r === st.rng));
   { const n = (st.ind || []).length, el = $('.bc-indn', box); if (el) el.textContent = n ? ` (${n})` : ''; }
@@ -5623,6 +5630,49 @@ $('#bcmpForm').addEventListener('submit', e => {
   $('#bcmpIn').value = ''; bcmpSave(); bcmpRender();
 });
 $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const a = bcmpA(); bcmp.sels[a] = bcmp.sels[a].filter(s => s !== b.dataset.x); bcmpSave(); bcmpRender(); });
+/* ---- sade ana sayfa: ikinci plandaki bölümler kapalı durur, "Araçlar" kartlarından ya da menüden açılır ---- */
+const HUB = [
+  ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
+  ['bist-karsilastir', '⚖️', 'Hisse karşılaştır', 'Borsa İstanbul hisse, endeks ve fonlarını yan yana'],
+  ['karsilastir', '⚖️', 'Karşılaştır', 'ABD hisse, ETF ve kripto yan yana'],
+  ['temettu', '💰', 'Temettü ve sermaye artırımı', 'Temettü takvimi, bedelli / bedelsiz, geri alımlar'],
+  ['analizler', '📊', 'Analizler', 'Günlük piyasa özeti, hedef fiyatlar, teknik görünüm'],
+  ['fon-hisse', '🧺', 'Fonların hisse tercihleri', 'Fonların en çok tuttuğu, aldığı ve sattığı hisseler'],
+  ['ekonomik-takvim', '📅', 'Ekonomik takvim', 'Faiz kararları, enflasyon ve önemli veriler'],
+  ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
+  ['videolar', '▶️', 'Videolar', 'YouTube kanalındaki son videolar']
+];
+function hubRender() {
+  const g = $('#hubGrid'); if (!g) return;
+  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area); })
+    .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
+}
+function czOpen(id, quiet) {
+  const el = document.getElementById(id); if (!el || !el.classList.contains('cz')) return;
+  if (!el.classList.contains('open')) {
+    el.classList.add('open');
+    // açılan bölüm Araçlar'ın hemen altına gelir
+    const hub = $('#araclar'); if (hub && !quiet) { let after = hub; while (after.nextElementSibling && after.nextElementSibling.classList.contains('cz') && after.nextElementSibling.classList.contains('open')) after = after.nextElementSibling; if (after !== el) after.after(el); }
+  }
+  hubRender();
+}
+function czClose(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); hubRender(); }
+$('#hubGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-cz]'); if (!b) return; const id = b.dataset.cz, el = document.getElementById(id);
+  if (el.classList.contains('open')) { czClose(id); return; }
+  czOpen(id); requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+});
+// menüden, bağlantıdan ya da koddan kapalı bir bölüme gidilirse önce açılır
+{
+  const siv = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (...a) { const s = this.closest && this.closest('section.cz:not(.open)'); if (s) czOpen(s.id, true); return siv.apply(this, a); };
+  const fromHash = h => { const id = (h || '').replace(/^#/, ''); if (!id) return; let el = null; try { el = document.getElementById(decodeURIComponent(id)); } catch { el = null; } const s = el && el.closest('section.cz:not(.open)'); if (s) { czOpen(s.id, true); requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } };
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) fromHash(a.getAttribute('href')); }, true);
+  addEventListener('hashchange', () => fromHash(location.hash));
+  if (location.hash) setTimeout(() => fromHash(location.hash), 300);
+}
+document.addEventListener('pvx:area', hubRender);
+hubRender();
 document.addEventListener('pvx:bist', () => { renderBistHeat(); bcmpRender(); });
 setArea(area);
 

@@ -2053,3 +2053,42 @@ body[data-cmpx="us"] #cmpTabs button{display:inline-flex!important}
 }
 @media (max-width:480px){.gw-lb span{display:none}.gw-top{gap:6px;padding:6px 8px}.gw-st.big em{display:none}}
 .gw-st.big em{font-style:normal}
+
+/* sade ana sayfa */
+section.cz:not(.open){display:none!important}
+.hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.hub-c{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;min-height:0;font:inherit;transition:border-color .15s,transform .15s}
+.hub-c:hover{border-color:var(--bord);transform:translateY(-1px)}
+.hub-c.on{border-color:var(--bord);background:var(--soft)}
+.hub-i{font-size:24px;line-height:1;flex:none}
+.hub-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hub-t b{font-size:15px}
+.hub-t small{color:var(--mute);font-size:12.5px;line-height:1.35}
+.hub-a{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:700;color:var(--bord)}
+@media (max-width:640px){.hub-grid{grid-template-columns:1fr 1fr;gap:8px}.hub-c{flex-direction:column;align-items:flex-start;padding:12px;gap:6px}.hub-a{display:none}.hub-t small{display:none}}
+
+/* kendi grafiğimizin üst çubuğu: tek satır, sade (TradingView grafikleriyle aynı görünüm) */
+.lw-top{flex-wrap:nowrap;gap:2px;padding:0 0 6px;position:relative;align-items:center}
+.lw-top>*{flex:none}
+.lw-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.lw-symb,.lw-ivb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink);border-radius:6px;padding:6px 8px;cursor:pointer;min-height:0;font:700 13.5px "Plus Jakarta Sans",sans-serif;white-space:nowrap}
+.lw-symb:hover,.lw-ivb:hover{background:var(--soft)}
+.lw-symb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.lw-symb b{max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.lw-ivb i{font-style:normal;font-size:10px;color:var(--mute)}
+.lw-top .lw-iv{display:none;position:absolute;z-index:8;top:calc(100% - 2px);left:0;flex-direction:column;gap:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.18);padding:6px;min-width:150px;overflow:visible}
+.lw-top.iv-open .lw-iv{display:flex}
+.lw-top .lw-iv button{text-align:left;padding:8px 10px;font-size:13.5px}
+.lw-top .lw-iv button::after{content:attr(title);margin-left:10px;color:var(--mute);font-weight:500}
+.lw-top .lw-iv button[hidden]{display:none}
+.lw-top .bc-type select{border:0;background-color:transparent;max-width:132px;padding:6px 24px 6px 8px;font-weight:700}
+.lw-top .bc-type select:hover{background-color:var(--soft)}
+.lw-top .lw-cur{border:0;gap:2px}
+.lw-top .lw-cur button{border-radius:6px;padding:6px 8px}
+.lw-top .bc-indw summary,.lw-top .bc-setw summary{border:0;background:none;border-radius:6px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px}
+.lw-top .bc-indw summary:hover,.lw-top .bc-setw summary:hover{background:var(--soft)}
+.lw-top .bc-setw summary span{display:none}
+.bc-fx{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lw-top .lw-alm{margin-left:auto}
+@media (max-width:760px){.lw-top .bc-indl{display:none}.lw-top .lw-cur button{padding:6px 6px}.lw-top .bc-type select{max-width:104px}}
+@media (max-width:480px){.lw-top{flex-wrap:wrap;row-gap:2px}.lw-top .lw-shot{display:none}.lw-symb b{max-width:70px}}
