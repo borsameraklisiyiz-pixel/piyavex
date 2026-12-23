@@ -4169,8 +4169,8 @@ function loadGI(s) {
 }
 // periyotlar (TradingView'deki gibi) ve alttaki dönem düğmeleri: dönem seçilince uygun periyot da seçilir
 const LW_IV = [['15', '15 dk', 15], ['30', '30 dk', 30], ['60', '1 saat', 60], ['240', '4 saat', 240], ['G', '1 gün', 0], ['H', '1 hafta', 0], ['A', '1 ay', 0]];
-const LW_IVS = { 15: '15d', 30: '30d', 60: '1s', 240: '4s', G: '1G', H: '1H', A: '1A' };
-const LW_RNG = [['1G', '1G', 1, '15'], ['5G', '5G', 5, '30'], ['1A', '1A', 31, '60'], ['3A', '3A', 92, 'G'], ['6A', '6A', 183, 'G'], ['YB', 'YB', 0, 'G'], ['1Y', '1Y', 366, 'G'], ['3Y', '3Y', 1096, 'G'], ['5Y', '5Y', 1830, 'H'], ['T', 'Tümü', -1, 'H']];
+const LW_IVS = { 15: '15d', 30: '30d', 60: '1s', 240: '4s', G: 'G', H: 'H', A: 'A' };
+const LW_RNG = [['1G', '1G', 1, '15'], ['5G', '5G', 5, '30'], ['1A', '1A', 31, '60'], ['3A', '3A', 92, 'G'], ['6A', '6A', 183, 'G'], ['YB', 'Bu sene', 0, 'G'], ['1Y', '1Y', 366, 'G'], ['3Y', '3Y', 1096, 'G'], ['5Y', '5Y', 1830, 'H'], ['T', 'Tümü', -1, 'H']];
 const LW_RNGT = { '1G': '1 gün', '5G': '5 gün', '1A': '1 ay', '3A': '3 ay', '6A': '6 ay', YB: 'Yılbaşından bu yana', '1Y': '1 yıl', '3Y': '3 yıl', '5Y': '5 yıl', T: 'Tüm geçmiş' };
 const LW_TYPES = [['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['ha', 'Heikin Ashi'], ['cubuk', 'Çubuklar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar']];
 const LW_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk']);
@@ -4268,22 +4268,23 @@ async function lwShow(box, sym, o) {
   };
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
-  box.innerHTML = `<div class="lw"><div class="lw-top">
+  box.innerHTML = `<div class="lw"><div class="lw-tvx">${bcIndMenu(st, 1)}${bcSetMenu()}</div><div class="lw-top">
       <button type="button" class="lw-symb" title="Sembol ara: tüm piyasalar" aria-label="Sembol ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><b>${esc(/^FON:/.test(sym) ? sym.slice(4) : sym)}</b></button>
       <span class="lw-sep"></span>
       <button type="button" class="lw-ivb" aria-haspopup="true" aria-expanded="false" title="Periyot"><b></b><i aria-hidden="true">▾</i></button>
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
-      ${bcIndMenu(st, 1)}${bcIndMenu(st)}${bcSetMenu()}
+      ${bcIndMenu(st)}<span class="lw-gap"></span>
       <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(/^FON:/.test(sym) ? sym : 'BIST:' + sym) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
-    <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span></div>
+    <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span></div>
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
+  { const ck = $('.lw-clk', box), tick = () => { if (!ck.isConnected) { clearInterval(box._clk); return; } ck.textContent = new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' UTC+3'; }; clearInterval(box._clk); tick(); box._clk = setInterval(tick, 1000); }
   lwdSetup(box, sym);
   const cu = $('.lw-cur', box);
   if (cu) cu.addEventListener('click', e => { const b = e.target.closest('[data-cur]'); if (!b || b.dataset.cur === st.cur) return; st.cur = b.dataset.cur; store.set('pvx.lwCur', st.cur); if (box._dw) { box._dw.list = store.get(box._dw.key(), []); box._dw.sel = -1; } lwDraw(box); });

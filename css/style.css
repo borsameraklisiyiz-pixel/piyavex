@@ -2326,3 +2326,25 @@ html[data-theme="dark"]{
 #tvChart .lw-l2:has(>span),#bChart .lw-l2:has(>span),.gw-pane .lw-l2:has(>span),.fch-lw .lw-l2:has(>span){display:flex;flex-direction:column;align-items:flex-start;gap:1px}
 #tvChart .lw-l2>span,#bChart .lw-l2>span,.gw-pane .lw-l2>span,.fch-lw .lw-l2>span{margin:0}
 #tvChart .lw-leg,#bChart .lw-leg,.gw-pane .lw-leg{line-height:1.75}
+
+/* BIST grafiği Nasdaq (TradingView) grafiğiyle aynı yapı: üstte Ortalamalar / Renkler satırı,
+   altında periyotlar yan yana; sağda alarm, görüntü, tam ekran; altta dönemler ve saat */
+.lw-tvx{display:flex;align-items:center;gap:4px;height:38px;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg);flex:none}
+.lw-tvx .bc-indw summary,.lw-tvx .bc-setw summary{border:0;background:none;border-radius:6px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px;font:600 14px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
+.lw-tvx .bc-indw summary:hover,.lw-tvx .bc-setw summary:hover{background:var(--soft)}
+.lw-tvx .bc-setw summary span{display:inline!important;font-size:0}
+.lw-tvx .bc-setw summary span::after{content:"Renkler";font-size:14px}
+.lw-tvx .bc-indm,.lw-tvx .bc-setm{left:0!important;right:auto!important;z-index:30}
+.lw-top .lw-ivb{display:none!important}
+.lw-top .lw-iv{display:flex!important;position:static!important;flex-direction:row!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-width:0!important;gap:0}
+.lw-top .lw-iv button{padding:6px 7px!important;font:600 14px "Plus Jakarta Sans",sans-serif;border-radius:6px;color:var(--ink)}
+.lw-top .lw-iv button::after{content:none!important}
+.lw-top .lw-iv button.on{background:var(--soft)}
+.lw-top .lw-gap{flex:1}
+.lw-top .lw-alm{margin-left:0!important}
+.lw-top .lw-type select{border-left:1px solid var(--line)!important;border-right:1px solid var(--line)!important;border-radius:0!important}
+.lw-bot{justify-content:space-between}
+.lw-bot .lw-clk{font:500 13px "Plus Jakarta Sans",sans-serif;color:var(--ink);white-space:nowrap;padding-right:4px}
+.lw-rng button{font-weight:600}
+@container (max-width:620px){.lw-top .lw-iv button[data-iv="240"],.lw-top .lw-iv button[data-iv="A"]{display:none}.lw-bot .lw-clk{display:none}}
+@media (max-width:640px){.lw-top .lw-iv button[data-iv="240"],.lw-top .lw-iv button[data-iv="A"],.lw-top .lw-iv button[data-iv="15"]{display:none}.lw-bot .lw-clk{display:none}.lw-top .lw-cur{display:none}}
