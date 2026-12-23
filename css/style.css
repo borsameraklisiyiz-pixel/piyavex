@@ -2366,3 +2366,25 @@ html[data-theme="dark"]{
 .rb2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
 .rb2>.rb{margin:0;min-width:0}
 @media (max-width:900px){.rb2{grid-template-columns:1fr}}
+
+/* Grafik ekranı: liste sağda, koyu ve sade görünüm, eşit aralıklı rakamlar, altta durum çubuğu */
+.gw{flex-direction:row-reverse}
+.gw-side{border-right:0;border-left:1px solid var(--line)}
+.gw .gw-list li[data-sym]{border-left:0;border-right:3px solid transparent;padding:7px 12px}
+.gw .gw-list li.on{border-right-color:var(--bord)}
+.gw .gw-p,.gw .lw-leg b,.gw .gw-sym small,.gw-stat{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.gw .gw-p{font-size:12.5px;font-weight:500}
+.gw .gw-p .chg{font-size:11.5px}
+.gw .gw-n b{font-size:13px;letter-spacing:.2px}
+.gw .gw-ic{width:26px;height:26px}
+.gw .gw-mk button{border-radius:6px;padding:4px 9px;font-size:12px}
+.gw .gw-q{border-radius:8px}
+.gw-top{min-height:48px}
+.gw-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;height:26px;flex:none;padding:0 12px;border-top:1px solid var(--line);background:var(--card);color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden}
+.gw-stat>div{display:flex;align-items:center;gap:16px;min-width:0}
+.gws-m{display:inline-flex;align-items:center;gap:6px}
+.gws-m i{width:7px;height:7px;border-radius:50%;background:var(--mute);opacity:.6}
+.gws-m.on i{background:var(--up);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--up) 22%,transparent)}
+.gws-clk{color:var(--ink)}
+@media (max-width:860px){.gw-side{inset:0 0 0 auto!important;z-index:80!important}}
+@media (max-width:640px){.gw-stat .gws-src,.gw-stat .gws-m:nth-child(3){display:none}.gw-stat>div{gap:10px}}

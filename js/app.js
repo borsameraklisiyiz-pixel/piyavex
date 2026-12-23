@@ -3203,7 +3203,8 @@ function gwOpen(sym) {
   const g = $('#gw'), c = $('#tvChart'); if (!g || !c) return;
   if (g.hidden) {
     gw.home = c.parentElement; gw.next = c.nextSibling;
-    g.hidden = false; document.body.classList.add('noscroll'); gwBuild(c);
+    gw.thm = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = 'dark';
+    g.hidden = false; document.body.classList.add('noscroll'); gwBuild(c); gwStat();
     bvStart(); loadBist().then(gwList); usReady.then(gwList); tfInit().then(gwList).catch(() => {});
     gw.t = setInterval(() => { if (!$('#gw').hidden && !$('#gwQ').matches(':focus')) gwList(); }, 5000);
     if (innerWidth > 860) g.classList.add('side-on');
@@ -3211,9 +3212,23 @@ function gwOpen(sym) {
   }
   gw.act = 0; gwGo(sym || chSym || 'BIST:XU100');
 }
+// alt durum çubuğu: piyasaların açık/kapalı durumu ve saat
+function gwStat() {
+  const el = $('#gwStat'); if (!el) return;
+  const at = tz => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()), g = k => (p.find(x => x.type === k) || {}).value; return { wd: g('weekday'), m: +g('hour') * 60 + +g('minute') }; };
+  const open = (tz, a, b) => { const x = at(tz); return !/Sat|Sun/.test(x.wd) && x.m >= a && x.m < b; };
+  const dot = (on, t) => `<span class="gws-m${on ? ' on' : ''}"><i></i>${t} ${on ? 'açık' : 'kapalı'}</span>`;
+  const tick = () => {
+    if ($('#gw').hidden) return;
+    el.innerHTML = `<div>${dot(open('Europe/Istanbul', 600, 1090), 'Borsa İstanbul')}${dot(open('America/New_York', 570, 960), 'ABD borsaları')}<span class="gws-m on"><i></i>Kripto 7/24</span></div>
+      <div><span class="gws-src">Veriler gecikmeli olabilir</span><span class="gws-clk">${new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' })} UTC+3</span></div>`;
+  };
+  clearInterval(gw.st); tick(); gw.st = setInterval(tick, 1000);
+}
 function gwClose() {
   const g = $('#gw'), c = $('#tvChart'); if (!g || g.hidden) return;
-  g.hidden = true; document.body.classList.remove('noscroll'); clearInterval(gw.t);
+  g.hidden = true; document.body.classList.remove('noscroll'); clearInterval(gw.t); clearInterval(gw.st);
+  if (gw.thm != null) { if (gw.thm) document.documentElement.dataset.theme = gw.thm; else delete document.documentElement.dataset.theme; gw.thm = null; }
   gwTear();
   if (gw.home) gw.home.insertBefore(c, gw.next && gw.next.parentNode === gw.home ? gw.next : null);
   chart(chSym);
