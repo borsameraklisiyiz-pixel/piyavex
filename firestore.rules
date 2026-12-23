@@ -2,6 +2,16 @@ rules_version = '2';
 // PIYAVEX: her kullanıcı yalnızca kendi belgesini (users/{uid}) okuyup yazabilir.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ziyaret sayacı: herkes okuyabilir, yalnızca +1 artırılabilir
+    match /stats/site {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['views', 'visitors'])
+        && request.resource.data.views == 1 && request.resource.data.get('visitors', 0) <= 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'visitors'])
+        && request.resource.data.views == resource.data.views + 1
+        && request.resource.data.get('visitors', 0) - resource.data.get('visitors', 0) <= 1
+        && request.resource.data.get('visitors', 0) >= resource.data.get('visitors', 0);
+    }
     match /users/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid

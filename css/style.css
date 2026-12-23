@@ -2202,3 +2202,17 @@ html[data-theme="dark"]{
   .lw-symb b{max-width:64px}
   .lw-rng button:nth-child(n+8){display:none}
 }
+
+/* TradingView grafiklerinin üstündeki ortalamalar / renkler çubuğu */
+.tvx{display:flex;align-items:center;gap:4px;height:38px;padding:0 6px;border-bottom:1px solid var(--line);background:var(--bg)}
+.tvx .bc-indw summary{border:0;background:none;border-radius:6px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px;font:600 13.5px "Plus Jakarta Sans",sans-serif}
+.tvx .bc-indw summary:hover{background:var(--soft)}
+.tvx .bc-indm{z-index:30}
+.tvx-cm{display:flex;flex-direction:column;gap:8px;padding:10px!important;width:240px!important}
+.tvx-cm label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px}
+.tvx-cm input[type=color]{width:42px;height:28px;border:1px solid var(--line);border-radius:6px;background:none;padding:0 2px;cursor:pointer}
+.tvx-cm .tvx-g{justify-content:flex-start}
+.bc-mam{width:250px!important}
+.bc-mam .bc-indg{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}
+.bc-mam .bc-indg>span{grid-column:1 / -1}
+.foot-stat{margin:14px 0 0;font-size:13.5px;color:var(--mute)}.foot-stat b{color:var(--ink)}.foot-stat small{opacity:.7}
