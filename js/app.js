@@ -3940,7 +3940,7 @@ async function lwLive(box) {
   const ohlc = ['mum', 'bos', 'cubuk'].includes(L.mode);
   try {
     L.main.update(ohlc ? { time: x.time, open: x.open, high: x.high, low: x.low, close: x.close } : L.mode === 'sutun' ? { time: x.time, value: x.close, color: x.close >= (b[b.length - 2] || x).close ? lwColors(box).up : lwColors(box).dn } : { time: x.time, value: x.close });
-    if (L.vol) L.vol.update({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? lwColors(box).up : lwColors(box).dn, 0.35) });
+    if (L.vol) L.vol.update({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? lwColors(box).up : lwColors(box).dn, 0.5) });
     if (x.time === p.time) L.bars[L.bars.length - 1] = x; else L.bars.push(x);
     L.disp = L.bars; lwLegend(box, null);
   } catch { /* yok */ }
@@ -3960,10 +3960,11 @@ async function lwShow(box, sym, o) {
       ${bcIndMenu(st)}${bcSetMenu()}
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div>
+    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
     <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span></div>
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
+  lwdSetup(box, sym);
   $('.lw-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); lwDraw(box); });
   $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
   $('.lw-rng', box).addEventListener('click', e => {
@@ -4029,10 +4030,10 @@ async function lwDraw(box) {
   let L = box._lw;
   const opts = {
     autoSize: true,
-    layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 11, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: true, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
+    layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 12, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: true, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
     grid: { vertLines: { color: C.line, visible: C.grid }, horzLines: { color: C.line, visible: C.grid } },
     crosshair: { mode: 0, vertLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' }, horzLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' } },
-    rightPriceScale: { borderVisible: false, mode: pct ? 2 : 0, scaleMargins: { top: 0.08, bottom: 0.12 } },
+    rightPriceScale: { borderVisible: false, mode: pct ? 2 : 0, scaleMargins: { top: 0.1, bottom: 0.2 } },
     timeScale: { borderVisible: false, timeVisible: intra, secondsVisible: false, rightOffset: 4, minBarSpacing: 0.5,
       tickMarkFormatter: (t, k) => { const d = new Date(t * 1000); return k === 0 ? String(d.getUTCFullYear()) : k === 1 ? lwMon[d.getUTCMonth()] : k === 2 ? String(d.getUTCDate()) : `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; } },
     localization: { locale: 'tr-TR', timeFormatter: t => lwTimeTxt(t, st.iv) },
@@ -4040,7 +4041,8 @@ async function lwDraw(box) {
   };
   if (!L) {
     L = box._lw = { chart: LWC.createChart(plot, opts), ser: [] };
-    L.chart.subscribeCrosshairMove(p => lwLegend(box, p));
+    L.chart.subscribeCrosshairMove(p => { lwLegend(box, p); lwdLater(box); });
+    L.chart.timeScale().subscribeVisibleLogicalRangeChange(() => lwdLater(box));
   } else {
     L.chart.applyOptions(opts);
     L.ser.forEach(s => { try { L.chart.removeSeries(s); } catch { /* yok */ } }); L.ser = [];
@@ -4072,8 +4074,8 @@ async function lwDraw(box) {
   let vol = null;
   if (hasV) {
     vol = add(LWC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
-    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
-    vol.setData(bars.map(x => ({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? C.up : C.dn, 0.35) })));
+    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 }, visible: false });
+    vol.setData(bars.map(x => ({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? C.up : C.dn, 0.5) })));
   }
   // karşılaştırma: yüzde ölçeği (TradingView'deki gibi görünen ilk muma göre)
   const cser = cmp.map(x => {
@@ -4126,10 +4128,192 @@ async function lwDraw(box) {
   } else ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 });
   const src = bars.fund ? 'Aylık mumlar: gövde, önceki ay sonu ile ay sonu pay fiyatı arasıdır (KAP aylık portföy raporları). Ay içi en yüksek / en düşük fiyat yayımlanmadığı için fitil yoktur; günlük fiyat yalnızca TEFAS’ta.' : intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
   $('.lw-src', box).textContent = src;
-  lwLegend(box, null);
+  lwLegend(box, null); lwdLater(box);
   if (nP) requestAnimationFrame(() => requestAnimationFrame(() => { if (box._lw === L) lwLegend(box, null); }));
-  if (!L.ro && window.ResizeObserver) { L.ro = new ResizeObserver(() => { if (box._lw === L && L.paneS && L.paneS.length) requestAnimationFrame(() => lwLegend(box, null)); }); L.ro.observe(plot); }
+  if (!L.ro && window.ResizeObserver) { L.ro = new ResizeObserver(() => { lwdLater(box); if (box._lw === L && L.paneS && L.paneS.length) requestAnimationFrame(() => lwLegend(box, null)); }); L.ro.observe(plot); }
 }
+/* ---- çizim araçları: grafiğin solundaki araç çubuğu ----
+   çizimler sembol başına tarayıcıda saklanır; noktalar (zaman, fiyat) olarak tutulur, periyot değişince yerinde kalır */
+const LWD = [
+  ['cur', 'İmleç', '<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'],
+  ['tr', 'Trend çizgisi', '<path d="M6 18L18 6"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/>'],
+  ['ray', 'Işın', '<path d="M6 18L21 3"/><circle cx="6" cy="18" r="2"/>'],
+  ['hl', 'Yatay çizgi', '<path d="M2 12h20"/><circle cx="12" cy="12" r="2"/>'],
+  ['hr', 'Yatay ışın', '<path d="M8 12h14"/><circle cx="7" cy="12" r="2"/>'],
+  ['vl', 'Dikey çizgi', '<path d="M12 2v20"/><circle cx="12" cy="12" r="2"/>'],
+  ['rc', 'Dikdörtgen', '<rect x="4" y="6" width="16" height="12" rx="1"/>'],
+  ['fib', 'Fibonacci düzeltmesi', '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/>'],
+  ['ms', 'Fiyat ve tarih ölçümü', '<path d="M5 19L19 5M14 5h5v5M5 14v5h5"/>'],
+  ['tx', 'Metin', '<path d="M5 6h14M12 6v13"/>'],
+  0,
+  ['mag', 'Mıknatıs: noktayı mumun açılış / yüksek / düşük / kapanışına yapıştırır', '<path d="M6 4v8a6 6 0 0 0 12 0V4M6 8h4M14 8h4"/>'],
+  ['lock', 'Çizimleri kilitle', '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'],
+  ['eye', 'Çizimleri gizle', '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
+  ['del', 'Seçili çizimi sil (seçili yoksa hepsini)', '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>']
+];
+const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx']);
+const LWD_FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
+const lwdBar = () => `<div class="lw-draw" role="toolbar" aria-label="Çizim araçları">${LWD.map(x => x ? `<button type="button" data-d="${x[0]}" title="${x[1]}" aria-label="${x[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg></button>` : '<i></i>').join('')}</div>`;
+function lwdStep(b) { const n = b.length; if (n < 2) return 86400; const d = []; for (let i = Math.max(1, n - 12); i < n; i++) d.push(b[i].time - b[i - 1].time); d.sort((x, y) => x - y); return d[d.length >> 1] || 86400; }
+function lwdT2L(b, t) {
+  const n = b.length; if (!n) return 0;
+  if (t >= b[n - 1].time) return n - 1 + (t - b[n - 1].time) / lwdStep(b);
+  if (t <= b[0].time) return n > 1 ? (t - b[0].time) / (b[1].time - b[0].time || 86400) : 0;
+  let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m].time <= t) lo = m; else hi = m; }
+  return lo + (t - b[lo].time) / ((b[hi].time - b[lo].time) || 1);
+}
+function lwdL2T(b, l) {
+  const n = b.length;
+  if (l >= n - 1) return b[n - 1].time + (l - (n - 1)) * lwdStep(b);
+  if (l <= 0) return b[0].time + l * (n > 1 ? (b[1].time - b[0].time) : 86400);
+  const i = Math.floor(l); return b[i].time + (l - i) * (b[i + 1].time - b[i].time);
+}
+function lwdSetup(box, sym) {
+  const o = store.get('pvx.drwO', {});
+  const D = box._dw = { sym, tool: 'cur', mag: !!o.mag, lock: !!o.lock, hide: !!o.hide, sel: -1, draft: null, list: store.get('pvx.drw.' + sym, []) };
+  const plot = $('.lw-plot', box);
+  D.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); D.svg.setAttribute('class', 'lw-svg');
+  D.cap = document.createElement('div'); D.cap.className = 'lw-cap';
+  plot.append(D.svg, D.cap);
+  const save = () => { store.set('pvx.drw.' + sym, D.list.slice(-80)); };
+  const opt = () => store.set('pvx.drwO', { mag: D.mag, lock: D.lock, hide: D.hide });
+  const bar = $('.lw-draw', box);
+  const paint = () => $$('[data-d]', bar).forEach(b => { const k = b.dataset.d; b.classList.toggle('on', k === D.tool || (k === 'mag' && D.mag) || (k === 'lock' && D.lock) || (k === 'eye' && D.hide)); });
+  const setTool = k => { D.tool = k; D.draft = null; D.cap.classList.toggle('on', k !== 'cur'); paint(); lwdRender(box); };
+  D.setTool = setTool; D.save = save;
+  paint();
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-d]'); if (!b) return; const k = b.dataset.d;
+    if (k === 'mag') { D.mag = !D.mag; opt(); paint(); return; }
+    if (k === 'lock') { D.lock = !D.lock; D.sel = -1; opt(); paint(); lwdRender(box); return; }
+    if (k === 'eye') { D.hide = !D.hide; opt(); paint(); lwdRender(box); return; }
+    if (k === 'del') { if (D.sel >= 0) D.list.splice(D.sel, 1); else D.list = []; D.sel = -1; D.draft = null; save(); lwdRender(box); return; }
+    if (D.hide && k !== 'cur') { D.hide = false; opt(); }
+    setTool(D.tool === k ? 'cur' : k);
+  });
+  // ekrandaki noktayı (zaman, fiyat) çiftine çevir
+  const at = (e, el) => {
+    const L = box._lw; if (!L || !L.main || !L.bars) return null;
+    const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let l = L.chart.timeScale().coordinateToLogical(x), p = L.main.coordinateToPrice(y);
+    if (l == null || p == null) return null;
+    if (D.mag) {
+      const i = Math.max(0, Math.min(L.bars.length - 1, Math.round(l))), b = L.disp[i] || L.bars[i];
+      const vs = [b.open, b.high, b.low, b.close].filter(v => v != null);
+      p = vs.reduce((a, v) => Math.abs(v - p) < Math.abs(a - p) ? v : a, vs[0]); l = i;
+    }
+    return { t: lwdL2T(L.bars, l), p, x, y };
+  };
+  const done = sh => { delete sh.a.x; delete sh.a.y; if (sh.b) { delete sh.b.x; delete sh.b.y; } D.list.push(sh); D.sel = D.list.length - 1; save(); setTool('cur'); };
+  let down = null;
+  D.cap.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const P = at(e, D.cap); if (!P) return; const k = D.tool;
+    if (LWD_ONE.has(k)) {
+      let txt = '';
+      if (k === 'tx') { txt = (prompt('Metin') || '').trim().slice(0, 80); if (!txt) return; }
+      done({ k, a: P, txt }); return;
+    }
+    if (!D.draft) { D.draft = { k, a: P, b: { ...P } }; down = P; } else { D.draft.b = P; done(D.draft); D.draft = null; down = null; }
+    lwdRender(box);
+  });
+  D.cap.addEventListener('pointermove', e => { if (!D.draft) return; const P = at(e, D.cap); if (P) { D.draft.b = P; lwdRender(box); } });
+  // sürükleyerek de çizilebilsin
+  D.cap.addEventListener('pointerup', e => {
+    if (!D.draft || !down) return; const P = at(e, D.cap); if (!P) return;
+    if (Math.hypot(P.x - down.x, P.y - down.y) > 10) { D.draft.b = P; done(D.draft); D.draft = null; lwdRender(box); }
+    down = null;
+  });
+  // çizimi seç, taşı, ucundan uzat
+  let drag = null;
+  D.svg.addEventListener('pointerdown', e => {
+    const g = e.target.closest('[data-i]'); if (!g || D.lock) return;
+    e.preventDefault(); e.stopPropagation();
+    const i = +g.dataset.i, L = box._lw; D.sel = i;
+    const P = at(e, plot); if (!P || !L) { lwdRender(box); return; }
+    drag = { i, h: e.target.dataset.h, P, l0: lwdT2L(L.bars, P.t), o: JSON.parse(JSON.stringify(D.list[i])) };
+    try { D.svg.setPointerCapture(e.pointerId); } catch { /* yok */ }
+    lwdRender(box);
+  });
+  D.svg.addEventListener('pointermove', e => {
+    if (!drag) return; const L = box._lw, P = at(e, plot); if (!P || !L) return;
+    const sh = D.list[drag.i]; if (!sh) return;
+    if (drag.h) sh[drag.h] = { t: P.t, p: P.p };
+    else {
+      const dl = lwdT2L(L.bars, P.t) - drag.l0, dp = P.p - drag.P.p;
+      for (const z of ['a', 'b']) if (drag.o[z]) sh[z] = { t: lwdL2T(L.bars, lwdT2L(L.bars, drag.o[z].t) + dl), p: drag.o[z].p + dp };
+    }
+    lwdRender(box);
+  });
+  const end = () => { if (drag) { drag = null; save(); } };
+  D.svg.addEventListener('pointerup', end); D.svg.addEventListener('pointercancel', end);
+  plot.addEventListener('pointerdown', e => { if (D.sel >= 0 && !e.target.closest('.lw-svg [data-i]')) { D.sel = -1; lwdRender(box); } });
+}
+function lwdLater(box) { const D = box && box._dw; if (!D || D.raf) return; D.raf = requestAnimationFrame(() => { D.raf = 0; lwdRender(box); }); }
+function lwdRender(box) {
+  const D = box._dw, L = box._lw; if (!D || !D.svg) return;
+  if (!L || !L.main || !L.bars || !L.bars.length) { D.svg.innerHTML = ''; return; }
+  const ch = L.chart, ts = ch.timeScale(), pn = ch.panes ? ch.panes()[0] : null;
+  const W = ts.width(), H = pn && pn.getHeight ? pn.getHeight() : Math.max(0, $('.lw-plot', box).clientHeight - ts.height());
+  for (const el of [D.svg, D.cap]) { el.style.width = W + 'px'; el.style.height = H + 'px'; }
+  D.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (D.hide || L.pct) { D.svg.innerHTML = ''; return; }
+  const C = lwColors(box), blue = '#2962ff', bars = L.bars;
+  const X = t => ts.logicalToCoordinate(lwdT2L(bars, t)), Y = p => L.main.priceToCoordinate(p);
+  const pt = q => { const x = X(q.t), y = Y(q.p); return x == null || y == null ? null : [x, y]; };
+  const ln = (x1, y1, x2, y2, c, w, d) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w || 1.6}"${d ? ' stroke-dasharray="4 3"' : ''}/>`;
+  const hit = (x1, y1, x2, y2) => `<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  const lab = (x, y, t, c, anc) => `<text x="${x}" y="${y}" fill="${c}" text-anchor="${anc || 'start'}">${esc(t)}</text>`;
+  const ext = (A, B) => { const dx = B[0] - A[0], dy = B[1] - A[1], k = 4 * (W + H) / (Math.hypot(dx, dy) || 1); return [A[0] + dx * k, A[1] + dy * k]; };
+  const one = (sh, i, sel) => {
+    const A = pt(sh.a), B = sh.b ? pt(sh.b) : null; if (!A || (sh.b && !B)) return '';
+    let g = '';
+    const hd = [];
+    switch (sh.k) {
+      case 'tr': g = ln(A[0], A[1], B[0], B[1], blue) + hit(A[0], A[1], B[0], B[1]); hd.push(['a', A], ['b', B]); break;
+      case 'ray': { const E = ext(A, B); g = ln(A[0], A[1], E[0], E[1], blue) + hit(A[0], A[1], E[0], E[1]); hd.push(['a', A], ['b', B]); break; }
+      case 'hl': g = ln(0, A[1], W, A[1], blue) + hit(0, A[1], W, A[1]) + `<rect class="tag" x="${W - 70}" y="${A[1] - 9}" width="68" height="18" rx="3" fill="${blue}"/>` + lab(W - 36, A[1] + 4, fmtPx(sh.a.p), '#fff', 'middle'); hd.push(['a', A]); break;
+      case 'hr': g = ln(A[0], A[1], W, A[1], blue) + hit(A[0], A[1], W, A[1]) + lab(A[0] + 4, A[1] - 5, fmtPx(sh.a.p), blue); hd.push(['a', A]); break;
+      case 'vl': g = ln(A[0], 0, A[0], H, blue) + hit(A[0], 0, A[0], H); hd.push(['a', A]); break;
+      case 'tx': g = `<text class="tx" x="${A[0]}" y="${A[1]}" fill="${C.dk ? '#e6e8ee' : '#131722'}">${esc(sh.txt || '')}</text><rect class="hitr" x="${A[0] - 4}" y="${A[1] - 16}" width="${Math.max(30, (sh.txt || '').length * 7.6 + 8)}" height="22"/>`; hd.push(['a', A]); break;
+      case 'rc': { const x = Math.min(A[0], B[0]), y = Math.min(A[1], B[1]), w = Math.abs(B[0] - A[0]), h = Math.abs(B[1] - A[1]); g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lwA(blue, 0.12)}" stroke="${blue}" stroke-width="1.4"/><rect class="hitr" x="${x}" y="${y}" width="${w}" height="${h}"/>`; hd.push(['a', A], ['b', B]); break; }
+      case 'fib': {
+        const x1 = Math.min(A[0], B[0]), x2 = Math.max(Math.max(A[0], B[0]), x1 + 60);
+        for (let j = 0; j < LWD_FIB.length; j++) {
+          const [lv, c] = LWD_FIB[j], pr = sh.b.p + (sh.a.p - sh.b.p) * lv, y = Y(pr); if (y == null) continue;
+          const nx = LWD_FIB[j + 1], y2 = nx ? Y(sh.b.p + (sh.a.p - sh.b.p) * nx[0]) : null;
+          if (y2 != null) g += `<rect x="${x1}" y="${Math.min(y, y2)}" width="${x2 - x1}" height="${Math.abs(y2 - y)}" fill="${lwA(c, 0.08)}"/>`;
+          g += ln(x1, y, x2, y, c, 1.2) + lab(x1 + 4, y - 3, `${String(lv).replace('.', ',')} (${fmtPx(pr)})`, c);
+        }
+        g += ln(A[0], A[1], B[0], B[1], C.cross, 1, 1) + `<rect class="hitr" x="${x1}" y="${Math.min(A[1], B[1])}" width="${x2 - x1}" height="${Math.abs(B[1] - A[1])}"/>`;
+        hd.push(['a', A], ['b', B]); break;
+      }
+      case 'ms': {
+        const up = sh.b.p >= sh.a.p, c = up ? C.up : C.dn, dp = sh.b.p - sh.a.p, pc = sh.a.p ? dp / sh.a.p * 100 : 0;
+        const nb = Math.round(lwdT2L(bars, sh.b.t) - lwdT2L(bars, sh.a.t));
+        const x = Math.min(A[0], B[0]), y = Math.min(A[1], B[1]), w = Math.abs(B[0] - A[0]), h = Math.abs(B[1] - A[1]);
+        const txt = `${dp >= 0 ? '+' : '−'}${fmtPx(Math.abs(dp))} (${fmtPct(pc)}) · ${Math.abs(nb)} mum`;
+        const tw = txt.length * 6.6 + 14, ty = up ? y - 26 : y + h + 4, tx = x + w / 2 - tw / 2;
+        g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lwA(c, 0.16)}"/>` + ln(A[0], A[1], B[0], B[1], c, 1.4, 1) +
+          `<rect x="${tx}" y="${ty}" width="${tw}" height="22" rx="4" fill="${c}"/>` + lab(x + w / 2, ty + 15, txt, '#fff', 'middle') + `<rect class="hitr" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+        hd.push(['a', A], ['b', B]); break;
+      }
+      default: return '';
+    }
+    const hs = sel ? hd.map(([h, P]) => `<circle class="hd" data-h="${h}" cx="${P[0]}" cy="${P[1]}" r="5"/>`).join('') : '';
+    return `<g data-i="${i}" class="${sel ? 'sel' : ''}${D.lock ? ' lk' : ''}">${g}${hs}</g>`;
+  };
+  let h = `<defs><clipPath id="lwdc"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#lwdc)">`;
+  D.list.forEach((sh, i) => { h += one(sh, i, i === D.sel && !D.lock); });
+  if (D.draft) h += one(D.draft, -1, false);
+  D.svg.innerHTML = h + '</g>';
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+  $$('.lw').forEach(w => { const box = w.parentElement, D = box && box._dw; if (D && D.sel >= 0) { D.list.splice(D.sel, 1); D.sel = -1; D.save(); lwdRender(box); e.preventDefault(); } });
+});
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; $$('.lw').forEach(w => { const D = w.parentElement && w.parentElement._dw; if (D && (D.tool !== 'cur' || D.draft)) D.setTool('cur'); }); });
 // sol üstteki bilgi satırı: imlecin üstündeki mumun açılış / yüksek / düşük / kapanış değeri
 function lwLegend(box, p) {
   const st = box._bc, L = box._lw, leg = box && $('.lw-leg', box); if (!st || !L || !leg || !L.bars) return;
@@ -4152,7 +4336,7 @@ function lwLegend(box, p) {
   } else {
     if (bars.fund) h += `<span class="lw-ohlc">Önceki ay sonu <b class="${cls}">${fmtPx(d.open)}</b> Ay sonu <b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${fmtPct(d.open ? (d.close / d.open - 1) * 100 : 0)}</b></span></div>`;
     else h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
-    if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${b.live && !b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
+    if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${!b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
     if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
   }
   leg.innerHTML = h;

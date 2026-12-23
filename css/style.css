@@ -110,7 +110,7 @@ img,svg{max-width:100%}
 .tabs button,.pf-cur button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px "Plus Jakarta Sans",sans-serif;cursor:pointer}
 .tabs button:hover{border-color:var(--bord)}
 .tabs button.on,.pf-cur button.on{background:var(--bord);border-color:var(--bord);color:#fff}
-.tv-chart{height:520px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.tv-chart{height:600px;border-radius:10px;overflow:hidden;background:var(--soft)}
 .tv-box{height:420px;border-radius:10px;overflow:hidden;background:var(--soft)}
 .tv-box.tall{height:520px}.tv-box.news{height:600px}
 .tv-box:empty::after,.tv-chart:empty::after,.tvq-box:empty::after{content:"Yükleniyor…";display:grid;place-items:center;height:100%;color:var(--mute);font-size:14px}
@@ -386,7 +386,7 @@ body.noscroll{overflow:hidden}
 @media (max-width:760px){
   .flow-grid{grid-template-columns:minmax(0,1fr)}
   .quote dl{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tv-chart{height:420px}.tv-box.tall{height:440px}.tv-box.news{height:520px}
+  .tv-chart{height:500px}.tv-box.tall{height:440px}.tv-box.news{height:520px}
   .hide-s{display:none}
   .pr-head{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pr-mid{grid-column:1/-1;order:3;text-align:left}
@@ -726,7 +726,7 @@ body.fav-on .fav-panel{transform:none;visibility:visible}
 .bc-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 .bc-cmp>span{font-weight:700;color:var(--bord);font-size:13.5px}
 .bc-src{margin:6px 0 0;font-size:11.5px;color:var(--mute)}
-#bChart{height:460px}
+#bChart{height:540px}
 /* kayan şeridin solundaki BIST bölümü */
 .tape-row{display:flex;border-top:1px solid var(--line);background:var(--card);height:46px}
 .tape-row .tape{flex:1;min-width:0;border-top:0}
@@ -1741,7 +1741,7 @@ body.col-lock{overflow:hidden}
 .side-k{color:var(--bord)!important;font-size:11px!important;font-weight:700}
 #sideTop .tf-code{min-width:42px;text-align:center}
 /* fon grafiği (aylık pay fiyatı) */
-.tv-chart.fch-on{height:auto;min-height:520px;overflow:visible;background:var(--card);padding:4px 2px}
+.tv-chart.fch-on{height:auto;min-height:600px;overflow:visible;background:var(--card);padding:4px 2px}
 .fch-h{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 18px;padding:6px 10px 10px}
 .fch-h>div:first-child{flex:1 1 220px;min-width:0}.fch-h b{font-size:20px}.fch-h small{color:var(--mute);font-weight:600}
 .fch-h p{margin:2px 0 0;color:var(--mute);font-size:13px}
@@ -1768,7 +1768,25 @@ body.col-lock{overflow:hidden}
 .lw-btn{border:0;background:none;color:var(--ink);padding:5px 6px;border-radius:6px;cursor:pointer;margin-left:auto;min-height:0;display:inline-flex}
 .lw-btn:hover{background:var(--soft)}
 .lw-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.lw-plot{position:relative;flex:1;min-height:240px;margin-top:4px}
+.lw-mid{display:flex;flex:1;min-height:240px;margin-top:4px;gap:4px}
+.lw-plot{position:relative;flex:1;min-width:0;min-height:240px}
+.lw-draw{display:flex;flex-direction:column;gap:2px;flex:none;width:36px;padding:2px 2px 2px 0;border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+.lw-draw::-webkit-scrollbar{display:none}
+.lw-draw button{display:grid;place-items:center;width:32px;height:32px;flex:none;border:0;border-radius:6px;background:none;color:var(--ink);cursor:pointer;padding:0;min-height:0}
+.lw-draw button:hover{background:var(--soft)}
+.lw-draw button.on{background:rgba(41,98,255,.12);color:#2962ff}
+.lw-draw svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lw-draw i{display:block;height:1px;background:var(--line);margin:4px 4px;flex:none}
+.lw-svg{position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:visible}
+.lw-svg g[data-i]{pointer-events:auto;cursor:move}
+.lw-svg g.lk{pointer-events:none}
+.lw-svg .hit{stroke:transparent;stroke-width:12;pointer-events:stroke}
+.lw-svg .hitr{fill:transparent;pointer-events:all}
+.lw-svg text{font:600 11.5px "Plus Jakarta Sans",sans-serif;pointer-events:none}
+.lw-svg text.tx{font-size:14px;font-weight:700}
+.lw-svg .hd{fill:var(--card);stroke:#2962ff;stroke-width:2;cursor:grab}
+.lw-cap{position:absolute;left:0;top:0;z-index:4;display:none;cursor:crosshair;touch-action:none}
+.lw-cap.on{display:block}
 .lw-plot .lw-wait{position:absolute;inset:0;display:grid;place-items:center;margin:0}
 .lw-leg{position:absolute;z-index:3;left:6px;top:4px;right:70px;pointer-events:none;font:500 12px "Plus Jakarta Sans",sans-serif;color:var(--ink);line-height:1.55;text-shadow:0 0 3px var(--card),0 0 2px var(--card)}
 .lw-l1{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
@@ -1821,12 +1839,12 @@ body.col-lock{overflow:hidden}
 .lw-cmp>span{flex:none}
 .lw-cmp .chips button{flex:none}
 .fch-lw,.fch-lw .lw{height:auto}
-.fch-lw .lw-plot{flex:none;height:360px}
+.fch-lw .lw-plot{flex:none;height:440px}
 .fch-lw[style*="height"] .lw{height:100%}
 .fch-lw[style*="height"] .lw-plot{flex:1;height:auto}
 @media (max-width:640px){
   .lw-src{flex-basis:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fch-lw .lw-plot{height:300px}
+  .fch-lw .lw-plot{height:340px}
 }
 
 /* sermaye artırımı / geri alım bildirimleri */
@@ -1950,3 +1968,5 @@ body.col-lock{overflow:hidden}
 .mv2 .mva-more{display:inline-block;margin-top:12px;font-weight:700}
 @media (max-width:860px){.mv2-grid{grid-template-columns:1fr;gap:18px}}
 @media (max-width:480px){.mv2-t{font-size:13.5px}.mv2-t td,.mv2-t th{padding:8px 5px}.mv2-s small{max-width:110px}.mv2-tabs button{padding:9px 11px;font-size:14px}}
+
+@media (max-width:640px){.lw-draw{width:30px}.lw-draw button{width:28px;height:28px}.lw-draw svg{width:17px;height:17px}.lw-mid{gap:2px}}
