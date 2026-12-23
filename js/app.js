@@ -137,7 +137,7 @@ function tvxBar(box, file, cfg) {
       <label class="tvx-g"><input type="checkbox" data-c="grid"${s.grid === false ? '' : ' checked'}> Izgara çizgileri</label>
       <button type="button" class="btn small ghost" data-c="reset">Varsayılana dön</button>
       <p class="note">Renkler Borsa İstanbul ve fon grafikleriyle ortaktır.</p></div></details>`;
-  const redo = () => { tvMount(box, file, cfg); };
+  const redo = () => { box._tvxOpen = [...bar.querySelectorAll('details')].findIndex(d => d.open); tvMount(box, file, cfg); };
   bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); redo(); });
   bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); redo(); });
   bar.querySelector('[data-c="reset"]').addEventListener('click', () => { store.set('pvx.bcSet', {}); redo(); });
@@ -147,7 +147,7 @@ function tvMount(box, file, cfg) {
   box.dataset.tvOn = '1';
   box.innerHTML = '';
   const adv = file === 'advanced-chart' && cfg && !cfg.noTvx;
-  if (adv) { box.classList.add('has-tvx'); box.appendChild(tvxBar(box, file, cfg)); }
+  if (adv) { box.classList.add('has-tvx'); const bar = tvxBar(box, file, cfg); box.appendChild(bar); const oi = box._tvxOpen; box._tvxOpen = -1; if (oi >= 0) { const d = bar.querySelectorAll('details')[oi]; if (d) d.open = true; } }
   const c = document.createElement('div');
   c.className = 'tradingview-widget-container';
   c.style.height = '100%';

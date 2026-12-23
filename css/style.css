@@ -2231,3 +2231,5 @@ html[data-theme="dark"]{
 #tvChart .lw-top .lw-symb,#tvChart .lw-top .lw-ivb,#tvChart .lw-top .bc-type select,#tvChart .lw-top .bc-indw summary,#tvChart .lw-top .lw-cur button{font-size:14px;font-weight:600}
 #tvChart.has-tvx{background:var(--bg)}
 .chart-panel #tvChart{container-type:inline-size}
+.bc-mam{width:270px!important}.bc-mam label{white-space:nowrap}
+.tvx .bc-indm{left:0!important;right:auto!important;max-width:calc(100vw - 40px)}
