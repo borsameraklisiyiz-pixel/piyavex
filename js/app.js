@@ -1513,6 +1513,48 @@ syncKind(); renderPortfolio(); refreshPrices(); pollStocks();
 setInterval(refreshPrices, 15000);
 setInterval(pollStocks, 20000);
 
+/* sıralama çubukları: ilk 10, çubuk uzunluğu tutarla orantılı, altta toplam ve ilk ikinin payı */
+const RB_COL = ['#2962ff', '#089981', '#f7931a', '#7e57c2', '#3b82f6', '#ef5350', '#26a69a', '#00897b', '#5c6bc0', '#43a047'];
+function rankBars(el, o) {
+  if (!el) return;
+  if (!o.rows.length) { el.innerHTML = ''; el.hidden = true; return; }
+  const mx = Math.max(...o.rows.map(r => r.v)) || 1, tot = o.rows.reduce((a, r) => a + r.v, 0), top2 = o.rows.slice(0, 2).reduce((a, r) => a + r.v, 0);
+  el.hidden = false;
+  el.innerHTML = `<div class="rb-h"><div><b>${esc(o.title)}</b><small>${esc(o.sub)}</small></div><span>${esc(o.unit)}</span></div>
+    <ol class="rb-l">${o.rows.map((r, i) => `<li data-s="${esc(r.s)}"${r.m ? ` data-m="${r.m}"` : ''} tabindex="0"><span class="rb-n">${String(i + 1).padStart(2, '0')}</span>
+      <span class="rb-c">${r.logo || ''}<span><b>${esc(r.s)}</b><em>${esc(r.who)}</em><small>${esc(r.note)}</small></span></span>
+      <span class="rb-b"><i style="width:${Math.max(2, r.v / mx * 100).toFixed(1)}%;background:${RB_COL[i % RB_COL.length]}"></i></span>
+      <b class="rb-v${i ? '' : ' top'}">${esc(o.fmt(r.v))}</b></li>`).join('')}</ol>
+    <div class="rb-f"><div><small>${esc(o.totL)}</small><b>${esc(o.fmt(tot))}</b></div>${o.rows.length > 2 ? `<div class="r"><small>İlk iki sıranın toplamdaki payı</small><b>%${Math.round(top2 / tot * 100)}</b></div>` : ''}</div>
+    <p class="note">${esc(o.src)}</p>`;
+}
+document.addEventListener('click', e => {
+  const li = e.target.closest('.rb-l li[data-s]'); if (!li) return;
+  if (li.dataset.m === 'bist') openBist(li.dataset.s); else openSym(li.dataset.s);
+});
+// ABD: Form 4 alımlarını şirket + kişi bazında topla (son 30 gün)
+function kaBarsRender(t) {
+  const el = $('#kaBars'); if (!t) { if (el) el.hidden = true; return; }
+  const buy = ka.topKind === 'buys', M = new Map();
+  for (const x of t[ka.topKind] || []) { const k = x[0] + '|' + x[2]; const m = M.get(k) || { s: x[0], who: x[2], role: x[3], v: 0, d: x[1], pl: 0 }; m.v += x[6] || 0; if (x[1] > m.d) m.d = x[1]; if (x[7]) m.pl = 1; M.set(k, m); }
+  const rows = [...M.values()].sort((a, b) => b.v - a.v).slice(0, 10).map(m => ({ s: m.s, who: m.who + (m.pl ? ' *' : ''), note: `${String(roleTR(m.role)).split(',')[0]} · Bildirim: ${trDate(m.d)}`, v: m.v, logo: logo(m.s, false, 'sm') }));
+  const d1 = new Date(t.asOf.slice(0, 10)), d0 = new Date(d1 - 30 * 864e5), fd = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  rankBars(el, { title: `Son 30 günün en büyük içeriden ${buy ? 'alımları' : 'satışları'}`, sub: `${fd(d0)} – ${fd(d1)} · SEC Form 4 · açık piyasa işlemleri`, unit: 'Milyon USD',
+    rows, fmt: v => '$' + (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M', totL: `İlk 10 bildirimin toplam ${buy ? 'alım' : 'satış'} değeri`,
+    src: `Kaynak: SEC Form 4. Aynı kişinin aynı hissedeki işlemleri toplandı. Tutarlar yaklaşıktır.${rows.some(r => r.who.endsWith(' *')) ? ' * 10b5-1 önceden planlanmış işlem içerir.' : ''}` });
+}
+// Borsa İstanbul: son 30 günde en çok geri alım bildirimi yapan şirketler (KAP)
+function gaBarsRender() {
+  const el = $('#gaBars'); if (!el) return;
+  if (!dv || dv.t !== 'ga' || !caJ) { el.hidden = true; return; }
+  const lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), M = new Map();
+  for (const r of caJ.e) { if (r[3] !== 'ga' || r[1] < lim || /elden çıkar|satış/i.test(r[4] + ' ' + r[5])) continue; const m = M.get(r[2]) || { s: r[2], who: cleanCo(r[6]), v: 0, d: r[1] }; m.v++; if (r[1] > m.d) m.d = r[1]; M.set(r[2], m); }
+  const rows = [...M.values()].sort((a, b) => b.v - a.v || (b.d > a.d ? 1 : -1)).slice(0, 10).map(m => { const x = mkt.brows && mkt.brows.find(b => b.s === m.s); return { s: m.s, m: 'bist', who: m.who, note: `Son bildirim: ${trDate(m.d.slice(0, 10))}`, v: m.v, logo: x ? rowLogo(x) : '' }; });
+  const d1 = new Date(), d0 = new Date(Date.now() - 30 * 864e5), fd = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+  rankBars(el, { title: 'Son 30 günde en çok pay geri alımı yapanlar', sub: `${fd(d0)} – ${fd(d1)} · KAP geri alım bildirimleri`, unit: 'Bildirim sayısı',
+    rows, fmt: v => v.toLocaleString('tr-TR') + ' bildirim', totL: 'İlk 10 şirketin toplam geri alım bildirimi',
+    src: 'Kaynak: KAP. Her alım günü ayrı bildirimdir; sıralama bildirim sayısına göredir. Lot ve tutar bildirim metninde yazar.' });
+}
 /* ---------- Kim aldı, kim sattı: şirket geri alımları (SEC XBRL, canlı) ve yönetici işlemleri (Form 4) ---------- */
 const SEC_API = 'https://data.sec.gov/api/xbrl/';
 const REPO_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/main/';
@@ -1811,6 +1853,7 @@ async function kaTop() {
     $('#kaTopNote').textContent = 'Yönetici işlem verileri hazırlanıyor. Kısa süre içinde burada görünecek.';
     return;
   }
+  kaBarsRender(t);
   const list = t[ka.topKind] || [], buy = ka.topKind === 'buys';
   $('#kaTop').innerHTML = list.length ? `<thead><tr><th>Şirket</th><th>Kim</th><th class="r">Tutar</th><th class="r hide-s">Tarih</th></tr></thead><tbody>${list.slice(0, 20).map(x => `
     <tr data-s="${esc(x[0])}"><td><div class="asset">${logo(x[0], false, 'sm')}<b>${esc(x[0])}</b></div></td>
@@ -6571,6 +6614,7 @@ function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ 
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {
   const ga = dv.t === 'ga';
+  gaBarsRender();
   $('#dvHead').innerHTML = `<tr><th>Tarih</th><th>Hisse</th><th>${ga ? 'Bildirim' : 'Bildirim ve tür'}</th><th class="num">Fiyat</th><th class="num">KAP</th></tr>`;
   if (caJ === null) { $('#dvBody').innerHTML = '<tr><td colspan="5" class="note">Bildirimler yükleniyor…</td></tr>'; caLoad().then(() => { if (dv.t === 'sa' || dv.t === 'ga') dvRender(); }); $('#dvMore').hidden = true; $('#dvCnt').textContent = ''; return; }
   if (!caJ) { $('#dvBody').innerHTML = '<tr><td colspan="5" class="note">Bildirim listesi henüz hazır değil; KAP’tan yarım saatte bir alınıyor.</td></tr>'; $('#dvMore').hidden = true; $('#dvCnt').textContent = ''; return; }
@@ -6593,7 +6637,7 @@ function caRender() {
 }
 function dvRender() {
   if (!dv) return;
-  $('#dvCalM').hidden = dv.t !== 'k';
+  $('#dvCalM').hidden = dv.t !== 'k'; if (dv.t !== 'ga') { const gb = $('#gaBars'); if (gb) gb.hidden = true; }
   if (dv.t === 'sa' || dv.t === 'ga') {
     $('#dvMin').hidden = true; $('.dv-table').classList.add('dv-stk'); $('.dv-table').classList.remove('dv-cal');
     $$('#dvTabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === dv.t));
