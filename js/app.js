@@ -3845,7 +3845,7 @@ async function bcShow(id, sym, o = {}) {
   bcDraw(box);
 }
 /* grafik görünümü: mum renkleri, arka plan, ızgara (bu cihazda saklanır, tüm grafiklere uygulanır) */
-var BC_SET_DEF = { up: '#0f8a5f', dn: '#c8243f', bg: '', grid: true };
+var BC_SET_DEF = { up: '#089981', dn: '#f23645', bg: '', grid: true };
 var BC_SET_PRE = [['Klasik', '#0f8a5f', '#c8243f'], ['Canlı', '#22ab94', '#f23645'], ['Mavi / turuncu', '#2962ff', '#ff9800'], ['Siyah / beyaz', '#1f2430', '#9aa3b2'], ['Mor / sarı', '#7e57c2', '#e3a008']];
 var BC_BG_PRE = [['Tema', ''], ['Beyaz', '#ffffff'], ['Krem', '#fbf7ee'], ['Açık gri', '#f1f3f6'], ['Lacivert', '#131722'], ['Siyah', '#000000']];
 function bcSet() { return Object.assign({}, BC_SET_DEF, store.get('pvx.bcSet', {}) || {}); }

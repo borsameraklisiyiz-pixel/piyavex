@@ -2175,3 +2175,30 @@ html[data-theme="dark"]{
 .panel,.mv-card,.ct-card,.chart-panel,.tbl-wrap{box-shadow:none;border:1px solid var(--line);border-radius:16px}
 .band{background:var(--bg)}
 .band:nth-of-type(even){background:var(--bg)}
+
+/* grafik ekranında kendi grafiğimiz TradingView grafiğiyle aynı görünür */
+.gw-pane .lw{padding:0;min-height:0;background:var(--bg)}
+.gw-pane .lw-top{height:40px;padding:0 6px;border-bottom:1px solid var(--line);flex:none}
+.gw-pane .lw-mid{gap:0}
+.gw-pane .lw-draw{width:44px;padding:6px 4px;gap:4px;border-right:1px solid var(--line);align-items:center}
+.gw-pane .lw-draw button{width:34px;height:34px;border-radius:6px}
+.gw-pane .lw-draw svg{width:20px;height:20px}
+.gw-pane .lw-plot{min-height:0}
+.gw-pane .lw-bot{border-top:1px solid var(--line);margin:0;padding:3px 6px;flex:none;flex-wrap:nowrap}
+.gw-pane .lw-cmp,.gw-pane .lw-src{display:none!important}
+.gw-pane .lw-rng button{font-size:13px;padding:5px 8px}
+.gw-pane .lw-top .lw-symb,.gw-pane .lw-top .lw-ivb,.gw-pane .lw-top .bc-type select,.gw-pane .lw-top .bc-indw summary,.gw-pane .lw-top .lw-cur button{font-size:14px;font-weight:600}
+.gw-pane .lw-leg{font-size:13px}
+.gw-pane>.tv-chart{background:var(--bg)}
+.gw-pane{container-type:inline-size}
+@container (max-width:620px){
+  .lw-top .bc-indl{display:none}
+  .lw-top .bc-type select{max-width:96px}
+  .lw-top .lw-cur button{padding:6px 5px}
+  .lw-top .lw-shot,.lw-top .lw-fs{display:none}
+}
+@container (max-width:430px){
+  .lw-top .lw-cur,.lw-top .bc-setw{display:none}
+  .lw-symb b{max-width:64px}
+  .lw-rng button:nth-child(n+8){display:none}
+}
