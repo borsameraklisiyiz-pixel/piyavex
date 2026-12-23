@@ -159,22 +159,8 @@ function chAlmRender() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-chalm]'); if (b) { e.stopPropagation(); almOpen(b.dataset.chalm); } }, true);
 document.addEventListener('pvx:live', () => chAlmRender());
-/* grafiği büyüt: grafik paneli tüm ekranı kaplar (telefonda da çalışır); Esc ya da düğmeyle küçülür */
-{
-  const btn = document.getElementById('chMax'), pan = btn && btn.closest('.chart-panel');
-  const set = on => {
-    pan.classList.toggle('ch-big', on); document.body.classList.toggle('noscroll', on);
-    btn.setAttribute('aria-pressed', on); btn.title = btn.ariaLabel = on ? 'Grafiği küçült' : 'Grafiği büyüt';
-    btn.querySelector('span').textContent = on ? 'Küçült' : 'Büyüt';
-    btn.querySelector('svg').innerHTML = on ? '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M7.5 10.5h6"/>' : '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/>';
-    // kendi grafiğimiz yüksekliği yeniden ölçsün
-    const b = document.getElementById('tvChart'); if (b) { b._lwBase = 0; if (b._lw) setTimeout(() => lwDraw(b), 60); }
-  };
-  if (pan) {
-    btn.addEventListener('click', () => set(!pan.classList.contains('ch-big')));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && pan.classList.contains('ch-big')) set(false); });
-  }
-}
+/* grafiği büyüt: tüm piyasaların tek yerde olduğu grafik ekranını açar */
+document.getElementById('chMax').addEventListener('click', () => gwOpen(chSym));
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => {
   chSym = sym; setTimeout(chAlmRender, 0);
@@ -191,7 +177,7 @@ const chart = sym => {
 /* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
    BIST hisse/endeks/fon → sitenin kendi grafiği; ABD hisse ve ETF → TradingView; kripto → Binance paritesi */
 var chSugL = [], chSugI = 0;
-function chSugFind(q0) {
+function chSugFind(q0, lim) {
   const q = q0.trim().toLocaleUpperCase('tr').replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''); if (!q) return [];
   const C = [], sc = (s, n) => s === q ? 10 : s.startsWith(q) ? 6 - Math.min(3, s.length - q.length) * 0.5 : s.includes(q) ? 2 : String(n || '').toLocaleUpperCase('tr').includes(q) ? 1 : 0;
   for (const x of (typeof mkt !== 'undefined' && mkt.brows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + 0.3 + Math.min(1, (x.tv || 0) / 1e10), 'BIST:' + x.s, x.s, cleanCo(x.n), x.t === 'X' ? 'BIST endeksi' : x.t === 'E' ? 'Borsa İstanbul fonu' : 'Borsa İstanbul']); }
@@ -199,7 +185,7 @@ function chSugFind(q0) {
   for (const s of Object.keys(prices)) { const r = sc(s, coinName(s)); if (r) C.push([r + (rankOf(s) <= 50 ? 0.8 : 0), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto']); }
   if (tf && tf.j) for (const f of tf.j.f) { const r = sc(f[0], f[1]); if (r) C.push([r - 0.2, 'FON:' + f[0], f[0], f[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 50), f[6] === 'E' ? 'Emeklilik fonu' : 'Yatırım fonu']); }
   C.sort((a, b) => b[0] - a[0]);
-  const seen = new Set(); return C.filter(c => !seen.has(c[1]) && seen.add(c[1])).slice(0, 8);
+  const seen = new Set(); return C.filter(c => !seen.has(c[1]) && seen.add(c[1])).slice(0, lim || 8);
 }
 function chSugShow() {
   const ul = $('#chSug'), q = $('#chQ').value; chSugL = chSugFind(q); chSugI = 0;
@@ -3047,6 +3033,105 @@ function favInfo(k) {
 }
 let favTfAsked = false;
 const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
+/* ---- grafik çalışma alanı: solda arama, favoriler ve piyasa listeleri; ortada grafik (tüm piyasalar tek yerde) ---- */
+const GW_FX = [['FX:EURUSD', 'EUR/USD', 'Euro / Dolar'], ['FX:GBPUSD', 'GBP/USD', 'Sterlin / Dolar'], ['FX:USDJPY', 'USD/JPY', 'Dolar / Yen'], ['FX:USDCHF', 'USD/CHF', 'Dolar / İsviçre frangı'], ['FX:AUDUSD', 'AUD/USD', 'Avustralya doları / Dolar'], ['FX:USDCAD', 'USD/CAD', 'Dolar / Kanada doları'], ['FX:NZDUSD', 'NZD/USD', 'Yeni Zelanda doları / Dolar'], ['FX:EURGBP', 'EUR/GBP', 'Euro / Sterlin'], ['FX:EURJPY', 'EUR/JPY', 'Euro / Yen'], ['FX:GBPJPY', 'GBP/JPY', 'Sterlin / Yen'],
+  ['BIST:USDTRY', 'USD/TRY', 'Dolar / Türk lirası'], ['BIST:EURTRY', 'EUR/TRY', 'Euro / Türk lirası'], ['FX_IDC:GBPTRY', 'GBP/TRY', 'Sterlin / Türk lirası'], ['FX_IDC:CHFTRY', 'CHF/TRY', 'İsviçre frangı / Türk lirası'], ['BIST:XAUTRY', 'Gram altın', 'Gram altın / TL'], ['OANDA:XAUUSD', 'XAU/USD', 'Ons altın'], ['OANDA:XAGUSD', 'XAG/USD', 'Ons gümüş'], ['CAPITALCOM:DXY', 'DXY', 'Dolar endeksi']];
+const GW_MK = [['fav', 'Favoriler'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
+var gw = { mk: 'fav', home: null, t: 0 };
+// favori anahtarından grafik sembolü
+function gwSymOf(k) {
+  const t = k[0], s = k.slice(2);
+  if (t === 'b' || t === 'f') return 'BIST:' + s;
+  if (t === 't') return 'FON:' + s;
+  if (t === 'u') return s;
+  if (t === 'c') return `BINANCE:${s}USDT`;
+  const rev = Object.keys(CH_MAP).find(x => CH_MAP[x] === k); if (rev) return rev;
+  return FX_TVS[s] || (FX_TV[s] || 'FX_IDC:') + s;
+}
+function gwRow(sym, k, name, sub) {
+  let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
+  const on = k && favs.includes(k), cur = chSym === sym;
+  const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '';
+  const c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
+  const ic = x && x.icon ? x.icon : `<span class="gw-ic">${esc(String(name).slice(0, 3))}</span>`;
+  return `<li data-sym="${esc(sym)}" class="${cur ? 'on' : ''}" tabindex="0">${ic}<span class="gw-n"><b>${esc(name)}</b><small>${esc(sub || (x && x.n) || '')}</small></span><span class="gw-p">${p}${c}</span>${k ? `<button type="button" class="gw-st${on ? ' on' : ''}" data-gk="${esc(k)}" aria-label="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${on ? '★' : '☆'}</button>` : ''}</li>`;
+}
+function gwItems(mk) {
+  const L = [];
+  if (mk === 'fav') for (const k of favs) { let x = null; try { x = favInfo(k); } catch { /* yok */ } L.push([gwSymOf(k), k, x ? x.s : k.slice(2), x ? (x.n && x.n !== x.s ? x.n : x.g) : '']);
+  } else if (mk === 'bist') {
+    const B = mkt.brows || [];
+    B.filter(x => x.t === 'X' && ['XU100', 'XU030', 'XBANK', 'XUSIN'].includes(x.s)).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
+    B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 60).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
+  } else if (mk === 'us' || mk === 'etf') {
+    const ty = mk === 'us' ? 'H' : 'E';
+    (mkt.rows || []).filter(x => x.t === ty).sort((a, b) => ty === 'H' ? (b.cap || 0) - (a.cap || 0) : (b.aum || 0) - (a.aum || 0)).slice(0, 60).forEach(x => L.push([x.s, 'u:' + x.s, x.s, cleanCo(x.n)]));
+  } else if (mk === 'fon') {
+    if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && !r[5] && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).slice(0, 60).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
+    else tfInit().then(() => gwList()).catch(() => {});
+  } else if (mk === 'forex') GW_FX.forEach(([sym, n, sub]) => L.push([sym, chKey(sym), n, sub]));
+  else if (mk === 'kripto') Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 60).forEach(s => L.push([`BINANCE:${s}USDT`, 'c:' + s, s, coinName(s)]));
+  return L;
+}
+function gwList() {
+  const box = $('#gwList'); if (!box || $('#gw').hidden) return;
+  const q = $('#gwQ').value.trim();
+  $('#gwMk').innerHTML = GW_MK.map(([k, l]) => `<button type="button" data-m="${k}" class="${k === gw.mk && !q ? 'on' : ''}" role="tab">${l}</button>`).join('');
+  let h = '';
+  if (q) {
+    const qq = q.toLocaleUpperCase('tr').replace(/\s+/g, '');
+    const fx = GW_FX.filter(([sym, n, sub]) => n.replace(/[\s/]/g, '').includes(qq.replace('/', '')) || sub.toLocaleUpperCase('tr').includes(q.toLocaleUpperCase('tr'))).map(([sym, n, sub]) => gwRow(sym, chKey(sym), n, sub + ' · Forex'));
+    const r = chSugFind(q, 30).map(c => gwRow(c[1], chKey(c[1]), c[2], `${c[3]} · ${c[4]}`));
+    h = fx.concat(r).join('') || `<li class="gw-none">${(mkt.brows || []).length ? 'Bulunamadı.' : 'Liste yükleniyor…'}</li>`;
+  } else {
+    const L = gwItems(gw.mk);
+    h = L.map(x => gwRow(...x)).join('') || `<li class="gw-none">${gw.mk === 'fav' ? 'Favori listeniz boş. Aramadan ya da listelerden ☆ ile ekleyin.' : 'Liste yükleniyor…'}</li>`;
+  }
+  const st = box.scrollTop; box.innerHTML = `<ul>${h}</ul>`; box.scrollTop = st;
+}
+function gwHead() {
+  const k = chKey(chSym); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
+  const fx = GW_FX.find(f => f[0] === chSym);
+  const nm = fx ? fx[1] : x ? x.s : String(chSym || '').replace(/^[A-Z_]+:/, '');
+  $('#gwSym').innerHTML = `<b>${esc(nm)}</b>${x && x.n && x.n !== nm ? `<small>${esc(x.n)}</small>` : fx ? `<small>${esc(fx[2])}</small>` : ''}`;
+  $('#gwAct').innerHTML = k ? `<button type="button" class="gw-st big${favs.includes(k) ? ' on' : ''}" data-gk="${esc(k)}" title="Favoriler">${favs.includes(k) ? '★<em> Favorilerde</em>' : '☆<em> Favorilere ekle</em>'}</button><button type="button" class="gw-al" data-chalm="${esc(k)}" title="Fiyat alarmı kur">🔔 Alarm</button>` : '';
+}
+function gwGo(sym) { chart(sym); $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym)); gwHead(); gwList(); if (innerWidth <= 860) $('#gw').classList.remove('side-on'); }
+function gwOpen(sym) {
+  const g = $('#gw'), c = $('#tvChart'); if (!g || !c) return;
+  if (g.hidden) {
+    gw.home = c.parentElement; gw.next = c.nextSibling;
+    $('#gwChart').appendChild(c); g.hidden = false; document.body.classList.add('noscroll');
+    bvStart(); loadBist().then(gwList); usReady.then(gwList); tfInit().then(gwList).catch(() => {});
+    gw.t = setInterval(() => { if (!$('#gw').hidden && !$('#gwQ').matches(':focus')) gwList(); }, 5000);
+    if (innerWidth > 860) g.classList.add('side-on');
+    if (location.hash !== '#grafik') history.replaceState(null, '', '#grafik');
+  }
+  gwGo(sym || chSym || 'BIST:XU100');
+}
+function gwClose() {
+  const g = $('#gw'), c = $('#tvChart'); if (!g || g.hidden) return;
+  g.hidden = true; document.body.classList.remove('noscroll'); clearInterval(gw.t);
+  if (gw.home) gw.home.insertBefore(c, gw.next && gw.next.parentNode === gw.home ? gw.next : null);
+  chart(chSym);
+  if (location.hash === '#grafik') history.replaceState(null, '', location.pathname + location.search);
+}
+$('#gwClose').addEventListener('click', gwClose);
+$('#gwLb').addEventListener('click', () => $('#gw').classList.toggle('side-on'));
+$('#gwSClose').addEventListener('click', () => $('#gw').classList.remove('side-on'));
+$('#gwMk').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; gw.mk = b.dataset.m; $('#gwQ').value = ''; $('#gwList').scrollTop = 0; gwList(); });
+$('#gwQ').addEventListener('input', () => { $('#gwList').scrollTop = 0; gwList(); });
+$('#gwQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = $('#gwList li[data-sym]'); if (li) { e.preventDefault(); gwGo(li.dataset.sym); } } });
+$('#gw').addEventListener('click', e => {
+  const st = e.target.closest('[data-gk]');
+  if (st) { e.stopPropagation(); favToggle(st.dataset.gk); gwList(); gwHead(); return; }
+  const li = e.target.closest('#gwList li[data-sym]'); if (li) gwGo(li.dataset.sym);
+});
+$('#gw').addEventListener('keydown', e => { const li = e.target.closest('#gwList li[data-sym]'); if (li && e.key === 'Enter') gwGo(li.dataset.sym); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#gw').hidden && $('#almModal').hidden && !document.fullscreenElement) gwClose(); });
+document.addEventListener('click', e => { const a = e.target.closest('[data-gw]'); if (!a) return; e.preventDefault(); if (typeof navClose === 'function') navClose(); gwOpen(); });
+document.addEventListener('pvx:bist', () => { if (!$('#gw').hidden) gwHead(); });
+if (location.hash === '#grafik') setTimeout(() => gwOpen(), 600);
 /* ---- fiyat alarmları: tarayıcıda, site açıkken denetlenir ---- */
 function almSave() { try { localStorage.setItem(ALM_KEY, JSON.stringify(alarms)); } catch { /* özel mod */ } }
 function almOn(k) { return alarms.some(a => a.k === k && !a.done); }

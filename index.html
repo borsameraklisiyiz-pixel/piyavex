@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=f955e25a">
+<link rel="stylesheet" href="css/style.css?v=9e50afea">
 </head>
 <body>
 
@@ -53,9 +53,9 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <nav class="nav" id="nav" aria-label="Ana menü">
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Piyasalar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD Borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#halka-arz">Yeni Halka Arzlar</a><a href="#siralamalar">Sıralamalar: zirveden uzaklık</a><a href="#temettu" data-dt="sa">Sermaye Artırımları</a><a href="#kim-aldi">Kim Aldı, Kim Sattı?</a><a href="#yatirsaydin">1.000 $ Yatırsaydınız</a></div>
+        <div class="nav-dd-menu"><a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD Borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="forex">Forex</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#grafik" data-gw>Grafik ekranı: tüm piyasalar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#halka-arz">Yeni Halka Arzlar</a><a href="#siralamalar">Sıralamalar: zirveden uzaklık</a><a href="#temettu" data-dt="sa">Sermaye Artırımları</a><a href="#kim-aldi">Kim Aldı, Kim Sattı?</a><a href="#yatirsaydin">1.000 $ Yatırsaydınız</a></div>
       </div>
-      <a href="#piyasalar" class="opt">Grafikler</a>
+      <a href="#grafik" class="opt" data-gw>Grafik</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Emtia &amp; Döviz <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu nav-mega"><div><button type="button" class="nav-dd-sub" aria-expanded="false">Emtia <i aria-hidden="true">▾</i></button><a href="#piyasalar" data-chart="BIST:XAUTRY">Gram Altın (TL)</a><a href="#piyasalar" data-chart="OANDA:XAUUSD">Altın (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XAGUSD">Gümüş (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XPTUSD">Platin (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XPDUSD">Paladyum (Ons, $)</a><a href="#piyasalar" data-chart="OANDA:XCUUSD">Bakır ($)</a><a href="#piyasalar" data-chart="OANDA:BCOUSD">Brent Petrol ($)</a><a href="#piyasalar" data-chart="OANDA:WTICOUSD">WTI Petrol ($)</a><a href="#piyasalar" data-chart="OANDA:NATGASUSD">Doğal Gaz ($)</a><a href="#piyasalar" data-chart="CAPITALCOM:DXY">Dolar Endeksi (DXY)</a></div><div><button type="button" class="nav-dd-sub" aria-expanded="false">Döviz <i aria-hidden="true">▾</i></button><a href="#piyasalar" data-chart="FX_IDC:USDTRY">Dolar/TL</a><a href="#piyasalar" data-chart="FX_IDC:EURTRY">Euro/TL</a><a href="#piyasalar" data-chart="FX_IDC:GBPTRY">Sterlin/TL</a><a href="#piyasalar" data-chart="FX_IDC:CHFTRY">İsviçre Frangı/TL</a><a href="#piyasalar" data-chart="FX_IDC:JPYTRY">Japon Yeni/TL</a><a href="#piyasalar" data-chart="FX_IDC:CNYTRY">Çin Yuanı/TL</a><a href="#piyasalar" data-chart="FX_IDC:RUBTRY">Rus Rublesi/TL</a><a href="#piyasalar" data-chart="FX_IDC:SARTRY">Suudi Riyali/TL</a><a href="#piyasalar" data-chart="FX_IDC:AEDTRY">BAE Dirhemi/TL</a><a href="#piyasalar" data-chart="FX_IDC:CADTRY">Kanada Doları/TL</a><a href="#piyasalar" data-chart="FX_IDC:AUDTRY">Avustralya Doları/TL</a><a href="#piyasalar" data-chart="FX:EURUSD">Euro/Dolar</a></div></div>
@@ -94,6 +94,25 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   <div class="tape-row"><div class="area-sw" id="areaSw" role="group" aria-label="Piyasa seçin"><button type="button" data-a="bist">BIST</button><button type="button" data-a="us">ABD</button><button type="button" data-a="etf">ETF</button><button type="button" data-a="fon">Fonlar</button><button type="button" data-a="forex">Forex</button><button type="button" data-a="kripto">Kripto</button></div><div class="tape-bist" id="tapeBist" data-area="bist fon" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" data-area="us etf kripto" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
   <div class="blocked" id="blocked" data-area="kripto" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
+
+<!-- GRAFİK ÇALIŞMA ALANI: tüm piyasalar tek ekranda -->
+<div class="gw" id="gw" hidden role="dialog" aria-modal="true" aria-label="Grafik">
+  <aside class="gw-side" id="gwSide">
+    <div class="gw-sh"><b>Grafik</b><button type="button" class="gw-x gw-sclose" id="gwSClose" aria-label="Listeyi kapat">×</button></div>
+    <div class="gw-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gwQ" type="search" placeholder="Sembol ya da isim ara: THYAO, AAPL, EUR/USD, BTC…" autocomplete="off" spellcheck="false" aria-label="Sembol ara"></div>
+    <div class="gw-mk" id="gwMk" role="tablist"></div>
+    <div class="gw-list" id="gwList"></div>
+  </aside>
+  <section class="gw-main">
+    <div class="gw-top">
+      <button type="button" class="gw-lb" id="gwLb" aria-label="Listeyi aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Liste</span></button>
+      <span class="gw-sym" id="gwSym"></span>
+      <span class="gw-act" id="gwAct"></span>
+      <button type="button" class="gw-x" id="gwClose" aria-label="Grafik ekranını kapat" title="Kapat (Esc)">×</button>
+    </div>
+    <div class="gw-chart" id="gwChart"></div>
+  </section>
+</div>
 
 <main>
 <!-- HERO -->
@@ -1096,6 +1115,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d110e169"></script>
+<script src="js/app.min.js?v=78923074"></script>
 </body>
 </html>
