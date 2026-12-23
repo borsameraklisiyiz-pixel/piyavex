@@ -2890,17 +2890,20 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bSheet.hi
 
 /* ---- en çok yükselen / düşen: tüm piyasalar (ana sayfanın ortasında) ---- */
 const STABLES = new Set(['USDT', 'USDC', 'FDUSD', 'TUSD', 'DAI', 'USDE', 'BUSD', 'USDP', 'PYUSD', 'EUR', 'EURI', 'USD1', 'XUSD', 'BFUSD']);
-function mvList(items, kind) {
-  return items.map(x => `<li data-k="${kind}" data-s="${esc(x.s)}" tabindex="0">
-    ${kind === 'c' ? logo(x.s, true, 'sm') : kind === 't' ? `<span class="mva-fc">${esc(x.s)}</span>` : rowLogo(x)}<span class="mv-n"><b>${esc(kind === 't' ? x.n : x.s)}</b><small>${kind === 't' ? esc(x.k) : esc(x.n)}</small></span>
-    <span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span></li>`).join('');
+// sekmeli görünüm: solda kazananlar, sağda kaybedenler (ilk 10)
+var mvT = null;
+const MV_N = 10;
+function mvRows(items, kind, fund) {
+  return items.map((x, i) => `<tr data-k="${kind}" data-s="${esc(x.s)}" tabindex="0">
+    <td class="mv2-i"><span class="mv2-r${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</span></td>
+    <td class="mv2-s"><span class="asset">${kind === 'c' ? logo(x.s, true, 'sm') : kind === 't' ? `<span class="mva-fc">${esc(x.s)}</span>` : rowLogo(x)}<span><b>${esc(kind === 't' ? x.s : x.s)}</b><small>${esc(kind === 't' ? x.n : x.n || '')}</small></span></span></td>
+    ${fund ? `<td class="mv2-p mv2-k">${esc(x.k || '')}</td>` : `<td class="mv2-p num">${x.p != null ? (kind === 'u' || kind === 'c' ? '$' : '') + fmtPx(x.p) + (kind === 'b' ? ' ₺' : '') : '—'}</td>`}
+    <td class="mv2-c num"><span class="${x.c >= 0 ? 'up-t' : 'down-t'}">${x.c >= 0 ? '↗' : '↘'} ${fmtPct(x.c)}</span></td></tr>`).join('');
 }
-function mvCard(title, sub, list, kind, more) {
-  const L = list.filter(x => x.c != null && isFinite(x.c));
-  const up = L.slice().sort((a, b) => b.c - a.c).slice(0, 5), dn = L.slice().sort((a, b) => a.c - b.c).slice(0, 5);
-  const body = L.length < 4 ? '<p class="note">Veriler yükleniyor…</p>'
-    : `<div class="mva-col"><h5 class="up">▲ Yükselenler</h5><ol>${mvList(up, kind)}</ol></div><div class="mva-col"><h5 class="down">▼ Düşenler</h5><ol>${mvList(dn, kind)}</ol></div>`;
-  return `<div class="mv-card mva-card"><h4>${esc(title)}<small>${esc(sub)}</small></h4>${body}${more ? `<a class="mva-more" href="${more[0]}"${more[1] ? ` data-to="${more[1]}"` : ''}${more[3] ? ` data-ft="${more[3]}"` : ''}>${esc(more[2])} →</a>` : ''}</div>`;
+function mvTable(up, list, kind, fund) {
+  return `<div class="mv2-col ${up ? 'up' : 'down'}"><h4><span class="mv2-ic">${up ? '↗' : '↘'}</span>${up ? 'Kazananlar' : 'Kaybedenler'}</h4>
+    <table class="mv2-t"><thead><tr><th></th><th>Sembol</th><th class="${fund ? '' : 'num'}">${fund ? 'Kurucu' : 'Fiyat'}</th><th class="num">Değişim</th></tr></thead>
+    <tbody>${mvRows(list, kind, fund)}</tbody></table></div>`;
 }
 function renderMovers() {
   const box = $('#mvGrid'); if (!box) return;
@@ -2922,18 +2925,32 @@ function renderMovers() {
     // emeklilik (BES) fonları: aylık raporu okunabilenler; veri yoksa kart gösterilmez
     be = tf.j.f.filter(r => r[6] === 'E' && okF(r)).map(fm);
   }
-  box.innerHTML = mvCard('Borsa İstanbul', 'hisseler · bugün', nm(bi), 'b', ['#borsa', 'bist', 'Tüm hisseler']) +
-    mvCard('Yatırım fonları', ay ? `son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'son 1 ay', fo, 't', ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']) +
-    (be.length >= 4 ? mvCard('Emeklilik fonları (BES)', `son 1 ay · ${ayAd(ay, true)} sonu raporu`, be, 't', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E'])
-      : `<div class="mv-card mva-card"><h4>Emeklilik fonları (BES)<small>getiriler TEFAS’ta</small></h4><p class="note">BES fonlarının günlük fiyat ve getirileri yalnızca TEFAS’ta yayımlanıyor; en çok yükselen ve düşen emeklilik fonlarını orada görebilirsiniz.</p><a class="mva-more" href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES getirileri ↗</a><a class="mva-more" href="#tum-fonlar" data-to="fon" data-ft="E">Tüm emeklilik fonları →</a></div>`) +
-    mvCard('ABD borsası', 'Nasdaq, NYSE · bugün', nm(st), 'u', ['#borsa', 'us', 'Tüm ABD hisseleri']) +
-    mvCard('ETF’ler', 'büyük ve likit, kaldıraçsız · bugün', nm(et), 'u', ['#borsa', 'etf', 'Tüm ETF’ler']) +
-    mvCard('Kripto paralar', 'ilk 200 coin · bugün', cr, 'c', ['#kripto', 'kripto', 'Tüm kripto paralar']);
+  const T = [
+    ['b', 'Hisseler', nm(bi), 'Borsa İstanbul · bugün', ['#borsa', 'bist', 'Tüm hisseler']],
+    ['t', 'Fonlar', fo, ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay', ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
+    ['e', 'BES', be, ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
+    ['u', 'Yabancı Hisseler', nm(st), 'ABD borsası (Nasdaq, NYSE) · bugün', ['#borsa', 'us', 'Tüm ABD hisseleri']],
+    ['f', 'ETF', nm(et), 'Büyük ve likit, kaldıraçsız ETF’ler · bugün', ['#borsa', 'etf', 'Tüm ETF’ler']],
+    ['c', 'Kriptolar', cr, 'İlk 200 coin · son 24 saat', ['#kripto', 'kripto', 'Tüm kripto paralar']]
+  ];
+  if (!mvT) mvT = { bist: 'b', fon: 't', us: 'u', etf: 'f', kripto: 'c' }[area] || 'b';
+  $('#mvTabs').innerHTML = T.map(t => `<button type="button" role="tab" data-t="${t[0]}" class="${t[0] === mvT ? 'on' : ''}" aria-selected="${t[0] === mvT}">${t[1]}</button>`).join('');
+  const cur = T.find(t => t[0] === mvT) || T[0];
+  const kind = cur[0] === 'e' ? 't' : cur[0] === 'f' ? 'u' : cur[0], fund = kind === 't';
+  const L = cur[2].filter(x => x.c != null && isFinite(x.c));
+  const more = cur[4];
+  const lnk = `<a class="mva-more" href="${more[0]}"${more[1] ? ` data-to="${more[1]}"` : ''}${more[3] ? ` data-ft="${more[3]}"` : ''}>${esc(more[2])} →</a>`;
+  if (cur[0] === 'e' && L.length < 4) { box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><p class="note">BES fonlarının günlük fiyat ve getirileri yalnızca TEFAS’ta yayımlanıyor; aylık raporu okunabilen yeterli emeklilik fonu henüz yok. <a href="https://www.tefas.gov.tr/FonKarsilastirma.aspx" target="_blank" rel="noopener">TEFAS’ta BES getirileri ↗</a></p>`; return; }
+  if (L.length < 4) { box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><p class="note">Veriler yükleniyor…</p>`; return; }
+  const up = L.filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, MV_N), dn = L.filter(x => x.c < 0).sort((a, b) => a.c - b.c).slice(0, MV_N);
+  box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><div class="mv2-grid">${mvTable(true, up, kind, fund)}${mvTable(false, dn, kind, fund)}</div>${lnk}`;
 }
 {
   const go = li => { const k = li.dataset.k, s = li.dataset.s; if (k === 'c') openChart(`BINANCE:${s}USDT`); else if (k === 't') openFund(s); else if (k === 'b') openBist(s); else openSym(s); };
-  $('#mvGrid').addEventListener('click', e => { const li = e.target.closest('li[data-s]'); if (li) go(li); });
-  $('#mvGrid').addEventListener('keydown', e => { const li = e.target.closest('li[data-s]'); if (li && e.key === 'Enter') go(li); });
+  $('#mvGrid').addEventListener('click', e => { const li = e.target.closest('tr[data-s]'); if (li) go(li); });
+  $('#mvGrid').addEventListener('keydown', e => { const li = e.target.closest('tr[data-s]'); if (li && e.key === 'Enter') go(li); });
+  $('#mvTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; mvT = b.dataset.t; renderMovers(); });
+  document.addEventListener('pvx:area', () => { mvT = null; renderMovers(); });
   const start = () => { bvStart(); tfInit().then(renderMovers); renderMovers(); };
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '700px 0px' }).observe($('#yukselen-dusen'));
 }
@@ -4240,20 +4257,42 @@ function ycKl(sym, iv, n) {
 }
 function cpiAt(cpi, ym) { let v = null; for (const [m, x] of cpi || []) { if (m <= ym) v = x; else break; } return v; }
 function ycChips() {
-  $('#ycSyms').innerHTML = ycSyms.map(s => `<button type="button" class="yc-chip" data-s="${esc(s)}" aria-label="${esc(s)} listeden çıkar">${logo(s, false, 'sm')}<b>${esc(s)}</b><span aria-hidden="true">×</span></button>`).join('') +
-    (ycMsg ? `<span class="yc-msg">${esc(ycMsg)}</span>` : ycSyms.length < 5 ? '<span class="yc-msg mute">Karşılaştırmak için başka hisse ya da ETF ekleyin (en fazla 5).</span>' : '');
+  const ic = s => s.startsWith('B:') ? (ycBRow(s.slice(2)) ? rowLogo(ycBRow(s.slice(2))) : '') : s.startsWith('F:') ? '<span class="yc-ic fon">F</span>' : logo(s, false, 'sm');
+  $('#ycSyms').innerHTML = ycSyms.map(s => `<button type="button" class="yc-chip" data-s="${esc(s)}" aria-label="${esc(s.replace(/^[BF]:/, ''))} listeden çıkar">${ic(s)}<b>${esc(s.replace(/^[BF]:/, ''))}</b><span aria-hidden="true">×</span></button>`).join('') +
+    (ycMsg ? `<span class="yc-msg">${esc(ycMsg)}</span>` : ycSyms.length < 5 ? '<span class="yc-msg mute">Karşılaştırmak için başka hisse, ETF ya da fon ekleyin (en fazla 5).</span>' : '');
 }
-function ycAdd() {
+// eklenen kalemler: ABD 'AAPL', Borsa İstanbul 'B:THYAO', fon 'F:AAK'
+let ycKind = 'u';
+const ycBRow = s => (mkt.brows || []).find(x => x.s === s);
+const ycFRow = c => tf && tf.by && tf.by.get(c);
+function ycKindSet(k) {
+  ycKind = k; $$('#ycKind button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const i = $('#ycSym');
+  i.setAttribute('list', k === 'u' ? 'symList' : k === 'b' ? 'ycBList' : 'ycFList');
+  i.placeholder = k === 'u' ? 'AAPL, MSFT, SPY…' : k === 'b' ? 'THYAO, ASELS, BIMAS…' : 'Fon kodu ya da adı: AAK, TTE…';
+  if (k === 'b') { const fill = () => { $('#ycBList').innerHTML = (mkt.brows || []).filter(x => x.t === 'H' || x.t === 'E').map(x => `<option value="${esc(x.s)}">${esc(x.n || '')}</option>`).join(''); }; if (mkt.bist) fill(); else loadBist().then(fill); }
+  if (k === 'f') setTimeout(() => tfInit().then(() => { $('#ycFList').innerHTML = [...tf.by.values()].map(r => `<option value="${esc(r[0])}">${esc(r[1])}</option>`).join(''); }), 0);
+}
+async function ycAdd() {
   const raw = $('#ycSym').value.toUpperCase().split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
   ycMsg = '';
-  for (const s of raw) {
+  if (ycKind === 'b' && !mkt.bist) await loadBist();
+  if (ycKind === 'f') await tfInit();
+  for (const s0 of raw) {
+    let s = ycKind === 'u' ? s0 : (ycKind === 'b' ? 'B:' : 'F:') + s0;
+    // seçili türde yoksa diğerlerinde ara
+    if (ycKind === 'u' && !us.bySym.get(s0)) { if (ycBRow(s0)) s = 'B:' + s0; else if (ycFRow(s0)) s = 'F:' + s0; }
     if (ycSyms.includes(s)) continue;
-    if (ycSyms.length >= 5) { ycMsg = 'En fazla 5 sembol ekleyebilirsiniz.'; break; }
-    if (!us.bySym.get(s)) { ycMsg = `${s} bulunamadı.`; continue; }
+    if (ycSyms.length >= 5) { ycMsg = 'En fazla 5 kalem ekleyebilirsiniz.'; break; }
+    const ok = s.startsWith('B:') ? ycBRow(s.slice(2)) : s.startsWith('F:') ? ycFRow(s.slice(2)) : us.bySym.get(s);
+    if (!ok) { ycMsg = `${s0} bulunamadı.`; continue; }
     ycSyms.push(s);
   }
   $('#ycSym').value = ''; ycChips(); ycCalc();
 }
+const ycB = {}, ycF = {};
+function ycBH(s) { if (!(s in ycB)) { ycB[s] = null; loadBH(s).then(h => { ycB[s] = h || false; ycCalc(); }, () => { ycB[s] = false; ycCalc(); }); } return ycB[s]; }
+function ycFP(c) { if (!(c in ycF)) { ycF[c] = null; loadFP(c).then(j => { ycF[c] = j || false; ycCalc(); }, () => { ycF[c] = false; ycCalc(); }); } return ycF[c]; }
 function ycCalc() {
   if (!$('#ycList')) return;
   if (!ycLoad) ycLoad = Promise.all([loadPf(), loadPerf(), mkt.live ? null : loadLive()]).then(() => ycCalc(), () => ycCalc());
@@ -4266,12 +4305,45 @@ function ycCalc() {
     const items = [];
     const wait = !mkt.pf && !mkt.perf;
     const fromRet = (name, s, sub, icon, pick) => { const r = perOf(s, ycPer); items.push({ name, sub: r == null ? sub + (wait ? ' · yükleniyor…' : ' · bu dönem için veri yok') : sub, icon, end: r == null ? null : amt * (1 + r / 100), pick }); };
+    // Borsa İstanbul ve fonlar: TL fiyat değişimi, dolar o günkü kurla TL'ye çevrilip bugünkü kurla geri çevrilir
+    // dolar/TL kuru: Binance USDT/TRY, yoksa sitenin kendi günlük USDTRY geçmişi
+    const fh = ycBH('USDTRY');
+    const fxBH = t => { if (!fh) return null; const d = Math.floor(t / 864e5); let v = null; for (let j = 0; j < fh.t.length; j++) { if (fh.t[j] <= d) v = fh.c[j]; else break; } return v; };
+    const fxAt = t => priceAt(tl, t) || fxBH(t);
+    const rNow = usdtry || kNow(tl) || (fh ? fh.c[fh.c.length - 1] : null), r0 = fxAt(t0);
+    const tlItem = (name, sub, icon, h, pNow, pick) => {
+      if (h === null || (!r0 && (tl === null || fh === null))) { items.push({ name, sub: sub + ' · yükleniyor…', icon, end: null, pick }); return; }
+      const c = h && h.c, t0d = Math.floor(t0 / 864e5);
+      let i = -1; if (c) for (let j = 0; j < h.t.length; j++) { if (h.t[j] <= t0d) i = j; else break; }
+      const p0 = i >= 0 ? c[i] : null, p1 = pNow || (c ? c[c.length - 1] : null);
+      items.push({ name, sub: p0 && p1 && r0 && rNow ? sub : sub + ' · bu dönem için veri yok', icon, end: p0 && p1 && r0 && rNow ? amt * (p1 / p0) * (r0 / rNow) : null, pick });
+    };
+    const ymEnd = ym => { const [y, m] = ym.split('-').map(Number); return Date.UTC(y, m, 0, 12); };
+    let anyTR = false;
     for (const sym of ycSyms) {
+      if (sym.startsWith('B:')) {
+        anyTR = true; const s = sym.slice(2), x = ycBRow(s);
+        tlItem(`${s} · ${x ? cleanCo(x.n || '') : ''}`, 'Borsa İstanbul', x ? rowLogo(x) : '', ycBH(s), x && x.p, true);
+        continue;
+      }
+      if (sym.startsWith('F:')) {
+        anyTR = true; const c = sym.slice(2), r = ycFRow(c), fp = ycFP(c), nm = `${c} · ${r ? r[1] : ''}`, icon = '<span class="yc-ic fon">F</span>';
+        if (fp === null || (tl === null && fh === null)) { items.push({ name: nm, sub: 'Fon · yükleniyor…', icon, end: null, pick: true }); continue; }
+        // fon fiyatı aylık (KAP raporları): yatırım ayından önceki ay sonu → son ay sonu
+        const M = fpRows(fp), d0 = new Date(t0), ym0 = `${d0.getUTCFullYear()}-${String(d0.getUTCMonth() + 1).padStart(2, '0')}`;
+        const b = [...M].reverse().find(x => x[0] < ym0), e = M[M.length - 1];
+        const fr0 = b ? fxAt(ymEnd(b[0])) : null, fr1 = e ? (fxAt(ymEnd(e[0])) || rNow) : null;
+        const ok = b && e && b !== e && fr0 && fr1;
+        const ml = ym => { const [y, m] = ym.split('-'); return `${['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][+m - 1]} ${y}`; };
+        items.push({ name: nm, sub: ok ? `Fon · ${ml(b[0])} sonu → ${ml(e[0])} sonu (aylık rapor fiyatı)` : 'Fon · bu dönem için veri yok', icon, end: ok ? amt * (e[3] / b[3]) * (fr0 / fr1) : null, pick: true });
+        continue;
+      }
       const sr = us.bySym.get(sym);
       if (sr) fromRet(`${sym} · ${cleanCo(sr[1])}`, sym, sr[3] === 'E' ? 'ETF' : 'Hisse', logo(sym, false, 'sm'), true);
     }
     if (!ycSyms.includes('SPY')) fromRet('S&P 500', 'SPY', 'SPY fonu üzerinden', logo('SPY', false, 'sm'));
     if (!ycSyms.includes('QQQ')) fromRet('Nasdaq 100', 'QQQ', 'QQQ fonu üzerinden', logo('QQQ', false, 'sm'));
+    if ((anyTR || area === 'bist' || area === 'fon') && !ycSyms.includes('B:XU100')) { const x = ycBRow('XU100'); if (!mkt.bist) loadBist().then(ycCalc); tlItem('BIST 100', 'Borsa İstanbul endeksi, dolar bazında', '<span class="yc-ic try">BIST</span>', ycBH('XU100'), x && x.p); }
     const g0 = priceAt(paxg, t0), g1 = prices.PAXG?.p || kNow(paxg);
     if (g0 && g1) items.push({ name: 'Altın', sub: 'ons fiyatı (PAXG)', icon: '<span class="yc-ic gold">Au</span>', end: amt * g1 / g0 });
     else if (paxg === null && perOf('GLD', ycPer) == null) items.push({ name: 'Altın', sub: 'yükleniyor…', icon: '<span class="yc-ic gold">Au</span>', end: null });
@@ -4280,7 +4352,7 @@ function ycCalc() {
     const b0 = priceAt(btc, t0), b1 = prices.BTC?.p || kNow(btc);
     if (b0 && b1) items.push({ name: 'Bitcoin', sub: 'BTC', icon: logo('BTC', true, 'sm'), end: amt * b1 / b0 });
     items.push({ name: 'Dolar (nakit)', sub: 'kenarda tutsaydınız', icon: '<span class="yc-ic usd">$</span>', end: amt });
-    const r0 = priceAt(tl, t0), r1 = usdtry || kNow(tl);
+    const r1 = rNow;
     if (r0 && r1) items.push({ name: 'Türk lirası', sub: `${F[0].format(amt * r0)} ₺ olarak tutsaydınız`, icon: '<span class="yc-ic try">₺</span>', end: amt * r0 / r1 });
     const cpi = mkt.perf?.cpi || [];
     const d0 = new Date(t0), ym0 = `${d0.getUTCFullYear()}-${String(d0.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -4305,7 +4377,9 @@ let ycT = 0;
 $('#ycAmt').addEventListener('input', () => { clearTimeout(ycT); ycT = setTimeout(ycCalc, 400); });
 $('#ycAddBtn').addEventListener('click', ycAdd);
 $('#ycSym').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ycAdd(); } });
-$('#ycSym').addEventListener('change', () => { if (us.bySym.get($('#ycSym').value.trim().toUpperCase())) ycAdd(); });
+$('#ycSym').addEventListener('change', () => { const v = $('#ycSym').value.trim().toUpperCase(); if (ycKind === 'u' ? us.bySym.get(v) : ycKind === 'b' ? ycBRow(v) : ycFRow(v)) ycAdd(); });
+$('#ycKind').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) ycKindSet(b.dataset.k); });
+document.addEventListener('pvx:area', () => { const k = { bist: 'b', fon: 'f', us: 'u', etf: 'u' }[area]; if (k && k !== ycKind) ycKindSet(k); });
 $('#ycSyms').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (!b) return; ycSyms = ycSyms.filter(x => x !== b.dataset.s); ycMsg = ''; ycChips(); ycCalc(); });
 ycChips();
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { usReady.then(ycCalc); o.disconnect(); } }, { rootMargin: '400px 0px' }).observe($('#yatirsaydin'));

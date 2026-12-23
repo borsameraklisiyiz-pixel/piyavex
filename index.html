@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=224e1b94">
+<link rel="stylesheet" href="css/style.css?v=ecc29b86">
 </head>
 <body>
 
@@ -293,10 +293,10 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   <div class="wrap">
     <div class="sec-head">
       <h2>En Çok Yükselenler ve Düşenler</h2>
-      <p>Borsa İstanbul, yatırım fonları, ABD borsası, ETF’ler ve kripto paralar: her birinden en çok yükselen 5 ve en çok düşen 5. Satıra tıklayın, sayfası açılsın.</p>
+      <p>Borsa İstanbul, yatırım fonları, ABD borsası, ETF’ler ve kripto paralar: her birinde günün kazananları ve kaybedenleri. Satıra tıklayın, sayfası açılsın.</p>
     </div>
-    <div class="mva-grid" id="mvGrid"><p class="note">Veriler yükleniyor…</p></div>
-    <p class="note mva-hint">Yana kaydırarak diğer piyasaları görün.</p>
+    <div class="mv2-tabs" id="mvTabs" role="tablist" aria-label="Piyasa"></div>
+    <div class="mv2" id="mvGrid"><p class="note">Veriler yükleniyor…</p></div>
   </div>
 </section>
 
@@ -481,7 +481,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <button type="button" data-t="ath">Tüm zamanların zirvesinden</button>
       <button type="button" data-t="l52">52 hafta dibinden yükseliş</button>
       <button type="button" data-t="ka" data-area="us">Kim aldı, kim sattı?</button>
-      <button type="button" data-t="yc" data-area="us etf">1.000 $ yatırsaydınız</button>
+      <button type="button" data-t="yc">1.000 $ yatırsaydınız</button>
       <button type="button" data-t="ipo">Yeni halka arzlar</button>
     </div>
     <div class="panel rk-panel" id="rkRank" hidden>
@@ -532,17 +532,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- 1000 $ CALCULATOR -->
-<section class="band yc" id="yatirsaydin" data-area="us etf">
+<section class="band yc" id="yatirsaydin">
   <div class="wrap">
     <div class="sec-head">
       <h2>1.000 $ Yatırsaydınız Bugün Ne Olurdu?</h2>
-      <p>En fazla 5 hisse ya da ETF seçin; altın, gümüş, bitcoin, dolar, Türk lirası ve enflasyonla karşılaştırın.</p>
+      <p>En fazla 5 ABD hissesi, ETF, Borsa İstanbul hissesi ya da yatırım fonu seçin; altın, gümüş, bitcoin, dolar, Türk lirası ve enflasyonla karşılaştırın.</p>
     </div>
     <div class="panel yc-panel">
       <div class="yc-tools">
         <label>Tutar ($)<input id="ycAmt" type="number" inputmode="decimal" min="1" step="100" value="1000"></label>
-        <div class="yc-symbox"><label for="ycSym">Hisse ya da ETF (en fazla 5)</label>
-          <div class="yc-add"><input id="ycSym" list="symList" placeholder="AAPL, MSFT…" autocomplete="off" spellcheck="false"><button class="btn small" id="ycAddBtn" type="button">Ekle</button></div></div>
+        <div class="yc-symbox"><label for="ycSym">Ne eklensin? (en fazla 5)</label>
+          <div class="chips sm yc-kind" id="ycKind" role="group" aria-label="Tür"><button type="button" data-k="u" class="on">ABD hisse / ETF</button><button type="button" data-k="b">Borsa İstanbul</button><button type="button" data-k="f">Fon</button></div>
+          <div class="yc-add"><input id="ycSym" list="symList" placeholder="AAPL, MSFT, SPY…" autocomplete="off" spellcheck="false"><datalist id="ycBList"></datalist><datalist id="ycFList"></datalist><button class="btn small" id="ycAddBtn" type="button">Ekle</button></div></div>
         <div><span class="yc-lbl">Ne zaman yatırsaydınız?</span><div class="chips" id="ycPer" role="group" aria-label="Dönem"><button data-p="1A">1 ay önce</button><button data-p="3A" class="on">3 ay önce</button><button data-p="5A">5 ay önce</button><button data-p="1Y">1 yıl önce</button><button data-p="5Y">5 yıl önce</button></div></div>
       </div>
       <div class="yc-syms" id="ycSyms" aria-live="polite"></div>
@@ -1063,6 +1064,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=df0d7b10"></script>
+<script src="js/app.min.js?v=145c5602"></script>
 </body>
 </html>
