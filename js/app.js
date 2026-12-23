@@ -2927,13 +2927,16 @@ function renderMovers() {
   }
   const T = [
     ['b', 'Hisseler', nm(bi), 'Borsa İstanbul · bugün', ['#borsa', 'bist', 'Tüm hisseler']],
-    ['t', 'Fonlar', fo, ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay', ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
+    ['t', 'Fonlar', fo, (ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay') + (be.length < 4 ? ' · emeklilik (BES) fonlarının getirileri yalnızca TEFAS’ta' : ''), ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
     ['e', 'BES', be, ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
     ['u', 'Yabancı Hisseler', nm(st), 'ABD borsası (Nasdaq, NYSE) · bugün', ['#borsa', 'us', 'Tüm ABD hisseleri']],
     ['f', 'ETF', nm(et), 'Büyük ve likit, kaldıraçsız ETF’ler · bugün', ['#borsa', 'etf', 'Tüm ETF’ler']],
     ['c', 'Kriptolar', cr, 'İlk 200 coin · son 24 saat', ['#kripto', 'kripto', 'Tüm kripto paralar']]
   ];
+  // BES: emeklilik fonlarının getirisi yalnızca TEFAS'ta; okunabilen veri yoksa sekme gösterilmez
+  if (be.length < 4) T.splice(T.findIndex(t => t[0] === 'e'), 1);
   if (!mvT) mvT = { bist: 'b', fon: 't', us: 'u', etf: 'f', kripto: 'c' }[area] || 'b';
+  if (!T.some(t => t[0] === mvT)) mvT = 't';
   $('#mvTabs').innerHTML = T.map(t => `<button type="button" role="tab" data-t="${t[0]}" class="${t[0] === mvT ? 'on' : ''}" aria-selected="${t[0] === mvT}">${t[1]}</button>`).join('');
   const cur = T.find(t => t[0] === mvT) || T[0];
   const kind = cur[0] === 'e' ? 't' : cur[0] === 'f' ? 'u' : cur[0], fund = kind === 't';
@@ -2990,7 +2993,9 @@ new MutationObserver(renderUsPrices).observe($('#uRows'), { childList: true });
 const FAV_KEY = 'pvx-fav';
 const FAV_DEF = ['f:XU100', 'f:XU030', 'x:SPX', 'x:NDX', 'x:EURTRY', 'x:USDTRY', 'x:XAUTRYG', 'b:ASELS', 'b:GARAN', 'b:THYAO', 'u:AAPL', 'u:NVDA', 'u:SPY', 'c:BTC'];
 const FX_NAME = { USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', GBPTRY: 'Sterlin/TL', EURUSD: 'Euro/Dolar', XAUTRYG: 'Gram altın', XAGTRYG: 'Gram gümüş', GOLD: 'Altın (ons)', SILVER: 'Gümüş (ons)', UKOIL: 'Brent petrol', USOIL: 'WTI petrol', DXY: 'Dolar endeksi', US10Y: 'ABD 10 yıllık faiz', SPX: 'S&P 500', NDX: 'Nasdaq 100', DJI: 'Dow Jones', IXIC: 'Nasdaq Bileşik', RUT: 'Russell 2000', VIX: 'VIX (korku endeksi)' };
-const FX_TV = { EURUSD: 'FX:', GOLD: 'TVC:', SILVER: 'TVC:', UKOIL: 'TVC:', USOIL: 'TVC:', DXY: 'TVC:', US10Y: 'TVC:', SPX: 'SP:', NDX: 'NASDAQ:', DJI: 'DJ:', IXIC: 'NASDAQ:', RUT: 'TVC:', VIX: 'CBOE:' };
+const FX_TV = { EURUSD: 'FX:', IXIC: 'NASDAQ:' };
+// gömülü TradingView araçlarında TVC / SP / DJ / CBOE verisi gösterilmiyor: gösterilebilen karşılıkları
+const FX_TVS = { GOLD: 'OANDA:XAUUSD', SILVER: 'OANDA:XAGUSD', UKOIL: 'OANDA:BCOUSD', USOIL: 'OANDA:WTICOUSD', DXY: 'CAPITALCOM:DXY', US10Y: 'OANDA:USB10YUSD', SPX: 'FOREXCOM:SPXUSD', NDX: 'FOREXCOM:NSXUSD', DJI: 'FOREXCOM:DJI', RUT: 'FOREXCOM:US2000', VIX: 'CAPITALCOM:VIX' };
 let favs = (() => { try { const a = JSON.parse(localStorage.getItem(FAV_KEY)); if (Array.isArray(a)) return a; } catch { /* yok */ } return FAV_DEF.slice(); })();
 let favEdit = false;
 (() => {
@@ -3210,7 +3215,7 @@ $('#favPanel').addEventListener('click', e => {
     else if (t === 'b' || t === 'f') openBist(s);
     else if (t === 'u') openSym(s);
     else if (t === 'c') openChart(`BINANCE:${s}USDT`);
-    else openChart((FX_TV[s] || 'FX_IDC:') + s);
+    else openChart(FX_TVS[s] || (FX_TV[s] || 'FX_IDC:') + s);
     if (innerWidth < 1500) favOpen(false);
   }
 });
@@ -4385,7 +4390,7 @@ ycChips();
 new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { usReady.then(ycCalc); o.disconnect(); } }, { rootMargin: '400px 0px' }).observe($('#yatirsaydin'));
 
 /* ======================= ETF sayfası: dönem getirileri ve grafikte karşılaştırma ======================= */
-const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['TVC:GOLD', 'Altın'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['FX_IDC:USDTRY', 'USD/TRY'], ['BIST:XU100', 'BIST 100']];
+const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['OANDA:XAUUSD', 'Altın'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['FX_IDC:USDTRY', 'USD/TRY'], ['BIST:XU100', 'BIST 100']];
 let eCmpOn = new Set();
 function etfChart(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E'];
@@ -4791,7 +4796,7 @@ function gsOpenItem(o) {
   if (t === 'b' || t === 'f') openBist(s);
   else if (t === 'u') openSym(s);
   else if (t === 'c') openChart(`BINANCE:${s}USDT`);
-  else openChart((FX_TV[s] || 'FX_IDC:') + s);
+  else openChart(FX_TVS[s] || (FX_TV[s] || 'FX_IDC:') + s);
   gsClose();
 }
 function gsClose() {
@@ -4864,7 +4869,7 @@ const bxQ = k => { const v = mkt.bist?.q?.[k]; return v && [v[0], v[1]]; };
 const cQ = k => prices[k] && [prices[k].p, prices[k].c];
 const HPA = {
   bist: [['BIST 100', () => bxQ('XU100'), 'BIST:XU100', ''], ['BIST 30', () => bxQ('XU030'), 'BIST:XU030', ''], ['Dolar/TL', () => mkt.bist?.fx?.USDTRY, 'BIST:USDTRY', '₺'], ['Euro/TL', () => mkt.bist?.fx?.EURTRY, 'BIST:EURTRY', '₺'],
-    ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺'], ['Gram gümüş', () => mkt.bist?.fx?.XAGTRYG, 'TVC:SILVER', '₺'], ['Ons altın', () => mkt.bist?.fx?.GOLD, 'TVC:GOLD', '$'], ['Bitcoin', () => cQ('BTC'), 'BINANCE:BTCUSDT', '$']],
+    ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺'], ['Gram gümüş', () => mkt.bist?.fx?.XAGTRYG, 'OANDA:XAGUSD', '₺'], ['Ons altın', () => mkt.bist?.fx?.GOLD, 'OANDA:XAUUSD', '$'], ['Bitcoin', () => cQ('BTC'), 'BINANCE:BTCUSDT', '$']],
   us: [['SPY · S&P 500', () => usQ('SPY'), 'FOREXCOM:SPXUSD', '$'], ['QQQ · Nasdaq', () => usQ('QQQ'), 'FOREXCOM:NSXUSD', '$'], ['DIA · Dow Jones', () => usQ('DIA'), 'FOREXCOM:DJI', '$'], ['IWM · Russell', () => usQ('IWM'), 'AMEX:IWM', '$']],
   etf: [['SPY · S&P 500', () => usQ('SPY'), 'AMEX:SPY', '$'], ['QQQ · Nasdaq 100', () => usQ('QQQ'), 'NASDAQ:QQQ', '$'], ['GLD · Altın', () => usQ('GLD'), 'AMEX:GLD', '$'], ['TLT · ABD tahvili', () => usQ('TLT'), 'NASDAQ:TLT', '$']],
   fon: [['GLDTR · Altın fonu', () => bxQ('GLDTR'), 'B:GLDTR', '₺'], ['GMSTR · Gümüş fonu', () => bxQ('GMSTR'), 'B:GMSTR', '₺'], ['USDTR · Dolar fonu', () => bxQ('USDTR'), 'B:USDTR', '₺'], ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺']],
@@ -4894,9 +4899,9 @@ const AREAS = ['bist', 'us', 'etf', 'fon', 'kripto'];
 var AREA_TABS = { bist: ['H', 'X', 'S'], fon: ['E', 'S'], us: ['H', 'S'], etf: ['E', 'S'], kripto: ['S'] };
 const AREA_MKT = { bist: 'bist', fon: 'bist', us: 'us', etf: 'us', kripto: 'kripto' };
 const AREA_TAPE = {
-  bist: [['FX_IDC:USDTRY', 'Dolar/TL'], ['FX_IDC:EURTRY', 'Euro/TL'], ['FX_IDC:XAUTRYG', 'Gram altın'], ['FX_IDC:XAGTRYG', 'Gram gümüş'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:UKOIL', 'Brent petrol'], ['TVC:TR10Y', 'TR 10 yıllık tahvil'], ['FX:EURUSD', 'Euro/Dolar']],
-  us: [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['TVC:DXY', 'Dolar endeksi'], ['TVC:US10Y', 'ABD 10 yıllık tahvil'],
-    ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'], ['TVC:GOLD', 'Altın (ons)'], ['TVC:USOIL', 'WTI petrol']],
+  bist: [['FX_IDC:USDTRY', 'Dolar/TL'], ['FX_IDC:EURTRY', 'Euro/TL'], ['FX_IDC:XAUTRYG', 'Gram altın'], ['FX_IDC:XAGTRYG', 'Gram gümüş'], ['OANDA:XAUUSD', 'Altın (ons)'], ['OANDA:BCOUSD', 'Brent petrol'], ['FX:EURUSD', 'Euro/Dolar']],
+  us: [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['FOREXCOM:DJI', 'Dow Jones'], ['CAPITALCOM:DXY', 'Dolar endeksi'], ['OANDA:USB10YUSD', 'ABD 10 yıllık tahvil (vadeli)'],
+    ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'], ['OANDA:XAUUSD', 'Altın (ons)'], ['OANDA:WTICOUSD', 'WTI petrol']],
   etf: [['AMEX:SPY', 'SPY · S&P 500'], ['NASDAQ:QQQ', 'QQQ · Nasdaq 100'], ['AMEX:VOO', 'VOO'], ['AMEX:IWM', 'IWM · Russell 2000'], ['AMEX:DIA', 'DIA · Dow Jones'], ['AMEX:GLD', 'GLD · Altın'], ['AMEX:SLV', 'SLV · Gümüş'], ['NASDAQ:TLT', 'TLT · ABD tahvili'],
     ['AMEX:XLK', 'XLK · Teknoloji'], ['AMEX:XLF', 'XLF · Finans'], ['AMEX:XLE', 'XLE · Enerji'], ['AMEX:SCHD', 'SCHD · Temettü'], ['NASDAQ:TQQQ', 'TQQQ'], ['AMEX:ARKK', 'ARKK']],
   kripto: [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB'], ['BINANCE:DOGEUSDT', 'Dogecoin'], ['BINANCE:ADAUSDT', 'Cardano'], ['BINANCE:AVAXUSDT', 'Avalanche'], ['BINANCE:LINKUSDT', 'Chainlink'], ['BINANCE:TONUSDT', 'Toncoin']]
