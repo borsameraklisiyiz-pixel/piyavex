@@ -1970,3 +1970,10 @@ body.col-lock{overflow:hidden}
 @media (max-width:480px){.mv2-t{font-size:13.5px}.mv2-t td,.mv2-t th{padding:8px 5px}.mv2-s small{max-width:110px}.mv2-tabs button{padding:9px 11px;font-size:14px}}
 
 @media (max-width:640px){.lw-draw{width:30px}.lw-draw button{width:28px;height:28px}.lw-draw svg{width:17px;height:17px}.lw-mid{gap:2px}}
+
+.lw-cur{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.lw-cur button{border:0;background:none;color:var(--mute);font:700 12px "Plus Jakarta Sans",sans-serif;padding:5px 9px;cursor:pointer;min-height:0;white-space:nowrap}
+.lw-cur button.on{background:var(--soft);color:var(--bord)}
+
+.lw-top .lw-alm{margin-left:auto}
+.lw-top .lw-alm~.lw-btn{margin-left:0}

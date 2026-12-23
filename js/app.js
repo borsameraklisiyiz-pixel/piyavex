@@ -167,8 +167,9 @@ const chart = sym => {
   document.getElementById('tvChart').classList.remove('fch-on');
   { const b = document.getElementById('tvChart'); b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } }
   tv('tvChart', 'advanced-chart', {
-    autosize: true, symbol: sym, interval: '60', timezone: 'Europe/Istanbul', theme: THM(), style: '1',
-    allow_symbol_change: false, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
+    autosize: true, symbol: sym, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', locale: 'tr',
+    allow_symbol_change: true, hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true,
+    calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
   });
 };
 /* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
@@ -3933,7 +3934,7 @@ function lwKill(box) {
 }
 // canlı fiyat: grafiği baştan kurmadan son mumu günceller (kullanıcının yakınlaştırması bozulmaz)
 async function lwLive(box) {
-  const st = box._bc, L = box._lw; if (!st || !st.lw || !L || !L.main || L.pct || L.mode === 'ha' || (st.ind || []).length) return;
+  const st = box._bc, L = box._lw; if (!st || !st.lw || !L || !L.main || L.pct || L.mode === 'ha' || (st.ind || []).length || st.cur === 'USD') return;
   const b = await lwBars(st.sym, st.iv); if (!b || !L.bars || box._lw !== L) return;
   const x = b[b.length - 1], p = L.bars[L.bars.length - 1];
   if (x.time < p.time || b.length > L.bars.length + 1) return;
@@ -3951,13 +3952,17 @@ async function lwShow(box, sym, o) {
   const st = box._bc = box._lwSt = {
     sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
     fund: !!o.fund, iv: o.fund ? 'A' : sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1A')),
-    mode: store.get('pvx.bcMode', 'mum'), ind: store.get('pvx.bcInd', [])
+    mode: store.get('pvx.bcMode', 'mum'), ind: store.get('pvx.bcInd', []), cur: store.get('pvx.lwCur', 'TL')
   };
+  st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
   box.innerHTML = `<div class="lw"><div class="lw-top">
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
       ${bcIndMenu(st)}${bcSetMenu()}
+      <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(/^FON:/.test(sym) ? sym : 'BIST:' + sym) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
+      <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
@@ -3965,6 +3970,8 @@ async function lwShow(box, sym, o) {
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
   lwdSetup(box, sym);
+  const cu = $('.lw-cur', box);
+  if (cu) cu.addEventListener('click', e => { const b = e.target.closest('[data-cur]'); if (!b || b.dataset.cur === st.cur) return; st.cur = b.dataset.cur; store.set('pvx.lwCur', st.cur); if (box._dw) { box._dw.list = store.get(box._dw.key(), []); box._dw.sel = -1; } lwDraw(box); });
   $('.lw-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); lwDraw(box); });
   $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
   $('.lw-rng', box).addEventListener('click', e => {
@@ -3972,6 +3979,19 @@ async function lwShow(box, sym, o) {
     st.rng = r[0];
     if (st.fund) { lwDraw(box); return; }
     st.iv = st.noIntra && lwIntra(r[3]) ? 'G' : r[3]; store.set('pvx.lwRng', st.rng); store.set('pvx.lwIv', st.iv); lwDraw(box);
+  });
+  $('.lw-shot', box).addEventListener('click', () => {
+    const L = box._lw; if (!L || !L.chart) return;
+    try {
+      const cv = L.chart.takeScreenshot(), D = box._dw;
+      // çizimleri de resme ekle
+      const done = () => { const a = document.createElement('a'); a.download = `${bcNameOf(st.sym).replace(/[^\wğüşöçıİĞÜŞÖÇ -]/g, '')}-grafik.png`; a.href = cv.toDataURL('image/png'); a.click(); };
+      if (D && D.svg && D.svg.innerHTML && !D.hide) {
+        const x = new XMLSerializer().serializeToString(D.svg), im = new Image();
+        im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, D.svg.clientWidth * (cv.width / ($('.lw-plot', box).clientWidth || cv.width)), D.svg.clientHeight * (cv.width / ($('.lw-plot', box).clientWidth || cv.width))); done(); };
+        im.onerror = done; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'));
+      } else done();
+    } catch { /* yok */ }
   });
   $('.lw-fs', box).addEventListener('click', () => {
     const fs = document.fullscreenElement;
@@ -4001,6 +4021,35 @@ async function lwShow(box, sym, o) {
   $$('.lw-rng [data-r]', box).forEach(b => { const r = LW_RNG.find(x => x[0] === b.dataset.r); if (!gi && lwIntra(r[3]) && r[2] <= 5) b.hidden = true; });
   lwDraw(box);
 }
+// TL fiyatlı semboller (hisse, endeks, fon) dolar olarak da gösterilebilir
+function lwIsTL(sym) {
+  if (/^FON:/.test(sym)) return true;
+  if (/TRY|^TUFE$/.test(sym)) return false;
+  return !!((mkt.brows || []).some(x => x.s === sym) || /^X[A-Z0-9]{2,5}$/.test(sym));
+}
+// her mum kapanışındaki dolar kuruyla çevrilir (açılış, mumun başındaki kurla)
+async function lwUSD(bars, iv) {
+  const [d, g] = await Promise.all([loadBH('USDTRY').catch(() => null), lwIntra(iv) ? loadGI('USDTRY').catch(() => null) : null]);
+  if (!d && !g) return bars;
+  const at = t => {
+    const tu = t - 10800; // gün içi mum zamanı İstanbul saatiyle
+    if (g && g.T) { let lo = 0, hi = g.T.length - 1; if (tu >= g.T[0]) { while (lo < hi) { const m = (lo + hi + 1) >> 1; if (g.T[m] <= tu) lo = m; else hi = m - 1; } return g.c[lo]; } }
+    if (!d) return null;
+    const day = Math.floor(t / 86400); let lo = 0, hi = d.t.length - 1;
+    if (day < d.t[0]) return d.c[0];
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (d.t[m] <= day) lo = m; else hi = m - 1; }
+    return d.c[lo];
+  };
+  const now = usdtry || (d ? d.c[d.c.length - 1] : null);
+  const out = bars.map((b, i) => {
+    const nx = bars[i + 1], rc = nx ? at(nx.time - 1) : (now || at(b.time)), ro = at(b.time - 1) || rc;
+    if (!rc) return b;
+    const o = b.open / ro, c = b.close / rc;
+    return { ...b, open: o, close: c, high: Math.max(b.high / rc, o, c), low: Math.min(b.low / rc, o, c) };
+  });
+  out.ohlc = bars.ohlc; out.fund = bars.fund; out.hasV = bars.hasV; out.usd = true;
+  return out;
+}
 async function lwDraw(box) {
   const st = box._bc; if (!st || !st.lw) return;
   const LWC = window.LightweightCharts; if (!LWC) return;
@@ -4009,6 +4058,7 @@ async function lwDraw(box) {
   else if (st.noIntra && lwIntra(st.iv)) st.iv = 'G';
   let bars = await lwBars(st.sym, st.iv);
   if (!bars && lwIntra(st.iv)) { st.iv = 'G'; bars = await lwBars(st.sym, 'G'); }
+  if (bars && st.tl && st.cur === 'USD') bars = await lwUSD(bars, st.iv);
   const cmpS = [...st.cmp].filter(s => s !== st.sym);
   const cmpB = await Promise.all(cmpS.map(s => lwBars(s, s === 'TUFE' && lwIntra(st.iv) ? 'G' : st.iv)));
   if (st.tok !== tok || box._bc !== st) return;
@@ -4016,6 +4066,7 @@ async function lwDraw(box) {
   if (!bars) { const w0 = $('.lw-wait', box); if (w0) w0.textContent = `${bcNameOf(st.sym)} için fiyat geçmişi henüz yok.`; return; }
   const wt = $('.lw-wait', box); if (wt) wt.remove();
   $$('.lw-iv [data-iv]', box).forEach(b => b.classList.toggle('on', b.dataset.iv === st.iv));
+  $$('.lw-cur [data-cur]', box).forEach(b => b.classList.toggle('on', b.dataset.cur === st.cur));
   $$('.lw-rng [data-r]', box).forEach(b => b.classList.toggle('on', b.dataset.r === st.rng));
   { const n = (st.ind || []).length, el = $('.bc-indn', box); if (el) el.textContent = n ? ` (${n})` : ''; }
   const cmp = cmpS.map((s, i) => ({ s, b: cmpB[i], col: BC_COL[(i + 1) % BC_COL.length] })).filter(x => x.b);
@@ -4170,12 +4221,13 @@ function lwdL2T(b, l) {
 }
 function lwdSetup(box, sym) {
   const o = store.get('pvx.drwO', {});
-  const D = box._dw = { sym, tool: 'cur', mag: !!o.mag, lock: !!o.lock, hide: !!o.hide, sel: -1, draft: null, list: store.get('pvx.drw.' + sym, []) };
+  const key = () => 'pvx.drw.' + sym + (box._bc && box._bc.cur === 'USD' ? ':USD' : '');
+  const D = box._dw = { sym, key, tool: 'cur', mag: !!o.mag, lock: !!o.lock, hide: !!o.hide, sel: -1, draft: null, list: store.get(key(), []) };
   const plot = $('.lw-plot', box);
   D.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); D.svg.setAttribute('class', 'lw-svg');
   D.cap = document.createElement('div'); D.cap.className = 'lw-cap';
   plot.append(D.svg, D.cap);
-  const save = () => { store.set('pvx.drw.' + sym, D.list.slice(-80)); };
+  const save = () => { store.set(key(), D.list.slice(-80)); };
   const opt = () => store.set('pvx.drwO', { mag: D.mag, lock: D.lock, hide: D.hide });
   const bar = $('.lw-draw', box);
   const paint = () => $$('[data-d]', bar).forEach(b => { const k = b.dataset.d; b.classList.toggle('on', k === D.tool || (k === 'mag' && D.mag) || (k === 'lock' && D.lock) || (k === 'eye' && D.hide)); });
@@ -4322,7 +4374,7 @@ function lwLegend(box, p) {
   if (p && p.time != null) { const t = p.time; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].time <= t) lo = m; else hi = m - 1; } i = lo; }
   const b = bars[i], d = L.disp[i] || b, pv = i ? bars[i - 1].close : b.open, chg = b.close - pv, cp = pv ? chg / pv * 100 : 0;
   const ivT = (LW_IV.find(x => x[0] === st.iv) || [0, ''])[1], cls = chg >= 0 ? 'up-t' : 'down-t';
-  let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}</span>`;
+  let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}${st.tl ? (st.cur === 'USD' ? ' · $' : ' · ₺') : ''}</span>`;
   if (L.pct) {
     h += `<span><i style="background:${BC_COL[0]}"></i><b>${fmtPx(b.close)}</b> <b class="${cls}">${fmtPct(cp)}</b></span>`;
     for (const { x } of L.cser) {
