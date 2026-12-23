@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=a622329a">
+<link rel="stylesheet" href="css/style.css?v=c57310bf">
 </head>
 <body>
 
@@ -109,6 +109,21 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <button type="button" class="gw-lb" id="gwLb" aria-label="Listeyi aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Liste</span></button>
       <span class="gw-sym" id="gwSym"></span>
       <span class="gw-act" id="gwAct"></span>
+      <div class="gw-tools">
+        <div class="gw-pop"><button type="button" class="gw-tb" id="gwGlB" aria-haspopup="true" aria-expanded="false" title="Gösterge adlarının Türkçesi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM13 5h7v14h-7"/><path d="M6.5 9h2M15.5 9h2"/></svg><span>Sözlük</span></button>
+          <div class="gw-menu gw-glm" id="gwGlM" hidden><b>Gösterge sözlüğü</b><input type="search" id="gwGlQ" placeholder="Ara: RSI, moving, ortalama…" aria-label="Gösterge ara"><ul class="gw-gl" id="gwGl"></ul><p class="note">Grafiğin “Göstergeler” penceresindeki İngilizce adların Türkçesi.</p></div></div>
+        <div class="gw-pop"><button type="button" class="gw-tb" id="gwGridB" aria-haspopup="true" aria-expanded="false" title="Ekran düzeni: birden fazla grafik"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg><span>Ekran</span></button>
+          <div class="gw-menu" id="gwGridM" hidden><b>Ekran düzeni</b><div class="gw-grids" id="gwGrids"></div><p class="note">Bir grafiğin başlığına basın, soldaki listeden seçtiğiniz sembol o grafikte açılsın.</p></div></div>
+        <div class="gw-pop"><button type="button" class="gw-tb" id="gwLayB" aria-haspopup="true" aria-expanded="false" title="Düzenleri yönetin: kaydet ve aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Düzenler</span><i aria-hidden="true">▾</i></button>
+          <div class="gw-menu gw-laym" id="gwLayM" hidden>
+            <b>Düzeni kaydet</b>
+            <form class="gw-save" id="gwSaveF" autocomplete="off"><input id="gwSaveN" maxlength="40" placeholder="Düzen adı (ör. BIST sabah)" aria-label="Düzen adı"><button type="submit" class="btn small">Kaydet</button></form>
+            <p class="note gw-savem" id="gwSaveM"></p>
+            <b>Kayıtlı düzenler</b>
+            <ul class="gw-lays" id="gwLays"></ul>
+            <p class="note">Semboller, ekran düzeni, periyot, dönem, grafik türü, göstergeler, TL/USD ve çizimler kaydedilir (Borsa İstanbul ve fon grafiklerinde). ABD, forex ve kripto grafiklerinde sembol kaydedilir. Düzenler bu tarayıcıda saklanır.</p>
+          </div></div>
+      </div>
     </div>
     <div class="gw-chart" id="gwChart"></div>
   </section>
@@ -1127,6 +1142,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=f3021513"></script>
+<script src="js/app.min.js?v=fa51ea8e"></script>
 </body>
 </html>

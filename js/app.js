@@ -3034,8 +3034,8 @@ function favInfo(k) {
 let favTfAsked = false;
 const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
 /* ---- grafik çalışma alanı: solda arama, favoriler ve piyasa listeleri; ortada grafik (tüm piyasalar tek yerde) ---- */
-const GW_FX = [['FX:EURUSD', 'EUR/USD', 'Euro / Dolar'], ['FX:GBPUSD', 'GBP/USD', 'Sterlin / Dolar'], ['FX:USDJPY', 'USD/JPY', 'Dolar / Yen'], ['FX:USDCHF', 'USD/CHF', 'Dolar / İsviçre frangı'], ['FX:AUDUSD', 'AUD/USD', 'Avustralya doları / Dolar'], ['FX:USDCAD', 'USD/CAD', 'Dolar / Kanada doları'], ['FX:NZDUSD', 'NZD/USD', 'Yeni Zelanda doları / Dolar'], ['FX:EURGBP', 'EUR/GBP', 'Euro / Sterlin'], ['FX:EURJPY', 'EUR/JPY', 'Euro / Yen'], ['FX:GBPJPY', 'GBP/JPY', 'Sterlin / Yen'],
-  ['BIST:USDTRY', 'USD/TRY', 'Dolar / Türk lirası'], ['BIST:EURTRY', 'EUR/TRY', 'Euro / Türk lirası'], ['FX_IDC:GBPTRY', 'GBP/TRY', 'Sterlin / Türk lirası'], ['FX_IDC:CHFTRY', 'CHF/TRY', 'İsviçre frangı / Türk lirası'], ['BIST:XAUTRY', 'Gram altın', 'Gram altın / TL'], ['OANDA:XAUUSD', 'XAU/USD', 'Ons altın'], ['OANDA:XAGUSD', 'XAG/USD', 'Ons gümüş'], ['CAPITALCOM:DXY', 'DXY', 'Dolar endeksi'], ['FOREXCOM:SPXUSD', 'S&P 500', 'ABD endeksi'], ['FOREXCOM:NSXUSD', 'Nasdaq 100', 'ABD endeksi'], ['BINANCE:BTCUSDT', 'BTC', 'Bitcoin'], ['BINANCE:ETHUSDT', 'ETH', 'Ethereum']];
+const GW_FXG = [["Başlıca pariteler", [["FX:EURUSD", "EUR/USD", "Euro / Dolar"], ["FX:GBPUSD", "GBP/USD", "Sterlin / Dolar"], ["FX:USDJPY", "USD/JPY", "Dolar / Japon yeni"], ["FX:USDCHF", "USD/CHF", "Dolar / İsviçre frangı"], ["FX:AUDUSD", "AUD/USD", "Avustralya doları / Dolar"], ["FX:USDCAD", "USD/CAD", "Dolar / Kanada doları"], ["FX:NZDUSD", "NZD/USD", "Yeni Zelanda doları / Dolar"]]], ["Türk lirası", [["BIST:USDTRY", "USD/TRY", "Dolar / TL"], ["BIST:EURTRY", "EUR/TRY", "Euro / TL"], ["FX_IDC:GBPTRY", "GBP/TRY", "Sterlin / TL"], ["FX_IDC:CHFTRY", "CHF/TRY", "İsviçre frangı / TL"], ["FX_IDC:JPYTRY", "JPY/TRY", "Japon yeni / TL"], ["FX_IDC:SARTRY", "SAR/TRY", "Suudi riyali / TL"], ["FX_IDC:AUDTRY", "AUD/TRY", "Avustralya doları / TL"], ["FX_IDC:CADTRY", "CAD/TRY", "Kanada doları / TL"], ["FX_IDC:CNYTRY", "CNY/TRY", "Çin yuanı / TL"], ["FX_IDC:RUBTRY", "RUB/TRY", "Rus rublesi / TL"], ["FX_IDC:AEDTRY", "AED/TRY", "BAE dirhemi / TL"], ["FX:EURTRY", "EUR/TRY (FX)", "Euro / TL, piyasa"]]], ["Çapraz pariteler", [["FX:EURGBP", "EUR/GBP", "Euro / Sterlin"], ["FX:EURJPY", "EUR/JPY", "Euro / Yen"], ["FX:GBPJPY", "GBP/JPY", "Sterlin / Yen"], ["FX:EURCHF", "EUR/CHF", "Euro / Frank"], ["FX:AUDJPY", "AUD/JPY", "Avustralya doları / Yen"], ["FX:EURAUD", "EUR/AUD", "Euro / Avustralya doları"], ["FX:EURCAD", "EUR/CAD", "Euro / Kanada doları"], ["FX:GBPCHF", "GBP/CHF", "Sterlin / Frank"], ["FX:CADJPY", "CAD/JPY", "Kanada doları / Yen"], ["FX:CHFJPY", "CHF/JPY", "Frank / Yen"], ["FX:GBPAUD", "GBP/AUD", "Sterlin / Avustralya doları"], ["FX:AUDNZD", "AUD/NZD", "Avustralya / Yeni Zelanda doları"]]], ["Gelişen ülke kurları", [["FX:USDCNH", "USD/CNH", "Dolar / Çin yuanı"], ["FX:USDMXN", "USD/MXN", "Dolar / Meksika pesosu"], ["FX:USDZAR", "USD/ZAR", "Dolar / Güney Afrika randı"], ["FX_IDC:USDINR", "USD/INR", "Dolar / Hindistan rupisi"], ["FX_IDC:USDBRL", "USD/BRL", "Dolar / Brezilya reali"], ["FX_IDC:USDRUB", "USD/RUB", "Dolar / Rus rublesi"], ["FX:USDPLN", "USD/PLN", "Dolar / Polonya zlotisi"], ["FX:USDHUF", "USD/HUF", "Dolar / Macar forinti"], ["FX:USDSEK", "USD/SEK", "Dolar / İsveç kronu"], ["FX:USDNOK", "USD/NOK", "Dolar / Norveç kronu"], ["FX:USDSGD", "USD/SGD", "Dolar / Singapur doları"], ["FX:USDHKD", "USD/HKD", "Dolar / Hong Kong doları"], ["FX_IDC:USDKRW", "USD/KRW", "Dolar / Güney Kore wonu"], ["FX_IDC:USDSAR", "USD/SAR", "Dolar / Suudi riyali"], ["FX_IDC:USDAED", "USD/AED", "Dolar / BAE dirhemi"]]], ["Emtia", [["BIST:XAUTRY", "Gram altın", "Gram altın / TL"], ["OANDA:XAUUSD", "XAU/USD", "Ons altın"], ["OANDA:XAGUSD", "XAG/USD", "Ons gümüş"], ["OANDA:XPTUSD", "XPT/USD", "Platin"], ["OANDA:XPDUSD", "XPD/USD", "Paladyum"], ["OANDA:XCUUSD", "Bakır", "Bakır (USD)"], ["OANDA:BCOUSD", "Brent", "Brent petrol"], ["OANDA:WTICOUSD", "WTI", "Ham petrol (WTI)"], ["OANDA:NATGASUSD", "Doğalgaz", "Doğalgaz (USD)"]]], ["Endeksler", [["CAPITALCOM:DXY", "DXY", "Dolar endeksi"], ["FOREXCOM:SPXUSD", "S&P 500", "ABD"], ["FOREXCOM:NSXUSD", "Nasdaq 100", "ABD"], ["OANDA:US30USD", "Dow Jones", "ABD"], ["OANDA:DE30EUR", "DAX", "Almanya"], ["OANDA:UK100GBP", "FTSE 100", "İngiltere"], ["OANDA:FR40EUR", "CAC 40", "Fransa"], ["OANDA:EU50EUR", "Euro Stoxx 50", "Avrupa"], ["OANDA:JP225USD", "Nikkei 225", "Japonya"], ["OANDA:HK33HKD", "Hang Seng", "Hong Kong"], ["OANDA:CN50USD", "China A50", "Çin"]]], ["Kripto", [["BINANCE:BTCUSDT", "BTC", "Bitcoin"], ["BINANCE:ETHUSDT", "ETH", "Ethereum"], ["BINANCE:SOLUSDT", "SOL", "Solana"], ["BINANCE:XRPUSDT", "XRP", "Ripple"]]]];
+const GW_FX = GW_FXG.flatMap(g => g[1]);
 const GW_MK = [['fav', 'Favoriler'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
 var gw = { mk: 'fav', home: null, t: 0 };
 // favori anahtarından grafik sembolü
@@ -3050,7 +3050,7 @@ function gwSymOf(k) {
 }
 function gwRow(sym, k, name, sub) {
   let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
-  const on = k && favs.includes(k), cur = chSym === sym;
+  const on = k && favs.includes(k), cur = gwCur() === sym;
   const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '';
   const c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
   const ic = x && x.icon ? x.icon : `<span class="gw-ic">${esc(String(name).slice(0, 3))}</span>`;
@@ -3069,7 +3069,7 @@ function gwItems(mk) {
   } else if (mk === 'fon') {
     if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && !r[5] && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).slice(0, 60).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
     else tfInit().then(() => gwList()).catch(() => {});
-  } else if (mk === 'forex') GW_FX.forEach(([sym, n, sub]) => L.push([sym, chKey(sym), n, sub]));
+  } else if (mk === 'forex') GW_FXG.forEach(([g, G]) => { L.push(['#', g]); G.forEach(([sym, n, sub]) => L.push([sym, chKey(sym), n, sub])); });
   else if (mk === 'kripto') Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 60).forEach(s => L.push([`BINANCE:${s}USDT`, 'c:' + s, s, coinName(s)]));
   return L;
 }
@@ -3085,36 +3085,149 @@ function gwList() {
     h = fx.concat(r).join('') || `<li class="gw-none">${(mkt.brows || []).length ? 'Bulunamadı.' : 'Liste yükleniyor…'}</li>`;
   } else {
     const L = gwItems(gw.mk);
-    h = L.map(x => gwRow(...x)).join('') || `<li class="gw-none">${gw.mk === 'fav' ? 'Favori listeniz boş. Aramadan ya da listelerden ☆ ile ekleyin.' : 'Liste yükleniyor…'}</li>`;
+    h = L.map(x => x[0] === '#' ? `<li class="gw-gh">${esc(x[1])}</li>` : gwRow(...x)).join('') || `<li class="gw-none">${gw.mk === 'fav' ? 'Favori listeniz boş. Aramadan ya da listelerden ☆ ile ekleyin.' : 'Liste yükleniyor…'}</li>`;
   }
   const st = box.scrollTop; box.innerHTML = `<ul>${h}</ul>`; box.scrollTop = st;
 }
 function gwHead() {
-  const k = chKey(chSym); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
-  const fx = GW_FX.find(f => f[0] === chSym);
-  const nm = fx ? fx[1] : x ? x.s : String(chSym || '').replace(/^[A-Z_]+:/, '');
+  const cs = gwCur(), k = chKey(cs); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
+  const fx = GW_FX.find(f => f[0] === cs);
+  const nm = fx ? fx[1] : x ? x.s : String(cs || '').replace(/^[A-Z_]+:/, '');
   $('#gwSym').innerHTML = `<b>${esc(nm)}</b>${x && x.n && x.n !== nm ? `<small>${esc(x.n)}</small>` : fx ? `<small>${esc(fx[2])}</small>` : ''}`;
   $('#gwAct').innerHTML = k ? `<button type="button" class="gw-st big${favs.includes(k) ? ' on' : ''}" data-gk="${esc(k)}" title="Favoriler">${favs.includes(k) ? '★<em> Favorilerde</em>' : '☆<em> Favorilere ekle</em>'}</button><button type="button" class="gw-al" data-chalm="${esc(k)}" title="Fiyat alarmı kur">🔔 Alarm</button>` : '';
 }
-function gwGo(sym) { chart(sym); $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym)); gwHead(); gwList(); if (innerWidth <= 860) $('#gw').classList.remove('side-on'); }
+function gwGo(sym) { gwShow(gw.act, sym); if (!gw.act) $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym)); gwHead(); gwList(); if (innerWidth <= 860) $('#gw').classList.remove('side-on'); }
 function gwOpen(sym) {
   const g = $('#gw'), c = $('#tvChart'); if (!g || !c) return;
   if (g.hidden) {
     gw.home = c.parentElement; gw.next = c.nextSibling;
-    $('#gwChart').appendChild(c); g.hidden = false; document.body.classList.add('noscroll');
+    g.hidden = false; document.body.classList.add('noscroll'); gwBuild(c);
     bvStart(); loadBist().then(gwList); usReady.then(gwList); tfInit().then(gwList).catch(() => {});
     gw.t = setInterval(() => { if (!$('#gw').hidden && !$('#gwQ').matches(':focus')) gwList(); }, 5000);
     if (innerWidth > 860) g.classList.add('side-on');
     if (location.hash !== '#grafik') history.replaceState(null, '', '#grafik');
   }
-  gwGo(sym || chSym || 'BIST:XU100');
+  gw.act = 0; gwGo(sym || chSym || 'BIST:XU100');
 }
 function gwClose() {
   const g = $('#gw'), c = $('#tvChart'); if (!g || g.hidden) return;
   g.hidden = true; document.body.classList.remove('noscroll'); clearInterval(gw.t);
+  gwTear();
   if (gw.home) gw.home.insertBefore(c, gw.next && gw.next.parentNode === gw.home ? gw.next : null);
   chart(chSym);
   if (location.hash === '#grafik') history.replaceState(null, '', location.pathname + location.search);
+}
+/* çoklu grafik: ekran düzeni (1, 2, 3, 4 grafik) ve kayıtlı düzenler */
+const GW_GRIDS = [['1', 1, 'Tek grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/>'], ['2v', 2, 'Yan yana iki grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>'], ['2h', 2, 'Alt alta iki grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/>'], ['3', 3, 'Üç grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16M13 12h8"/>'], ['4', 4, 'Dört grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>']];
+const GW_DEF = ['BIST:XU100', 'FOREXCOM:SPXUSD', 'BINANCE:BTCUSDT', 'FX:EURUSD', 'OANDA:XAUUSD'];
+var lwPre = {};
+gw.grid = store.get('pvx.gwGrid', '1'); gw.panes = store.get('pvx.gwPanes', []); gw.act = 0;
+const gwCur = () => gw.act ? gw.panes[gw.act] : chSym;
+const gwN = () => (GW_GRIDS.find(g => g[0] === gw.grid) || GW_GRIDS[0])[1];
+const gwEl = i => i ? document.getElementById('gwP' + i) : document.getElementById('tvChart');
+function gwName(sym) {
+  const fx = GW_FX.find(f => f[0] === sym); if (fx) return fx[1];
+  const k = chKey(sym); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
+  return x && x.s ? x.s : String(sym || '').replace(/^[A-Z_]+:/, '').replace(/USDT$/, '');
+}
+function gwTvCfg(sym) {
+  return { autosize: true, symbol: sym, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', locale: 'tr', allow_symbol_change: true, hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true, calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com' };
+}
+function gwShow(i, sym) {
+  gw.panes[i] = sym;
+  if (!i) chart(sym);
+  else {
+    const el = gwEl(i); if (!el) return;
+    el._bcTok = (el._bcTok || 0) + 1; lwKill(el); el._bc = null; el._lwSt = null; el.innerHTML = ''; delete el.dataset.tvOn;
+    if (/^BIST:/.test(sym)) bcShow(el.id, sym.slice(5), { cmp: [], list: BC_CMP });
+    else if (/^FON:/.test(sym)) { const tk = el._bcTok; tfInit().catch(() => null).then(() => loadLW()).then(ok => { if (ok && el._bcTok === tk) lwShow(el, sym, { cmp: [], list: ['TUFE', 'XU100', 'USDTRY', 'XAUTRY'], fund: 1 }); }); }
+    else tv(el.id, 'advanced-chart', gwTvCfg(sym));
+  }
+  const h = document.querySelector(`.gw-pane[data-i="${i}"] .gw-ph b`); if (h) h.textContent = gwName(sym);
+  store.set('pvx.gwPanes', gw.panes.slice(0, 4));
+}
+function gwActive(i) {
+  gw.act = i; $$('.gw-pane').forEach(p => p.classList.toggle('act', +p.dataset.i === i));
+  gwHead(); gwList();
+}
+// ekran düzenini kur: ilk bölmede sayfanın ana grafiği (#tvChart) durur, diğerleri ayrı grafiklerdir
+function gwBuild(c, keep) {
+  const box = $('#gwChart'), n = gwN();
+  c = c || gwEl(0);
+  for (let i = 1; i < 4; i++) { const el = gwEl(i); if (el) { lwKill(el); el.innerHTML = ''; } }
+  box.className = 'gw-chart g' + gw.grid;
+  box.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div'); p.className = 'gw-pane' + (i === gw.act ? ' act' : ''); p.dataset.i = i;
+    p.innerHTML = n > 1 ? `<button type="button" class="gw-ph" title="Bu grafiği seçin; listeden seçtiğiniz sembol burada açılır"><span class="gw-pn">${i + 1}</span><b></b><small>seçili</small></button>` : '';
+    if (i === 0) p.appendChild(c); else { const d = document.createElement('div'); d.className = 'tv-chart gw-pc'; d.id = 'gwP' + i; p.appendChild(d); }
+    box.appendChild(p);
+  }
+  if (gw.act >= n) gw.act = 0;
+  $$('.gw-pane').forEach(p => p.classList.toggle('act', +p.dataset.i === gw.act));
+  const h0 = document.querySelector('.gw-pane[data-i="0"] .gw-ph b'); if (h0) h0.textContent = gwName(chSym);
+  for (let i = 1; i < n; i++) {
+    let s = keep && keep[i] || gw.panes[i];
+    if (!s) s = GW_DEF.find(x => x !== chSym && !gw.panes.slice(0, n).includes(x)) || GW_DEF[i];
+    gwShow(i, s);
+  }
+  if (keep && keep[0]) gwShow(0, keep[0]);
+  else if (c.parentElement && gw.home) chart(chSym); // taşınan TradingView çerçevesi yeniden yüklenir
+  gw.panes[0] = chSym;
+  $$('#gwGrids [data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === gw.grid));
+}
+function gwTear() { for (let i = 1; i < 4; i++) { const el = gwEl(i); if (el) { lwKill(el); el.innerHTML = ''; el.remove(); } } gw.act = 0; }
+// ---- kayıtlı düzenler ----
+const gwLays = () => store.get('pvx.layouts', []);
+function gwPaneState(i) {
+  const el = gwEl(i), sym = i ? gw.panes[i] : chSym; if (!el) return { s: sym };
+  const box = el._bc ? el : el.querySelector('.fch-lw'), st = box && box._bc;
+  if (!st || !st.lw) return { s: sym };
+  return { s: sym, iv: st.iv, rng: st.rng, mode: st.mode, ind: (st.ind || []).slice(), cur: st.cur, d: box._dw ? box._dw.list.slice(-80) : [] };
+}
+function gwLayRender() {
+  const L = gwLays();
+  $('#gwLays').innerHTML = L.length ? L.map((l, i) => `<li><button type="button" class="gw-lo" data-lo="${i}"><b>${esc(l.n)}</b><small>${esc(l.p.map(p => gwName(p.s)).join(', '))} · ${esc(new Date(l.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }))}</small></button><button type="button" class="gw-ld" data-ld="${i}" aria-label="${esc(l.n)} düzenini sil" title="Sil">×</button></li>`).join('')
+    : '<li class="note">Henüz kayıtlı düzen yok.</li>';
+}
+function gwSave(name) {
+  const n = gwN(), L = gwLays().filter(l => l.n !== name);
+  L.unshift({ n: name, t: Date.now(), g: gw.grid, a: gw.act, p: Array.from({ length: n }, (_, i) => gwPaneState(i)) });
+  store.set('pvx.layouts', L.slice(0, 30)); gwLayRender();
+}
+function gwLoad(l) {
+  for (const p of l.p) {
+    if (!p.iv) continue;
+    const ls = /^BIST:/.test(p.s) ? p.s.slice(5) : p.s;
+    lwPre[ls] = { iv: p.iv, rng: p.rng, mode: p.mode, ind: p.ind, cur: p.cur };
+    if (p.d) store.set('pvx.drw.' + ls + (p.cur === 'USD' ? ':USD' : ''), p.d);
+  }
+  gw.grid = l.g || '1'; store.set('pvx.gwGrid', gw.grid); gw.act = 0;
+  gwBuild(null, l.p.map(p => p.s));
+  if (l.a && l.a < gwN()) gwActive(l.a); else { gwHead(); gwList(); }
+}
+const GW_GL = [["24-hour volume", "24 saatlik hacim"], ["Accumulation/distribution", "Birikim / dağıtım"], ["Advance-decline line", "Yükselen-düşen çizgisi"], ["Advance-decline ratio", "Yükselen-düşen oranı"], ["Advance-decline ratio (bars)", "Yükselen-düşen oranı (çubuk)"], ["All-time high/low", "Tüm zamanların zirvesi / dibi"], ["Arnaud Legoux moving average", "Arnaud Legoux hareketli ortalaması (ALMA)"], ["Aroon", "Aroon (trend başlangıcı göstergesi)"], ["Aroon oscillator", "Aroon osilatörü"], ["Average daily range", "Ortalama günlük aralık"], ["Average directional index", "Ortalama yön endeksi (ADX)"], ["Average true range", "Ortalama gerçek aralık (ATR, oynaklık)"], ["Awesome oscillator", "Müthiş osilatör (AO)"], ["Balance of power", "Güç dengesi"], ["BBTrend", "Bollinger trend"], ["Bollinger Bands", "Bollinger bantları"], ["Bollinger Bands %b", "Bollinger %B"], ["Bollinger BandWidth", "Bollinger bant genişliği"], ["Bull bear power", "Boğa-ayı gücü"], ["Chaikin money flow", "Chaikin para akışı"], ["Chaikin oscillator", "Chaikin osilatörü"], ["Chande kroll stop", "Chande Kroll zarar durdur"], ["Chande momentum oscillator", "Chande momentum osilatörü"], ["Chop zone", "Kararsız bölge"], ["Choppiness index", "Kararsızlık endeksi"], ["Commodity channel index", "Emtia kanal endeksi (CCI)"], ["Connors RSI", "Connors RSI"], ["Coppock curve", "Coppock eğrisi"], ["Correlation coefficient", "Korelasyon katsayısı"], ["Cumulative volume delta", "Kümülatif hacim farkı"], ["Detrended price oscillator", "Trendden arındırılmış fiyat osilatörü"], ["Directional movement index", "Yön hareket endeksi (DMI)"], ["Donchian channels", "Donchian kanalları"], ["Double EMA", "Çift üstel ortalama (DEMA)"], ["Ease of movement", "Hareket kolaylığı"], ["Elder force index", "Elder kuvvet endeksi"], ["Envelope", "Zarf (ortalama bandı)"], ["Fisher transform", "Fisher dönüşümü"], ["Historical volatility", "Tarihsel oynaklık"], ["Hull moving average", "Hull hareketli ortalaması"], ["Ichimoku cloud", "Ichimoku bulutu"], ["Keltner channels", "Keltner kanalları"], ["Klinger oscillator", "Klinger osilatörü"], ["Know sure thing", "KST momentum göstergesi"], ["Least squares moving average", "En küçük kareler ortalaması"], ["Linear regression channel", "Doğrusal regresyon kanalı"], ["MA cross", "Ortalama kesişimi"], ["Mass index", "Kütle endeksi"], ["McGinley dynamic", "McGinley dinamik ortalaması"], ["Median", "Medyan"], ["Momentum", "Momentum"], ["Money flow index", "Para akışı endeksi (MFI)"], ["Moving average", "Hareketli ortalama"], ["Moving average convergence divergence", "MACD (ortalama yakınsama / ıraksama)"], ["Moving average exponential", "Üstel hareketli ortalama (EMA)"], ["Moving average ribbon", "Hareketli ortalama şeridi"], ["Moving average simple", "Basit hareketli ortalama (SMA)"], ["Moving average weighted", "Ağırlıklı hareketli ortalama (WMA)"], ["Net volume", "Net hacim"], ["On balance volume", "Denge hacmi (OBV)"], ["Open interest", "Açık pozisyon"], ["Parabolic SAR", "Parabolik SAR (dur ve dön)"], ["Pivot points standard", "Standart pivot noktaları"], ["Pivot points high low", "Pivot tepe / dip noktaları"], ["Price oscillator", "Fiyat osilatörü"], ["Price target", "Hedef fiyat"], ["Rank correlation index", "Sıra korelasyon endeksi"], ["Rate of change", "Değişim oranı (ROC)"], ["Relative strength index", "Göreceli güç endeksi (RSI)"], ["Relative vigor index", "Göreceli canlılık endeksi"], ["Relative volatility index", "Göreceli oynaklık endeksi"], ["Relative volume at time", "Aynı saatteki göreceli hacim"], ["Rob Booker - Intraday pivot points", "Gün içi pivot noktaları"], ["Seasonality", "Mevsimsellik"], ["Smoothed moving average", "Düzleştirilmiş hareketli ortalama"], ["SMI ergodic indicator", "SMI ergodik gösterge"], ["Standard deviation", "Standart sapma"], ["Stochastic", "Stokastik"], ["Stochastic momentum index", "Stokastik momentum endeksi"], ["Stochastic RSI", "Stokastik RSI"], ["Supertrend", "Süper trend"], ["Technical ratings", "Teknik derecelendirme (al / sat özeti)"], ["Time weighted average price", "Zaman ağırlıklı ortalama fiyat (TWAP)"], ["Trading sessions", "İşlem seansları"], ["Trend strength index", "Trend gücü endeksi"], ["Triple EMA", "Üçlü üstel ortalama (TEMA)"], ["TRIX", "TRIX (üçlü düzleştirilmiş momentum)"], ["True strength index", "Gerçek güç endeksi (TSI)"], ["Ultimate oscillator", "Nihai osilatör"], ["Up/down volume", "Yükselen / düşen hacim"], ["Visible average price", "Görünen alan ortalama fiyatı"], ["Volatility stop", "Oynaklık zarar durdur"], ["Volume", "Hacim"], ["Volume delta", "Hacim farkı"], ["Volume oscillator", "Hacim osilatörü"], ["Volume profile fixed range", "Sabit aralık hacim profili"], ["Volume profile visible range", "Görünen aralık hacim profili"], ["Volume weighted average price", "Hacim ağırlıklı ortalama fiyat (VWAP)"], ["Volume weighted moving average", "Hacim ağırlıklı hareketli ortalama"], ["Vortex indicator", "Girdap (vortex) göstergesi"], ["Williams alligator", "Williams timsah göstergesi"], ["Williams fractals", "Williams fraktalları"], ["Williams percent range", "Williams %R"], ["Woodies CCI", "Woodie CCI"], ["Zig zag", "Zikzak"]];
+function gwGlRender() { const q = ($('#gwGlQ').value || '').toLocaleLowerCase('tr'); $('#gwGl').innerHTML = GW_GL.filter(([e, t]) => !q || (e + ' ' + t).toLocaleLowerCase('tr').includes(q)).map(([e, t]) => `<li><span>${esc(e)}</span><small>${esc(t)}</small></li>`).join('') || '<li class="note">Bulunamadı.</li>'; }
+$('#gwGlQ').addEventListener('input', gwGlRender);
+$('#gwGlB').addEventListener('click', e => { e.stopPropagation(); const m = $('#gwGlM'), o = m.hidden; $$('.gw-menu').forEach(x => { x.hidden = true; }); m.hidden = !o; e.currentTarget.setAttribute('aria-expanded', o); if (o) { gwGlRender(); $('#gwGlQ').focus(); } });
+$('#gwGrids').innerHTML = GW_GRIDS.map(([k, , t]) => `<button type="button" data-g="${k}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${GW_GRIDS.find(g => g[0] === k)[3]}</svg><small>${t}</small></button>`).join('');
+{
+  const pop = (b, m) => { const o = m.hidden; $$('.gw-menu').forEach(x => { x.hidden = true; }); $$('.gw-tb').forEach(x => x.setAttribute('aria-expanded', false)); m.hidden = !o; b.setAttribute('aria-expanded', o); if (o && m.id === 'gwLayM') { gwLayRender(); $('#gwSaveM').textContent = ''; } };
+  $('#gwGridB').addEventListener('click', e => { e.stopPropagation(); pop(e.currentTarget, $('#gwGridM')); });
+  $('#gwLayB').addEventListener('click', e => { e.stopPropagation(); pop(e.currentTarget, $('#gwLayM')); });
+  document.addEventListener('click', e => { if (!e.target.closest('.gw-pop')) $$('.gw-menu').forEach(x => { x.hidden = true; }); });
+  $('#gwGrids').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; gw.grid = b.dataset.g; store.set('pvx.gwGrid', gw.grid); $('#gwGridM').hidden = true; gwBuild(); gwHead(); gwList(); });
+  $('#gwChart').addEventListener('click', e => { const h = e.target.closest('.gw-ph'); if (h) gwActive(+h.parentElement.dataset.i); });
+  $('#gwSaveF').addEventListener('submit', e => {
+    e.preventDefault(); const n = $('#gwSaveN').value.trim().slice(0, 40);
+    if (!n) { $('#gwSaveM').textContent = 'Önce bir ad yazın.'; return; }
+    gwSave(n); $('#gwSaveN').value = ''; $('#gwSaveM').textContent = `“${n}” kaydedildi.`;
+  });
+  $('#gwLays').addEventListener('click', e => {
+    const d = e.target.closest('[data-ld]'); if (d) { const L = gwLays(); L.splice(+d.dataset.ld, 1); store.set('pvx.layouts', L); gwLayRender(); return; }
+    const o = e.target.closest('[data-lo]'); if (o) { const l = gwLays()[+o.dataset.lo]; if (l) { $('#gwLayM').hidden = true; gwLoad(l); } }
+  });
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !$('#gw').hidden) { e.preventDefault(); pop($('#gwLayB'), $('#gwLayM')); if (!$('#gwLayM').hidden) $('#gwSaveN').focus(); } });
 }
 $('#gwClose').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
 document.querySelector('[data-gwhome]').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
@@ -4051,10 +4164,11 @@ async function lwLive(box) {
 async function lwShow(box, sym, o) {
   lwKill(box);
   const prev = box._lwSt || {}, sameSym = prev.sym === sym;
+  const pr = typeof lwPre !== 'undefined' && lwPre[sym]; if (pr) delete lwPre[sym];
   const st = box._bc = box._lwSt = {
     sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
-    fund: !!o.fund, iv: o.fund ? 'A' : sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1A')),
-    mode: store.get('pvx.bcMode', 'mum'), ind: store.get('pvx.bcInd', []), cur: store.get('pvx.lwCur', 'TL')
+    fund: !!o.fund, iv: o.fund ? 'A' : pr && pr.iv || sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: pr && pr.rng || o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1A')),
+    mode: pr && pr.mode || store.get('pvx.bcMode', 'mum'), ind: pr && pr.ind || store.get('pvx.bcInd', []), cur: pr && pr.cur || store.get('pvx.lwCur', 'TL')
   };
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
@@ -5494,13 +5608,16 @@ let newsArea = '';
 let fxOn = false;
 function fxWidgets() {
   if (fxOn) return; fxOn = true;
-  tv('tvFxCross', 'forex-cross-rates', { width: '100%', height: '100%', currencies: ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'TRY'], isTransparent: true, colorTheme: THM(), locale: 'tr' });
-  tv('tvFxHeat', 'forex-heat-map', { width: '100%', height: '100%', currencies: ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY', 'TRY'], isTransparent: true, colorTheme: THM(), locale: 'tr' });
+  tv('tvFxCross', 'forex-cross-rates', { width: '100%', height: '100%', currencies: ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY', 'TRY', 'SEK', 'NOK', 'ZAR', 'MXN'], isTransparent: true, colorTheme: THM(), locale: 'tr' });
+  tv('tvFxHeat', 'forex-heat-map', { width: '100%', height: '100%', currencies: ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY', 'TRY', 'SEK', 'NOK', 'ZAR', 'MXN', 'PLN', 'HUF', 'SGD', 'HKD', 'INR', 'KRW'], isTransparent: true, colorTheme: THM(), locale: 'tr' });
   tv('tvFxQuotes', 'market-quotes', { width: '100%', height: '100%', isTransparent: true, colorTheme: THM(), locale: 'tr', showSymbolLogo: true, symbolsGroups: [
-    { name: 'Başlıca pariteler', symbols: [['FX:EURUSD', 'EUR/USD'], ['FX:GBPUSD', 'GBP/USD'], ['FX:USDJPY', 'USD/JPY'], ['FX:USDCHF', 'USD/CHF'], ['FX:AUDUSD', 'AUD/USD'], ['FX:USDCAD', 'USD/CAD'], ['FX:NZDUSD', 'NZD/USD']].map(([name, displayName]) => ({ name, displayName })) },
-    { name: 'Türk lirası', symbols: [['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX_IDC:GBPTRY', 'GBP/TRY'], ['FX_IDC:CHFTRY', 'CHF/TRY'], ['FX_IDC:JPYTRY', 'JPY/TRY']].map(([name, displayName]) => ({ name, displayName })) },
-    { name: 'Emtia, endeks ve kripto', symbols: [['OANDA:XAUUSD', 'Altın ons'], ['OANDA:XAGUSD', 'Gümüş ons'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']].map(([name, displayName]) => ({ name, displayName })) },
-    { name: 'Çapraz', symbols: [['FX:EURGBP', 'EUR/GBP'], ['FX:EURJPY', 'EUR/JPY'], ['FX:GBPJPY', 'GBP/JPY'], ['FX:EURCHF', 'EUR/CHF'], ['FX:AUDJPY', 'AUD/JPY']].map(([name, displayName]) => ({ name, displayName })) }
+    { name: "Başlıca pariteler", symbols: [["FX:EURUSD", "EUR/USD"], ["FX:GBPUSD", "GBP/USD"], ["FX:USDJPY", "USD/JPY"], ["FX:USDCHF", "USD/CHF"], ["FX:AUDUSD", "AUD/USD"], ["FX:USDCAD", "USD/CAD"], ["FX:NZDUSD", "NZD/USD"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Türk lirası", symbols: [["FX_IDC:USDTRY", "USD/TRY"], ["FX_IDC:EURTRY", "EUR/TRY"], ["FX_IDC:GBPTRY", "GBP/TRY"], ["FX_IDC:CHFTRY", "CHF/TRY"], ["FX_IDC:JPYTRY", "JPY/TRY"], ["FX_IDC:SARTRY", "SAR/TRY"], ["FX_IDC:AUDTRY", "AUD/TRY"], ["FX_IDC:CADTRY", "CAD/TRY"], ["FX_IDC:CNYTRY", "CNY/TRY"], ["FX_IDC:RUBTRY", "RUB/TRY"], ["FX_IDC:AEDTRY", "AED/TRY"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Çapraz pariteler", symbols: [["FX:EURGBP", "EUR/GBP"], ["FX:EURJPY", "EUR/JPY"], ["FX:GBPJPY", "GBP/JPY"], ["FX:EURCHF", "EUR/CHF"], ["FX:AUDJPY", "AUD/JPY"], ["FX:EURAUD", "EUR/AUD"], ["FX:EURCAD", "EUR/CAD"], ["FX:GBPCHF", "GBP/CHF"], ["FX:CADJPY", "CAD/JPY"], ["FX:CHFJPY", "CHF/JPY"], ["FX:GBPAUD", "GBP/AUD"], ["FX:AUDNZD", "AUD/NZD"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Gelişen ülke kurları", symbols: [["FX:USDCNH", "USD/CNH"], ["FX:USDMXN", "USD/MXN"], ["FX:USDZAR", "USD/ZAR"], ["FX_IDC:USDINR", "USD/INR"], ["FX_IDC:USDBRL", "USD/BRL"], ["FX_IDC:USDRUB", "USD/RUB"], ["FX:USDPLN", "USD/PLN"], ["FX:USDHUF", "USD/HUF"], ["FX:USDSEK", "USD/SEK"], ["FX:USDNOK", "USD/NOK"], ["FX:USDSGD", "USD/SGD"], ["FX:USDHKD", "USD/HKD"], ["FX_IDC:USDKRW", "USD/KRW"], ["FX_IDC:USDSAR", "USD/SAR"], ["FX_IDC:USDAED", "USD/AED"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Emtia", symbols: [["FX_IDC:XAUTRYG", "Gram altın"], ["OANDA:XAUUSD", "XAU/USD"], ["OANDA:XAGUSD", "XAG/USD"], ["OANDA:XPTUSD", "XPT/USD"], ["OANDA:XPDUSD", "XPD/USD"], ["OANDA:XCUUSD", "Bakır"], ["OANDA:BCOUSD", "Brent"], ["OANDA:WTICOUSD", "WTI"], ["OANDA:NATGASUSD", "Doğalgaz"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Endeksler", symbols: [["CAPITALCOM:DXY", "DXY"], ["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["OANDA:US30USD", "Dow Jones"], ["OANDA:DE30EUR", "DAX"], ["OANDA:UK100GBP", "FTSE 100"], ["OANDA:FR40EUR", "CAC 40"], ["OANDA:EU50EUR", "Euro Stoxx 50"], ["OANDA:JP225USD", "Nikkei 225"], ["OANDA:HK33HKD", "Hang Seng"], ["OANDA:CN50USD", "China A50"]].map(([name, displayName]) => ({ name, displayName })) },
+    { name: "Kripto", symbols: [["BINANCE:BTCUSDT", "BTC"], ["BINANCE:ETHUSDT", "ETH"], ["BINANCE:SOLUSDT", "SOL"], ["BINANCE:XRPUSDT", "XRP"]].map(([name, displayName]) => ({ name, displayName })) }
   ] });
 }
 function areaExtra(a) {

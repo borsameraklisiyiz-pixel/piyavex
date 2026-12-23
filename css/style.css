@@ -2040,9 +2040,9 @@ body[data-cmpx="us"] #cmpTabs button{display:inline-flex!important}
 .gw-act{display:flex;gap:6px;margin-left:auto}
 .gw-x{border:0;background:var(--soft);color:var(--ink);width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;flex:none;min-height:0}
 .gw-chart{flex:1;min-height:0;padding:6px 8px 8px;background:var(--card)}
-.gw-chart>.tv-chart{height:100%!important;min-height:0;border-radius:0}
-.gw-chart>.tv-chart.fch-on{height:100%!important;overflow:auto}
-.gw-chart>.tv-chart>.lw{height:100%}
+.gw-pane>.tv-chart{height:100%!important;min-height:0;border-radius:0;flex:1}
+.gw-pane>.tv-chart.fch-on{height:100%!important;overflow:auto}
+.gw-pane>.tv-chart>.lw{height:100%}
 .gw-sclose{display:none}
 @media (max-width:860px){
   .gw-side{position:absolute;inset:0 auto 0 0;z-index:5;width:min(340px,88vw);box-shadow:0 0 40px rgba(0,0,0,.35)}
@@ -2101,3 +2101,58 @@ section.cz:not(.open){display:none!important}
 @media (max-width:480px){.gw-top .gw-home span{display:none}.gw-top .gw-home{padding:7px 9px}}
 
 body[data-area="forex"] #chartTabs [data-s^="FOREXCOM"],body[data-area="forex"] #chartTabs [data-s^="BINANCE"]{order:2}
+
+/* çoklu grafik ve düzenler */
+.gw-chart{display:grid;gap:6px;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.gw-chart.g2v{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.gw-chart.g2h{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.gw-chart.g3{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.gw-chart.g3 .gw-pane[data-i="0"]{grid-row:1 / span 2}
+.gw-chart.g4{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.gw-pane{display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid transparent;border-radius:8px;overflow:hidden}
+.gw-chart:not(.g1) .gw-pane{border-color:var(--line)}
+.gw-chart:not(.g1) .gw-pane.act{border-color:var(--bord);box-shadow:0 0 0 1px var(--bord)}
+.gw-ph{display:flex;align-items:center;gap:7px;flex:none;border:0;border-bottom:1px solid var(--line);background:var(--soft);color:var(--ink);padding:5px 9px;cursor:pointer;text-align:left;min-height:0;font:600 13px "Plus Jakarta Sans",sans-serif}
+.gw-pn{display:grid;place-items:center;width:18px;height:18px;border-radius:4px;background:var(--line);font-size:11px}
+.gw-ph small{display:none;margin-left:auto;color:var(--bord);font-weight:700}
+.gw-pane.act .gw-ph small{display:inline}
+.gw-pane.act .gw-pn{background:var(--bord);color:#fff}
+.gw-tools{display:flex;gap:6px;flex:none}
+.gw-pop{position:relative}
+.gw-tb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px "Plus Jakarta Sans",sans-serif;cursor:pointer;min-height:0}
+.gw-tb:hover,.gw-tb[aria-expanded="true"]{background:var(--soft)}
+.gw-tb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.gw-tb i{font-style:normal;font-size:10px;color:var(--mute)}
+.gw-menu{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:300px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.22);padding:12px;display:flex;flex-direction:column;gap:8px}
+.gw-menu[hidden]{display:none}
+.gw-menu>b{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.gw-grids{display:grid;grid-template-columns:1fr;gap:4px}
+.gw-grids button{display:flex;align-items:center;gap:10px;border:1px solid transparent;background:none;color:var(--ink);border-radius:8px;padding:6px 8px;cursor:pointer;min-height:0;font:600 13.5px "Plus Jakarta Sans",sans-serif;text-align:left}
+.gw-grids button:hover{background:var(--soft)}
+.gw-grids button.on{border-color:var(--bord);background:var(--soft)}
+.gw-grids svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5}
+.gw-grids small{font-size:13px}
+.gw-save{display:flex;gap:6px}
+.gw-save input{flex:1;min-width:0;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 10px;font:500 13.5px "Plus Jakarta Sans",sans-serif}
+.gw-savem:empty{display:none}
+.gw-lays{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+.gw-lays li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line)}
+.gw-lo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;border:0;background:none;color:var(--ink);padding:8px 6px;cursor:pointer;text-align:left;min-height:0;font:inherit}
+.gw-lo:hover{background:var(--soft)}
+.gw-lo b{font-size:14px}.gw-lo small{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.gw-ld{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;padding:4px 8px;min-height:0}
+.gw-ld:hover{color:var(--down)}
+@media (max-width:860px){
+  .gw-chart:not(.g1){display:flex;flex-direction:column;overflow-y:auto}
+  .gw-chart:not(.g1) .gw-pane{flex:none;height:72vh}
+  .gw-tb span{display:none}
+  .gw-menu{position:fixed;left:8px;right:8px;top:56px;width:auto}
+}
+
+.gw-glm{width:340px}
+.gw-glm input{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;padding:8px 10px;font:500 13.5px "Plus Jakarta Sans",sans-serif}
+.gw-gl{list-style:none;margin:0;padding:0;max-height:min(420px,60vh);overflow:auto}
+.gw-gl li{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:6px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
+.gw-gl li span{font-weight:600}
+.gw-gl li small{color:var(--mute);font-size:12px}
+.gw-list li.gw-gh{position:sticky;top:0;z-index:1;background:var(--card);padding:10px 12px 4px;font:700 11.5px "Plus Jakarta Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line)}
