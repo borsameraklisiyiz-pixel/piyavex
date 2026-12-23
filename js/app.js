@@ -5824,23 +5824,22 @@ $('#hubGrid').addEventListener('click', e => {
   if (location.hash) setTimeout(() => fromHash(location.hash), 300);
 }
 document.addEventListener('pvx:area', hubRender);
-/* ziyaret sayacı: her açılışta görüntülenme +1, tarayıcı ilk kez geliyorsa ziyaretçi +1 (Firestore stats/site).
-   Sayı yalnızca site sahibinin tarayıcısında görünür: siteyi bir kez sonuna #sayac ekleyerek açın. */
+/* ziyaret sayacı (counterapi.dev): her açılışta görüntülenme +1, tarayıcı ilk kez geliyorsa ziyaretçi +1.
+   Ziyaretçiye ait hiçbir bilgi gönderilmez. Sayı yalnızca site sahibinin tarayıcısında görünür: siteyi bir kez sonuna #sayac ekleyerek açın. */
 {
-  const FS = 'https://firestore.googleapis.com/v1/projects/piyavex-45bc0/databases/(default)/documents', KEY = 'AIzaSyAdObnnous_nxUVhoiohXhEGialJ6gVWXU', DOC = 'projects/piyavex-45bc0/databases/(default)/documents/stats/site';
+  const CA = 'https://api.counterapi.dev/v1/sinanlafinans-pvx';
   if (location.hash === '#sayac') { store.set('pvx.owner', 1); history.replaceState(null, '', location.pathname + location.search); }
   const owner = !!store.get('pvx.owner', 0), fresh = !store.get('pvx.seen', 0);
-  const show = () => fetch(`${FS}/stats/site?key=${KEY}`).then(r => r.ok ? r.json() : null).then(d => {
-    const el = $('#footStat'); if (!el || !d || !d.fields) return;
-    const n = k => (+((d.fields[k] || {}).integerValue || 0)).toLocaleString('tr-TR');
-    el.innerHTML = `👁 Sitemiz <b>${n('views')}</b> kez görüntülendi · <b>${n('visitors')}</b> farklı ziyaretçi <small>(yalnızca sizin tarayıcınızda görünür)</small>`; el.hidden = false;
-  }).catch(() => {});
-  if (!/localhost|127\.0\.0\.1/.test(location.hostname) && location.protocol === 'https:' && !sessionStorage.getItem('pvx.cnt')) {
-    sessionStorage.setItem('pvx.cnt', '1');
-    const fieldTransforms = [{ fieldPath: 'views', increment: { integerValue: '1' } }]; if (fresh) fieldTransforms.push({ fieldPath: 'visitors', increment: { integerValue: '1' } });
-    fetch(`${FS}:commit?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ transform: { document: DOC, fieldTransforms } }] }) })
-      .then(r => { if (r.ok) store.set('pvx.seen', 1); }).catch(() => {}).then(() => { if (owner) show(); });
-  } else if (owner) show();
+  const get = (k, up) => fetch(`${CA}/${k}/${up ? 'up' : ''}`).then(r => r.ok ? r.json() : null).then(d => d && typeof d.count === 'number' ? d.count : null).catch(() => null);
+  const show = (v, u) => {
+    const el = $('#footStat'); if (!el || v == null) return;
+    el.innerHTML = `👁 Sitemiz <b>${v.toLocaleString('tr-TR')}</b> kez görüntülendi${u != null ? ` · <b>${u.toLocaleString('tr-TR')}</b> farklı ziyaretçi` : ''} <small>(yalnızca sizin tarayıcınızda görünür)</small>`; el.hidden = false;
+  };
+  const live = location.protocol === 'https:' && !/localhost|127\.0\.0\.1/.test(location.hostname);
+  const counted = sessionStorage.getItem('pvx.cnt');
+  if (live && !counted) sessionStorage.setItem('pvx.cnt', '1');
+  const doV = live && !counted, doU = doV && fresh;
+  if (doV || owner) setTimeout(() => Promise.all([get('views', doV), get('visitors', doU)]).then(([v, u]) => { if (doU && u != null) store.set('pvx.seen', 1); if (owner) show(v, u); }), 2500);
 }
 hubRender();
 document.addEventListener('pvx:bist', () => { renderBistHeat(); bcmpRender(); });
