@@ -2321,3 +2321,8 @@ html[data-theme="dark"]{
   .rb-v.top{font-size:17px}
   .rb-h{flex-wrap:wrap}
 }
+
+/* gösterge yazıları TradingView'deki gibi alt alta */
+#tvChart .lw-l2:has(>span),#bChart .lw-l2:has(>span),.gw-pane .lw-l2:has(>span),.fch-lw .lw-l2:has(>span){display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#tvChart .lw-l2>span,#bChart .lw-l2>span,.gw-pane .lw-l2>span,.fch-lw .lw-l2>span{margin:0}
+#tvChart .lw-leg,#bChart .lw-leg,.gw-pane .lw-leg{line-height:1.75}

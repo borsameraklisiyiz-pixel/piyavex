@@ -3198,6 +3198,7 @@ const GW_GRIDS = [['1', 1, 'Tek grafik', '<rect x="3" y="4" width="18" height="1
 const GW_DEF = ['BIST:XU100', 'FOREXCOM:SPXUSD', 'BINANCE:BTCUSDT', 'FX:EURUSD', 'OANDA:XAUUSD'];
 var lwPre = {};
 if (!store.get('pvx.lwV2', 0)) { store.set('pvx.lwIv', 'G'); store.set('pvx.lwRng', '1Y'); store.set('pvx.lwV2', 1); }
+if (!store.get('pvx.lwV3', 0)) { if (store.get('pvx.lwRng', '6A') === '1Y') store.set('pvx.lwRng', '6A'); store.set('pvx.lwV3', 1); }
 gw.grid = store.get('pvx.gwGrid', '1'); gw.panes = store.get('pvx.gwPanes', []); gw.act = 0;
 const gwCur = () => gw.act ? gw.panes[gw.act] : chSym;
 const gwN = () => (GW_GRIDS.find(g => g[0] === gw.grid) || GW_GRIDS[0])[1];
@@ -4262,7 +4263,7 @@ async function lwShow(box, sym, o) {
   const pr = typeof lwPre !== 'undefined' && lwPre[sym]; if (pr) delete lwPre[sym];
   const st = box._bc = box._lwSt = {
     sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
-    fund: !!o.fund, iv: o.fund ? 'A' : pr && pr.iv || sameSym && prev.iv || store.get('pvx.lwIv', 'G'), rng: pr && pr.rng || o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1Y')),
+    fund: !!o.fund, iv: o.fund ? 'A' : pr && pr.iv || sameSym && prev.iv || store.get('pvx.lwIv', 'G'), rng: pr && pr.rng || o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '6A')),
     mode: pr && pr.mode || store.get('pvx.bcMode', 'mum'), ind: pr && pr.ind || store.get('pvx.bcInd', []), cur: pr && pr.cur || store.get('pvx.lwCur', 'TL')
   };
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
@@ -4443,7 +4444,7 @@ async function lwDraw(box) {
   let vol = null;
   if (hasV) {
     vol = add(LWC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
-    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 }, visible: false });
+    ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false });
     vol.setData(bars.map(x => ({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? C.up : C.dn, 0.5) })));
   }
   // karşılaştırma: yüzde ölçeği (TradingView'deki gibi görünen ilk muma göre)
