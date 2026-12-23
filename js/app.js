@@ -3758,7 +3758,12 @@ const BC_IND = [
 const BC_INDF = BC_IND.flatMap(g => g[1]);
 const bcIndOf = k => { const d = BC_INDF.find(x => x[0] === k); if (!d) return d; const c = (store.get('pvx.indCol', {}) || {})[k]; return c ? [d[0], d[1], c] : d; };
 // renk noktasına basınca renk seçici: menüde ve grafiğin üstündeki yazıda
+function lwHid(k) { return (store.get('pvx.indHide', []) || []).includes(k); }
 document.addEventListener('click', e => {
+  const ey = e.target.closest('[data-eye]');
+  if (ey) { e.preventDefault(); e.stopPropagation(); const k = ey.dataset.eye, h = store.get('pvx.indHide', []) || []; store.set('pvx.indHide', h.includes(k) ? h.filter(x => x !== k) : h.concat(k)); $$('.tv-chart,.fch-lw,.fp-lw,[id]').forEach(b => { if (b._lw && b._lwSt && b._lwSt.ind && b._lwSt.ind.includes(k)) lwDraw(b); }); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { e.preventDefault(); e.stopPropagation(); let bx = rm; while (bx && !bx._lwSt && !bx._bc) bx = bx.parentElement; const inp = bx && [...bx.querySelectorAll('.bc-indm input[type=checkbox]')].find(x => x.value === rm.dataset.rm && x.checked); if (inp) { inp.checked = false; inp.dispatchEvent(new Event('change', { bubbles: true })); } return; }
   const sw = e.target.closest('[data-ck]'); if (!sw) return;
   e.preventDefault(); e.stopPropagation();
   const k = sw.dataset.ck, d = bcIndOf(k); if (!d) return;
@@ -4460,7 +4465,7 @@ async function lwDraw(box) {
   const ovS = [], paneS = [];
   if (ind) {
     for (const o2 of ind.ov) {
-      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: !!o2.leg && !o2.dots, priceLineVisible: false });
+      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: !!o2.leg && !o2.dots, priceLineVisible: false, visible: !lwHid(o2.k) });
       s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
     }
     ind.panes.forEach((p, j) => {
@@ -4712,7 +4717,7 @@ function lwLegend(box, p) {
     if (bars.fund) h += `<span class="lw-ohlc">Önceki ay sonu <b class="${cls}">${fmtPx(d.open)}</b> Ay sonu <b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${fmtPct(d.open ? (d.close / d.open - 1) * 100 : 0)}</b></span></div>`;
     else h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
     if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${!b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
-    if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i${bcIndOf(o.k) ? ` data-ck="${o.k}" title="Rengi değiştir"` : ''} style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
+    if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span${lwHid(o.k) ? ' class="hid"' : ''}><i${bcIndOf(o.k) ? ` data-ck="${o.k}" title="Rengi değiştir"` : ''} style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b>${bcIndOf(o.k) ? `<span class="lw-acts"><button type="button" data-eye="${o.k}" title="${lwHid(o.k) ? 'Göster' : 'Gizle'}" aria-label="Gizle veya göster"><svg viewBox="0 0 24 24" aria-hidden="true">${lwHid(o.k) ? '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-2.6 3.1M6.3 7.6A15 15 0 0 0 3 12s4 6 9 6a9 9 0 0 0 4-.9"/>' : '<path d="M2.5 12S6.5 6 12 6s9.5 6 9.5 6-4 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.8"/>'}</svg></button><button type="button" data-ck="${o.k}" title="Renk ayarı" aria-label="Renk ayarı"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-rm="${o.k}" title="Kaldır" aria-label="Kaldır"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></span>` : ''}</span>`; }).join('')}</div>`;
   }
   leg.innerHTML = h;
   // gösterge panellerinin başlıkları
