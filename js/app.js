@@ -4461,21 +4461,24 @@ async function lwDraw(box) {
 /* ---- çizim araçları: grafiğin solundaki araç çubuğu ----
    çizimler sembol başına tarayıcıda saklanır; noktalar (zaman, fiyat) olarak tutulur, periyot değişince yerinde kalır */
 const LWD = [
-  ['cur', 'İmleç', '<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'],
-  ['tr', 'Trend çizgisi', '<path d="M6 18L18 6"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/>'],
-  ['ray', 'Işın', '<path d="M6 18L21 3"/><circle cx="6" cy="18" r="2"/>'],
-  ['hl', 'Yatay çizgi', '<path d="M2 12h20"/><circle cx="12" cy="12" r="2"/>'],
-  ['hr', 'Yatay ışın', '<path d="M8 12h14"/><circle cx="7" cy="12" r="2"/>'],
-  ['vl', 'Dikey çizgi', '<path d="M12 2v20"/><circle cx="12" cy="12" r="2"/>'],
-  ['rc', 'Dikdörtgen', '<rect x="4" y="6" width="16" height="12" rx="1"/>'],
-  ['fib', 'Fibonacci düzeltmesi', '<path d="M3 5h18M3 10h18M3 14h18M3 19h18"/>'],
-  ['ms', 'Fiyat ve tarih ölçümü', '<path d="M5 19L19 5M14 5h5v5M5 14v5h5"/>'],
-  ['tx', 'Metin', '<path d="M5 6h14M12 6v13"/>'],
+  ['cur', 'İmleç', '<path d="M12 2.5v7M12 14.5v7M2.5 12h7M14.5 12h7"/>'],
   0,
-  ['mag', 'Mıknatıs: noktayı mumun açılış / yüksek / düşük / kapanışına yapıştırır', '<path d="M6 4v8a6 6 0 0 0 12 0V4M6 8h4M14 8h4"/>'],
-  ['lock', 'Çizimleri kilitle', '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'],
+  ['tr', 'Trend çizgisi', '<path d="M7 17L17 7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/>'],
+  ['ray', 'Işın', '<path d="M7 17L21.5 2.5"/><circle cx="5.5" cy="18.5" r="2"/>'],
+  ['hl', 'Yatay çizgi', '<path d="M1.5 12h8.5M14 12h8.5"/><circle cx="12" cy="12" r="2"/>'],
+  ['hr', 'Yatay ışın', '<path d="M8 12h14.5"/><circle cx="6" cy="12" r="2"/>'],
+  ['vl', 'Dikey çizgi', '<path d="M12 1.5v8.5M12 14v8.5"/><circle cx="12" cy="12" r="2"/>'],
+  0,
+  ['fib', 'Fibonacci düzeltmesi', '<path d="M3 4.5h18M3 9.5h18M3 14.5h18M3 19.5h18"/><circle cx="6" cy="19.5" r="1.6"/><circle cx="18" cy="4.5" r="1.6"/>'],
+  ['rc', 'Dikdörtgen', '<rect x="4" y="6.5" width="16" height="11" rx="1"/><circle cx="4" cy="6.5" r="1.6"/><circle cx="20" cy="17.5" r="1.6"/>'],
+  ['tx', 'Metin', '<path d="M5 5h14M12 5v15M9.5 20h5"/>'],
+  0,
+  ['ms', 'Ölçüm: fiyat ve tarih farkı', '<path d="M3.5 16.5L16.5 3.5l4 4L7.5 20.5z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'],
+  0,
+  ['mag', 'Mıknatıs: noktayı mumun açılış / yüksek / düşük / kapanışına yapıştırır', '<path d="M6 3.5v8.5a6 6 0 0 0 12 0V3.5h-3.5v8.5a2.5 2.5 0 0 1-5 0V3.5z"/><path d="M6 7.5h3.5M14.5 7.5H18"/>'],
+  ['lock', 'Çizimleri kilitle', '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'],
   ['eye', 'Çizimleri gizle', '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
-  ['del', 'Seçili çizimi sil (seçili yoksa hepsini)', '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>']
+  ['del', 'Seçili çizimi sil (seçili yoksa hepsini)', '<path d="M4 6.5h16M10 10.5v6.5M14 10.5v6.5M6 6.5l1 14h10l1-14M9 6.5V3.5h6v3"/>']
 ];
 const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx']);
 const LWD_FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
