@@ -3153,6 +3153,7 @@ function gwClose() {
 const GW_GRIDS = [['1', 1, 'Tek grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/>'], ['2v', 2, 'Yan yana iki grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>'], ['2h', 2, 'Alt alta iki grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/>'], ['3', 3, 'Üç grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16M13 12h8"/>'], ['4', 4, 'Dört grafik', '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>']];
 const GW_DEF = ['BIST:XU100', 'FOREXCOM:SPXUSD', 'BINANCE:BTCUSDT', 'FX:EURUSD', 'OANDA:XAUUSD'];
 var lwPre = {};
+if (!store.get('pvx.lwV2', 0)) { store.set('pvx.lwIv', 'G'); store.set('pvx.lwRng', '1Y'); store.set('pvx.lwV2', 1); }
 gw.grid = store.get('pvx.gwGrid', '1'); gw.panes = store.get('pvx.gwPanes', []); gw.act = 0;
 const gwCur = () => gw.act ? gw.panes[gw.act] : chSym;
 const gwN = () => (GW_GRIDS.find(g => g[0] === gw.grid) || GW_GRIDS[0])[1];
@@ -4200,7 +4201,7 @@ async function lwShow(box, sym, o) {
   const pr = typeof lwPre !== 'undefined' && lwPre[sym]; if (pr) delete lwPre[sym];
   const st = box._bc = box._lwSt = {
     sym, lw: 1, cmp: new Set(o.cmp || []), list: o.list || [], h: {},
-    fund: !!o.fund, iv: o.fund ? 'A' : pr && pr.iv || sameSym && prev.iv || store.get('pvx.lwIv', '60'), rng: pr && pr.rng || o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1A')),
+    fund: !!o.fund, iv: o.fund ? 'A' : pr && pr.iv || sameSym && prev.iv || store.get('pvx.lwIv', 'G'), rng: pr && pr.rng || o.rng || (sameSym ? prev.rng : o.fund ? 'T' : store.get('pvx.lwRng', '1Y')),
     mode: pr && pr.mode || store.get('pvx.bcMode', 'mum'), ind: pr && pr.ind || store.get('pvx.bcInd', []), cur: pr && pr.cur || store.get('pvx.lwCur', 'TL')
   };
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
@@ -5824,13 +5825,13 @@ $('#hubGrid').addEventListener('click', e => {
   if (location.hash) setTimeout(() => fromHash(location.hash), 300);
 }
 document.addEventListener('pvx:area', hubRender);
-/* ziyaret sayacı (counterapi.dev): her açılışta görüntülenme +1, tarayıcı ilk kez geliyorsa ziyaretçi +1.
+/* ziyaret sayacı (Abacus, abacus.jasoncameron.dev): her açılışta görüntülenme +1, tarayıcı ilk kez geliyorsa ziyaretçi +1.
    Ziyaretçiye ait hiçbir bilgi gönderilmez. Sayı yalnızca site sahibinin tarayıcısında görünür: siteyi bir kez sonuna #sayac ekleyerek açın. */
 {
-  const CA = 'https://api.counterapi.dev/v1/sinanlafinans-pvx';
+  const CA = 'https://abacus.jasoncameron.dev';
   if (location.hash === '#sayac') { store.set('pvx.owner', 1); history.replaceState(null, '', location.pathname + location.search); }
   const owner = !!store.get('pvx.owner', 0), fresh = !store.get('pvx.seen', 0);
-  const get = (k, up) => fetch(`${CA}/${k}/${up ? 'up' : ''}`).then(r => r.ok ? r.json() : null).then(d => d && typeof d.count === 'number' ? d.count : null).catch(() => null);
+  const get = (k, up) => fetch(`${CA}/${up ? 'hit' : 'get'}/sinanlafinans-pvx/${k}`).then(r => r.status === 404 ? { value: 0 } : r.ok ? r.json() : null).then(d => d && typeof d.value === 'number' ? d.value : null).catch(() => null);
   const show = (v, u) => {
     const el = $('#footStat'); if (!el || v == null) return;
     el.innerHTML = `👁 Sitemiz <b>${v.toLocaleString('tr-TR')}</b> kez görüntülendi${u != null ? ` · <b>${u.toLocaleString('tr-TR')}</b> farklı ziyaretçi` : ''} <small>(yalnızca sizin tarayıcınızda görünür)</small>`; el.hidden = false;

@@ -2216,3 +2216,18 @@ html[data-theme="dark"]{
 .bc-mam .bc-indg{display:grid;grid-template-columns:1fr 1fr;column-gap:4px}
 .bc-mam .bc-indg>span{grid-column:1 / -1}
 .foot-stat{margin:14px 0 0;font-size:13.5px;color:var(--mute)}.foot-stat b{color:var(--ink)}.foot-stat small{opacity:.7}
+
+/* ana sayfadaki grafik de TradingView görünümünde: siyah zemin, solda çizim araçları, sade çubuklar */
+#tvChart{background:var(--bg);border:1px solid var(--line)}
+#tvChart>.lw{padding:0;background:var(--bg)}
+#tvChart .lw-top{height:42px;padding:0 6px;border-bottom:1px solid var(--line);flex:none}
+#tvChart .lw-mid{gap:0}
+#tvChart .lw-draw{width:46px;padding:6px 4px;gap:4px;border-right:1px solid var(--line);align-items:center}
+#tvChart .lw-draw button{width:34px;height:34px;border-radius:6px}
+#tvChart .lw-draw svg{width:20px;height:20px}
+#tvChart .lw-bot{border-top:1px solid var(--line);margin:0;padding:3px 6px;flex:none;flex-wrap:nowrap}
+#tvChart .lw-cmp,#tvChart .lw-src{display:none!important}
+#tvChart .lw-leg{font-size:13px}
+#tvChart .lw-top .lw-symb,#tvChart .lw-top .lw-ivb,#tvChart .lw-top .bc-type select,#tvChart .lw-top .bc-indw summary,#tvChart .lw-top .lw-cur button{font-size:14px;font-weight:600}
+#tvChart.has-tvx{background:var(--bg)}
+.chart-panel #tvChart{container-type:inline-size}
