@@ -262,7 +262,7 @@ $('#chartTabs').addEventListener('click', e => {
   chart(b.dataset.s);
 });
 tv('tvHeat', 'stock-heatmap', { dataSource: 'NASDAQ100', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'sector', hasTopBar: false, isDataSetEnabled: false, isZoomEnabled: true, hasSymbolTooltip: true, width: '100%', height: '100%' });
-tv('tvHot', 'hotlists', { exchange: 'US', showChart: true, width: '100%', height: '100%', isTransparent: false, plotLineColorGrowing: '#0f8a5f', plotLineColorFalling: '#c8243f', gridLineColor: 'rgba(110,13,37,0.06)', scaleFontColor: '#6f5960', belowLineFillColorGrowing: 'rgba(15,138,95,0.12)', belowLineFillColorFalling: 'rgba(200,36,63,0.12)', symbolActiveColor: 'rgba(110,13,37,0.08)' });
+tv('tvHot', 'hotlists', { exchange: 'US', showChart: true, width: '100%', height: '100%', isTransparent: false, plotLineColorGrowing: '#0f8a5f', plotLineColorFalling: '#c8243f', gridLineColor: 'rgba(41,98,255,0.06)', scaleFontColor: '#6f5960', belowLineFillColorGrowing: 'rgba(15,138,95,0.12)', belowLineFillColorFalling: 'rgba(200,36,63,0.12)', symbolActiveColor: 'rgba(41,98,255,0.08)' });
 tv('tvNewsCrypto', 'timeline', { feedMode: 'market', market: 'crypto', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
 tv('tvNewsStock', 'timeline', { feedMode: 'market', market: 'stock', isTransparent: true, displayMode: 'regular', width: '100%', height: '100%' });
 
@@ -538,7 +538,7 @@ const hero = (() => {
         out += `<rect x="${x}" y="${y}" width="2" height="${h}" fill="${L.edge}"/>`;
         if (L.win) {
           for (let wy = y + 10; wy < H - 8; wy += 13) for (let wx = x + 7; wx < x + w - 9; wx += 11)
-            if (rnd() < L.win) out += `<rect x="${wx}" y="${wy}" width="5" height="6" fill="${rnd() < 0.5 ? '#f4b9c6' : '#ffe9b0'}" opacity="${0.35 + rnd() * 0.5}"/>`;
+            if (rnd() < L.win) out += `<rect x="${wx}" y="${wy}" width="5" height="6" fill="${rnd() < 0.5 ? '#b7c8ff' : '#ffe9b0'}" opacity="${0.35 + rnd() * 0.5}"/>`;
         }
         x += w + 4 + rnd() * (li === 2 ? 26 : 10);
       }
@@ -554,7 +554,7 @@ const hero = (() => {
       out += `<path d="${d}" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>`;
       out += `<circle cx="${lx}" cy="${ly}" r="14" fill="#fff" opacity=".18"><animate attributeName="r" values="8;18;8" dur="2s" repeatCount="indefinite"/></circle><circle cx="${lx}" cy="${ly}" r="5" fill="#fff"/>`;
       out += `<text x="${lx + 12}" y="${ly - 12}" fill="#fff" font-size="15" font-weight="700" font-family="'Plus Jakarta Sans',sans-serif" style="paint-order:stroke;stroke:#4a0717;stroke-width:4px">$${esc(fmtPx(pts[pts.length - 1][1]))}</text>`;
-      out += `<text x="${x0}" y="${top - 14}" fill="#f4b9c6" font-size="13" font-family="'Plus Jakarta Sans',sans-serif">Bitcoin · son 12 saat, canlı</text>`;
+      out += `<text x="${x0}" y="${top - 14}" fill="#b7c8ff" font-size="13" font-family="'Plus Jakarta Sans',sans-serif">Bitcoin · son 12 saat, canlı</text>`;
     }
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out;
@@ -727,7 +727,7 @@ const ust = { rows: [], last: null, buy: 0, sell: 0 };
 function renderUSFlow() {
   const box = $('#usFlow');
   if (!fhKey) {
-    box.innerHTML = `<div class="us-cta"><svg viewBox="0 0 110 80" aria-hidden="true"><rect x="4" y="10" width="102" height="62" rx="10" fill="#fbe7ec"/><g fill="#6e0d25">${[12, 26, 40, 54, 68, 82].map((x, i) => `<rect x="${x + 4}" y="${50 - [8, 18, 12, 28, 22, 36][i]}" width="9" height="${[8, 18, 12, 28, 22, 36][i] + 10}" rx="2" opacity="${0.45 + i * 0.1}"/>`).join('')}</g></svg>
+    box.innerHTML = `<div class="us-cta"><svg viewBox="0 0 110 80" aria-hidden="true"><rect x="4" y="10" width="102" height="62" rx="10" fill="#fbe7ec"/><g fill="#2962ff">${[12, 26, 40, 54, 68, 82].map((x, i) => `<rect x="${x + 4}" y="${50 - [8, 18, 12, 28, 22, 36][i]}" width="9" height="${[8, 18, 12, 28, 22, 36][i] + 10}" rx="2" opacity="${0.45 + i * 0.1}"/>`).join('')}</g></svg>
       <div><p>Hisselerde her işlemi saniyesinde görmek için ücretsiz bir Finnhub anahtarı ekleyin. ABD borsaları alıcı/satıcı kimliği paylaşmaz; yönü fiyat hareketinden (tik kuralı) tahmin ederiz.</p><button class="btn small" id="openKey">Anahtar ekle</button></div></div>`;
     $('#openKey').onclick = () => { const s = $('#settings'); s.open = true; s.scrollIntoView({ behavior: 'smooth' }); $('#fhKey').focus(); };
     return;
@@ -1332,7 +1332,7 @@ let pf = store.get('pvx.pf', null) || SAMPLE;
 let cur = store.get('pvx.cur', 'USD');
 let editId = null, lastDeleted = null;
 const stockPx = {}, extraPx = {};
-const PAL = ['#6e0d25', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#3f0614'];
+const PAL = ['#2962ff', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#142a6b'];
 const save = () => store.set('pvx.pf', pf);
 const isTry = h => h.kind === 'bist' || h.kind === 'fon';
 const mq = () => { try { return mkt; } catch { return null; } };   // piyasa verisi (sayfa açılırken henüz tanımlı değil)
@@ -1376,8 +1376,8 @@ function renderPortfolio() {
   plEl.textContent = tc ? `${pl >= 0 ? '+' : ''}${money(pl)} (${fmtPct(pl / tc * 100)})` : '—';
   plEl.className = pl >= 0 ? 'up' : 'down';
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
-  $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#6e0d25' ? '#f4b9c6' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
-  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PAL[i % PAL.length] === '#6e0d25' ? '#f4b9c6' : PAL[i % PAL.length]}"></i>${esc(r.h.sym)} %${esc(F[0].format(r.val / tv * 100))}</li>`).join('');
+  $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
+  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}"></i>${esc(r.h.sym)} %${esc(F[0].format(r.val / tv * 100))}</li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
 }
 const form = $('#pfForm');
@@ -3619,7 +3619,7 @@ if (FB_CFG) setTimeout(fbInit, 2500);
    İş Yatırım'ın günlük kapanışlarıyla (live/bh/*.json) kendi çizgi grafiğimizi çiziyoruz. */
 const BH_NAME = { TUFE: 'Enflasyon (TÜFE)', XU100: 'BIST 100', XU030: 'BIST 30', XU050: 'BIST 50', XBANK: 'BIST Banka', USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', XAUTRY: 'Gram altın' };
 const BC_CMP = ['XU100', 'XU030', 'USDTRY', 'EURTRY', 'XAUTRY', 'TUFE'];
-const BC_COL = ['#6e0d25', '#1d6fd6', '#d99a00', '#0f8a5f', '#7a4bd1', '#e0662b'];
+const BC_COL = ['#2962ff', '#1d6fd6', '#d99a00', '#0f8a5f', '#7a4bd1', '#e0662b'];
 const BC_RNG = [['1A', '1 ay', 31], ['3A', '3 ay', 92], ['6A', '6 ay', 183], ['YB', 'Yılbaşı', 0], ['1Y', '1 yıl', 366], ['3Y', '3 yıl', 1096], ['5Y', '5 yıl', 1830]];
 const bhCache = {};
 function bistT() { const t = mkt.bist && mkt.bist.t, v = typeof t === 'number' ? t : Date.parse(t || ''); return isFinite(v) ? v : null; }
@@ -6048,8 +6048,8 @@ const FP_RNG = [['1A', '1 Ay', 1], ['3A', '3 Ay', 3], ['6A', '6 Ay', 6], ['YB', 
 const FP_CMP = [['TUFE', 'Enflasyon'], ['XU100', 'BIST 100'], ['USDTRY', 'Dolar'], ['EURTRY', 'Euro'], ['XAUTRY', 'Gram altın']];
 let tufeP = null;
 const loadTufe = () => tufeP || (tufeP = fonGet('tufe.json', 6 * 36e5).then(j => j && j.m && j.m.length ? { src: j.src, last: j.m[j.m.length - 1][0], by: new Map(j.m) } : null));
-const FP_COL = { get F() { return THM() === 'dark' ? '#e2557c' : '#6e0d25'; }, TUFE: '#e0662b', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
-const DAG_COL = ['#6e0d25', '#1d6fd6', '#0f8a5f', '#d99a00', '#7a4bd1', '#e0662b', '#0a8fa3', '#b8577a', '#6b7a8f', '#9c8a2e'];
+const FP_COL = { get F() { return THM() === 'dark' ? '#e2557c' : '#2962ff'; }, TUFE: '#e0662b', XU100: '#1d6fd6', USDTRY: '#0f8a5f', EURTRY: '#d99a00', XAUTRY: '#7a4bd1' };
+const DAG_COL = ['#2962ff', '#1d6fd6', '#0f8a5f', '#d99a00', '#7a4bd1', '#e0662b', '#0a8fa3', '#b8577a', '#6b7a8f', '#9c8a2e'];
 const tl = v => v == null ? '—' : '₺' + fmtBig(v);
 const pctS = v => v == null ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
 let fst = null;
@@ -6632,7 +6632,7 @@ document.addEventListener('click', e => {
     const h = document.documentElement;
     h.classList.add('thm-anim'); h.dataset.theme = t; setTimeout(() => h.classList.remove('thm-anim'), 400);
     try { localStorage.setItem('pvx-theme', t); } catch (_) {}
-    const m = $('#thmColor'); if (m) m.content = t === 'dark' ? '#0d0f13' : '#ffffff';
+    const m = $('#thmColor'); if (m) m.content = t === 'dark' ? '#0f0f0f' : '#ffffff';
     // TradingView pencereleri temayı yalnızca kurulurken alır: varsa sayfa kendini yeniler
     if (document.querySelector('iframe[src*="tradingview"], .tradingview-widget-container iframe')) setTimeout(() => location.reload(), 350);
     document.dispatchEvent(new CustomEvent('pvx:theme'));
