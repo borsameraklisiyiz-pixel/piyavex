@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=9402e83a">
+<link rel="stylesheet" href="css/style.css?v=a622329a">
 </head>
 <body>
 
@@ -98,17 +98,17 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <!-- GRAFİK ÇALIŞMA ALANI: tüm piyasalar tek ekranda -->
 <div class="gw" id="gw" hidden role="dialog" aria-modal="true" aria-label="Grafik">
   <aside class="gw-side" id="gwSide">
-    <div class="gw-sh"><b>Grafik</b><button type="button" class="gw-x gw-sclose" id="gwSClose" aria-label="Listeyi kapat">×</button></div>
+    <div class="gw-sh"><button type="button" class="gw-home" data-gwhome title="Ana sayfaya dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Ana sayfa</span></button><button type="button" class="gw-x gw-sclose" id="gwSClose" aria-label="Listeyi kapat">×</button></div>
     <div class="gw-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gwQ" type="search" placeholder="Sembol ya da isim ara: THYAO, AAPL, EUR/USD, BTC…" autocomplete="off" spellcheck="false" aria-label="Sembol ara"></div>
     <div class="gw-mk" id="gwMk" role="tablist"></div>
     <div class="gw-list" id="gwList"></div>
   </aside>
   <section class="gw-main">
     <div class="gw-top">
+      <button type="button" class="gw-home" id="gwClose" title="Ana sayfaya dön"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg><span>Ana sayfa</span></button>
       <button type="button" class="gw-lb" id="gwLb" aria-label="Listeyi aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Liste</span></button>
       <span class="gw-sym" id="gwSym"></span>
       <span class="gw-act" id="gwAct"></span>
-      <button type="button" class="gw-x" id="gwClose" aria-label="Grafik ekranını kapat" title="Kapat (Esc)">×</button>
     </div>
     <div class="gw-chart" id="gwChart"></div>
   </section>
@@ -182,17 +182,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <button data-s="NASDAQ:QQQ" data-area="etf">QQQ</button>
           <button data-s="AMEX:GLD" data-area="etf">GLD (altın)</button>
           <button data-s="NASDAQ:TLT" data-area="etf">TLT (tahvil)</button>
-          <button data-s="FOREXCOM:NSXUSD" data-area="us">Nasdaq 100</button>
-          <button data-s="FOREXCOM:SPXUSD" data-area="us">S&amp;P 500</button>
+          <button data-s="FOREXCOM:NSXUSD" data-area="us forex">Nasdaq 100</button>
+          <button data-s="FOREXCOM:SPXUSD" data-area="us forex">S&amp;P 500</button>
           <button data-s="FOREXCOM:DJI" data-area="us">Dow Jones</button>
           <button data-s="FX:EURUSD" data-area="forex">EUR/USD</button>
           <button data-s="FX:GBPUSD" data-area="forex">GBP/USD</button>
           <button data-s="FX:USDJPY" data-area="forex">USD/JPY</button>
           <button data-s="FX_IDC:USDTRY" data-area="forex">USD/TRY</button>
-          <button data-s="OANDA:XAUUSD" data-area="forex">Altın (XAU/USD)</button>
+          <button data-s="OANDA:XAUUSD" data-area="forex">Altın ons</button>
+          <button data-s="OANDA:XAGUSD" data-area="forex">Gümüş ons</button>
           <button data-s="CAPITALCOM:DXY" data-area="forex">Dolar endeksi</button>
-          <button data-s="BINANCE:BTCUSDT" data-area="kripto">Bitcoin</button>
-          <button data-s="BINANCE:ETHUSDT" data-area="kripto">Ethereum</button>
+          <button data-s="BINANCE:BTCUSDT" data-area="kripto forex">Bitcoin</button>
+          <button data-s="BINANCE:ETHUSDT" data-area="kripto forex">Ethereum</button>
           <button data-s="BINANCE:SOLUSDT" data-area="kripto">Solana</button>
         </div>
         <div class="ch-top"><div class="ch-srch" role="combobox" aria-haspopup="listbox" aria-owns="chSug" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="chQ" type="search" placeholder="Grafikte aç: ENKAI, THYAO, AAPL, BTC…" autocomplete="off" spellcheck="false" aria-label="Grafikte açılacak hisse, endeks ya da kripto" aria-controls="chSug"><ul class="ch-sug" id="chSug" role="listbox" hidden></ul></div><div class="ch-alm-bar" id="chAlm"></div><button type="button" class="ch-max" id="chMax" title="Grafiği büyüt" aria-label="Grafiği büyüt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/></svg><span>Büyüt</span></button></div>
@@ -1126,6 +1127,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=9dce8d9f"></script>
+<script src="js/app.min.js?v=f3021513"></script>
 </body>
 </html>

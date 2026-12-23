@@ -2092,3 +2092,12 @@ section.cz:not(.open){display:none!important}
 .lw-top .lw-alm{margin-left:auto}
 @media (max-width:760px){.lw-top .bc-indl{display:none}.lw-top .lw-cur button{padding:6px 6px}.lw-top .bc-type select{max-width:104px}}
 @media (max-width:480px){.lw-top{flex-wrap:wrap;row-gap:2px}.lw-top .lw-shot{display:none}.lw-symb b{max-width:70px}}
+
+.gw-home{display:inline-flex;align-items:center;gap:7px;border:0;background:var(--bord);color:#fff;border-radius:8px;padding:7px 12px;font:700 13.5px "Plus Jakarta Sans",sans-serif;cursor:pointer;min-height:0;flex:none}
+.gw-home:hover{filter:brightness(1.08)}
+.gw-home svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gw.side-on .gw-top .gw-home{display:none}
+@media (max-width:860px){.gw.side-on .gw-top .gw-home{display:inline-flex}}
+@media (max-width:480px){.gw-top .gw-home span{display:none}.gw-top .gw-home{padding:7px 9px}}
+
+body[data-area="forex"] #chartTabs [data-s^="FOREXCOM"],body[data-area="forex"] #chartTabs [data-s^="BINANCE"]{order:2}

@@ -3035,7 +3035,7 @@ let favTfAsked = false;
 const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
 /* ---- grafik çalışma alanı: solda arama, favoriler ve piyasa listeleri; ortada grafik (tüm piyasalar tek yerde) ---- */
 const GW_FX = [['FX:EURUSD', 'EUR/USD', 'Euro / Dolar'], ['FX:GBPUSD', 'GBP/USD', 'Sterlin / Dolar'], ['FX:USDJPY', 'USD/JPY', 'Dolar / Yen'], ['FX:USDCHF', 'USD/CHF', 'Dolar / İsviçre frangı'], ['FX:AUDUSD', 'AUD/USD', 'Avustralya doları / Dolar'], ['FX:USDCAD', 'USD/CAD', 'Dolar / Kanada doları'], ['FX:NZDUSD', 'NZD/USD', 'Yeni Zelanda doları / Dolar'], ['FX:EURGBP', 'EUR/GBP', 'Euro / Sterlin'], ['FX:EURJPY', 'EUR/JPY', 'Euro / Yen'], ['FX:GBPJPY', 'GBP/JPY', 'Sterlin / Yen'],
-  ['BIST:USDTRY', 'USD/TRY', 'Dolar / Türk lirası'], ['BIST:EURTRY', 'EUR/TRY', 'Euro / Türk lirası'], ['FX_IDC:GBPTRY', 'GBP/TRY', 'Sterlin / Türk lirası'], ['FX_IDC:CHFTRY', 'CHF/TRY', 'İsviçre frangı / Türk lirası'], ['BIST:XAUTRY', 'Gram altın', 'Gram altın / TL'], ['OANDA:XAUUSD', 'XAU/USD', 'Ons altın'], ['OANDA:XAGUSD', 'XAG/USD', 'Ons gümüş'], ['CAPITALCOM:DXY', 'DXY', 'Dolar endeksi']];
+  ['BIST:USDTRY', 'USD/TRY', 'Dolar / Türk lirası'], ['BIST:EURTRY', 'EUR/TRY', 'Euro / Türk lirası'], ['FX_IDC:GBPTRY', 'GBP/TRY', 'Sterlin / Türk lirası'], ['FX_IDC:CHFTRY', 'CHF/TRY', 'İsviçre frangı / Türk lirası'], ['BIST:XAUTRY', 'Gram altın', 'Gram altın / TL'], ['OANDA:XAUUSD', 'XAU/USD', 'Ons altın'], ['OANDA:XAGUSD', 'XAG/USD', 'Ons gümüş'], ['CAPITALCOM:DXY', 'DXY', 'Dolar endeksi'], ['FOREXCOM:SPXUSD', 'S&P 500', 'ABD endeksi'], ['FOREXCOM:NSXUSD', 'Nasdaq 100', 'ABD endeksi'], ['BINANCE:BTCUSDT', 'BTC', 'Bitcoin'], ['BINANCE:ETHUSDT', 'ETH', 'Ethereum']];
 const GW_MK = [['fav', 'Favoriler'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
 var gw = { mk: 'fav', home: null, t: 0 };
 // favori anahtarından grafik sembolü
@@ -3116,7 +3116,8 @@ function gwClose() {
   chart(chSym);
   if (location.hash === '#grafik') history.replaceState(null, '', location.pathname + location.search);
 }
-$('#gwClose').addEventListener('click', gwClose);
+$('#gwClose').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
+document.querySelector('[data-gwhome]').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
 $('#gwLb').addEventListener('click', () => $('#gw').classList.toggle('side-on'));
 $('#gwSClose').addEventListener('click', () => $('#gw').classList.remove('side-on'));
 $('#gwMk').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; gw.mk = b.dataset.m; $('#gwQ').value = ''; $('#gwList').scrollTop = 0; gwList(); });
@@ -5249,7 +5250,7 @@ const AREA_TAPE = {
     ['NASDAQ:AAPL', 'Apple'], ['NASDAQ:NVDA', 'Nvidia'], ['NASDAQ:MSFT', 'Microsoft'], ['NASDAQ:AMZN', 'Amazon'], ['NASDAQ:GOOGL', 'Alphabet'], ['NASDAQ:META', 'Meta'], ['NASDAQ:TSLA', 'Tesla'], ['OANDA:XAUUSD', 'Altın (ons)'], ['OANDA:WTICOUSD', 'WTI petrol']],
   etf: [['AMEX:SPY', 'SPY · S&P 500'], ['NASDAQ:QQQ', 'QQQ · Nasdaq 100'], ['AMEX:VOO', 'VOO'], ['AMEX:IWM', 'IWM · Russell 2000'], ['AMEX:DIA', 'DIA · Dow Jones'], ['AMEX:GLD', 'GLD · Altın'], ['AMEX:SLV', 'SLV · Gümüş'], ['NASDAQ:TLT', 'TLT · ABD tahvili'],
     ['AMEX:XLK', 'XLK · Teknoloji'], ['AMEX:XLF', 'XLF · Finans'], ['AMEX:XLE', 'XLE · Enerji'], ['AMEX:SCHD', 'SCHD · Temettü'], ['NASDAQ:TQQQ', 'TQQQ'], ['AMEX:ARKK', 'ARKK']],
-  forex: [['FX:EURUSD', 'EUR/USD'], ['FX:GBPUSD', 'GBP/USD'], ['FX:USDJPY', 'USD/JPY'], ['FX:USDCHF', 'USD/CHF'], ['FX:AUDUSD', 'AUD/USD'], ['FX:USDCAD', 'USD/CAD'], ['FX:NZDUSD', 'NZD/USD'], ['FX:EURGBP', 'EUR/GBP'], ['FX:EURJPY', 'EUR/JPY'], ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['OANDA:XAUUSD', 'Altın (ons)'], ['CAPITALCOM:DXY', 'Dolar endeksi']],
+  forex: [['FX:EURUSD', 'EUR/USD'], ['FX:GBPUSD', 'GBP/USD'], ['FX:USDJPY', 'USD/JPY'], ['FX:USDCHF', 'USD/CHF'], ['FX:AUDUSD', 'AUD/USD'], ['FX:USDCAD', 'USD/CAD'], ['FX:NZDUSD', 'NZD/USD'], ['FX:EURGBP', 'EUR/GBP'], ['FX:EURJPY', 'EUR/JPY'], ['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['OANDA:XAUUSD', 'Altın (ons)'], ['OANDA:XAGUSD', 'Gümüş (ons)'], ['CAPITALCOM:DXY', 'Dolar endeksi'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']],
   kripto: [['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum'], ['BINANCE:SOLUSDT', 'Solana'], ['BINANCE:XRPUSDT', 'XRP'], ['BINANCE:BNBUSDT', 'BNB'], ['BINANCE:DOGEUSDT', 'Dogecoin'], ['BINANCE:ADAUSDT', 'Cardano'], ['BINANCE:AVAXUSDT', 'Avalanche'], ['BINANCE:LINKUSDT', 'Chainlink'], ['BINANCE:TONUSDT', 'Toncoin']]
 };
 const AREA_LEAD = {
@@ -5283,7 +5284,7 @@ function setArea(a, opts = {}) {
   }
   if (!opts.keepChart) {
     const cur = $('#chartTabs button.on');
-    if (!cur || !visibleIn(cur, a)) { const f = $$('#chartTabs button').find(b => visibleIn(b, a)); if (f) { $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === f)); chart(f.dataset.s); } }
+    if (!cur || !visibleIn(cur, a)) { const f = (a === 'forex' && $('#chartTabs [data-s="FX:EURUSD"]')) || $$('#chartTabs button').find(b => visibleIn(b, a)); if (f) { $$('#chartTabs button').forEach(x => x.classList.toggle('on', x === f)); chart(f.dataset.s); } }
   }
   const mm = AREA_MKT[a];
   if (mm) {
@@ -5498,6 +5499,7 @@ function fxWidgets() {
   tv('tvFxQuotes', 'market-quotes', { width: '100%', height: '100%', isTransparent: true, colorTheme: THM(), locale: 'tr', showSymbolLogo: true, symbolsGroups: [
     { name: 'Başlıca pariteler', symbols: [['FX:EURUSD', 'EUR/USD'], ['FX:GBPUSD', 'GBP/USD'], ['FX:USDJPY', 'USD/JPY'], ['FX:USDCHF', 'USD/CHF'], ['FX:AUDUSD', 'AUD/USD'], ['FX:USDCAD', 'USD/CAD'], ['FX:NZDUSD', 'NZD/USD']].map(([name, displayName]) => ({ name, displayName })) },
     { name: 'Türk lirası', symbols: [['FX_IDC:USDTRY', 'USD/TRY'], ['FX_IDC:EURTRY', 'EUR/TRY'], ['FX_IDC:GBPTRY', 'GBP/TRY'], ['FX_IDC:CHFTRY', 'CHF/TRY'], ['FX_IDC:JPYTRY', 'JPY/TRY']].map(([name, displayName]) => ({ name, displayName })) },
+    { name: 'Emtia, endeks ve kripto', symbols: [['OANDA:XAUUSD', 'Altın ons'], ['OANDA:XAGUSD', 'Gümüş ons'], ['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100'], ['BINANCE:BTCUSDT', 'Bitcoin'], ['BINANCE:ETHUSDT', 'Ethereum']].map(([name, displayName]) => ({ name, displayName })) },
     { name: 'Çapraz', symbols: [['FX:EURGBP', 'EUR/GBP'], ['FX:EURJPY', 'EUR/JPY'], ['FX:GBPJPY', 'GBP/JPY'], ['FX:EURCHF', 'EUR/CHF'], ['FX:AUDJPY', 'AUD/JPY']].map(([name, displayName]) => ({ name, displayName })) }
   ] });
 }
