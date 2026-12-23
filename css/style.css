@@ -2260,3 +2260,5 @@ html[data-theme="dark"]{
   #tvChart .lw-draw svg,#bChart .lw-draw svg,.gw-pane .lw-draw svg,.fch-lw .lw-draw svg{width:17px;height:17px}
   .lw-mid{min-height:0}
 }
+[data-ck]{cursor:pointer;pointer-events:auto!important}.bc-mam [data-ck]{width:16px!important;height:10px!important;border-radius:3px!important;box-shadow:0 0 0 1px var(--line)}.bc-mam [data-ck]:hover,.lw-l2 [data-ck]:hover{transform:scale(1.4)}
+.lw-l2 [data-ck]{width:12px!important;height:12px!important;border-radius:50%!important}

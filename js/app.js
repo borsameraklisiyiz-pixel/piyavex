@@ -127,7 +127,7 @@ function tvxCfg(cfg) {
 }
 function tvxBar(box, file, cfg) {
   const I = store.get('pvx.bcInd', []) || [], s = bcSet(), m = I.filter(k => /^(sma|ema)\d+$/.test(k)).length;
-  const grp = (t, p) => `<div class="bc-indg"><span>${t}</span>${TVX_MA.map(n => { const k = p + n, d = bcIndOf(k); return d ? `<label><input type="checkbox" value="${k}"${I.includes(k) ? ' checked' : ''}><i style="background:${d[2]}"></i>${d[1]}</label>` : ''; }).join('')}</div>`;
+  const grp = (t, p) => `<div class="bc-indg"><span>${t}</span>${TVX_MA.map(n => { const k = p + n, d = bcIndOf(k); return d ? `<label><input type="checkbox" value="${k}"${I.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${d[2]}"></i>${d[1]}</label>` : ''; }).join('')}</div>`;
   const bar = document.createElement('div'); bar.className = 'tvx';
   bar.innerHTML = `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b>${m ? ` (${m})` : ''}</b></summary><div class="bc-indm bc-mam">${grp('Basit ortalama (SMA)', 'sma')}${grp('Üstel ortalama (EMA)', 'ema')}<p class="note">Diğer göstergeler grafiğin kendi “Göstergeler” düğmesinde.</p></div></details>
     <details class="bc-indw tvx-col"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="16" cy="10" r="1.4"/></svg><span class="bc-indl">Renkler</span></summary><div class="bc-indm tvx-cm">
@@ -137,6 +137,7 @@ function tvxBar(box, file, cfg) {
       <label class="tvx-g"><input type="checkbox" data-c="grid"${s.grid === false ? '' : ' checked'}> Izgara çizgileri</label>
       <button type="button" class="btn small ghost" data-c="reset">Varsayılana dön</button>
       <p class="note">Renkler Borsa İstanbul ve fon grafikleriyle ortaktır.</p></div></details>`;
+  box._tvx = () => tvMount(box, file, cfg);
   const redo = () => { box._tvxOpen = [...bar.querySelectorAll('details')].findIndex(d => d.open); tvMount(box, file, cfg); };
   bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); redo(); });
   bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); redo(); });
@@ -3711,13 +3712,30 @@ const BC_IND = [
   ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed']]],
 ];
 const BC_INDF = BC_IND.flatMap(g => g[1]);
-const bcIndOf = k => BC_INDF.find(x => x[0] === k);
+const bcIndOf = k => { const d = BC_INDF.find(x => x[0] === k); if (!d) return d; const c = (store.get('pvx.indCol', {}) || {})[k]; return c ? [d[0], d[1], c] : d; };
+// renk noktasına basınca renk seçici: menüde ve grafiğin üstündeki yazıda
+document.addEventListener('click', e => {
+  const sw = e.target.closest('[data-ck]'); if (!sw) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = sw.dataset.ck, d = bcIndOf(k); if (!d) return;
+  const inp = document.createElement('input'); inp.type = 'color'; inp.value = /^#[0-9a-f]{6}$/i.test(d[2]) ? d[2] : '#2563eb';
+  inp.style.cssText = 'position:fixed;opacity:0;width:1px;height:1px;left:' + e.clientX + 'px;top:' + e.clientY + 'px';
+  document.body.appendChild(inp);
+  const box = sw.closest('.tv-chart,.fch-lw,.fp-lw,[id]');
+  inp.addEventListener('input', () => { const m = Object.assign({}, store.get('pvx.indCol', {}) || {}); m[k] = inp.value; store.set('pvx.indCol', m); $$(`[data-ck="${k}"]`).forEach(x => { x.style.background = inp.value; }); });
+  inp.addEventListener('change', () => {
+    inp.remove();
+    $$('.tv-chart,.fch-lw,.fp-lw').forEach(b => { if (b._lw && b._lwSt && b._lwSt.ind && b._lwSt.ind.includes(k)) lwDraw(b); });
+    const tb = sw.closest('.has-tvx'); if (tb && tb._tvx) tb._tvx();
+  });
+  inp.click();
+}, true);
 const BC_MAG = g => /ortalama/i.test(g);
 const bcIsMA = k => /^(sma|ema|wma|hma)\d+$/.test(k);
 function bcIndMenu(st, ma) {
   const G = BC_IND.filter(([g]) => !!ma === BC_MAG(g));
-  if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
-  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i style="background:${c}"></i>${l}</label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir. Hacim isteyen göstergeler (OBV, MFI, VWAP) için hacim verisi olmadığından eklenmedi.</p></div></details>`;
+  if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir. Hacim isteyen göstergeler (OBV, MFI, VWAP) için hacim verisi olmadığından eklenmedi.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -3831,7 +3849,7 @@ function bcInd(st, main, key, gs) {
 }
 const lastOf = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
 const fmtD = (v, d) => v == null || !isFinite(v) ? '—' : (d === 0 ? F[0] : d === 1 ? F[1] : F[2]).format(d === 3 ? Math.round(v * 1000) / 1000 : v);
-document.addEventListener('click', e => { $$('details.bc-indw[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
+document.addEventListener('click', e => { if (e.target.matches && e.target.matches('body > input[type=color]')) return; $$('details.bc-indw[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); }); });
 /* box içine grafik: ana sembol + isteğe bağlı karşılaştırma seçenekleri */
 async function bcShow(id, sym, o = {}) {
   const box = document.getElementById(id); if (!box) return;
@@ -4646,7 +4664,7 @@ function lwLegend(box, p) {
     if (bars.fund) h += `<span class="lw-ohlc">Önceki ay sonu <b class="${cls}">${fmtPx(d.open)}</b> Ay sonu <b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${fmtPct(d.open ? (d.close / d.open - 1) * 100 : 0)}</b></span></div>`;
     else h += `<span class="lw-ohlc">A<b class="${cls}">${fmtPx(d.open)}</b> Y<b class="${cls}">${fmtPx(d.high)}</b> D<b class="${cls}">${fmtPx(d.low)}</b> K<b class="${cls}">${fmtPx(d.close)}</b> <b class="${cls}">${chg >= 0 ? '+' : '−'}${F[pxDigits(b.close)].format(Math.abs(chg))} (${fmtPct(cp)})</b></span></div>`;
     if (L.vol) h += `<div class="lw-l2">Hacim <b class="${b.close >= b.open ? 'up-t' : 'down-t'}">${!b.vol ? '—' : fmtNum(b.vol)}</b></div>`;
-    if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
+    if (L.ovS.length) h += `<div class="lw-l2">${L.ovS.map(({ o }) => { const v = (o.vv || o.v)[i]; return `<span><i${bcIndOf(o.k) ? ` data-ck="${o.k}" title="Rengi değiştir"` : ''} style="background:${o.col.startsWith('var') ? (o.col.includes('up') ? 'var(--up)' : 'var(--down)') : o.col}"></i>${esc(o.name)} <b>${v == null ? '—' : fmtPx(v)}</b></span>`; }).join('')}</div>`;
   }
   leg.innerHTML = h;
   // gösterge panellerinin başlıkları
