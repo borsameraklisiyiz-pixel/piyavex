@@ -875,7 +875,8 @@ body[data-area="bist"] .tape-row .tape-bist,body[data-area="fon"] .tape-row .tap
 /* portföy: beş varlık türü */
 .pf-form .seg label{min-height:40px;padding:0 12px;font-size:14px}
 body[data-area="etf"] [data-area]:not([data-area~="etf"]),
-body[data-area="fon"] [data-area]:not([data-area~="fon"]){display:none!important}
+body[data-area="fon"] [data-area]:not([data-area~="fon"]),
+body[data-area="forex"] [data-area]:not([data-area~="forex"]){display:none!important}
 /* başlıkta portföy kısayolu */
 .pf-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--bord);color:#fff;font:700 14px "Plus Jakarta Sans",sans-serif;text-decoration:none;white-space:nowrap;margin-left:10px;flex:none}
 .pf-btn:hover{background:var(--bord-d,#4d0918)}
@@ -1977,3 +1978,25 @@ body.col-lock{overflow:hidden}
 
 .lw-top .lw-alm{margin-left:auto}
 .lw-top .lw-alm~.lw-btn{margin-left:0}
+
+/* forex */
+.fx-cross{height:420px}
+@media (max-width:640px){.fx-cross{height:380px}}
+/* karşılaştırma: Borsa İstanbul / ABD arasında geçiş */
+body[data-cmpx="us"] #bist-karsilastir,body[data-cmpx="bist"] #karsilastir{display:none!important}
+body[data-cmpx="us"] #karsilastir,body[data-cmpx="bist"] #bist-karsilastir{display:block!important}
+body[data-cmpx="us"] #cmpTabs button{display:inline-flex!important}
+.cmp-mk{margin:0 0 12px}
+
+/* grafiği büyüt */
+.ch-max{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:600 13.5px "Plus Jakarta Sans",sans-serif;cursor:pointer;min-height:0}
+.ch-max:hover{background:var(--soft)}
+.ch-max svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ch-top .ch-alm-bar+.ch-max{margin-left:0}
+.chart-panel.ch-big{position:fixed;inset:0;z-index:400;margin:0;border-radius:0;display:flex;flex-direction:column;padding:10px 12px;background:var(--card);max-width:none;width:auto}
+.chart-panel.ch-big #chartTabs{flex:none}
+.chart-panel.ch-big .tv-chart{flex:1;height:auto!important;min-height:0}
+.chart-panel.ch-big .tv-chart.fch-on{height:auto;min-height:0}
+.chart-panel.ch-big .tv-chart>.lw{height:100%}
+.chart-panel.ch-big .ch-max{background:var(--bord);color:#fff;border-color:var(--bord)}
+@media (max-width:640px){.ch-max span{display:none}.ch-max{padding:7px 9px}.chart-panel.ch-big{padding:6px 4px}}

@@ -32,7 +32,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=03fc5974">
+<link rel="stylesheet" href="css/style.css?v=f955e25a">
 </head>
 <body>
 
@@ -91,7 +91,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <button class="acct-btn" id="acctBtn" type="button" hidden><span>Giriş yap</span></button>
     <button class="menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
-  <div class="tape-row"><div class="area-sw" id="areaSw" role="group" aria-label="Piyasa seçin"><button type="button" data-a="bist">BIST</button><button type="button" data-a="us">ABD</button><button type="button" data-a="etf">ETF</button><button type="button" data-a="fon">Fonlar</button><button type="button" data-a="kripto">Kripto</button></div><div class="tape-bist" id="tapeBist" data-area="bist fon" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" data-area="us etf kripto" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
+  <div class="tape-row"><div class="area-sw" id="areaSw" role="group" aria-label="Piyasa seçin"><button type="button" data-a="bist">BIST</button><button type="button" data-a="us">ABD</button><button type="button" data-a="etf">ETF</button><button type="button" data-a="fon">Fonlar</button><button type="button" data-a="forex">Forex</button><button type="button" data-a="kripto">Kripto</button></div><div class="tape-bist" id="tapeBist" data-area="bist fon" aria-label="Borsa İstanbul endeksleri"></div><div class="tape" id="tape" data-area="us etf kripto" aria-label="Endeksler, emtialar, döviz ve kripto: kayan fiyat şeridi"></div></div>
   <div class="blocked" id="blocked" data-area="kripto" hidden>Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.</div>
 </header>
 
@@ -166,11 +166,17 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <button data-s="FOREXCOM:NSXUSD" data-area="us">Nasdaq 100</button>
           <button data-s="FOREXCOM:SPXUSD" data-area="us">S&amp;P 500</button>
           <button data-s="FOREXCOM:DJI" data-area="us">Dow Jones</button>
+          <button data-s="FX:EURUSD" data-area="forex">EUR/USD</button>
+          <button data-s="FX:GBPUSD" data-area="forex">GBP/USD</button>
+          <button data-s="FX:USDJPY" data-area="forex">USD/JPY</button>
+          <button data-s="FX_IDC:USDTRY" data-area="forex">USD/TRY</button>
+          <button data-s="OANDA:XAUUSD" data-area="forex">Altın (XAU/USD)</button>
+          <button data-s="CAPITALCOM:DXY" data-area="forex">Dolar endeksi</button>
           <button data-s="BINANCE:BTCUSDT" data-area="kripto">Bitcoin</button>
           <button data-s="BINANCE:ETHUSDT" data-area="kripto">Ethereum</button>
           <button data-s="BINANCE:SOLUSDT" data-area="kripto">Solana</button>
         </div>
-        <div class="ch-top"><div class="ch-srch" role="combobox" aria-haspopup="listbox" aria-owns="chSug" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="chQ" type="search" placeholder="Grafikte aç: ENKAI, THYAO, AAPL, BTC…" autocomplete="off" spellcheck="false" aria-label="Grafikte açılacak hisse, endeks ya da kripto" aria-controls="chSug"><ul class="ch-sug" id="chSug" role="listbox" hidden></ul></div><div class="ch-alm-bar" id="chAlm"></div></div>
+        <div class="ch-top"><div class="ch-srch" role="combobox" aria-haspopup="listbox" aria-owns="chSug" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="chQ" type="search" placeholder="Grafikte aç: ENKAI, THYAO, AAPL, BTC…" autocomplete="off" spellcheck="false" aria-label="Grafikte açılacak hisse, endeks ya da kripto" aria-controls="chSug"><ul class="ch-sug" id="chSug" role="listbox" hidden></ul></div><div class="ch-alm-bar" id="chAlm"></div><button type="button" class="ch-max" id="chMax" title="Grafiği büyüt" aria-label="Grafiği büyüt" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/></svg><span>Büyüt</span></button></div>
         <div class="tv-chart" id="tvChart"></div>
       </div>
       <div class="panel" data-area="bist fon us etf">
@@ -224,6 +230,30 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <div class="seg2" id="hmBy" role="group" aria-label="Kutu büyüklüğü"><button type="button" data-b="cap" class="on">Piyasa değeri</button><button type="button" data-b="tv">İşlem hacmi</button></div></div>
         <div class="bhm" id="bistHeat"></div>
         <p class="note">En büyük 100 hisse, sektörlere göre. Kutunun büyüklüğü seçtiğiniz ölçüye, rengi günlük değişime göre (koyu yeşil +%5 ve üstü, koyu kırmızı −%5 ve altı). Kutuya tıklayın, hissenin sayfası açılsın.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOREX -->
+<section class="band fx" id="forex" data-area="forex">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Forex: Döviz Pariteleri</h2>
+      <p>Başlıca pariteler, çapraz kurlar ve günlük değişimler TradingView verisiyle. Hücreye ya da kutuya tıklayın, ayrıntısı açılsın; grafiği yukarıdaki Piyasalar bölümünden seçebilirsiniz.</p>
+    </div>
+    <div class="panel">
+      <h3>Çapraz kurlar</h3>
+      <div class="tv-box fx-cross" id="tvFxCross"></div>
+    </div>
+    <div class="mk-grid two" style="margin-top:18px">
+      <div class="panel">
+        <h3>Forex ısı haritası <small class="mute">günlük değişim</small></h3>
+        <div class="tv-box tall" id="tvFxHeat"></div>
+      </div>
+      <div class="panel">
+        <h3>Pariteler</h3>
+        <div class="tv-box tall" id="tvFxQuotes"></div>
       </div>
     </div>
   </div>
@@ -424,6 +454,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <h2 id="bcmpTtl">Hisse Karşılaştır</h2>
       <p id="bcmpLead">2 ile 5 arasında Borsa İstanbul hissesi, fonu ya da endeksi seçin: getirileri aynı grafikte, F/K, PD/DD ve diğer göstergeleri yan yana görün.</p>
     </div>
+    <div class="chips cmp-tabs cmp-mk" id="bcmpMk" role="tablist"><button class="on" data-x="bist" role="tab">Borsa İstanbul</button><button data-x="H" role="tab">ABD hisse</button><button data-x="E" role="tab">ETF</button></div>
     <div class="panel">
       <form class="cmp-add" id="bcmpForm" autocomplete="off">
         <input id="bcmpIn" list="bcmpList" placeholder="Hisse ekle: THYAO, ASELS, XU100…" aria-label="Karşılaştırmaya Borsa İstanbul sembolü ekle" maxlength="12" autocapitalize="characters" spellcheck="false">
@@ -560,6 +591,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <h2>Karşılaştır</h2>
       <p>2 ile 5 arasında ETF, hisse ya da kripto seçin. Performansları aynı grafikte, bilgileri yan yana görünür.</p>
     </div>
+    <div class="chips cmp-tabs cmp-mk" id="cmpMk" role="tablist"><button data-x="bist" role="tab">← Borsa İstanbul karşılaştır</button></div>
     <div class="chips cmp-tabs" id="cmpTabs" role="tablist">
       <button class="on" data-k="E" data-area="etf" role="tab">ETF karşılaştır</button><button data-k="H" data-area="us" role="tab">Hisse karşılaştır</button><button data-k="C" data-area="kripto" role="tab">Kripto karşılaştır</button>
     </div>
@@ -1064,6 +1096,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=fa7c2f41"></script>
+<script src="js/app.min.js?v=d110e169"></script>
 </body>
 </html>
