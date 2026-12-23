@@ -2394,3 +2394,7 @@ html[data-theme="dark"]{
 [data-theme=dark] .dly{color:#fbbf24}
 .lw-l1 .dly{margin-left:6px;font-size:10.5px}
 .gw-stat .dly{margin-left:-8px;font-family:inherit;font-size:10.5px}
+
+/* TradingView grafiği arkada yeniden kurulurken eskisi görünür kalır */
+.has-tvx{position:relative}
+.has-tvx>.tradingview-widget-container.tv-next{position:absolute;left:0;right:0;bottom:0;opacity:0;pointer-events:none;z-index:0}

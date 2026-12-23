@@ -137,18 +137,26 @@ function tvxBar(box, file, cfg) {
       <label class="tvx-g"><input type="checkbox" data-c="grid"${s.grid === false ? '' : ' checked'}> Izgara çizgileri</label>
       <button type="button" class="btn small ghost" data-c="reset">Varsayılana dön</button>
       <p class="note">Renkler Borsa İstanbul ve fon grafikleriyle ortaktır.</p></div></details>`;
-  box._tvx = () => tvMount(box, file, cfg);
-  const redo = () => { box._tvxOpen = [...bar.querySelectorAll('details')].findIndex(d => d.open); tvMount(box, file, cfg); };
-  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); redo(); });
+  box._tvx = () => tvSwap(box, file, cfg);
+  // menü yerinde kalır; grafik arkada yeniden kurulur, hazır olunca eskisiyle değiştirilir (ekran gidip gelmez)
+  const redo = () => { clearTimeout(box._tvxT); box._tvxT = setTimeout(() => tvSwap(box, file, cfg), 450); };
+  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; redo(); });
   bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); redo(); });
   bar.querySelector('[data-c="reset"]').addEventListener('click', () => { store.set('pvx.bcSet', {}); redo(); });
   return bar;
 }
-function tvMount(box, file, cfg) {
-  box.dataset.tvOn = '1';
-  box.innerHTML = '';
-  const adv = file === 'advanced-chart' && cfg && !cfg.noTvx;
-  if (adv) { box.classList.add('has-tvx'); const bar = tvxBar(box, file, cfg); box.appendChild(bar); const oi = box._tvxOpen; box._tvxOpen = -1; if (oi >= 0) { const d = bar.querySelectorAll('details')[oi]; if (d) d.open = true; } }
+function tvSwap(box, file, cfg) {
+  const old = box.querySelector(':scope > .tradingview-widget-container');
+  if (!old || !box.isConnected) { tvMount(box, file, cfg); return; }
+  box.querySelectorAll(':scope > .tradingview-widget-container.tv-next').forEach(x => x.remove());
+  const c = tvBox(file, cfg, true); c.classList.add('tv-next');
+  box.appendChild(c);
+  let done = false;
+  const fin = () => { if (done) return; done = true; clearInterval(iv); if (old.isConnected) old.remove(); c.classList.remove('tv-next'); };
+  const iv = setInterval(() => { const f = c.querySelector('iframe'); if (f && !f._w) { f._w = 1; f.addEventListener('load', () => setTimeout(fin, 1300)); } }, 100);
+  setTimeout(fin, 7000);
+}
+function tvBox(file, cfg, adv) {
   const c = document.createElement('div');
   c.className = 'tradingview-widget-container';
   c.style.height = '100%';
@@ -162,7 +170,14 @@ function tvMount(box, file, cfg) {
   s.textContent = JSON.stringify(Object.assign({ locale: 'tr' }, HOME ? { largeChartUrl: HOME, symbolUrl: HOME } : {}, adv ? tvxCfg(cfg) : cfg, { colorTheme: THM(), theme: THM() }));
   if (adv) c.style.height = 'calc(100% - 38px)';
   c.appendChild(s);
-  box.appendChild(c);
+  return c;
+}
+function tvMount(box, file, cfg) {
+  box.dataset.tvOn = '1';
+  box.innerHTML = '';
+  const adv = file === 'advanced-chart' && cfg && !cfg.noTvx;
+  if (adv) { box.classList.add('has-tvx'); const bar = tvxBar(box, file, cfg); box.appendChild(bar); const oi = box._tvxOpen; box._tvxOpen = -1; if (oi >= 0) { const d = bar.querySelectorAll('details')[oi]; if (d) d.open = true; } }
+  box.appendChild(tvBox(file, cfg, adv));
 }
 /* grafikte fiyat alarmı: açık grafiğin sembolü için (hisse, endeks, döviz, emtia, ETF, kripto) */
 var chSym = '';
