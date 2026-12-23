@@ -3220,7 +3220,7 @@ function gwStat() {
   const dot = (on, t) => `<span class="gws-m${on ? ' on' : ''}"><i></i>${t} ${on ? 'açık' : 'kapalı'}</span>`;
   const tick = () => {
     if ($('#gw').hidden) return;
-    el.innerHTML = `<div>${dot(open('Europe/Istanbul', 600, 1090), 'Borsa İstanbul')}${dot(open('America/New_York', 570, 960), 'ABD borsaları')}<span class="gws-m on"><i></i>Kripto 7/24</span></div>
+    el.innerHTML = `<div>${dot(open('Europe/Istanbul', 600, 1090), 'Borsa İstanbul')}<span class="dly">15 dk gecikmeli</span>${dot(open('America/New_York', 570, 960), 'ABD borsaları')}<span class="gws-m on"><i></i>Kripto 7/24</span></div>
       <div><span class="gws-src">Veriler gecikmeli olabilir</span><span class="gws-clk">${new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' })} UTC+3</span></div>`;
   };
   clearInterval(gw.st); tick(); gw.st = setInterval(tick, 1000);
@@ -4744,7 +4744,7 @@ function lwLegend(box, p) {
   if (p && p.time != null) { const t = p.time; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (bars[m].time <= t) lo = m; else hi = m - 1; } i = lo; }
   const b = bars[i], d = L.disp[i] || b, pv = i ? bars[i - 1].close : b.open, chg = b.close - pv, cp = pv ? chg / pv * 100 : 0;
   const ivT = (LW_IV.find(x => x[0] === st.iv) || [0, ''])[1], cls = chg >= 0 ? 'up-t' : 'down-t';
-  let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}${st.tl ? (st.cur === 'USD' ? ' · $' : ' · ₺') : ''}</span>`;
+  let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}${st.tl ? (st.cur === 'USD' ? ' · $' : ' · ₺') : ''}</span>${st.tl && !/^FON:/.test(st.sym) ? '<span class="dly" title="Borsa İstanbul fiyatları yaklaşık 15 dakika gecikmelidir">15 dk gecikmeli</span>' : ''}`;
   if (L.pct) {
     h += `<span><i style="background:${BC_COL[0]}"></i><b>${fmtPx(b.close)}</b> <b class="${cls}">${fmtPct(cp)}</b></span>`;
     for (const { x } of L.cser) {
@@ -5666,7 +5666,7 @@ function renderSideTop() {
   if (!tabs.some(t => t[0] === side.v)) side.v = 'top';
   $('#sideTabs').innerHTML = tabs.map(([v, l]) => `<button type="button" data-v="${v}" class="${v === side.v ? 'on' : ''}">${esc(l)}</button>`).join('');
   $('#sideQ').hidden = side.v === 'top';
-  $('#sideTopH').innerHTML = { bist: 'Borsa İstanbul', fon: 'Fonlar', us: 'ABD hisseleri', etf: 'ETF’ler' }[area] + ` <a href="${side.v === 'fon' ? '#tum-fonlar' : '#borsa'}">Tümünü gör</a>`;
+  $('#sideTopH').innerHTML = { bist: 'Borsa İstanbul', fon: 'Fonlar', us: 'ABD hisseleri', etf: 'ETF’ler' }[area] + (area === 'bist' || area === 'us' ? ' <span class="dly" title="Fiyatlar yaklaşık 15 dakika gecikmelidir">15 dk gecikmeli</span>' : '') + ` <a href="${side.v === 'fon' ? '#tum-fonlar' : '#borsa'}">Tümünü gör</a>`;
   const q = side.q.trim().toLocaleUpperCase('tr');
   if (side.v === 'fon') {
     // KAP'taki yatırım ve emeklilik fonları; fiyat ve getiri son aylık rapordan

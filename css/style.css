@@ -2388,3 +2388,9 @@ html[data-theme="dark"]{
 .gws-clk{color:var(--ink)}
 @media (max-width:860px){.gw-side{inset:0 0 0 auto!important;z-index:80!important}}
 @media (max-width:640px){.gw-stat .gws-src,.gw-stat .gws-m:nth-child(3){display:none}.gw-stat>div{gap:10px}}
+
+/* gecikmeli veri etiketi */
+.dly{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:4px;background:color-mix(in srgb,#f59e0b 16%,transparent);color:#d97706;font:600 11px/1.6 "Plus Jakarta Sans",sans-serif;vertical-align:middle;white-space:nowrap;letter-spacing:0}
+[data-theme=dark] .dly{color:#fbbf24}
+.lw-l1 .dly{margin-left:6px;font-size:10.5px}
+.gw-stat .dly{margin-left:-8px;font-family:inherit;font-size:10.5px}
