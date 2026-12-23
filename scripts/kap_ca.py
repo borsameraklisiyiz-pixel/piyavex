@@ -90,7 +90,7 @@ def ga_rows(s):
     return out
 
 
-def ga_details(out, E, today, budget=250):
+def ga_details(out, E, today, budget=120):
     """Son DET_DAYS gündeki geri alım bildirimlerinin işlem satırları; her tarih için o tarihi içeren en yeni bildirim esas alınır
     (bildirimler program başından beri yapılan işlemleri tekrar listeleyebilir)."""
     cf = out / 'ga_det.json'
