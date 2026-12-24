@@ -118,7 +118,7 @@ const TVX_MA = [5, 8, 13, 20, 50, 100, 200];
 function tvxCfg(cfg) {
   const s = bcSet(), I = store.get('pvx.bcInd', []) || [], col = k => (bcIndOf(k) || [0, 0, '#2563eb'])[2];
   const st = I.filter(k => /^(sma|ema)\d+$/.test(k)).map(k => { const n = +k.replace(/\D/g, ''); return { id: k[0] === 's' ? 'MASimple@tv-basicstudies' : 'MAExp@tv-basicstudies', inputs: { length: n }, overrides: { 'plot.color': col(k), 'plot.linewidth': 2 } }; });
-  const o = Object.assign({}, cfg); if (st.length) o.studies = st;
+  const o = Object.assign({}, cfg); if (st.length || cfg.studies) o.studies = (cfg.studies || []).concat(st);
   if (bcHex(s.bg)) o.backgroundColor = s.bg;
   if (s.grid === false) o.gridColor = 'rgba(0,0,0,0)';
   const up = bcHex(s.up) || BC_SET_DEF.up, dn = bcHex(s.dn) || BC_SET_DEF.dn;
@@ -216,11 +216,12 @@ const chart = sym => {
   if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
   document.getElementById('tvChart').classList.remove('fch-on');
   { const b = document.getElementById('tvChart'); b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } }
-  tv('tvChart', 'advanced-chart', {
+  const tpl = window.__chTpl && window.__chTpl.sym === sym ? window.__chTpl : null; window.__chTpl = null;
+  tv('tvChart', 'advanced-chart', Object.assign({
     autosize: true, symbol: sym, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', locale: 'tr',
     allow_symbol_change: true, hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true,
     calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
-  });
+  }, tpl ? Object.assign({ interval: tpl.iv || 'D' }, tpl.st ? { studies: tpl.st.map(id => ({ id })) } : {}, tpl.cmp ? { compareSymbols: tpl.cmp.map(x => ({ symbol: x, position: 'SameScale' })), style: '2', range: '12M' } : {}) : {}));
 };
 /* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
    BIST hisse/endeks/fon → sitenin kendi grafiği; ABD hisse ve ETF → TradingView; kripto → Binance paritesi */
@@ -7280,6 +7281,74 @@ async function blRender() {
     document.addEventListener('pvx:bist', () => { if (seen) { if (typeof mkBRows === 'function') mkBRows(); render(); } });
     document.addEventListener('pvx:live', () => { if (seen && /^(usa|etf)$/.test(st.t)) render(); });
     setInterval(() => { if (seen && st.t === 'cry' && !document.hidden) render(); }, 5000);
+  }
+}
+/* Grafik şablonları: hazır kurulumla grafiği açar (gösterge, zaman aralığı, karşılaştırma) */
+{
+  const G = $('#tpG');
+  if (G) {
+    // [başlık, alt satır, sembol, bizim göstergeler (BIST grafiği ve ortalamalar), TradingView ek göstergeleri, aralık, karşılaştırma, çizim türü]
+    const T = [
+      ['Gün içi: VWAP ile S&P 500', 'S&P 500 · 5 dakika · Mum', 'FOREXCOM:SPXUSD', [], ['VWAP@tv-basicstudies'], '5', null, 'vwap'],
+      ['Swing: EMA 20 ve 50 ile EUR/USD', 'EUR/USD · 4 saat · Mum', 'FX:EURUSD', ['ema20', 'ema50'], null, '240', null, 'ma'],
+      ['Uzun vade: 50 ve 200 haftalık ortalamayla Apple', 'Apple · Haftalık · Mum', 'NASDAQ:AAPL', ['sma50', 'sma200'], null, 'W', null, 'ma2'],
+      ['Bitcoin, altın ve Nasdaq 100 karşılaştırması', 'Bitcoin · Günlük · Çizgi', 'BINANCE:BTCUSDT', [], null, 'D', ['OANDA:XAUUSD', 'FOREXCOM:NSXUSD'], 'cmp'],
+      ['RSI ile THYAO', 'THYAO · Günlük · Mum', 'BIST:THYAO', ['rsi'], null, 'D', null, 'rsi'],
+      ['MACD ile Nvidia', 'Nvidia · Günlük · Mum', 'NASDAQ:NVDA', [], ['MACD@tv-basicstudies'], 'D', null, 'macd'],
+      ['Bollinger bantları ile Brent petrol', 'Brent · Günlük · Mum', 'OANDA:BCOUSD', [], ['BB@tv-basicstudies'], 'D', null, 'bb'],
+      ['Ichimoku bulutu ile BIST 100', 'BIST 100 · Günlük · Mum', 'BIST:XU100', ['ichi'], null, 'D', null, 'ichi'],
+      ['SuperTrend ile Aselsan', 'ASELS · Günlük · Mum', 'BIST:ASELS', ['st'], null, 'D', null, 'st'],
+      ['EMA 5, 8 ve 13 ile gram altın', 'Gram altın · Günlük · Mum', 'BIST:XAUTRY', ['ema5', 'ema8', 'ema13'], null, 'D', null, 'ma3'],
+      ['Stokastik ile Bitcoin', 'Bitcoin · Günlük · Mum', 'BINANCE:BTCUSDT', [], ['Stochastic@tv-basicstudies'], 'D', null, 'osc'],
+      ['SMA 50 ve 200 ile Dolar/TL', 'Dolar/TL · Günlük · Mum', 'FX_IDC:USDTRY', ['sma50', 'sma200'], null, 'D', null, 'ma2']
+    ];
+    // küçük örnek çizim (gerçek veri değil, şablonun görünümünü anlatır)
+    const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    function art(kind, i) {
+      const r = rnd(i * 97 + 13), n = 46, W = 220, H = kind === 'rsi' || kind === 'macd' || kind === 'osc' ? 62 : 86;
+      const trend = kind === 'ma2' ? (k => k < 18 ? -0.6 : 1.1) : kind === 'cmp' ? (() => 0.5) : (() => 0.45);
+      const P = []; let v = 50; for (let k = 0; k < n; k++) { v += (r() - 0.5) * 4 + trend(k) * 0.9; P.push(v); }
+      const mn = Math.min(...P) - 3, mx = Math.max(...P) + 3, X = k => 6 + k * (W - 12) / (n - 1), Y = y => 6 + (H - 12) * (1 - (y - mn) / (mx - mn));
+      const line = (A, c, w, d) => `<polyline fill="none" stroke="${c}" stroke-width="${w || 1.6}"${d ? ' stroke-dasharray="3 3"' : ''} points="${A.map((y, k) => X(k).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')}"/>`;
+      const ma = p => P.map((_, k) => { const a = P.slice(Math.max(0, k - p + 1), k + 1); return a.reduce((x, y) => x + y, 0) / a.length; });
+      let g = '';
+      if (kind === 'cmp') {
+        const B = P.map((y, k) => 50 + (y - 50) * 1.6 + k * 0.4), A = P.map((y, k) => 50 + (y - 50) * 0.5 + k * 0.15), N = P.map((y, k) => 50 + (y - 50) * 0.9 + k * 0.28);
+        const all = [...B, ...A, ...N], m1 = Math.min(...all) - 2, m2 = Math.max(...all) + 2, Y2 = y => 6 + (H - 12) * (1 - (y - m1) / (m2 - m1));
+        const l2 = (S, c) => `<polyline fill="none" stroke="${c}" stroke-width="1.7" points="${S.map((y, k) => X(k).toFixed(1) + ',' + Y2(y).toFixed(1)).join(' ')}"/>`;
+        g = l2(A, '#c9a227') + l2(N, '#2563eb') + l2(B, 'var(--ink,#111)');
+      } else {
+        const bw = (W - 12) / n * 0.55;
+        P.forEach((y, k) => { if (!k) return; const o = P[k - 1], up = y >= o, hi = Math.max(o, y) + r() * 1.5, lo = Math.min(o, y) - r() * 1.5, c = up ? '#16a34a' : '#dc2626';
+          g += `<line x1="${X(k).toFixed(1)}" x2="${X(k).toFixed(1)}" y1="${Y(hi).toFixed(1)}" y2="${Y(lo).toFixed(1)}" stroke="${c}" stroke-width=".8"/><rect x="${(X(k) - bw / 2).toFixed(1)}" y="${Y(Math.max(o, y)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.8, Math.abs(Y(o) - Y(y))).toFixed(1)}" fill="${c}"/>`; });
+        if (kind === 'vwap') g += line(ma(14), '#7c3aed');
+        if (kind === 'ma') g += line(ma(6), '#0891b2') + line(ma(14), '#db2777');
+        if (kind === 'ma2') g += line(ma(8), '#2563eb') + line(ma(20), '#f59e0b');
+        if (kind === 'ma3') g += line(ma(3), '#ef4444') + line(ma(5), '#fb923c') + line(ma(8), '#eab308');
+        if (kind === 'bb') { const m = ma(10); g += line(m.map(x => x + 5), '#64748b', 1.2) + line(m, '#64748b', 1, true) + line(m.map(x => x - 5), '#64748b', 1.2); }
+        if (kind === 'ichi') { const a = ma(9).map(x => x - 2), b = ma(20).map(x => x - 4); g = `<polygon fill="rgba(22,163,74,.14)" points="${a.map((y, k) => X(k).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')} ${b.map((y, k) => X(k).toFixed(1) + ',' + Y(y).toFixed(1)).reverse().join(' ')}"/>` + g; }
+        if (kind === 'st') { const m = ma(8); g += line(m.map((x, k) => P[k] > x ? x - 3 : x + 3), '#16a34a', 1.8); }
+      }
+      let low = '';
+      if (kind === 'rsi' || kind === 'osc' || kind === 'macd') {
+        const h = 34, r2 = rnd(i * 31 + 7); let o = 50; const O = P.map(() => (o = Math.min(92, Math.max(8, o + (r2() - 0.5) * 16))));
+        const Yl = y => 4 + (h - 8) * (1 - y / 100);
+        if (kind === 'macd') { low = O.map((y, k) => { const v = (y - 50) / 50 * (h / 2 - 3); return `<rect x="${(X(k) - 1.5).toFixed(1)}" y="${(h / 2 - Math.max(0, v)).toFixed(1)}" width="3" height="${Math.abs(v).toFixed(1)}" fill="${v >= 0 ? '#16a34a' : '#dc2626'}" opacity=".6"/>`; }).join(''); }
+        else low = `<rect x="6" y="${Yl(70)}" width="${W - 12}" height="${Yl(30) - Yl(70)}" fill="rgba(124,58,237,.08)"/><polyline fill="none" stroke="#7c3aed" stroke-width="1.5" points="${O.map((y, k) => X(k).toFixed(1) + ',' + Yl(y).toFixed(1)).join(' ')}"/>`;
+        low = `<svg viewBox="0 0 ${W} ${h}" class="tp-lo" aria-hidden="true">${low}</svg>`;
+      }
+      return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>${low}`;
+    }
+    G.innerHTML = T.map((t, i) => `<button type="button" class="tp-c" data-i="${i}"><span class="tp-a">${art(t[7], i + 1)}<em>Grafiği aç</em></span><b>${esc(t[0])}</b><small>${esc(t[1])}</small></button>`).join('');
+    G.addEventListener('click', e => {
+      const b = e.target.closest('[data-i]'); if (!b) return;
+      const [, , sym, ind, st, iv, cmp] = T[+b.dataset.i];
+      store.set('pvx.bcInd', ind.slice());
+      const hid = store.get('pvx.indHide', []) || []; store.set('pvx.indHide', hid.filter(k => !ind.includes(k)));
+      const tc = document.getElementById('tvChart'); if (tc) { tc._bc = null; tc._lwSt = null; delete tc.dataset.tvOn; }
+      window.__chTpl = /^BIST:/.test(sym) ? null : { sym, iv, st, cmp };
+      openChart(sym);
+    });
   }
 }
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
