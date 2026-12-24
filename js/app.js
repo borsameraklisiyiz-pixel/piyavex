@@ -3163,7 +3163,7 @@ function favInfo(k) {
 let favTfAsked = false;
 const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası', 'Kripto'];
 /* ---- grafik çalışma alanı: solda arama, favoriler ve piyasa listeleri; ortada grafik (tüm piyasalar tek yerde) ---- */
-const GW_FXG = [["Başlıca pariteler", [["FX:EURUSD", "EUR/USD", "Euro / Dolar"], ["FX:GBPUSD", "GBP/USD", "Sterlin / Dolar"], ["FX:USDJPY", "USD/JPY", "Dolar / Japon yeni"], ["FX:USDCHF", "USD/CHF", "Dolar / İsviçre frangı"], ["FX:AUDUSD", "AUD/USD", "Avustralya doları / Dolar"], ["FX:USDCAD", "USD/CAD", "Dolar / Kanada doları"], ["FX:NZDUSD", "NZD/USD", "Yeni Zelanda doları / Dolar"]]], ["Türk lirası", [["BIST:USDTRY", "USD/TRY", "Dolar / TL"], ["BIST:EURTRY", "EUR/TRY", "Euro / TL"], ["FX_IDC:GBPTRY", "GBP/TRY", "Sterlin / TL"], ["FX_IDC:CHFTRY", "CHF/TRY", "İsviçre frangı / TL"], ["FX_IDC:JPYTRY", "JPY/TRY", "Japon yeni / TL"], ["FX_IDC:SARTRY", "SAR/TRY", "Suudi riyali / TL"], ["FX_IDC:AUDTRY", "AUD/TRY", "Avustralya doları / TL"], ["FX_IDC:CADTRY", "CAD/TRY", "Kanada doları / TL"], ["FX_IDC:CNYTRY", "CNY/TRY", "Çin yuanı / TL"], ["FX_IDC:RUBTRY", "RUB/TRY", "Rus rublesi / TL"], ["FX_IDC:AEDTRY", "AED/TRY", "BAE dirhemi / TL"], ["FX:EURTRY", "EUR/TRY (FX)", "Euro / TL, piyasa"]]], ["Çapraz pariteler", [["FX:EURGBP", "EUR/GBP", "Euro / Sterlin"], ["FX:EURJPY", "EUR/JPY", "Euro / Yen"], ["FX:GBPJPY", "GBP/JPY", "Sterlin / Yen"], ["FX:EURCHF", "EUR/CHF", "Euro / Frank"], ["FX:AUDJPY", "AUD/JPY", "Avustralya doları / Yen"], ["FX:EURAUD", "EUR/AUD", "Euro / Avustralya doları"], ["FX:EURCAD", "EUR/CAD", "Euro / Kanada doları"], ["FX:GBPCHF", "GBP/CHF", "Sterlin / Frank"], ["FX:CADJPY", "CAD/JPY", "Kanada doları / Yen"], ["FX:CHFJPY", "CHF/JPY", "Frank / Yen"], ["FX:GBPAUD", "GBP/AUD", "Sterlin / Avustralya doları"], ["FX:AUDNZD", "AUD/NZD", "Avustralya / Yeni Zelanda doları"]]], ["Gelişen ülke kurları", [["FX:USDCNH", "USD/CNH", "Dolar / Çin yuanı"], ["FX:USDMXN", "USD/MXN", "Dolar / Meksika pesosu"], ["FX:USDZAR", "USD/ZAR", "Dolar / Güney Afrika randı"], ["FX_IDC:USDINR", "USD/INR", "Dolar / Hindistan rupisi"], ["FX_IDC:USDBRL", "USD/BRL", "Dolar / Brezilya reali"], ["FX_IDC:USDRUB", "USD/RUB", "Dolar / Rus rublesi"], ["FX:USDPLN", "USD/PLN", "Dolar / Polonya zlotisi"], ["FX:USDHUF", "USD/HUF", "Dolar / Macar forinti"], ["FX:USDSEK", "USD/SEK", "Dolar / İsveç kronu"], ["FX:USDNOK", "USD/NOK", "Dolar / Norveç kronu"], ["FX:USDSGD", "USD/SGD", "Dolar / Singapur doları"], ["FX:USDHKD", "USD/HKD", "Dolar / Hong Kong doları"], ["FX_IDC:USDKRW", "USD/KRW", "Dolar / Güney Kore wonu"], ["FX_IDC:USDSAR", "USD/SAR", "Dolar / Suudi riyali"], ["FX_IDC:USDAED", "USD/AED", "Dolar / BAE dirhemi"]]], ["Emtia", [["BIST:XAUTRY", "Gram altın", "Gram altın / TL"], ["OANDA:XAUUSD", "XAU/USD", "Ons altın"], ["OANDA:XAGUSD", "XAG/USD", "Ons gümüş"], ["OANDA:XPTUSD", "XPT/USD", "Platin"], ["OANDA:XPDUSD", "XPD/USD", "Paladyum"], ["OANDA:XCUUSD", "Bakır", "Bakır (USD)"], ["OANDA:BCOUSD", "Brent", "Brent petrol"], ["OANDA:WTICOUSD", "WTI", "Ham petrol (WTI)"], ["OANDA:NATGASUSD", "Doğalgaz", "Doğalgaz (USD)"]]], ["Endeksler", [["CAPITALCOM:DXY", "DXY", "Dolar endeksi"], ["FOREXCOM:SPXUSD", "S&P 500", "ABD"], ["FOREXCOM:NSXUSD", "Nasdaq 100", "ABD"], ["OANDA:US30USD", "Dow Jones", "ABD"], ["OANDA:DE30EUR", "DAX", "Almanya"], ["OANDA:UK100GBP", "FTSE 100", "İngiltere"], ["OANDA:FR40EUR", "CAC 40", "Fransa"], ["OANDA:EU50EUR", "Euro Stoxx 50", "Avrupa"], ["OANDA:JP225USD", "Nikkei 225", "Japonya"], ["OANDA:HK33HKD", "Hang Seng", "Hong Kong"], ["OANDA:CN50USD", "China A50", "Çin"]]], ["Kripto", [["BINANCE:BTCUSDT", "BTC", "Bitcoin"], ["BINANCE:ETHUSDT", "ETH", "Ethereum"], ["BINANCE:SOLUSDT", "SOL", "Solana"], ["BINANCE:XRPUSDT", "XRP", "Ripple"]]]];
+const GW_FXG = [["Başlıca pariteler", [["FX:EURUSD", "EUR/USD", "Euro / Dolar"], ["FX:GBPUSD", "GBP/USD", "Sterlin / Dolar"], ["FX:USDJPY", "USD/JPY", "Dolar / Japon yeni"], ["FX:USDCHF", "USD/CHF", "Dolar / İsviçre frangı"], ["FX:AUDUSD", "AUD/USD", "Avustralya doları / Dolar"], ["FX:USDCAD", "USD/CAD", "Dolar / Kanada doları"], ["FX:NZDUSD", "NZD/USD", "Yeni Zelanda doları / Dolar"]]], ["Türk lirası", [["BIST:USDTRY", "USD/TRY", "Dolar / TL"], ["BIST:EURTRY", "EUR/TRY", "Euro / TL"], ["FX_IDC:GBPTRY", "GBP/TRY", "Sterlin / TL"], ["FX_IDC:CHFTRY", "CHF/TRY", "İsviçre frangı / TL"], ["FX_IDC:JPYTRY", "JPY/TRY", "Japon yeni / TL"], ["FX_IDC:SARTRY", "SAR/TRY", "Suudi riyali / TL"], ["FX_IDC:AUDTRY", "AUD/TRY", "Avustralya doları / TL"], ["FX_IDC:CADTRY", "CAD/TRY", "Kanada doları / TL"], ["FX_IDC:CNYTRY", "CNY/TRY", "Çin yuanı / TL"], ["FX_IDC:RUBTRY", "RUB/TRY", "Rus rublesi / TL"], ["FX_IDC:AEDTRY", "AED/TRY", "BAE dirhemi / TL"], ["FX:EURTRY", "EUR/TRY (FX)", "Euro / TL, piyasa"]]], ["Çapraz pariteler", [["FX:EURGBP", "EUR/GBP", "Euro / Sterlin"], ["FX:EURJPY", "EUR/JPY", "Euro / Yen"], ["FX:GBPJPY", "GBP/JPY", "Sterlin / Yen"], ["FX:EURCHF", "EUR/CHF", "Euro / Frank"], ["FX:AUDJPY", "AUD/JPY", "Avustralya doları / Yen"], ["FX:EURAUD", "EUR/AUD", "Euro / Avustralya doları"], ["FX:EURCAD", "EUR/CAD", "Euro / Kanada doları"], ["FX:GBPCHF", "GBP/CHF", "Sterlin / Frank"], ["FX:CADJPY", "CAD/JPY", "Kanada doları / Yen"], ["FX:CHFJPY", "CHF/JPY", "Frank / Yen"], ["FX:GBPAUD", "GBP/AUD", "Sterlin / Avustralya doları"], ["FX:AUDNZD", "AUD/NZD", "Avustralya / Yeni Zelanda doları"]]], ["Gelişen ülke kurları", [["FX:USDCNH", "USD/CNH", "Dolar / Çin yuanı"], ["FX:USDMXN", "USD/MXN", "Dolar / Meksika pesosu"], ["FX:USDZAR", "USD/ZAR", "Dolar / Güney Afrika randı"], ["FX_IDC:USDINR", "USD/INR", "Dolar / Hindistan rupisi"], ["FX_IDC:USDBRL", "USD/BRL", "Dolar / Brezilya reali"], ["FX_IDC:USDRUB", "USD/RUB", "Dolar / Rus rublesi"], ["FX:USDPLN", "USD/PLN", "Dolar / Polonya zlotisi"], ["FX:USDHUF", "USD/HUF", "Dolar / Macar forinti"], ["FX:USDSEK", "USD/SEK", "Dolar / İsveç kronu"], ["FX:USDNOK", "USD/NOK", "Dolar / Norveç kronu"], ["FX:USDSGD", "USD/SGD", "Dolar / Singapur doları"], ["FX:USDHKD", "USD/HKD", "Dolar / Hong Kong doları"], ["FX_IDC:USDKRW", "USD/KRW", "Dolar / Güney Kore wonu"], ["FX_IDC:USDSAR", "USD/SAR", "Dolar / Suudi riyali"], ["FX_IDC:USDAED", "USD/AED", "Dolar / BAE dirhemi"]]], ["Emtia", [["BIST:XAUTRY", "Gram altın", "Gram altın / TL"], ["OANDA:XAUUSD", "XAU/USD", "Ons altın"], ["OANDA:XAGUSD", "XAG/USD", "Ons gümüş"], ["OANDA:XPTUSD", "XPT/USD", "Platin"], ["OANDA:XPDUSD", "XPD/USD", "Paladyum"], ["OANDA:XCUUSD", "Bakır", "Bakır (USD)"], ["OANDA:BCOUSD", "Brent", "Brent petrol"], ["OANDA:WTICOUSD", "WTI", "Ham petrol (WTI)"], ["OANDA:NATGASUSD", "Doğalgaz", "Doğalgaz (USD)"]]], ["Endeksler", [["CAPITALCOM:DXY", "DXY", "Dolar endeksi"], ["FOREXCOM:SPXUSD", "S&P 500", "ABD"], ["FOREXCOM:NSXUSD", "Nasdaq 100", "ABD"], ["CAPITALCOM:VIX", "VIX", "Korku endeksi (S&P 500 oynaklığı)"], ["OANDA:US30USD", "Dow Jones", "ABD"], ["OANDA:DE30EUR", "DAX", "Almanya"], ["OANDA:UK100GBP", "FTSE 100", "İngiltere"], ["OANDA:FR40EUR", "CAC 40", "Fransa"], ["OANDA:EU50EUR", "Euro Stoxx 50", "Avrupa"], ["OANDA:JP225USD", "Nikkei 225", "Japonya"], ["OANDA:HK33HKD", "Hang Seng", "Hong Kong"], ["OANDA:CN50USD", "China A50", "Çin"]]], ["Kripto", [["BINANCE:BTCUSDT", "BTC", "Bitcoin"], ["BINANCE:ETHUSDT", "ETH", "Ethereum"], ["BINANCE:SOLUSDT", "SOL", "Solana"], ["BINANCE:XRPUSDT", "XRP", "Ripple"]]]];
 const GW_FX = GW_FXG.flatMap(g => g[1]);
 const GW_MK = [['fav', 'Favoriler'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
 var gw = { mk: 'fav', home: null, t: 0 };
@@ -6710,6 +6710,99 @@ function dvCalRender() {
 }
 // KAP şirket bildirimleri: sermaye artırımı / azaltımı ve pay geri alımları (fon dalı ca.json, yarım saatte bir)
 var caJ = null, caP = null;
+/* ---------- Bilançolar: yaklaşan ve yeni açıklanan ---------- */
+const bl = { t: 'up', m: '', cap: 10000, q: '', n: 60, x: {}, started: false };
+const BL_F = {
+  us: { up: ['x_earnings_release_next_date', 'x_earnings_per_share_forecast_next_fq', 'x_revenue_forecast_next_fq'],
+        new: ['x_earnings_release_date', 'x_earnings_per_share_fq', 'x_earnings_per_share_forecast_fq', 'x_total_revenue_fq', 'x_total_revenue_yoy_growth_fq'] },
+  bist: { up: ['x_earnings_release_next_date', 'x_total_revenue_fq', 'x_net_income_fq'],
+          new: ['x_total_revenue_fq', 'x_total_revenue_yoy_growth_fq', 'x_net_income_fq'] }
+};
+function blGet(m, k) { const key = m + '|' + k; return bl.x[key] !== undefined ? Promise.resolve(bl.x[key]) : liveGet(`x/${m}/${k}.json`, 36e5).then(j => (bl.x[key] = j || {})); }
+const blMoney = (v, cur) => v == null || !isFinite(v) ? '—' : (v < 0 ? '−' : '') + (Math.abs(v) >= 1e12 ? F[2].format(Math.abs(v) / 1e12) + ' tn' : Math.abs(v) >= 1e9 ? F[2].format(Math.abs(v) / 1e9) + ' mr' : Math.abs(v) >= 1e6 ? F[1].format(Math.abs(v) / 1e6) + ' mn' : F[0].format(Math.abs(v))) + ' ' + cur;
+const blDay = t => new Date(t * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const blPct = v => v == null || !isFinite(v) ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v >= 0 ? '+' : '−'}%${F[1].format(Math.abs(v))}</span>`;
+function blCo(m, s) {
+  if (m === 'us') { const r = us.bySym && us.bySym.get(s); return `<span class="asset">${logo(s, false, 'sm')}<span><b>${esc(s)}</b><small>${esc(r ? r[1] : '')}</small></span></span>`; }
+  const n = mkt.bist?.n?.[s];
+  return `<span class="asset">${n ? bLogo(s, n[2], 'sm') : ''}<span><b>${esc(s)}</b><small>${esc(n ? n[0].replace(/\s+(A\.?\s?[SŞ]\.?|T\.?A\.?[SŞ]\.?).*$/i, '') : '')}</small></span></span>`;
+}
+async function blRender() {
+  const m = bl.m, t = bl.t, body = $('#blBody');
+  $$('#blTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $$('#blM button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#blCap').hidden = m !== 'us';
+  const need = [m === 'us' ? usReady : (mkt.bist ? null : loadBist()), ...BL_F[m][t].map(k => blGet(m, k))];
+  if (m === 'bist' && t === 'new') need.push(caLoad());
+  let X;
+  try { X = await Promise.all(need); } catch { body.innerHTML = '<div class="panel"><p class="note">Bilanço verileri şu an alınamadı.</p></div>'; return; }
+  if (bl.m !== m || bl.t !== t) return;
+  const F2 = BL_F[m][t].reduce((o, k, i) => (o[k] = X[i + 1] || {}, o), {});
+  const now = Date.now() / 1000, q = bl.q.trim().toLocaleUpperCase('tr');
+  const cur = m === 'us' ? '$' : '₺';
+  let rows = [], head = '', note = '';
+  const capOk = s => { if (m !== 'us') return !!(mkt.bist?.n?.[s]); const r = us.bySym && us.bySym.get(s); return r && r[3] === 'H' && (r[5] || 0) >= bl.cap; };
+  if (t === 'up') {
+    const D = F2.x_earnings_release_next_date;
+    rows = Object.keys(D).filter(s => D[s] > now - 43200 && D[s] < now + 45 * 864e2 && capOk(s)).map(s => ({ s, d: D[s] }));
+    rows.sort((a, b) => a.d - b.d || (m === 'us' ? ((us.bySym.get(b.s) || [])[5] || 0) - ((us.bySym.get(a.s) || [])[5] || 0) : a.s.localeCompare(b.s)));
+    if (m === 'us') {
+      head = '<th>Şirket</th><th class="num">Piyasa değeri</th><th class="num">Beklenen HBK</th><th class="num">Beklenen satış</th>';
+      rows.forEach(r => { r.c = [fmtCap((us.bySym.get(r.s) || [])[5]), F2.x_earnings_per_share_forecast_next_fq[r.s] != null ? F[2].format(F2.x_earnings_per_share_forecast_next_fq[r.s]) + ' $' : '—', blMoney(F2.x_revenue_forecast_next_fq[r.s], '$')]; });
+      note = 'Tarihler ve beklentiler (analistlerin ortalama tahmini) piyasa veri sağlayıcısından alınır; şirket tarihi değiştirebilir. HBK: hisse başına kâr.';
+    } else {
+      head = '<th>Şirket</th><th class="num">Son çeyrek satış</th><th class="num">Son çeyrek net kâr</th>';
+      rows.forEach(r => { r.c = [blMoney(F2.x_total_revenue_fq[r.s], '₺'), blMoney(F2.x_net_income_fq[r.s], '₺')]; });
+      note = 'Borsa İstanbul şirketleri açıklama gününü çoğunlukla önceden duyurmaz; buradaki tarihler tahminidir. Yasal son gün: yıllık bilançolar için konsolide olmayanlarda 1 Mart, konsolide olanlarda 11 Mart; 3 ve 9 aylık raporlar dönem sonundan 30/40 gün, 6 aylık raporlar 60/70 gün sonra.';
+    }
+  } else if (m === 'us') {
+    const D = F2.x_earnings_release_date;
+    rows = Object.keys(D).filter(s => D[s] <= now + 3600 && D[s] > now - 21 * 864e2 && capOk(s)).map(s => ({ s, d: D[s] }));
+    rows.sort((a, b) => b.d - a.d || ((us.bySym.get(b.s) || [])[5] || 0) - ((us.bySym.get(a.s) || [])[5] || 0));
+    head = '<th>Şirket</th><th class="num">HBK</th><th class="num">Beklenti</th><th class="num">Satış (çeyrek)</th><th class="num">Satış yıllık</th>';
+    rows.forEach(r => { const e = F2.x_earnings_per_share_fq[r.s], f = F2.x_earnings_per_share_forecast_fq[r.s];
+      const tag = e != null && f != null ? (e > f * 1.0001 + 1e-9 ? ' <span class="bl-b up">Aştı</span>' : e < f - 1e-9 ? ' <span class="bl-b dn">Altında</span>' : ' <span class="bl-b">Beklendiği gibi</span>') : '';
+      r.c = [e != null ? F[2].format(e) + ' $' + tag : '—', f != null ? F[2].format(f) + ' $' : '—', blMoney(F2.x_total_revenue_fq[r.s], '$'), blPct(F2.x_total_revenue_yoy_growth_fq[r.s])]; });
+    note = 'Son 21 günde bilanço açıklayan şirketler. “Aştı / Altında”: açıklanan hisse başına kârın analistlerin ortalama beklentisine göre durumu.';
+  } else {
+    const seen = new Set(), lim = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 16);
+    for (const r of (caJ && caJ.e) || []) {
+      if (r[3] !== 'fr' || r[1] < lim || seen.has(r[2]) || !mkt.bist?.n?.[r[2]]) continue;
+      seen.add(r[2]); rows.push({ s: r[2], d: Date.parse(r[1] + ':00+03:00') / 1000, per: r[5], idx: r[0] });
+    }
+    head = '<th>Şirket</th><th>Dönem</th><th class="num">Satış (çeyrek)</th><th class="num">Satış yıllık</th><th class="num">Net kâr (çeyrek)</th><th class="num">KAP</th>';
+    rows.forEach(r => { r.c = [esc(r.per || ''), blMoney(F2.x_total_revenue_fq[r.s], '₺'), blPct(F2.x_total_revenue_yoy_growth_fq[r.s]), blMoney(F2.x_net_income_fq[r.s], '₺'), `<a href="https://www.kap.org.tr/tr/Bildirim/${encodeURIComponent(r.idx)}" target="_blank" rel="noopener" class="bl-kap">Rapor ↗</a>`]; r.cls = ['', 'num', 'num', 'num', 'num']; });
+    note = caJ && !caJ.e.some(r => r[3] === 'fr') ? 'KAP’taki finansal rapor bildirimleri aktarılıyor; liste birkaç saat içinde dolacak.' : 'Son 60 günde KAP’ta finansal rapor yayımlayan şirketler (en yenisi üstte). Satış ve net kâr son açıklanan çeyreğe aittir; yeni raporun rakamlara yansıması bir-iki gün sürebilir.';
+  }
+  if (q) rows = rows.filter(r => r.s.includes(q) || (m === 'us' ? ((us.bySym.get(r.s) || [])[1] || '') : (mkt.bist?.n?.[r.s]?.[0] || '')).toLocaleUpperCase('tr').includes(q));
+  const tot = rows.length; rows = rows.slice(0, bl.n);
+  const ncol = (head.match(/<th/g) || []).length;
+  let html = '', last = '';
+  for (const r of rows) {
+    const dy = blDay(r.d);
+    if (dy !== last) { html += `<tr class="bl-day"><td colspan="${ncol}">${esc(dy)}</td></tr>`; last = dy; }
+    html += `<tr data-s="${esc(r.s)}" tabindex="0"><td>${blCo(m, r.s)}</td>${r.c.map((c, i) => `<td class="${r.cls ? r.cls[i] : 'num'}">${c}</td>`).join('')}</tr>`;
+  }
+  body.innerHTML = `<div class="scroll"><table class="pf-table bl-t"><thead><tr>${head}</tr></thead><tbody>${html || `<tr><td colspan="${ncol}" class="note">${t === 'up' ? 'Önümüzdeki 45 günde tarihi bilinen bilanço yok.' : 'Bu aralıkta açıklanan bilanço yok.'}</td></tr>`}</tbody></table></div>
+    ${tot > rows.length ? `<div class="nw-more"><button class="btn ghost-d small" id="blMore" type="button">Daha fazla göster (${tot - rows.length})</button></div>` : ''}`;
+  $('#blNote').textContent = note;
+}
+{
+  const sec = $('#bilanco');
+  const start = () => { if (bl.started) return; bl.started = true; if (!bl.m) bl.m = /^(us|etf)$/.test(document.body.dataset.area) ? 'us' : 'bist'; blRender(); };
+  if (sec) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe(sec);
+  $('#blTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; bl.t = b.dataset.t; bl.n = 60; start(); blRender(); });
+  $('#blM').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; bl.m = b.dataset.m; bl.n = 60; bl.started = true; blRender(); });
+  $('#blCap').addEventListener('change', e => { bl.cap = +e.target.value; bl.n = 60; blRender(); });
+  let qt; $('#blQ').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { bl.q = e.target.value; bl.n = 60; blRender(); }, 200); });
+  const go = tr => { const s = tr.dataset.s; if (bl.m === 'us') openSym(s); else openBist(s); };
+  $('#blBody').addEventListener('click', e => {
+    if (e.target.closest('#blMore')) { bl.n += 100; blRender(); return; }
+    if (e.target.closest('a')) return;
+    const tr = e.target.closest('tr[data-s]'); if (tr) go(tr);
+  });
+  $('#blBody').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
+}
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {
@@ -6904,3 +6997,4 @@ $('#fhMore').addEventListener('click', () => { fh.lim += 50; fhRender(); });
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fhStart(); } }, { rootMargin: '600px 0px' }).observe($('#fon-hisse'));
 }
 }
+

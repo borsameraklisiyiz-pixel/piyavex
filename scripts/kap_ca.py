@@ -137,18 +137,21 @@ def main():
     son = None
     try:
         j = json.loads(f.read_text())
-        old = {r[0]: r for r in j.get('e', []) if kind(r[4], r[5])}  # süzgeç değişirse eski kayıtlar da yeniden elenir
+        old = {r[0]: r for r in j.get('e', []) if r[3] == 'fr' or kind(r[4], r[5])}  # süzgeç değişirse eski kayıtlar da yeniden elenir
         son = date.fromisoformat(j['son'])
     except Exception:  # noqa: BLE001
         pass
     today = datetime.now(TR).date()
     d0 = (son - timedelta(days=3)) if son else today - timedelta(days=a.days)
+    # finansal rapor bildirimleri ilk kez eklendiğinde son 75 gün de taranır
+    if son and not any(r[3] == 'fr' for r in old.values()):
+        d0 = min(d0, today - timedelta(days=75))
     subj_n = {}
     n_new = 0
     ok_to = None
     d = d0
     while d <= today:
-        e = min(today, d + timedelta(days=6))
+        e = min(today, d + timedelta(days=1))
         try:
             rows = fetch(d, e)
         except Exception as ex:  # noqa: BLE001
@@ -156,7 +159,7 @@ def main():
             break
         for r in rows or []:
             subj, summ = (r.get('subject') or '').strip(), (r.get('summary') or '').strip()
-            k = kind(subj, summ)
+            k = 'fr' if subj == 'Finansal Rapor' else kind(subj, summ)
             if 'ermaye' in subj or 'eri Al' in subj:
                 subj_n[subj] = subj_n.get(subj, 0) + 1
             if not k:
@@ -171,6 +174,8 @@ def main():
                 continue
             if idx not in old:
                 n_new += 1
+            if k == 'fr':
+                summ = ' '.join(str(x) for x in (r.get('year'), r.get('ruleType')) if x)
             old[idx] = [idx, pd, codes[0], k, subj[:120], summ[:240], (r.get('kapTitle') or '').strip()[:90]]
         ok_to = e
         d = e + timedelta(days=1)
@@ -179,7 +184,8 @@ def main():
         print('KAP şirket bildirimleri: yeni veri yok', file=sys.stderr)
         return
     cut = (today - timedelta(days=KEEP_DAYS)).isoformat()
-    E = sorted((r for r in old.values() if r[1] >= cut), key=lambda r: r[1], reverse=True)
+    cut_fr = (today - timedelta(days=120)).isoformat()
+    E = sorted((r for r in old.values() if r[1] >= (cut_fr if r[3] == 'fr' else cut)), key=lambda r: r[1], reverse=True)
     try:
         gd = ga_details(out, E, today)
     except Exception as ex:  # noqa: BLE001

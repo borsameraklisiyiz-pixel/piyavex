@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=98469768">
+<link rel="stylesheet" href="css/style.css?v=c98e7c76">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -493,6 +493,24 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div class="nw-more"><button class="btn ghost-d small" id="dvMore" type="button" hidden>Daha fazla göster</button></div>
     <p class="note" id="dvNote"></p>
+  </div>
+</section>
+
+<!-- BİLANÇOLAR -->
+<section class="band bl cz" id="bilanco" data-area="bist us etf fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Bilanço takvimi</h2>
+      <p>Borsa İstanbul ve ABD şirketlerinin yaklaşan bilanço tarihleri ve yeni açıklanan bilançoları: satış, net kâr, hisse başına kâr ve beklentiler. Satıra tıklayın, hisse sayfası açılsın.</p>
+    </div>
+    <div class="tf-tabs" id="blTabs" role="tablist"><button type="button" data-t="up" class="on">📅 Yaklaşan bilançolar</button><button type="button" data-t="new">Yeni açıklananlar</button></div>
+    <div class="tf-bar bl-bar">
+      <div class="seg2" id="blM" role="group" aria-label="Piyasa"><button type="button" data-m="bist" class="on">Borsa İstanbul</button><button type="button" data-m="us">ABD</button></div>
+      <select id="blCap" aria-label="Şirket büyüklüğü" hidden><option value="10000">Piyasa değeri 10 mr $ üstü</option><option value="2000">2 mr $ üstü</option><option value="0">Tümü</option></select>
+      <input id="blQ" type="search" placeholder="Hisse ara" aria-label="Bilanço listesinde ara" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="blBody"><div class="panel"><p class="note">Bilanço verileri yükleniyor…</p></div></div>
+    <p class="note" id="blNote"></p>
   </div>
 </section>
 
@@ -1148,6 +1166,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=fdbfc04f"></script>
+<script src="js/app.min.js?v=c2622910"></script>
 </body>
 </html>
