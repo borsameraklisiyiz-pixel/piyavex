@@ -342,10 +342,13 @@ def tv_bist(out, now):
         except Exception as e:  # noqa: BLE001
             print('tablo', market, 'alınamadı:', e, file=sys.stderr)
         miss = [t for t in tick if t not in got]
-        if market == 'global' and miss:
-            by = {}
+        by = {}
+        if market == 'global':
             for t in miss:
                 by.setdefault(WORLD_MKT.get(t.split(':')[0], 'global'), []).append(t)
+        elif market == 'cfd' and miss:
+            by = {'bond': miss}  # devlet tahvili getirileri TradingView'da 'bond' pazarında
+        if by:
             for mk, tt in by.items():
                 if mk == 'global':
                     continue
