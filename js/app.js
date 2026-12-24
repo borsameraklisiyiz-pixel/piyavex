@@ -6755,6 +6755,53 @@ function fgCard(t, x) {
     }).catch(() => { $('#fgBox').innerHTML = '<div class="panel"><p class="note">Gösterge şu an alınamadı; birkaç dakika içinde hesaplanacak.</p></div>'; });
   }, { rootMargin: '300px' }).observe(sec);
 }
+/* ---------- Ana sayfa: korku-açgözlülük halkası ve günlük dağılım ---------- */
+const nb = { m: '', fg: null };
+function nbRing(v) {
+  const z = fgZ(v), R0 = 80, C = 2 * Math.PI * R0, arcL = C * 0.75, fill = arcL * Math.max(0.02, v / 100);
+  return `<svg viewBox="0 0 200 200" class="nb-svg" role="img" aria-label="Endeks ${Math.round(v)}: ${z[3]}">
+    <circle cx="100" cy="100" r="${R0}" fill="none" stroke="var(--soft2,#eee)" stroke-width="14" stroke-dasharray="${arcL.toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(135 100 100)"/>
+    <circle cx="100" cy="100" r="${R0}" fill="none" stroke="${z[2]}" stroke-width="14" stroke-dasharray="${fill.toFixed(1)} ${C.toFixed(1)}" stroke-linecap="round" transform="rotate(135 100 100)"/>
+    <circle cx="100" cy="100" r="64" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 6" opacity=".9"/>
+    </svg><div class="nb-v"><b>${Math.round(v)}</b><span style="color:${z[2]}">${z[3]}</span></div>`;
+}
+const NB_B = [[10, 1e9, '≥%10'], [7.5, 10, '%7,5–10'], [5, 7.5, '%5–7,5'], [2.5, 5, '%2,5–5'], [0.0001, 2.5, '%0–2,5'], [null, null, '%0'], [-2.5, -0.0001, '%0–2,5'], [-5, -2.5, '%2,5–5'], [-7.5, -5, '%5–7,5'], [-10, -7.5, '%7,5–10'], [-1e9, -10, '≥%10']];
+function nbRender() {
+  const m = nb.m || 'bist';
+  $$('#nbM button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  const x = nb.fg && nb.fg[m];
+  $('#nbRing').innerHTML = x ? nbRing(x.v) : `<p class="note">${nb.fg === null ? 'Yükleniyor…' : 'Endeks birkaç dakika içinde hesaplanacak.'}</p>`;
+  let q = null, uni = null;
+  if (m === 'bist') { q = mkt.bist && mkt.bist.q; if (q) uni = Object.keys(q).filter(s => mkt.bist.n?.[s] && !/^X[A-Z0-9]{3,}$/.test(s)); }
+  else { q = mkt.live && mkt.live.q; if (q) uni = Object.keys(q).filter(s => { const r = us.bySym && us.bySym.get(s); return r && r[3] === 'H'; }); }
+  if (!q || !uni) { $('#nbDist').innerHTML = '<p class="note">Yükleniyor…</p>'; return; }
+  const cnt = NB_B.map(() => 0); let up = 0, dn = 0, fl = 0;
+  for (const s of uni) {
+    const c = q[s] && q[s][1]; if (c == null || !isFinite(c)) continue;
+    if (Math.abs(c) < 0.005) { cnt[5]++; fl++; continue; }
+    c > 0 ? up++ : dn++;
+    const i = NB_B.findIndex(b => b[0] != null && c >= b[0] && c < b[1] + (b[1] === 2.5 || b[1] === -0.0001 ? 1e-9 : 0)); if (i >= 0) cnt[i]++;
+  }
+  const mx = Math.max(1, ...cnt), tot = up + dn + fl || 1;
+  $('#nbSub').textContent = `${F[0].format(up + dn + fl)} hisse · ${m === 'bist' ? '15 dk gecikmeli' : 'son işlem günü'}`;
+  $('#nbDist').innerHTML = `<div class="nb-bars">${NB_B.map((b, i) => { const cls = i < 5 ? 'up' : i > 5 ? 'dn' : 'fl'; const h = cnt[i] ? Math.max(4, cnt[i] / mx * 100) : 3;
+      return `<div class="nb-b ${cls}"><em>${cnt[i]}</em><i style="height:${h.toFixed(1)}%"></i><small>${b[2]}</small></div>`; }).join('')}</div>
+    <div class="nb-sum"><i class="up" style="flex:${up}"></i><i class="fl" style="flex:${fl}"></i><i class="dn" style="flex:${dn}"></i></div>
+    <div class="nb-lg"><b class="up-t">Yükselen ${F[0].format(up)}</b><span class="mute">Değişmeyen ${F[0].format(fl)}</span><b class="down-t">Düşen ${F[0].format(dn)}</b></div>`;
+}
+{
+  const sec = $('#nabiz');
+  if (sec) {
+    nb.m = /^(us|etf)$/.test(document.body.dataset.area) ? 'us' : 'bist';
+    liveGet('fg.json', 6e5).then(j => { nb.fg = j || false; nbRender(); }).catch(() => { nb.fg = false; nbRender(); });
+    document.addEventListener('pvx:bist', () => { if (nb.m === 'bist') nbRender(); });
+    document.addEventListener('pvx:live', () => { if (nb.m === 'us') nbRender(); });
+    usReady.then(() => { if (nb.m === 'us') nbRender(); }).catch(() => {});
+    if (!mkt.bist) loadBist();
+    $('#nbM').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; nb.m = b.dataset.m; if (nb.m === 'us' && !mkt.live && typeof loadLive === 'function') loadLive(); nbRender(); });
+    nbRender();
+  }
+}
 /* ---------- Bilançolar: yaklaşan ve yeni açıklanan ---------- */
 const bl = { t: 'up', m: '', cap: 10000, q: '', n: 60, x: {}, started: false };
 const BL_F = {

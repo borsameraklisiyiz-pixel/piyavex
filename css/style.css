@@ -2469,3 +2469,31 @@ html[data-theme="dark"]{
 .fg-v{position:static;margin-top:-4px}.fg-v b{margin-top:0;background:none}
 .fg-gw{width:240px}
 @media (max-width:560px){.fg-top{justify-content:center}.fg-gw{margin:0 auto}}
+
+/* ana sayfa: piyasa nabzı */
+.band.nb{padding-top:8px;padding-bottom:8px}
+.nb-in{display:grid;grid-template-columns:minmax(280px,1fr) 1.6fr;gap:16px}
+@media (max-width:900px){.nb-in{grid-template-columns:1fr}}
+.nb-c{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:18px 20px;display:flex;flex-direction:column}
+.nb-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.nb-h h2{font-size:19px;margin:0;letter-spacing:-.2px}
+.nb-m button{font-size:12.5px;padding:5px 10px}
+.nb-ring{position:relative;width:220px;max-width:80%;margin:6px auto 0;aspect-ratio:1}
+.nb-svg{width:100%;height:100%;display:block}
+.nb-v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:6px}
+.nb-v b{font-size:58px;font-weight:800;line-height:1;letter-spacing:-2px}
+.nb-v span{font-size:17px;font-weight:700;margin-top:6px}
+.nb-more{align-self:center;font-size:13px;font-weight:600;margin-top:-6px}
+.nb-bars{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:200px;background:var(--soft);border-radius:12px;padding:14px 10px 6px}
+.nb-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.nb-b em{font-style:normal;font-size:12px;font-weight:600;margin-bottom:4px}
+.nb-b i{display:block;width:62%;max-width:26px;border-radius:4px}
+.nb-b small{font-size:10.5px;color:var(--mute);margin-top:6px;white-space:nowrap;letter-spacing:-.3px}
+.nb-b.up i{background:var(--up,#16a34a)}.nb-b.up em{color:var(--up,#16a34a)}
+.nb-b.dn i{background:var(--down,#dc2626)}.nb-b.dn em{color:var(--down,#dc2626)}
+.nb-b.fl i{background:#c9c9c9}.nb-b.fl em{color:var(--mute)}
+.nb-sum{display:flex;gap:4px;height:9px;margin:14px 0 8px}
+.nb-sum i{border-radius:5px;min-width:3px}
+.nb-sum .up{background:var(--up,#16a34a)}.nb-sum .dn{background:var(--down,#dc2626)}.nb-sum .fl{background:#c9c9c9}
+.nb-lg{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+@media (max-width:560px){.nb-bars{gap:2px;height:170px;padding:12px 4px 6px}.nb-b small{font-size:8.5px;writing-mode:vertical-rl;transform:rotate(180deg);height:46px}.nb-b em{font-size:10.5px}}
