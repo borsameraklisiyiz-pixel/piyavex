@@ -58,6 +58,10 @@ jobs:
           if [ -n "$LIMIT" ]; then args="$args --minutes $LIMIT"; fi
           echo "çalışan: $args"
           python3 -I scripts/market_data.py $args --out live
+      - name: Korku ve açgözlülük göstergesi
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 -I scripts/fear_greed.py --out live
       - name: Haberler ve YouTube videoları
         continue-on-error: true
         timeout-minutes: 5

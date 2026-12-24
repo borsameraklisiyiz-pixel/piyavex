@@ -2439,3 +2439,33 @@ html[data-theme="dark"]{
 .bl-b.dn{background:rgba(220,38,38,.12);color:var(--down,#dc2626)}
 .bl-kap{font-size:12px;white-space:nowrap}
 .bl-bar{flex-wrap:wrap}.bl-bar #blCap{width:auto;flex:0 0 auto}.bl-bar #blQ{width:auto;flex:1 1 200px}
+
+/* korku ve açgözlülük */
+.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.fg-grid{grid-template-columns:1fr}}
+.fg-c h3{margin-bottom:8px}
+.fg-top{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.fg-gw{position:relative;width:250px;max-width:100%;flex:none}
+.fg-g{width:100%;display:block}
+.fg-tk{font-size:9px;fill:var(--mute)}
+.fg-v{position:absolute;left:0;right:0;bottom:-2px;text-align:center;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.fg-v b{font-size:34px;line-height:1;font-weight:800;margin-top:6px;background:var(--card,#fff);padding:0 6px;border-radius:8px}
+.fg-v span{font-size:13px;font-weight:700;margin-top:2px}
+.fg-ago{list-style:none;margin:0;padding:0;flex:1;min-width:180px}
+.fg-ago li{display:grid;grid-template-columns:1fr 38px 110px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.fg-ago li span{color:var(--mute)}
+.fg-ago li b{display:inline-flex;justify-content:center;align-items:center;width:34px;height:26px;border-radius:7px;background:var(--c);color:#fff;font-size:13px}
+.fg-ago li small{font-size:12px;font-weight:600}
+.fg-h{margin:12px 0 4px}
+.fg-h svg{width:100%;height:70px;display:block}
+.fg-hx{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.fg-cp{list-style:none;margin:10px 0 0;padding:0}
+.fg-cp li{padding:8px 0;border-top:1px solid var(--line)}
+.fg-cp li div{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.fg-cp li div span{font-weight:700;font-size:12px}
+.fg-cp li i{display:block;height:6px;border-radius:3px;background:var(--soft);margin:5px 0 3px;overflow:hidden}
+.fg-cp li i em{display:block;height:100%;border-radius:3px}
+.fg-cp li small{color:var(--mute);font-size:12px}
+.fg-v{position:static;margin-top:-4px}.fg-v b{margin-top:0;background:none}
+.fg-gw{width:240px}
+@media (max-width:560px){.fg-top{justify-content:center}.fg-gw{margin:0 auto}}

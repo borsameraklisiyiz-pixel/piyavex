@@ -6710,6 +6710,51 @@ function dvCalRender() {
 }
 // KAP şirket bildirimleri: sermaye artırımı / azaltımı ve pay geri alımları (fon dalı ca.json, yarım saatte bir)
 var caJ = null, caP = null;
+/* ---------- Korku ve açgözlülük endeksi ---------- */
+const FG_Z = [[0, 25, '#dc2626', 'Aşırı korku'], [25, 45, '#f97316', 'Korku'], [45, 55, '#eab308', 'Nötr'], [55, 75, '#84cc16', 'Açgözlülük'], [75, 100.01, '#16a34a', 'Aşırı açgözlülük']];
+const fgZ = v => FG_Z.find(z => v >= z[0] && v < z[1]) || FG_Z[4];
+function fgGauge(v) {
+  const P = (x, r) => { const a = Math.PI * (1 - x / 100); return [(100 + r * Math.cos(a)).toFixed(2), (100 - r * Math.sin(a)).toFixed(2)]; };
+  const arc = (a, b, c) => { const [x1, y1] = P(a + 0.6, 80), [x2, y2] = P(b - 0.6, 80); return `<path d="M${x1} ${y1} A80 80 0 0 1 ${x2} ${y2}" stroke="${c}" stroke-width="16" fill="none" stroke-linecap="butt" opacity=".9"/>`; };
+  const [nx, ny] = P(v, 66);
+  const ticks = [0, 25, 50, 75, 100].map(t => { const [x, y] = P(t, 100); return `<text x="${x}" y="${(+y + 4).toFixed(1)}" text-anchor="middle" class="fg-tk">${t}</text>`; }).join('');
+  return `<svg viewBox="-16 -8 232 116" class="fg-g" role="img" aria-label="Korku ve açgözlülük: ${Math.round(v)}">${FG_Z.map(z => arc(z[0], Math.min(100, z[1]), z[2])).join('')}${ticks}
+    <line x1="100" y1="100" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="var(--ink)"/></svg>`;
+}
+function fgHist(h) {
+  if (!h || h.length < 3) return '';
+  const W = 300, H = 70, n = h.length, x = i => (i / (n - 1) * W).toFixed(1), y = v => (H - v / 100 * H).toFixed(1);
+  const bands = FG_Z.map(z => `<rect x="0" width="${W}" y="${y(Math.min(100, z[1]))}" height="${(Math.min(100, z[1]) - z[0]) / 100 * H}" fill="${z[2]}" opacity=".08"/>`).join('');
+  const d = h.map((p, i) => `${i ? 'L' : 'M'}${x(i)} ${y(p[1])}`).join('');
+  const f = s => `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(2, 4)}`;
+  return `<div class="fg-h"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bands}<path d="${d}" fill="none" stroke="var(--bord)" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><div class="fg-hx"><span>${f(h[0][0])}</span><span>${f(h[n - 1][0])}</span></div></div>`;
+}
+function fgCard(t, x) {
+  if (!x) return `<section class="panel fg-c"><h3>${t}</h3><p class="note">Bu piyasa için veri henüz hesaplanmadı.</p></section>`;
+  const v = x.v, z = fgZ(v), h = x.h || [];
+  const ago = (days, lbl) => { if (h.length < 2) return ''; const lim = new Date(Date.parse(x.d) - days * 864e5).toISOString().slice(0, 10); const p = [...h].reverse().find(q => q[0] <= lim); if (!p || p === h[h.length - 1]) return ''; const zz = fgZ(p[1]); return `<li><span>${lbl}</span><b style="--c:${zz[2]}">${Math.round(p[1])}</b><small>${zz[3]}</small></li>`; };
+  const prev = h.length >= 2 ? (() => { const p = h[h.length - 2], zz = fgZ(p[1]); return `<li><span>Önceki gün</span><b style="--c:${zz[2]}">${Math.round(p[1])}</b><small>${zz[3]}</small></li>`; })() : '';
+  const hist = [prev, ago(7, '1 hafta önce'), ago(30, '1 ay önce'), ago(365, '1 yıl önce')].join('');
+  const comp = (x.c || []).map(([, n, s, d]) => { const zz = fgZ(s); return `<li><div><b>${esc(n)}</b><span style="color:${zz[2]}">${zz[3]}</span></div><i><em style="width:${Math.max(2, s).toFixed(0)}%;background:${zz[2]}"></em></i><small>${esc(d)}</small></li>`; }).join('');
+  return `<section class="panel fg-c"><h3>${t}</h3>
+    <div class="fg-top"><div class="fg-gw">${fgGauge(v)}<div class="fg-v"><b style="color:${z[2]}">${Math.round(v)}</b><span style="color:${z[2]}">${z[3]}</span></div></div>
+    ${hist ? `<ul class="fg-ago">${hist}</ul>` : '<p class="note fg-new">Geçmiş değerler her gün birikecek.</p>'}</div>
+    ${fgHist(h)}
+    <ul class="fg-cp">${comp}</ul>
+    <p class="note">${esc(trDate(x.d))} verisi${t.includes('ABD') ? ' (günlük kapanışlar)' : ' (gün içinde güncellenir)'}.</p></section>`;
+}
+{
+  const sec = $('#korku');
+  if (sec) new IntersectionObserver((es, o) => {
+    if (!es.some(e => e.isIntersecting)) return; o.disconnect();
+    liveGet('fg.json', 6e5).then(j => {
+      if (!j) throw new Error('fg');
+      const us1 = /^(us|etf)$/.test(document.body.dataset.area);
+      const A = [['Borsa İstanbul', j.bist], ['ABD borsaları', j.us]]; if (us1) A.reverse();
+      $('#fgBox').innerHTML = A.map(([t, x]) => fgCard(t, x)).join('');
+    }).catch(() => { $('#fgBox').innerHTML = '<div class="panel"><p class="note">Gösterge şu an alınamadı; birkaç dakika içinde hesaplanacak.</p></div>'; });
+  }, { rootMargin: '300px' }).observe(sec);
+}
 /* ---------- Bilançolar: yaklaşan ve yeni açıklanan ---------- */
 const bl = { t: 'up', m: '', cap: 10000, q: '', n: 60, x: {}, started: false };
 const BL_F = {
