@@ -7141,6 +7141,27 @@ async function blRender() {
   });
   $('#blBody').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
 }
+/* Ana sayfa: yaklaşan bilançolar kartı (bilanço takvimine kısa yol) */
+{
+  const el = $('#nbBl');
+  if (el) {
+    let m = /^(us|etf)$/.test(document.body.dataset.area) ? 'us' : 'bist', started = false;
+    const render = async () => {
+      $$('#nbBlM button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      if (m === 'bist' && !mkt.bist) await loadBist().catch(() => {});
+      if (m === 'us') await usReady.catch(() => {});
+      const D = await blGet(m, 'x_earnings_release_next_date').catch(() => ({})), now = Date.now() / 1000 - 86400;
+      const ok = s => m === 'us' ? ((us.bySym && us.bySym.get(s)) || [])[5] >= 1e4 : !!mkt.bist?.n?.[s];
+      const L = Object.keys(D || {}).filter(s => D[s] > now && ok(s)).sort((a, b) => D[a] - D[b] || a.localeCompare(b)).slice(0, 8);
+      if (!L.length) { el.innerHTML = '<p class="note">Yakın tarihli bilanço bulunamadı.</p>'; return; }
+      el.innerHTML = `<div class="nb-bll">${L.map(s => `<button type="button" class="nb-bli" data-bm="${m}" data-bs="${esc(s)}"><span class="nb-bld">${esc(new Date(D[s] * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short' }))}</span>${blCo(m, s)}</button>`).join('')}</div>`;
+    };
+    $('#nbBlM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.m === m) return; m = b.dataset.m; el.innerHTML = '<p class="note">Yükleniyor…</p>'; render(); });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-bs]'); if (!b) return; if (b.dataset.bm === 'us') openSym(b.dataset.bs); else openBist(b.dataset.bs); });
+    const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !started) { started = true; io.disconnect(); render(); } }, { rootMargin: '300px' });
+    io.observe(el);
+  }
+}
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {

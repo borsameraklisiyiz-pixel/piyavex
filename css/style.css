@@ -2537,3 +2537,12 @@ html[data-theme="dark"]{
 .as-m ul.as-ai{margin:2px 0 6px;padding-left:18px;list-style:disc}.as-m ul.as-ai li{display:list-item;margin:2px 0}
 .as-ai-n{margin-top:6px!important;font-size:11px}
 .as-m ul.as-ai li{border:0;padding:0}
+/* ana sayfa: yaklaşan bilançolar kartı */
+.nb-blc{grid-column:1/-1}
+.nb-bll{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 12px}
+@media (max-width:900px){.nb-bll{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.nb-bll{grid-template-columns:1fr}}
+.nb-bli{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg2,#f6f7f9);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.nb-bli:hover{border-color:var(--accent,#2962ff)}
+.nb-bld{flex:none;font-size:12px;font-weight:700;color:var(--accent,#2962ff);min-width:46px}
+.nb-bli .asset{min-width:0}.nb-bli .asset small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
