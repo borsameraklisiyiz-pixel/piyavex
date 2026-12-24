@@ -7162,6 +7162,126 @@ async function blRender() {
     io.observe(el);
   }
 }
+/* Piyasa tablosu: sekmeli, tüm varlıklar tek tabloda (kendi verimiz; satıra tıklayınca grafik) */
+{
+  const B = $('#mtB');
+  if (B) {
+    // [anahtar, Türkçe ad, ülke, grafik sembolü]
+    const W = {
+      SPX: ['S&P 500', 'US', 'FOREXCOM:SPXUSD'], NDX: ['Nasdaq 100', 'US', 'FOREXCOM:NSXUSD'], DJI: ['Dow Jones', 'US', 'FOREXCOM:DJI'], IXIC: ['Nasdaq Bileşik', 'US', 'NASDAQ:IXIC'],
+      RUT: ['Russell 2000', 'US', 'FOREXCOM:US2000'], VIX: ['S&P 500 VIX (korku endeksi)', 'US', 'CAPITALCOM:VIX'], DXY: ['Dolar endeksi', 'US', 'CAPITALCOM:DXY'],
+      DAX: ['DAX (Almanya)', 'DE', 'XETR:DAX'], UKX: ['FTSE 100 (İngiltere)', 'GB', 'TVC:UKX'], PX1: ['CAC 40 (Fransa)', 'FR', 'EURONEXT:PX1'], SX5E: ['Euro Stoxx 50', 'EU', 'TVC:SX5E'],
+      IBC: ['IBEX 35 (İspanya)', 'ES', 'BME:IBC'], SMI: ['SMI (İsviçre)', 'CH', 'SIX:SMI'],
+      NI225: ['Nikkei 225 (Japonya)', 'JP', 'TVC:NI225'], HSI: ['Hang Seng (Hong Kong)', 'HK', 'TVC:HSI'], '000001': ['Şanghay Bileşik (Çin)', 'CN', 'SSE:000001'], KOSPI: ['KOSPI (G. Kore)', 'KR', 'KRX:KOSPI'],
+      SENSEX: ['Sensex (Hindistan)', 'IN', 'BSE:SENSEX'], XJO: ['ASX 200 (Avustralya)', 'AU', 'ASX:XJO'], TAIEX: ['TAIEX (Tayvan)', 'TW', 'TWSE:TAIEX'],
+      TASI: ['Tadawul (S. Arabistan)', 'SA', 'TADAWUL:TASI'], DFMGI: ['Dubai Genel', 'AE', 'DFM:DFMGI'], FADGI: ['Abu Dabi Genel', 'AE', 'ADX:FADGI'], TA35: ['TA-35 (İsrail)', 'IL', 'TASE:TA35'],
+      GNRI: ['QE Genel (Katar)', 'QA', 'QSE:GNRI'], EGX30: ['EGX 30 (Mısır)', 'EG', 'EGX:EGX30'], J203: ['JSE Tüm Hisseler (G. Afrika)', 'ZA', 'JSE:J203'],
+      GOLD: ['Altın (ons, $)', '', 'OANDA:XAUUSD'], SILVER: ['Gümüş (ons, $)', '', 'OANDA:XAGUSD'], XAUTRYG: ['Gram altın (₺)', 'TR', 'FX_IDC:XAUTRYG'], XAGTRYG: ['Gram gümüş (₺)', 'TR', 'FX_IDC:XAGTRYG'],
+      PLATINUM: ['Platin (ons, $)', '', 'TVC:PLATINUM'], PALLADIUM: ['Paladyum (ons, $)', '', 'TVC:PALLADIUM'], UKOIL: ['Brent petrol ($)', '', 'OANDA:BCOUSD'], USOIL: ['WTI petrol ($)', '', 'OANDA:WTICOUSD'],
+      'NG1!': ['Doğal gaz (vadeli)', '', 'NYMEX:NG1!'], 'HG1!': ['Bakır (vadeli)', '', 'COMEX:HG1!'], 'ZW1!': ['Buğday (vadeli)', '', 'CBOT:ZW1!'], 'KC1!': ['Kahve (vadeli)', '', 'ICEUS:KC1!'],
+      USDTRY: ['Dolar/TL', 'US', 'FX_IDC:USDTRY'], EURTRY: ['Euro/TL', 'EU', 'FX_IDC:EURTRY'], GBPTRY: ['Sterlin/TL', 'GB', 'FX_IDC:GBPTRY'], CHFTRY: ['İsviçre frangı/TL', 'CH', 'FX_IDC:CHFTRY'],
+      JPYTRY: ['Japon yeni/TL', 'JP', 'FX_IDC:JPYTRY'], SARTRY: ['Suudi riyali/TL', 'SA', 'FX_IDC:SARTRY'], AEDTRY: ['BAE dirhemi/TL', 'AE', 'FX_IDC:AEDTRY'], CNYTRY: ['Çin yuanı/TL', 'CN', 'FX_IDC:CNYTRY'],
+      RUBTRY: ['Rus rublesi/TL', 'RU', 'FX_IDC:RUBTRY'], EURUSD: ['Euro/Dolar', 'EU', 'FX:EURUSD'], GBPUSD: ['Sterlin/Dolar', 'GB', 'FX:GBPUSD'], USDJPY: ['Dolar/Japon yeni', 'JP', 'FX:USDJPY'],
+      USDCHF: ['Dolar/İsviçre frangı', 'CH', 'FX:USDCHF'], AUDUSD: ['Avustralya doları/Dolar', 'AU', 'FX:AUDUSD'], USDCAD: ['Dolar/Kanada doları', 'CA', 'FX:USDCAD'],
+      TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', 'TVC:TR02Y'], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', 'TVC:TR10Y'], US02Y: ['ABD 2 yıllık faiz %', 'US', 'TVC:US02Y'], US10Y: ['ABD 10 yıllık faiz %', 'US', 'TVC:US10Y'],
+      US30Y: ['ABD 30 yıllık faiz %', 'US', 'TVC:US30Y'], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', 'TVC:DE10Y'], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', 'TVC:GB10Y'], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', 'TVC:JP10Y']
+    };
+    const TABS = [
+      ['idx', 'Endeksler', [['one', 'Öne çıkanlar'], ['tr', 'Türkiye'], ['us', 'Amerika'], ['eu', 'Avrupa'], ['as', 'Asya/Pasifik'], ['me', 'Orta Doğu ve Afrika']]],
+      ['stk', 'Hisseler', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
+      ['usa', 'ABD hisseleri', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
+      ['cmd', 'Emtia', null], ['fx', 'Dövizler', [['try', 'TL karşısında'], ['maj', 'Dünya pariteleri']]], ['etf', 'ETF’ler', null],
+      ['bond', 'Tahviller', null], ['fund', 'Fonlar', null], ['cry', 'Kripto paralar', null]
+    ];
+    const LIST = {
+      'idx.one': ['b:XU100', 'b:XU030', 'b:XU050', 'DJI', 'SPX', 'IXIC', 'NDX', 'RUT', 'VIX', 'DAX', 'UKX', 'NI225'],
+      'idx.us': ['SPX', 'NDX', 'DJI', 'IXIC', 'RUT', 'VIX', 'DXY'], 'idx.eu': ['DAX', 'UKX', 'PX1', 'SX5E', 'IBC', 'SMI'],
+      'idx.as': ['NI225', 'HSI', '000001', 'KOSPI', 'SENSEX', 'XJO', 'TAIEX'], 'idx.me': ['TASI', 'DFMGI', 'FADGI', 'TA35', 'GNRI', 'EGX30', 'J203'],
+      cmd: ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'KC1!'],
+      'fx.try': ['USDTRY', 'EURTRY', 'GBPTRY', 'CHFTRY', 'JPYTRY', 'SARTRY', 'AEDTRY', 'CNYTRY', 'RUBTRY'],
+      'fx.maj': ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'DXY'],
+      bond: ['TR02Y', 'TR10Y', 'US02Y', 'US10Y', 'US30Y', 'DE10Y', 'GB10Y', 'JP10Y']
+    };
+    const st = { t: '', c: {} };
+    st.t = ({ forex: 'fx', kripto: 'cry', etf: 'etf', fon: 'fund', us: 'usa' })[document.body.dataset.area] || 'idx';
+    const pr = v => v == null || !isFinite(v) ? '—' : F[Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 1 ? 2 : 4].format(v);
+    const pc = (v, plus) => v == null || !isFinite(v) ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v > 0 ? '+' : ''}${F[2].format(v)}${plus === false ? '' : '%'}</span>`;
+    const flag = c => c ? `<span class="mt-fl">${esc(c)}</span>` : '<span class="mt-fl mt-fl0"></span>';
+    // ortak satır: {k, ad, alt, ulke, p, c, ca, h, l, m1, yb, ch(grafik), go}
+    function wRow(k) {
+      const w = (mkt.bist && mkt.bist.wx || {})[k], f = (mkt.bist && mkt.bist.fx || {})[k], meta = W[k] || [k, '', ''];
+      if (!w && !f) return null;
+      const ix = mkt.bist.periods || [], fp = key => f ? f[2 + ix.indexOf(key)] ?? null : null;
+      const p = w ? w[0] : f[0], c = w ? w[1] : f[1];
+      return { ad: meta[0], ulke: meta[1], p, c, ca: w && w[2] != null ? w[2] : (p != null && c != null ? p - p / (1 + c / 100) : null), h: w ? w[3] : null, l: w ? w[4] : null,
+        m1: w && w[6] != null ? w[6] : fp('1A'), yb: w && w[7] != null ? w[7] : fp('YB'), ch: meta[2] };
+    }
+    function bRow(x, ulke) {
+      const P = k => rowPer(x, k);
+      const hl = x.m === 'bist' && mkt.bist && mkt.bist.hl ? mkt.bist.hl[x.s] : null;
+      return { ad: x.s, alt: cleanCo(x.n || ''), ulke, p: x.p, c: x.c, ca: x.p != null && x.c != null ? x.p - x.p / (1 + x.c / 100) : null, h: hl ? hl[0] : null, l: hl ? hl[1] : null, m1: P('1A'), yb: x.m === 'bist' ? P('YB') : P('1Y') == null ? null : null, v: x.tv || null, ch: x.m === 'bist' ? 'BIST:' + x.s : null, go: x.m === 'bist' ? 'b:' + x.s : 'u:' + x.s };
+    }
+    function rows() {
+      const t = st.t, c = st.c[t] || ((TABS.find(x => x[0] === t)[2] || [])[0] || [])[0], key = c ? t + '.' + c : t;
+      const br = mkt.brows || [], ur = mkt.rows || [];
+      if (key === 'idx.tr') return BIST_IDX_ORD.concat(br.filter(x => /^X/.test(x.s) && x.t !== 'H' && !BIST_IDX_ORD.includes(x.s)).map(x => x.s)).map(s => br.find(x => x.s === s && x.t !== 'H')).filter(Boolean).map(x => Object.assign(bRow(x, 'TR'), { alt: cleanCo(x.n || ''), go: null, v: null }));
+      if (t === 'stk' || t === 'usa') {
+        const us1 = t === 'usa', U = (us1 ? ur.filter(x => x.t === 'H' && (x.cap || 0) >= 2e3) : br.filter(x => x.t === 'H')).filter(x => x.p && isFinite(x.c));
+        const d52 = (x, k) => { const v = typeof fundOf === 'function' ? fundOf(x, k) : null; return v ? (x.p / v - 1) * 100 : null; };
+        let L;
+        if (c === 'lead') L = U.filter(x => x.cap).sort((a, b) => b.cap - a.cap);
+        else if (c === 'act') L = U.filter(x => x.tv).sort((a, b) => b.tv - a.tv);
+        else if (c === 'up') L = U.slice().sort((a, b) => b.c - a.c);
+        else if (c === 'dn') L = U.slice().sort((a, b) => a.c - b.c);
+        else if (c === 'hi') L = U.map(x => [x, d52(x, 'h52')]).filter(a => a[1] != null && a[1] >= -2).sort((a, b) => b[1] - a[1] || (b[0].tv || 0) - (a[0].tv || 0)).map(a => a[0]);
+        else L = U.map(x => [x, d52(x, 'l52')]).filter(a => a[1] != null && a[1] <= 2).sort((a, b) => a[1] - b[1] || (b[0].tv || 0) - (a[0].tv || 0)).map(a => a[0]);
+        return L.slice(0, 25).map(x => bRow(x, us1 ? 'US' : 'TR'));
+      }
+      if (key === 'etf') return ur.filter(x => x.t === 'E' && (x.aum || x.cap)).sort((a, b) => (b.aum || b.cap || 0) - (a.aum || a.cap || 0)).slice(0, 25).map(x => bRow(x, 'US'));
+      if (key === 'fund') return br.filter(x => x.t === 'E' && x.tv).sort((a, b) => b.tv - a.tv).slice(0, 25).map(x => bRow(x, 'TR'));
+      if (key === 'cry') return Object.keys(prices).filter(s => rankOf(s) < 1e6 && !/^(USDC|FDUSD|USDT|DAI|TUSD)$/.test(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 25).map(s => { const v = prices[s];
+        return { ad: coinName(s), alt: s, ulke: '', p: v.p, c: v.c, ca: v.p - v.p / (1 + v.c / 100), h: v.h, l: v.l, m1: v.p30 ?? null, yb: null, v: v.q || null, ch: `BINANCE:${s}USDT` }; });
+      return (LIST[key] || []).map(k => {
+        if (k.startsWith('b:')) { const x = br.find(r => r.s === k.slice(2)); return x ? Object.assign(bRow(x, 'TR'), { ad: 'BIST ' + x.s.replace(/^XU0?/, ''), alt: '', go: null, v: null }) : null; }
+        return wRow(k);
+      }).filter(Boolean);
+    }
+    function render() {
+      $('#mtTabs').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" data-t="${k}" class="${k === st.t ? 'on' : ''}" aria-selected="${k === st.t}">${l}</button>`).join('');
+      const tab = TABS.find(x => x[0] === st.t), chips = tab[2];
+      const cur = st.c[st.t] || (chips ? chips[0][0] : '');
+      $('#mtChips').innerHTML = chips ? chips.map(([k, l]) => `<button type="button" data-c="${k}" class="${k === cur ? 'on' : ''}">${l}</button>`).join('') : '';
+      $('#mtChips').hidden = !chips;
+      const L = rows();
+      const bt = mkt.bist && mkt.bist.t;
+      $('#mtT').textContent = st.t === 'cry' ? 'Anlık' : bt ? 'Güncelleme: ' + new Date(bt).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      B.innerHTML = L.length ? L.map(r => `<tr tabindex="0"${r.ch ? ` data-ch="${esc(r.ch)}"` : ''}${r.go ? ` data-go="${esc(r.go)}"` : ''}>
+        <td><span class="mt-nm">${flag(r.ulke)}<span><b>${esc(r.ad)}</b>${r.alt ? `<small>${esc(r.alt.slice(0, 34))}</small>` : ''}</span></span></td>
+        <td class="num"><b>${pr(r.p)}</b></td><td class="num hide-s">${pr(r.h)}</td><td class="num hide-s">${pr(r.l)}</td>
+        <td class="num hide-s">${pc(r.ca == null ? null : +r.ca.toPrecision(5), false)}</td><td class="num">${pc(r.c)}</td><td class="num hide-m">${r.v ? esc(fmtBig(r.v)) : '<span class="mute">—</span>'}</td><td class="num hide-m">${pc(r.m1)}</td></tr>`).join('')
+        : `<tr><td colspan="8" class="note">${mkt.bist ? 'Bu liste bir sonraki veri güncellemesinde dolacak.' : 'Yükleniyor…'}</td></tr>`;
+    }
+    $('#mtTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; st.t = b.dataset.t; ensure().then(render); render(); });
+    $('#mtChips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; st.c[st.t] = b.dataset.c; render(); });
+    B.addEventListener('click', e => {
+      const tr = e.target.closest('tr'); if (!tr) return;
+      if (tr.dataset.go) { const [m, s] = tr.dataset.go.split(':'); if (m === 'b') openBist(s); else openSym(s); return; }
+      if (tr.dataset.ch) openChart(tr.dataset.ch);
+    });
+    B.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('tr')?.click(); });
+    const ensure = async () => {
+      if (!mkt.bist) await loadBist().catch(() => {});
+      if (/^(stk|usa|etf)$/.test(st.t)) { if (st.t !== 'etf') await loadFund(st.t === 'usa' ? 'us' : 'bist').catch(() => {}); if (!mkt.live && typeof loadLive === 'function') await loadLive().catch(() => {}); await usReady.catch(() => {}); if (typeof mkRows === 'function') mkRows(); }
+      if (!mkt.brows && typeof mkBRows === 'function') mkBRows();
+    };
+    let seen = false;
+    const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !seen) { seen = true; io.disconnect(); ensure().then(render); } }, { rootMargin: '300px' });
+    io.observe(B);
+    document.addEventListener('pvx:bist', () => { if (seen) { if (typeof mkBRows === 'function') mkBRows(); render(); } });
+    document.addEventListener('pvx:live', () => { if (seen && /^(usa|etf)$/.test(st.t)) render(); });
+    setInterval(() => { if (seen && st.t === 'cry' && !document.hidden) render(); }, 5000);
+  }
+}
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {

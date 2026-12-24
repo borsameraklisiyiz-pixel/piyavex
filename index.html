@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ca022810">
+<link rel="stylesheet" href="css/style.css?v=63457af6">
 </head>
 <body>
 
@@ -290,6 +290,13 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="bhm" id="bistHeat"></div>
         <p class="note">En büyük 100 hisse, sektörlere göre. Kutunun büyüklüğü seçtiğiniz ölçüye, rengi günlük değişime göre (koyu yeşil +%5 ve üstü, koyu kırmızı −%5 ve altı). Kutuya tıklayın, hissenin sayfası açılsın.</p>
       </div>
+    </div>
+    <div class="mt" id="tablo">
+      <div class="mt-h"><h3>Piyasa tablosu</h3><small class="mute" id="mtT"></small></div>
+      <div class="mt-tabs" id="mtTabs" role="tablist"></div>
+      <div class="mt-chips" id="mtChips"></div>
+      <div class="mt-wrap"><table class="mt-tb"><thead><tr><th>İsim</th><th class="num">Son</th><th class="num hide-s">Yüksek</th><th class="num hide-s">Düşük</th><th class="num hide-s">Fark</th><th class="num">Fark %</th><th class="num hide-m">Hacim</th><th class="num hide-m">1 ay</th></tr></thead><tbody id="mtB"><tr><td colspan="8" class="note">Yükleniyor…</td></tr></tbody></table></div>
+      <p class="note mt-n">Borsa İstanbul verileri 15 dakika gecikmelidir; dünya piyasaları 10 dakikada bir güncellenir, kripto anlıktır. Satıra tıklayınca grafik ya da hisse sayfası açılır.</p>
     </div>
   </div>
 </section>
@@ -1208,6 +1215,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=08e2cd98"></script>
+<script src="js/app.min.js?v=7568d80f"></script>
 </body>
 </html>

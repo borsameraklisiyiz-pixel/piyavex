@@ -133,6 +133,26 @@ BIST_IDX = ['XU100', 'XU030', 'XU050', 'XUTUM', 'XBANK', 'XKTUM', 'XK100', 'XSIS
 FX_TICK = ['FX_IDC:USDTRY', 'FX_IDC:EURTRY', 'FX_IDC:GBPTRY', 'FX:EURUSD', 'FX_IDC:XAUTRYG', 'FX_IDC:XAGTRYG']
 CFD_TICK = ['TVC:GOLD', 'TVC:SILVER', 'TVC:UKOIL', 'TVC:USOIL', 'TVC:DXY', 'TVC:US10Y']
 US_IDX = ['SP:SPX', 'NASDAQ:NDX', 'DJ:DJI', 'NASDAQ:IXIC', 'TVC:RUT', 'CBOE:VIX']
+# piyasa tablosu: dünya endeksleri, ek emtia, döviz ve tahvil faizleri (tarayıcı pazarı, semboller)
+WORLD = [
+    ('global', ['XETR:DAX', 'TVC:UKX', 'EURONEXT:PX1', 'TVC:SX5E', 'BME:IBC', 'SIX:SMI', 'TVC:NI225', 'TVC:HSI', 'SSE:000001',
+                'KRX:KOSPI', 'BSE:SENSEX', 'ASX:XJO', 'TWSE:TAIEX', 'TADAWUL:TASI', 'DFM:DFMGI', 'ADX:FADGI', 'TASE:TA35',
+                'QSE:GNRI', 'EGX:EGX30', 'JSE:J203']),
+    ('cfd', ['TVC:PLATINUM', 'TVC:PALLADIUM', 'TVC:US02Y', 'TVC:US30Y', 'TVC:DE10Y', 'TVC:GB10Y', 'TVC:JP10Y', 'TVC:TR10Y', 'TVC:TR02Y']),
+    ('futures', ['COMEX:HG1!', 'NYMEX:NG1!', 'CBOT:ZW1!', 'ICEUS:KC1!']),
+    ('forex', ['FX:GBPUSD', 'FX:USDJPY', 'FX:USDCHF', 'FX:AUDUSD', 'FX:USDCAD', 'FX_IDC:CHFTRY', 'FX_IDC:JPYTRY', 'FX_IDC:SARTRY',
+               'FX_IDC:AEDTRY', 'FX_IDC:CNYTRY', 'FX_IDC:RUBTRY']),
+]
+# ülke pazarı yedeği: 'global' bir sembolü vermezse
+WORLD_MKT = {'XETR': 'germany', 'TVC': 'cfd', 'EURONEXT': 'france', 'BME': 'spain', 'SIX': 'switzerland', 'SSE': 'china',
+             'KRX': 'korea', 'BSE': 'india', 'ASX': 'australia', 'TWSE': 'taiwan', 'TADAWUL': 'ksa', 'DFM': 'uae', 'ADX': 'uae',
+             'TASE': 'israel', 'QSE': 'qatar', 'EGX': 'egypt', 'JSE': 'rsa'}
+WX_COLS = ['name', 'close', 'change', 'change_abs', 'high', 'low', 'Perf.W', 'Perf.1M', 'Perf.YTD', 'Perf.Y']
+
+
+def wx_row(d):
+    r = lambda k, n=4: None if d.get(k) is None else round(d[k], n)
+    return [r('close'), r('change', 2), r('change_abs'), r('high'), r('low'), r('Perf.W', 2), r('Perf.1M', 2), r('Perf.YTD', 2), r('Perf.Y', 2)]
 
 
 def tv_scan(market, payload, tries=40):
@@ -291,7 +311,7 @@ def bist_ta(out, now):
 
 
 def tv_bist(out, now):
-    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE]
+    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE] + ['high', 'low']
     cols = list(dict.fromkeys(cols))
     rows = tv_scan('turkey', {'columns': cols, 'range': [0, 3000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
                               'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']}]})
@@ -300,14 +320,42 @@ def tv_bist(out, now):
     except Exception as e:  # noqa: BLE001
         print('BIST endeksleri alınamadı:', e, file=sys.stderr)
     q, pf, av, fund = tv_table(rows, bist_kind)
-    fx = {}
+    hl = {d['name']: [round(d['high'], 4), round(d['low'], 4)] for _, d in rows
+          if d.get('name') in q and isinstance(d.get('high'), (int, float)) and isinstance(d.get('low'), (int, float))}
+    fx, wx = {}, {}
     for market, tick in (('forex', FX_TICK), ('cfd', CFD_TICK), ('america', US_IDX)):
         try:
-            for _, d in tv_scan(market, {'columns': ['name', 'close', 'change'] + [f for _, f in PF], 'symbols': {'tickers': tick}}):
+            for _, d in tv_scan(market, {'columns': ['name', 'close', 'change'] + [f for _, f in PF] + ['change_abs', 'high', 'low'], 'symbols': {'tickers': tick}}):
                 if d.get('close'):
                     fx[d['name']] = [round(d['close'], 4), round(d.get('change') or 0, 2)] + [None if d.get(f) is None else round(d[f], 2) for _, f in PF]
+                    wx[d['name']] = wx_row(d)
         except Exception as e:  # noqa: BLE001
             print(market, 'alınamadı:', e, file=sys.stderr)
+    # piyasa tablosu: dünya endeksleri, ek emtia/döviz/tahvil (alınamayan sembol tabloda görünmez)
+    for market, tick in WORLD:
+        got = set()
+        try:
+            for sym, d in tv_scan(market, {'columns': WX_COLS, 'symbols': {'tickers': tick}}):
+                if d.get('close'):
+                    wx[d['name']] = wx_row(d)
+                    got.add(sym)
+        except Exception as e:  # noqa: BLE001
+            print('tablo', market, 'alınamadı:', e, file=sys.stderr)
+        miss = [t for t in tick if t not in got]
+        if market == 'global' and miss:
+            by = {}
+            for t in miss:
+                by.setdefault(WORLD_MKT.get(t.split(':')[0], 'global'), []).append(t)
+            for mk, tt in by.items():
+                if mk == 'global':
+                    continue
+                try:
+                    for _, d in tv_scan(mk, {'columns': WX_COLS, 'symbols': {'tickers': tt}}):
+                        if d.get('close'):
+                            wx[d['name']] = wx_row(d)
+                except Exception as e:  # noqa: BLE001
+                    print('tablo', mk, 'alınamadı:', e, file=sys.stderr)
+    print('piyasa tablosu:', len(wx), 'sembol', file=sys.stderr)
     # gram altın / gümüş gelmezse: ons fiyatı × dolar/TL ÷ 31,1035 (getiriler de iki getirinin bileşimi)
     for g, oz in (('XAUTRYG', 'GOLD'), ('XAGTRYG', 'SILVER')):
         if g not in fx and oz in fx and 'USDTRY' in fx:
@@ -350,7 +398,7 @@ def tv_bist(out, now):
     sp = {s: a for s, a in sp.items() if len(a) >= 2}
     tl = {d['name']: round(d['Value.Traded'] / 1e6, 2) for _, d in rows if d.get('name') in q and d.get('Value.Traded')}
     (out / 'bist.json').write_text(json.dumps({'t': now, 'src': 'TradingView', 'q': q, 'n': n, 'tv': tl, 'periods': [k for k, _ in PF],
-                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx}, separators=(',', ':')))
+                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx, 'wx': wx, 'hl': hl}, separators=(',', ':')))
     (out / 'bist_fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
 
 

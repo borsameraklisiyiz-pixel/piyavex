@@ -2546,3 +2546,21 @@ html[data-theme="dark"]{
 .nb-bli:hover{border-color:var(--accent,#2962ff)}
 .nb-bld{flex:none;font-size:12px;font-weight:700;color:var(--accent,#2962ff);min-width:46px}
 .nb-bli .asset{min-width:0}.nb-bli .asset small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}
+/* piyasa tablosu */
+.mt{margin-top:28px}.mt-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}.mt-h h3{margin:0;font-size:20px}
+.mt-tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}.mt-tabs::-webkit-scrollbar{display:none}
+.mt-tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;font:inherit;font-weight:600;font-size:15px;color:var(--mute,#666);cursor:pointer;margin-bottom:-1px}
+.mt-tabs button.on{color:var(--accent,#2962ff);border-bottom-color:var(--accent,#2962ff)}
+.mt-chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}.mt-chips[hidden]{display:none}
+.mt-chips button{background:var(--bg2,#f1f3f6);border:1px solid transparent;border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;cursor:pointer;color:inherit}
+.mt-chips button.on{background:var(--card,#fff);border-color:var(--accent,#2962ff);color:var(--accent,#2962ff);font-weight:600}
+.mt-wrap{overflow-x:auto;margin-top:8px}
+.mt-tb{width:100%;border-collapse:collapse;font-size:14px}
+.mt-tb th{font-size:12px;font-weight:600;color:var(--mute,#666);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.mt-tb td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mt-tb th.num,.mt-tb td.num{text-align:right;font-variant-numeric:tabular-nums}
+.mt-tb tbody tr{cursor:pointer}.mt-tb tbody tr:hover{background:var(--bg2,#f6f7f9)}
+.mt-nm{display:flex;align-items:center;gap:10px}.mt-nm b{display:block;font-weight:600}.mt-nm small{display:block;color:var(--mute,#777);font-size:11.5px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.mt-fl{flex:none;display:inline-grid;place-items:center;width:24px;height:16px;border-radius:3px;background:var(--bg2,#eef0f3);color:var(--mute,#555);font-size:9.5px;font-weight:700;letter-spacing:.02em}.mt-fl0{background:transparent}
+.mt-n{margin-top:10px}
+@media (max-width:640px){.mt-tb{font-size:13px}.mt-tb td,.mt-tb th{padding:9px 5px}.mt-nm small{max-width:150px}}
