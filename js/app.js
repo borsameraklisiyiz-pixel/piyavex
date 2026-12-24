@@ -6912,7 +6912,36 @@ function nbRender() {
       return true;
     } catch { d.innerHTML = md(full ? full.replace(BTN_RE, '') + '\n\nBağlantı kesildi.' : 'Yapay zekâya şu an ulaşılamıyor. Biraz sonra tekrar deneyin.'); return false; }
   }
-  const OPENQ = /\?|neden|niye|nasıl|sence|yorum|analiz|karşılaştır|kıyasla|fark|öner|tavsiye|açıkla|anlat|nedir|ne demek|mantıklı|riskli|beklenti|olur mu|almalı|satmalı|düşer mi|yükselir mi|ne zaman|hangisi/;
+  const OPENQ = /\?|neden|niye|nasıl|ne olur|olursa|olsa|ne işe|ne anlama|ne demek|nedir|sence|yorum|analiz|karşılaştır|kıyasla|fark|öner|tavsiye|açıkla|anlat|nedir|ne demek|mantıklı|riskli|beklenti|olur mu|almalı|satmalı|düşer mi|yükselir mi|ne zaman|hangisi/;
+  /* Kavram sözlüğü: yapay zekâ kapalıyken de "VIX yükselirse ne olur", "RSI nedir" gibi sorulara kısa yanıt. */
+  const GL = [
+    [/vix|oynakl[ıi]k\s*endeks/, 'VIX', 'VIX, S&P 500 opsiyon fiyatlarından hesaplanan ve önümüzdeki 30 gün için beklenen oynaklığı gösteren endekstir; bu yüzden “korku endeksi” denir.<ul class="as-l as-ai"><li><b>VIX yükselirse:</b> yatırımcılar sert dalgalanma bekliyor, korunma (sigorta) alıyor demektir. Genelde hisseler düşerken yükselir; 30’un üstü yüksek korku sayılır.</li><li><b>VIX düşerse:</b> piyasa sakin, yatırımcılar rahat. Genelde hisseler yükselirken düşer; 15’in altı çok sakin dönem sayılır. Aşırı düşük VIX bazen fazla rahatlık işareti olarak da yorumlanır.</li></ul>VIX ile S&P 500 çoğu zaman ters yönde hareket eder.', 'VIX'],
+    [/rs[ıi]\b|göreceli güç|göreli güç/, 'RSI', 'RSI (Göreceli Güç Endeksi), son 14 gündeki yükseliş ve düşüşlerin gücünü 0–100 arasında ölçer.<ul class="as-l as-ai"><li><b>70 üstü:</b> aşırı alım; fiyat kısa sürede çok yükselmiş, düzeltme gelebilir.</li><li><b>30 altı:</b> aşırı satım; fiyat çok düşmüş, tepki yükselişi gelebilir.</li></ul>Güçlü trendlerde RSI uzun süre bu bölgelerde kalabilir; tek başına al-sat sinyali sayılmaz.'],
+    [/macd/, 'MACD', 'MACD, 12 ve 26 günlük üssel ortalamalar arasındaki farktır; bunun 9 günlük ortalamasına “sinyal çizgisi” denir.<ul class="as-l as-ai"><li>MACD sinyal çizgisini <b>yukarı keserse</b> yükseliş ivmesi güçleniyor sayılır.</li><li><b>Aşağı keserse</b> ivme zayıflıyor sayılır.</li><li>Sıfırın üstü yükseliş, altı düşüş eğilimine işaret eder.</li></ul>'],
+    [/\bema\b|\bsma\b|hareketli ortalama|üssel ortalama/, 'Hareketli ortalama', 'Hareketli ortalama, son N günün ortalama fiyatıdır. SMA tüm günlere eşit ağırlık verir; EMA son günlere daha çok ağırlık verdiği için daha hızlı tepki verir.<ul class="as-l as-ai"><li>Fiyat ortalamanın <b>üstündeyse</b> o vadede eğilim yukarı sayılır.</li><li>50 günlük ortalamanın 200 günlüğü yukarı kesmesine “altın kesişim”, aşağı kesmesine “ölüm kesişimi” denir.</li></ul>Asistana “THYAO grafiği EMA 20 50” yazarak grafiği bu ortalamalarla açabilirsiniz.'],
+    [/bollinger/, 'Bollinger bantları', 'Bollinger bantları, 20 günlük ortalamanın 2 standart sapma üstü ve altıdır. Bantlar daralınca sert bir hareket yaklaşıyor olabilir; fiyat üst banda değince pahalılaşmış, alt banda değince ucuzlamış sayılır.'],
+    [/f\/k|fiyat\s*\/?\s*kazanç|\bpe\s*ratio/, 'F/K oranı', 'F/K (fiyat/kazanç), hisse fiyatının hisse başı yıllık kâra bölünmesidir. Kabaca “şirketin bugünkü kârıyla kendini kaç yılda geri öder” sorusunun yanıtıdır. Düşük F/K ucuzluğa, yüksek F/K büyüme beklentisine işaret edebilir; aynı sektördeki şirketlerle karşılaştırmak gerekir.'],
+    [/pd\/dd|piyasa değeri\s*\/\s*defter/, 'PD/DD oranı', 'PD/DD, şirketin piyasa değerinin özkaynaklarına (defter değerine) oranıdır. 1’in altı, şirketin borsada özkaynağından ucuza işlem gördüğünü gösterir; özellikle bankalarda sık kullanılır.'],
+    [/temettü|temettu|kâr pay/, 'Temettü', 'Temettü, şirketin dağıttığı kâr payıdır. Hak kullanım günü hisse fiyatı temettü tutarı kadar düşük açılır. Türkiye’de bireysel yatırımcıdan genelde %15 stopaj kesilir (şirket kesip öder).', '', 'temettu'],
+    [/halka\s*arz/, 'Halka arz', 'Halka arz, şirketin paylarını ilk kez borsada yatırımcılara satmasıdır. Talep toplama sonrası paylar dağıtılır ve hisse borsada işlem görmeye başlar. İlk günlerde fiyat çok oynak olabilir.', '', 'halka-arz'],
+    [/bedelsiz|bedelli|sermaye art/, 'Sermaye artırımı', '<b>Bedelsiz</b> sermaye artırımında şirket iç kaynaklarını sermayeye ekler, yatırımcıya para ödemeden yeni pay verir; hisse fiyatı oranında düşer, toplam değer değişmez. <b>Bedelli</b> artırımda ise şirket yeni pay satarak para toplar; mevcut ortaklar rüçhan hakkıyla öncelikli alabilir.'],
+    [/enflasyon/, 'Enflasyon', 'Enflasyon, fiyatlar genel düzeyinin artmasıdır. Yüksek enflasyon paranın alım gücünü düşürür; bu yüzden yatırımcılar genelde hisse, altın, döviz gibi varlıklara yönelir. Enflasyon beklentinin üstünde gelirse merkez bankalarının faizi yüksek tutma ihtimali artar.', '', 'ekonomik-takvim'],
+    [/faiz/, 'Faiz', 'Faiz yükselince mevduat ve tahvil cazipleşir, şirketlerin borçlanma maliyeti artar; bu genelde hisse senetleri ve altın için olumsuz, ilgili para birimi için olumlu karşılanır. Faiz düşünce tersi geçerlidir. Faiz kararlarını ekonomik takvimden izleyebilirsiniz.', '', 'ekonomik-takvim'],
+    [/dolar endeks|dxy/, 'Dolar endeksi', 'Dolar endeksi (DXY), ABD dolarının euro, yen, sterlin gibi 6 büyük para birimine karşı değerini ölçer. DXY yükselirse dolar güçleniyor demektir; bu çoğu zaman altın ve gelişmekte olan ülke piyasaları için baskı yaratır.', 'DXY'],
+    [/\betf\b/, 'ETF', 'ETF, borsada hisse gibi alınıp satılan fondur; genelde bir endeksi (ör. SPY → S&P 500) takip eder. Tek işlemle çok sayıda şirkete yatırım yapılmasını sağlar ve yönetim ücretleri düşüktür.'],
+    [/açığa satış|short/, 'Açığa satış', 'Açığa satış, elde olmayan bir hisseyi ödünç alıp satmak, sonra daha ucuza geri alarak farktan kazanmaktır. Fiyat düşerse kâr, yükselirse zarar edilir; zarar teorik olarak sınırsızdır.'],
+    [/kaldıraç|marjin|kredili/, 'Kaldıraç', 'Kaldıraç, kendi paranızdan daha büyük pozisyon açmaktır (ör. 10 kat kaldıraçta %1’lik hareket %10 kâr ya da zarar yaratır). Kazancı da zararı da büyütür; teminat yetmezse pozisyon kapatılabilir.']
+  ];
+  function gloss(q) {
+    const t = q.replace(/ı/g, 'i').replace(/İ/g, 'i');
+    const g = GL.find(([re]) => re.test(q) || re.test(t)); if (!g) return false;
+    const [, title, html, fxk, nav] = g;
+    let live = '';
+    if (fxk) { const v = mkt.bist?.fx?.[fxk]; if (v) live = `<p class="as-px">${esc(fxName(fxk))}: ${F[2].format(v[0])}${chg(v[1])}</p>`; }
+    const acts = [fxk ? btn('Grafiği aç ›', `data-ach="${esc(FX_TVS[fxk] || 'FX_IDC:' + fxk)}"`) : '', nav ? btn('Bölüme git ›', `data-anav="${nav}"`) : ''].join('');
+    say(`<p><b>${esc(title)}</b></p>${live}<p>${html}</p>${acts ? `<div class="as-acts">${acts}</div>` : ''}<p class="mute as-sm">Genel bilgidir, yatırım tavsiyesi değildir.</p>`);
+    return true;
+  }
   async function answer(q0) {
     const q = q0.toLocaleLowerCase('tr').trim(); if (!q) return;
     await wait();
@@ -6923,7 +6952,7 @@ function nbRender() {
     const hasMa = /(^|\s)(ema|sma|üssel|üstel|basit|hareketli|ortalama)/.test(qa);
     const nums = hasMa ? [...new Set((maQ.match(/\b\d{1,3}\b/g) || []).map(Number).filter(n => n >= 2 && n <= 400))] : [];
     const oth = IW.filter(([re]) => re.test(qa)).map(x => x[1]).filter(k => BC_INDF.some(b => b[0] === k));
-    if ((nums.length || oth.length) && (/grafi|chart|aç|göster|çıkar|getir|hazırla|çiz/.test(q) || true)) {
+    if ((nums.length || oth.length) && (/grafi|chart|aç|göster|çıkar|getir|hazırla|çiz/.test(q) || !OPENQ.test(q))) {
       const pre = /sma|basit/.test(qa) && !/ema|üssel|üstel/.test(qa) ? 'sma' : 'ema';
       const ma = nums.map(n => pre + n);
       const STOP = /^(ema|sma|üssel|üstel|basit|hareketli|ortalama|günlük|gün|grafi|çıkar|göster|aç|hazırla|getir|çiz|ekle|olan|ile|bana|bir|ve|veya|lütfen|için|rsi|rsı|macd|bollinger|bant|stokastik|adx|atr|ichimoku|supertrend|parabolic|cci|williams|keltner|donchian|vwap|de|da|mi|ki|bu|şu|chart|\d+)/i;
@@ -6948,6 +6977,7 @@ function nbRender() {
       return say(`<p>Hazır: <b>${esc(name)}</b> grafiği ${lbl.length ? esc(lbl.join(', ')) + ' ile ' : ''}açıldı (günlük mumlar).</p><p class="mute as-sm">Göstergeleri grafiğin üstündeki “Ortalamalar” menüsünden değiştirebilirsiniz.</p>`);
     }
     if (AI_URL && (OPENQ.test(q) || q.split(/\s+/).length > 4)) return ai(q0);
+    if (!AI_URL && (OPENQ.test(q) || q.split(/\s+/).length > 3) && gloss(q)) return;
     // korku ve açgözlülük
     if (/korku|açgöz|acgoz|duygu|nabız/.test(q)) {
       const j = await liveGet('fg.json', 6e5).catch(() => null);
@@ -6970,7 +7000,8 @@ function nbRender() {
       return say(`<p>${m === 'us' ? 'ABD’de (10 mr $ üstü)' : 'Borsa İstanbul’da'} yaklaşan bilançolar:</p><ul class="as-l">${L.map(s => `<li>${btn(`<b>${esc(s)}</b>`, `data-ag="${m === 'us' ? 'u' : 'b'}:${esc(s)}"`)}<span>${esc(new Date(D[s] * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }))}</span></li>`).join('') || '<li>Tarihi bilinen bilanço yok.</li>'}</ul>${btn('Bilanço takvimini aç ›', 'data-anav="bilanco"')}`);
     }
     // döviz, altın, endeks
-    for (const [re, k] of FXK) if (re.test(q)) {
+    const qi = q.replace(/ı/g, 'i');
+    for (const [re, k] of FXK) if (re.test(q) || re.test(qi)) {
       const v = mkt.bist?.fx?.[k];
       if (v) return say(`<p><b>${esc(fxName(k))}</b>: ${F[k === 'USDTRY' || k === 'EURTRY' || k === 'GBPTRY' || k === 'EURUSD' ? 4 : 2].format(v[0])}${/TRY/.test(k) ? ' ₺' : ''}${chg(v[1])}</p>${btn('Grafiği aç ›', `data-ach="${esc(FX_TVS[k] || (FX_TV[k] || 'FX_IDC:') + k)}"`)}<small class="mute">Veriler gecikmeli olabilir.</small>`);
     }
@@ -6980,7 +7011,9 @@ function nbRender() {
     const cr = cryOf(q0);
     if (cr) { const p = prices[cr]; return say(`<p><b>${esc(coinName(cr) || cr)}</b> (${cr}/USDT)</p>${p ? `<p class="as-px">${F[p.p < 1 ? 4 : 2].format(p.p)} $${chg(p.c)}</p>` : ''}<div class="as-acts">${btn('Grafiği aç ›', `data-ach="BINANCE:${cr}USDT"`)}</div>`); }
     const C = bestSym(q0, /^(fiyat|kaç|ne|kadar|hisse|nedir|oldu|bugün|grafi|şu|an|anda|son|durum|nasıl|ne|var|mı|mi|bana|göster|bilgi|ver|söyle)/i).C;
-    if (C.length) {
+    const loose = OPENQ.test(q) || q.split(/\s+/).length > 3;
+    if (C.length && loose && C[0][0] < 10 && gloss(q)) return;
+    if (C.length && (!loose || C[0][0] >= 10)) {
       const c = C[0], sym = c[1], s = c[2];
       let line = '', act = '';
       if (sym.startsWith('BIST:')) { const x = (mkt.brows || []).find(r => r.s === s); line = x ? `${F[2].format(x.p)} ₺${chg(x.c)}` : ''; act = btn('Hisse sayfası ›', `data-ag="b:${esc(s)}"`) + btn('Grafik', `data-ach="${esc(sym)}"`); }
@@ -6991,6 +7024,7 @@ function nbRender() {
       return say(`<p><b>${esc(s)}</b> <span class="mute">${esc(c[3] || '')} · ${esc(c[4] || '')}</span></p>${line ? `<p class="as-px">${line}</p>` : ''}<div class="as-acts">${act}</div>${more ? `<p class="mute as-sm">Bunu mu demek istediniz: ${more}</p>` : ''}`);
     }
     if (AI_URL) return ai(q0);
+    if (gloss(q)) return;
     say('Bunu anlayamadım. Bir hisse kodu (THYAO, AAPL), döviz (dolar, euro, gram altın), fon kodu ya da “korku endeksi”, “en çok yükselenler”, “yaklaşan bilançolar” gibi yazabilirsiniz.');
   }
   function go(id) { const el = document.getElementById(id); if (!el) return; if (innerWidth <= 640) toggle(false); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
