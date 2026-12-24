@@ -7351,6 +7351,37 @@ async function blRender() {
     });
   }
 }
+/* Ana sayfa: en iskontolu hisseler (fiyat / analist ortalama hedef fiyatı; kendi hesabımız) */
+{
+  const el = $('#nbIs');
+  if (el) {
+    let m = /^(us|etf)$/.test(document.body.dataset.area) ? 'us' : 'bist', k = 'az', started = false;
+    const render = async () => {
+      $$('#nbIsM button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+      $$('#nbIsT button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+      if (m === 'bist' && !mkt.bist) await loadBist().catch(() => {});
+      if (m === 'us') { if (!mkt.live) await loadLive().catch(() => {}); await usReady.catch(() => {}); }
+      await loadFund(m).catch(() => {});
+      const src = m === 'bist' ? (mkt.brows || []).filter(x => x.t === 'H' && x.p && (x.cap || 0) >= 1000)
+        : (mkt.rows || []).filter(x => x.t === 'H' && x.p && (x.cap || 0) >= 2e3);
+      const R = src.map(x => { const t = fundOf(x, 'tgt'); return t > 0 ? { x, t, d: (t / x.p - 1) * 100 } : null; })
+        .filter(r => r && r.d > -80 && r.d < 300);
+      const L = (k === 'az' ? R.filter(r => r.d > 0).sort((a, b) => b.d - a.d) : R.filter(r => r.d < 0).sort((a, b) => a.d - b.d)).slice(0, 10);
+      if (!L.length) { el.innerHTML = `<p class="note">${R.length ? (k === 'az' ? 'Şu an hedefinin altında işlem gören hisse yok.' : 'Şu an hedef fiyatının üstünde işlem gören hisse yok.') : 'Hedef fiyat verisi şu an alınamadı.'}</p>`; return; }
+      const px = v => (m === 'us' ? '$' : '₺') + F[2].format(v);
+      el.innerHTML = `<div class="scroll"><table class="mt-tb nb-ist"><thead><tr><th>İsim</th><th class="r">Son fiyat</th><th class="r">Fark</th><th class="r">Ort. hedef</th></tr></thead><tbody>${L.map(r =>
+        `<tr data-s="${esc(r.x.s)}" tabindex="0"><td><b>${esc(r.x.s)}</b><small>${esc(cleanCo(r.x.n || ''))}</small></td><td class="r">${px(r.x.p)}</td><td class="r ${r.d >= 0 ? 'up-t' : 'down-t'}">${r.d >= 0 ? '+' : ''}${F[2].format(r.d)}%</td><td class="r">${px(r.t)}</td></tr>`).join('')}</tbody></table></div>`;
+    };
+    const re = () => { el.innerHTML = '<p class="note">Yükleniyor…</p>'; render(); };
+    $('#nbIsM').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.m === m) return; m = b.dataset.m; re(); });
+    $('#nbIsT').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === k) return; k = b.dataset.k; re(); });
+    const go = tr => { if (m === 'us') openSym(tr.dataset.s); else openBist(tr.dataset.s); };
+    el.addEventListener('click', e => { const tr = e.target.closest('tr[data-s]'); if (tr) go(tr); });
+    el.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
+    const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !started) { started = true; io.disconnect(); render(); } }, { rootMargin: '300px' });
+    io.observe(el);
+  }
+}
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {
