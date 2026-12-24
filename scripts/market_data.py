@@ -347,7 +347,16 @@ def tv_bist(out, now):
             for t in miss:
                 by.setdefault(WORLD_MKT.get(t.split(':')[0], 'global'), []).append(t)
         elif market == 'cfd' and miss:
-            by = {'bond': miss}  # devlet tahvili getirileri TradingView'da 'bond' pazarında
+            # devlet tahvili getirileri 'bond' pazarında; bu pazar sembol listesini dikkate almadığından adla süzülür
+            want = {t.split(':')[1] for t in miss}
+            try:
+                for _, d in tv_scan('bond', {'columns': WX_COLS, 'range': [0, 200],
+                                             'filter': [{'left': 'name', 'operation': 'in_range', 'right': sorted(want)}]}):
+                    if d.get('name') in want and d.get('close') is not None:
+                        wx[d['name']] = wx_row(d)
+            except Exception as e:  # noqa: BLE001
+                print('tablo bond alınamadı:', e, file=sys.stderr)
+            print('tahvil:', sorted(k for k in want if k in wx), file=sys.stderr)
         if by:
             for mk, tt in by.items():
                 if mk == 'global':
