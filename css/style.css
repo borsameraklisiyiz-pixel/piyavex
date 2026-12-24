@@ -2425,3 +2425,5 @@ html[data-theme="dark"]{
 @media (max-width:420px){.fq-l li{grid-template-columns:22px 78px 1fr 88px 44px;gap:5px;font-size:12px}}
 .fq-s>:not(b){width:22px!important;height:22px!important;min-width:22px;font-size:8.5px!important;flex:none}
 @media (max-width:420px){.fq-s>:not(b){display:none!important}.fq-l li{grid-template-columns:22px 58px 1fr 88px 44px}}
+#eFq .fq-l li{grid-template-columns:28px 92px 1fr 70px 100px}#eFq .fq-r{text-align:left;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){#eFq .fq-l li{grid-template-columns:22px 64px 1fr 60px}#eFq .fq-r{display:none}}

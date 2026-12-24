@@ -1046,6 +1046,17 @@ function holdings(sym) {
   const tot = rows.reduce((a, r) => a + val(r), 0) || 1;
   return rows.map(r => [r[0], r[1], val(r) / tot * 100, r[2], r[3], r[4]]).sort((a, b) => b[2] - a[2]);
 }
+// ETF portföyü: en ağır 30 şirket, fon sayfasındaki hisse portföyü görünümünde
+function etfEq(h, m) {
+  const L = h.slice(0, 30), mx = L[0][2] || 1, sum = L.reduce((a, x) => a + x[2], 0);
+  const row = (x, i) => `<li data-u="${esc(x[0])}" tabindex="0"><span class="fq-n">${i + 1}.</span><span class="fq-s">${logo(x[0], false, 'sm')}<b>${esc(x[0])}</b></span>
+    <span class="fq-b"><i style="width:${(x[2] / mx * 100).toFixed(1)}%"></i></span><span class="fq-w">%${F[2].format(x[2])}</span><span class="fq-r">${esc((x[5] || '').slice(0, 14))}</span></li>`;
+  const half = Math.ceil(L.length / 2), R2 = L.map(row);
+  return `<section class="panel fq"><div class="fq-h"><h3>Portföy dağılımı <small>(ilk ${L.length} şirket · ETF’in %${F[1].format(sum)}’i · toplam ${F[0].format(h.length)} şirket)</small></h3></div>
+    <div class="fq-cols"><ol class="fq-l">${R2.slice(0, half).join('')}</ol><ol class="fq-l">${R2.slice(half).join('')}</ol></div>
+    <p class="note">Ağırlıklar, ETF’in takip ettiği endeksin ${m && m.w === 'eq' ? 'eşit ağırlık' : m && m.w === 'price' ? 'fiyat ağırlığı' : 'piyasa değeri ağırlığı'} kuralıyla şirketlerin güncel verisinden hesaplanır; ihraççının günlük bildirdiği ağırlıklardan biraz farklı olabilir.</p></section>`;
+}
+document.addEventListener('click', e => { const li = e.target.closest('.fq-l li[data-u]'); if (li && typeof openSym === 'function') openSym(li.dataset.u); });
 let eList = [], eLimit = 25, eSym = '', eHasChg = false;
 /* içindeki şirketlerin toplam piyasa değeri (mn $); aynı şirketin iki hisse sınıfı bir kez sayılır */
 const capTotal = rows => {
@@ -1063,6 +1074,7 @@ function openEtf(sym) {
   $('#eName').textContent = r[1];
   const h = holdings(sym);
   eList = h || []; eHasChg = false;
+  $('#eFq').innerHTML = h ? etfEq(h, m) : '';
   $('#eGone').hidden = true;
   const facts = [
     ['Kuruluş', m ? fmtSince(m.since) : 'Bilgi yok'],
