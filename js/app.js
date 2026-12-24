@@ -6826,6 +6826,93 @@ function nbRender() {
     L.sort((a, b) => up ? b.c - a.c : a.c - b.c);
     return L.slice(0, 6).map(x => `<li>${btn(`<b>${esc(x.s)}</b>`, `data-ag="${m === 'us' ? 'u' : 'b'}:${esc(x.s)}"`)}<span>${esc(cleanCo(x.n)).slice(0, 26)}</span>${chg(x.c)}</li>`).join('');
   }
+  /* Gerçek yapay zekâ: soru + o anki site verileri sunucudaki asistan ucuna gider (anahtar sunucuda durur). */
+  const AI_URL = '';
+  const hist = [];
+  const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
+  const PERK = ['1H', '1A', '3A', '6A', '1Y', '5Y'];
+  const perOfRow = x => { const o = {}; for (const k of PERK) { const v = r2(rowPer(x, k)); if (v != null) o[k] = v; } return o; };
+  function symData(c) {
+    const sym = c[1], s = c[2], o = { sembol: sym, ad: c[3] || s, tur: c[4] || '' };
+    if (sym.startsWith('BIST:')) {
+      const x = (mkt.brows || []).find(r => r.s === s);
+      if (x) Object.assign(o, { fiyat_tl: x.p, gunluk_degisim_yuzde: r2(x.c), sektor: x.sec || undefined, piyasa_degeri_mn_tl: x.cap ? Math.round(x.cap) : undefined, getiri_yuzde: perOfRow(x) });
+      const j = mkt.bta, a = j && j.a && j.a[s];
+      if (a) { const g = k => a[j.ix[k]]; o.teknik = { rsi14: r2(g('rsi')), sma20: r2(g('s20')), sma50: r2(g('s50')), sma200: r2(g('s200')), zirve_52h: r2(g('h52')), dip_52h: r2(g('l52')), adx: r2(g('adx')) }; }
+    } else if (sym.startsWith('BINANCE:')) {
+      const p = prices[s]; if (p) Object.assign(o, { fiyat_usd: p.p, gunluk_degisim_yuzde: r2(p.c), gun_ici_yuksek: p.h, gun_ici_dusuk: p.l });
+    } else if (sym.startsWith('FON:')) {
+      o.not = 'Fon ayrıntıları fon sayfasında';
+    } else {
+      const x = (mkt.rows || []).find(r => r.s === s);
+      if (x) Object.assign(o, { fiyat_usd: x.p, gunluk_degisim_yuzde: r2(x.c), piyasa_degeri_mn_usd: x.cap ? Math.round(x.cap) : undefined, getiri_yuzde: perOfRow(x) });
+    }
+    return o;
+  }
+  async function ctxOf(q0) {
+    if (!mkt.bta) await memo('bta', () => liveGet('bist_ta.json', 36e5).then(j => { mkt.bta = j && j.a ? Object.assign(j, { ix: Object.fromEntries(j.cols.map((c, i) => [c, i])) }) : null; })).catch(() => {});
+    const o = { zaman: new Date().toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' (TSİ)' };
+    const fx = mkt.bist?.fx || {};
+    o.doviz_emtia = {}; for (const k of Object.keys(fx).slice(0, 60)) { const v = fx[k]; if (v && isFinite(v[0])) o.doviz_emtia[fxName(k) + ' (' + k + ')'] = [v[0], r2(v[1])]; }
+    o.doviz_emtia_aciklama = '[fiyat, günlük değişim %]';
+    const ix = (mkt.brows || []).filter(x => /^X[A-Z0-9]{3,5}$/.test(x.s) && x.t !== 'H').slice(0, 12);
+    if (ix.length) o.bist_endeksler = Object.fromEntries(ix.map(x => [x.s, [x.p, r2(x.c)]]));
+    o.kripto_usd = Object.fromEntries(['BTC', 'ETH', 'SOL', 'XRP', 'BNB'].filter(c => prices[c]).map(c => [c, [prices[c].p, r2(prices[c].c)]]));
+    const fg = await liveGet('fg.json', 6e5).catch(() => null);
+    if (fg) o.korku_acgozluluk = { aciklama: '0 aşırı korku, 100 aşırı açgözlülük', bist: fg.bist && r2(fg.bist.v), abd: fg.us && r2(fg.us.v) };
+    const mv = (m, up) => { const L = (m === 'us' ? (mkt.rows || []).filter(x => x.t === 'H' && (x.cap || 0) >= 2e3) : (mkt.brows || []).filter(x => x.t === 'H')).filter(x => isFinite(x.c)); L.sort((a, b) => up ? b.c - a.c : a.c - b.c); return L.slice(0, 5).map(x => [x.s, r2(x.c)]); };
+    o.gunun_hareketlileri = { bist_yukselen: mv('bist', 1), bist_dusen: mv('bist', 0), abd_yukselen: mv('us', 1), abd_dusen: mv('us', 0) };
+    const STOP = /^(fiyat|kaç|ne|kadar|hisse|hissesi|nedir|oldu|bugün|grafi|şu|an|anda|son|durum|nasıl|var|mı|mi|mu|mü|bana|göster|bilgi|ver|söyle|neden|niye|peki|ya|ile|ve|veya|için|bu|da|de|yorum|analiz|düşün|sence|almalı|satmalı|alınır|satılır|mıyım|miyim|yükseldi|düştü|olur|olacak|hakkında|ne|nedir|the|is)$/i;
+    const seen = new Set(), syms = [];
+    const texts = [q0, ...hist.filter(h => h.r === 'u').slice(-2).map(h => h.t)];
+    for (const t of texts) {
+      const cr = cryOf(t); if (cr && !seen.has('BINANCE:' + cr + 'USDT')) { seen.add('BINANCE:' + cr + 'USDT'); syms.push([0, 'BINANCE:' + cr + 'USDT', cr, coinName(cr), 'Kripto']); }
+      const toks = t.split(/[\s,.;:!?'’()]+/).filter(w => w.length >= 2 && !STOP.test(w.toLocaleLowerCase('tr')) && !STOP.test(w.toLowerCase()));
+      for (const w of toks) { const c = chSugFind(w, 1)[0]; if (c && c[0] >= 2 && !seen.has(c[1])) { seen.add(c[1]); syms.push(c); } if (syms.length >= 5) break; }
+      if (syms.length >= 5) break;
+    }
+    if (syms.length) o.sorulan_varliklar = syms.slice(0, 5).map(symData);
+    let j = JSON.stringify(o); if (j.length > 11500) { delete o.doviz_emtia; j = JSON.stringify(o); }
+    return j;
+  }
+  const md = t => esc(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').split(/\n{2,}/).map(par => {
+    const ls = par.split('\n');
+    if (ls.every(l => /^\s*[-•]\s+/.test(l))) return '<ul class="as-l as-ai">' + ls.map(l => '<li>' + l.replace(/^\s*[-•]\s+/, '') + '</li>').join('') + '</ul>';
+    return '<p>' + ls.join('<br>') + '</p>';
+  }).join('');
+  const BTN_RE = /\[\[(grafik|bist|abd|bolum):([^|\]\n]{1,40})\|([^\]\n]{1,40})\]\]/g;
+  function aiBtns(t) {
+    const out = []; let m; BTN_RE.lastIndex = 0;
+    while ((m = BTN_RE.exec(t)) && out.length < 3) {
+      const [, k, v, l] = m, val = v.trim();
+      if (k === 'grafik' && /^[A-Z_]+:[A-Z0-9.!_]+$/.test(val)) out.push(btn(esc(l) + ' ›', `data-ach="${esc(val)}"`));
+      else if (k === 'bist' && /^[A-Z0-9]{2,8}$/.test(val)) out.push(btn(esc(l) + ' ›', `data-ag="b:${esc(val)}"`));
+      else if (k === 'abd' && /^[A-Z0-9.\-]{1,8}$/.test(val)) out.push(btn(esc(l) + ' ›', `data-ag="u:${esc(val)}"`));
+      else if (k === 'bolum' && /^[a-z\-]{3,20}$/.test(val) && document.getElementById(val)) out.push(btn(esc(l) + ' ›', `data-anav="${esc(val)}"`));
+    }
+    return out.length ? `<div class="as-acts">${out.join('')}</div>` : '';
+  }
+  async function ai(q0) {
+    const d = document.createElement('div'); d.className = 'as-m bot as-aim'; d.innerHTML = '<span class="as-dots"><i></i><i></i><i></i></span>'; log.appendChild(d); log.scrollTop = log.scrollHeight;
+    let full = '';
+    try {
+      const ctx = await ctxOf(q0);
+      const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q0, ctx, hist: hist.slice(-8) }) });
+      if (!r.ok || !r.body) { d.innerHTML = md(r.status === 429 ? 'Çok sık soru gönderildi. Lütfen bir dakika sonra tekrar deneyin.' : 'Yapay zekâya şu an ulaşılamıyor. Biraz sonra tekrar deneyin.'); return false; }
+      const rd = r.body.getReader(), dec = new TextDecoder(); let tick = 0;
+      for (;;) {
+        const { value, done } = await rd.read(); if (done) break;
+        full += dec.decode(value, { stream: true });
+        const now = Date.now(); if (now - tick > 80) { tick = now; d.innerHTML = md(full.replace(BTN_RE, '').replace(/\[\[[^\]]*$/, '')); log.scrollTop = log.scrollHeight; }
+      }
+      full += dec.decode();
+      d.innerHTML = md(full.replace(BTN_RE, '').trim()) + aiBtns(full) + '<p class="mute as-sm as-ai-n">Yapay zekâ yanıtı · hata içerebilir</p>';
+      log.scrollTop = log.scrollHeight;
+      hist.push({ r: 'u', t: q0 }, { r: 'a', t: full.replace(BTN_RE, '').trim() }); if (hist.length > 16) hist.splice(0, hist.length - 16);
+      return true;
+    } catch { d.innerHTML = md(full ? full.replace(BTN_RE, '') + '\n\nBağlantı kesildi.' : 'Yapay zekâya şu an ulaşılamıyor. Biraz sonra tekrar deneyin.'); return false; }
+  }
+  const OPENQ = /\?|neden|niye|nasıl|sence|yorum|analiz|karşılaştır|kıyasla|fark|öner|tavsiye|açıkla|anlat|nedir|ne demek|mantıklı|riskli|beklenti|olur mu|almalı|satmalı|düşer mi|yükselir mi|ne zaman|hangisi/;
   async function answer(q0) {
     const q = q0.toLocaleLowerCase('tr').trim(); if (!q) return;
     await wait();
@@ -6860,6 +6947,7 @@ function nbRender() {
       const lbl = [...ma.map(k => k.toUpperCase().replace(/(\D+)(\d+)/, '$1 $2')), ...oth.map(k => (BC_INDF.find(b => b[0] === k) || [0, k])[1])];
       return say(`<p>Hazır: <b>${esc(name)}</b> grafiği ${lbl.length ? esc(lbl.join(', ')) + ' ile ' : ''}açıldı (günlük mumlar).</p><p class="mute as-sm">Göstergeleri grafiğin üstündeki “Ortalamalar” menüsünden değiştirebilirsiniz.</p>`);
     }
+    if (AI_URL && (OPENQ.test(q) || q.split(/\s+/).length > 4)) return ai(q0);
     // korku ve açgözlülük
     if (/korku|açgöz|acgoz|duygu|nabız/.test(q)) {
       const j = await liveGet('fg.json', 6e5).catch(() => null);
@@ -6902,12 +6990,13 @@ function nbRender() {
       const more = C.slice(1).map(c2 => btn(esc(c2[2]), `data-aq="${esc(c2[2])}"`)).join('');
       return say(`<p><b>${esc(s)}</b> <span class="mute">${esc(c[3] || '')} · ${esc(c[4] || '')}</span></p>${line ? `<p class="as-px">${line}</p>` : ''}<div class="as-acts">${act}</div>${more ? `<p class="mute as-sm">Bunu mu demek istediniz: ${more}</p>` : ''}`);
     }
+    if (AI_URL) return ai(q0);
     say('Bunu anlayamadım. Bir hisse kodu (THYAO, AAPL), döviz (dolar, euro, gram altın), fon kodu ya da “korku endeksi”, “en çok yükselenler”, “yaklaşan bilançolar” gibi yazabilirsiniz.');
   }
   function go(id) { const el = document.getElementById(id); if (!el) return; if (innerWidth <= 640) toggle(false); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   function toggle(on) {
     box.hidden = !on; fab.setAttribute('aria-expanded', String(on)); fab.classList.toggle('on', on); $('#asTip').hidden = true; store.set('pvx.asSeen', 1);
-    if (on) { if (!log.children.length) say('Merhaba! Ben Sinanla asistan. Hisse, döviz, altın, fon ya da kripto sorun; sitedeki güncel verilerden yanıtlayayım.'); setTimeout(() => inp.focus(), 50); }
+    if (on) { if (!log.children.length) say(AI_URL ? 'Merhaba! Ben Sinanla asistan. Piyasalarla ilgili her şeyi sorabilirsiniz: “ASELS neden düştü?”, “dolar ve altın bugün nasıl?”, “RSI nedir?” gibi. Sitedeki güncel verilerle yanıtlarım.' : 'Merhaba! Ben Sinanla asistan. Hisse, döviz, altın, fon ya da kripto sorun; sitedeki güncel verilerden yanıtlayayım.'); setTimeout(() => inp.focus(), 50); }
   }
   $('#asSug').innerHTML = SUG.map(s => `<button type="button" data-aq="${esc(s)}">${esc(s)}</button>`).join('');
   fab.addEventListener('click', () => toggle(box.hidden));
