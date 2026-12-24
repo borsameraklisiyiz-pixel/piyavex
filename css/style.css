@@ -2584,3 +2584,5 @@ html[data-theme="dark"]{
 .nb-isk .seg2{flex-wrap:wrap}
 .nb-isk .mt-tabs button{font-size:14px;padding:8px 10px}
 @media (max-width:560px){.nb-ist{font-size:13.5px}.nb-ist th,.nb-ist td{padding-left:4px;padding-right:4px}.nb-ist td small{max-width:120px}.nb-ist th:nth-child(4),.nb-ist td:nth-child(4){display:none}.nb-isk .nb-h{flex-wrap:wrap;gap:6px}}
+.tvx-stm{width:290px!important;max-height:min(70vh,520px);overflow-y:auto}
+.tvx-stm .bc-indg{display:grid;grid-template-columns:1fr;row-gap:2px}
