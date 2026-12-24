@@ -2398,3 +2398,30 @@ html[data-theme="dark"]{
 /* TradingView grafiği arkada yeniden kurulurken eskisi görünür kalır */
 .has-tvx{position:relative}
 .has-tvx>.tradingview-widget-container.tv-next{position:absolute;left:0;right:0;bottom:0;opacity:0;pointer-events:none;z-index:0}
+
+/* fon: hisse portföyü */
+.fq-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fq-h h3 small{font-weight:500;color:var(--mute);font-size:13px}
+.fq-lg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.fq-lg i,.fq-lg em{display:inline-block;width:12px;height:8px;border-radius:2px;background:var(--bord)}
+.fq-lg em{background:var(--line);margin-left:8px}
+.fq-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.fq-l{list-style:none;margin:0;padding:0}
+.fq-l li{display:grid;grid-template-columns:28px 92px 1fr 100px 56px;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.fq-l li:hover{background:var(--soft)}
+.fq-n{color:var(--mute);font-variant-numeric:tabular-nums}
+.fq-s{display:flex;align-items:center;gap:6px;min-width:0}
+.fq-s b{font-weight:700;letter-spacing:.2px}
+.fq-s .logo,.fq-s img{width:20px!important;height:20px!important;flex:none}
+.fq-b{display:flex;flex-direction:column;gap:2px}
+.fq-b i,.fq-b em{display:block;height:7px;border-radius:2px;background:var(--bord);min-width:2px}
+.fq-b em{background:var(--line);height:5px}
+.fq-w{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.fq-w small{font-weight:500;font-size:11.5px}
+.fq-r{text-align:right;color:var(--mute);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fq-r i{font-style:normal;font-size:10px;margin-left:2px}
+.fq-new{color:var(--bord);font-weight:700;font-size:11px}
+@media (max-width:900px){.fq-cols{grid-template-columns:1fr}}
+@media (max-width:420px){.fq-l li{grid-template-columns:22px 78px 1fr 88px 44px;gap:5px;font-size:12px}}
+.fq-s>:not(b){width:22px!important;height:22px!important;min-width:22px;font-size:8.5px!important;flex:none}
+@media (max-width:420px){.fq-s>:not(b){display:none!important}.fq-l li{grid-template-columns:22px 58px 1fr 88px 44px}}

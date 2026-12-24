@@ -6403,6 +6403,29 @@ function fpPosRows(L, kind) {
   if (!L.length) return `<tr><td colspan="3" class="note">${kind === 'top' ? 'Pozisyon yok.' : 'Değişiklik yok.'}</td></tr>`;
   return L.map(x => `<tr${x.f ? ` data-f="${esc(x.s)}" class="fp-go" tabindex="0"` : ''}><td><span class="fp-sym">${x.logo || ''}<b>${esc(x.lbl)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span></td><td class="num">%${F[2].format(x.w)}</td><td class="num">${x.ch}</td></tr>`).join('');
 }
+// Hisse portföyü: bütün hisseler, bu ay ve önceki ay ağırlığı yan yana çubuk, değişim ve önceki sıra
+function fpEq(son, once) {
+  const eq = h => h[1] === 'Hisse senedi' && h[0] !== h[1];
+  const cur = (son.h || []).filter(eq).sort((a, b) => b[2] - a[2]);
+  if (cur.length < 2) return '';
+  const prev = once ? (once.h || []).filter(eq).sort((a, b) => b[2] - a[2]) : [];
+  const pr = new Map(prev.map((h, i) => [h[0], [i + 1, h[2]]]));
+  const mx = Math.max(...cur.map(h => h[2]), ...prev.map(h => h[2]), 0.01);
+  const row = (h, i) => {
+    const p = pr.get(h[0]), b = mkt.bist?.n?.[h[0]], d = p ? h[2] - p[1] : null;
+    const rk = !once ? '' : !p ? '<span class="fq-new">Yeni</span>' : `#${p[0]}${p[0] > i + 1 ? '<i class="up-t">▲</i>' : p[0] < i + 1 ? '<i class="down-t">▼</i>' : '<i class="mute">–</i>'}`;
+    return `<li data-s="${esc(h[0])}" tabindex="0"><span class="fq-n">${i + 1}.</span><span class="fq-s">${b ? bLogo(h[0], b[2], 'sm') : ''}<b>${esc(h[0])}</b></span>
+      <span class="fq-b"><i style="width:${(h[2] / mx * 100).toFixed(1)}%"></i>${p ? `<em style="width:${(p[1] / mx * 100).toFixed(1)}%"></em>` : ''}</span>
+      <span class="fq-w">%${F[2].format(h[2])}${d != null ? ` <small class="${d > 0.005 ? 'up-t' : d < -0.005 ? 'down-t' : 'mute'}">${d > 0 ? '+' : ''}${F[2].format(d)}</small>` : ''}</span><span class="fq-r">${rk}</span></li>`;
+  };
+  const half = Math.ceil(cur.length / 2), L = cur.map(row);
+  const sum = cur.reduce((a, h) => a + h[2], 0);
+  return `<section class="panel fq"><div class="fq-h"><h3>Hisse portföyü <small>(${cur.length} hisse · fonun %${F[1].format(sum)}’i)</small></h3>
+    ${once ? `<span class="fq-lg"><i></i>${esc(ayAd(son.ay))}<em></em>${esc(ayAd(once.ay))}</span>` : ''}</div>
+    <div class="fq-cols"><ol class="fq-l">${L.slice(0, half).join('')}</ol><ol class="fq-l">${L.slice(half).join('')}</ol></div>
+    ${once ? `<p class="note">Ağırlık fon toplam değerine göredir. Yeşil/kırmızı sayı ${esc(ayAd(once.ay))} ayına göre yüzde puan değişimi; “#” önceki aydaki sırası.</p>` : ''}</section>`;
+}
+document.addEventListener('click', e => { const li = e.target.closest('.fq-l li[data-s]'); if (li && typeof openBist === 'function') openBist(li.dataset.s); });
 function fpPos(son, once) {
   const nm = s => { const n = mkt.bist?.n?.[s]; return n ? n[0].replace(/\s+(A\.?\s?[SŞ]\.?|T\.?A\.?[SŞ]\.?|Class [A-Z]|AS|AO)\b.*$/i, '') : ''; };
   const desc = (h) => {
@@ -6486,6 +6509,7 @@ function fundHtml(r, d, fp) {
   let pos = '', more = '';
   if (son && son.h) {
     pos += `<p class="fp-src">Bu sayfadaki portföy verileri ${esc(r[0])} fonunun KAP’ta ${esc(son.tarih || '')} tarihinde yayımlanan <b>${esc(ayAd(son.ay))}</b> portföy dağılım raporuna dayanır. <a href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP ↗</a></p>`;
+    pos += fpEq(son, fp.once && fp.once.h ? fp.once : null);
     pos += fpPos(son, fp.once && fp.once.h ? fp.once : null);
   }
   // KAP'tan çözülmeden gelen "$3f" gibi iç kayıt numaraları gösterilmez
