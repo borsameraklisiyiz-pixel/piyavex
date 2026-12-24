@@ -138,7 +138,7 @@ WORLD = [
     ('global', ['XETR:DAX', 'TVC:UKX', 'EURONEXT:PX1', 'TVC:SX5E', 'BME:IBC', 'SIX:SMI', 'TVC:NI225', 'TVC:HSI', 'SSE:000001',
                 'KRX:KOSPI', 'BSE:SENSEX', 'ASX:XJO', 'TWSE:TAIEX', 'TADAWUL:TASI', 'DFM:DFMGI', 'ADX:FADGI', 'TASE:TA35',
                 'QSE:GNRI', 'EGX:EGX30', 'JSE:J203']),
-    ('cfd', ['TVC:PLATINUM', 'TVC:PALLADIUM', 'TVC:US02Y', 'TVC:US30Y', 'TVC:DE10Y', 'TVC:GB10Y', 'TVC:JP10Y', 'TVC:TR10Y', 'TVC:TR02Y', 'TVC:TR01Y', 'TVC:TR05Y', 'TVC:TR30Y', 'TVC:US01Y', 'TVC:US05Y', 'TVC:US10Y']),
+    ('cfd', ['TVC:PLATINUM', 'TVC:PALLADIUM']),
     ('futures', ['COMEX:HG1!', 'NYMEX:NG1!', 'CBOT:ZW1!', 'ICEUS:KC1!']),
     ('forex', ['FX:GBPUSD', 'FX:USDJPY', 'FX:USDCHF', 'FX:AUDUSD', 'FX:USDCAD', 'FX_IDC:CHFTRY', 'FX_IDC:JPYTRY', 'FX_IDC:SARTRY',
                'FX_IDC:AEDTRY', 'FX_IDC:CNYTRY', 'FX_IDC:RUBTRY']),
@@ -153,6 +153,35 @@ WX_COLS = ['name', 'close', 'change', 'change_abs', 'high', 'low', 'Perf.W', 'Pe
 def wx_row(d):
     r = lambda k, n=4: None if d.get(k) is None else round(d[k], n)
     return [r('close'), r('change', 2), r('change_abs'), r('high'), r('low'), r('Perf.W', 2), r('Perf.1M', 2), r('Perf.YTD', 2), r('Perf.Y', 2)]
+
+
+# ABD devlet tahvili getirileri (Yahoo Finance endeksleri; TradingView tarayıcısı bunları vermiyor)
+US_YLD = {'US03M': '^IRX', 'US05Y': '^FVX', 'US10Y': '^TNX', 'US30Y': '^TYX'}
+
+
+def us_yields(wx):
+    for k, ys in US_YLD.items():
+        try:
+            url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(ys) + '?range=1y&interval=1d'
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:
+                res = json.loads(r.read())['chart']['result'][0]
+            m, ts = res['meta'], res.get('timestamp') or []
+            q = res['indicators']['quote'][0]
+            pts = [(t, c) for t, c in zip(ts, q.get('close') or []) if c]
+            if len(pts) < 30:
+                continue
+            last = m.get('regularMarketPrice') or pts[-1][1]
+            rt = m.get('regularMarketTime') or pts[-1][0]
+            prev = pts[-2][1] if time.gmtime(pts[-1][0])[:3] == time.gmtime(rt)[:3] else pts[-1][1]
+            yr = time.gmtime(pts[-1][0]).tm_year
+            ytd = next((c for t, c in pts if time.gmtime(t).tm_year == yr), None)
+            base_ytd = next((c for t, c in reversed(pts) if time.gmtime(t).tm_year < yr), ytd)
+            pc = lambda b: None if not b else round((last / b - 1) * 100, 2)
+            wx[k] = [round(last, 4), pc(prev), round(last - prev, 4), m.get('regularMarketDayHigh'), m.get('regularMarketDayLow'),
+                     pc(pts[-6][1]), pc(pts[-22][1]), pc(base_ytd), pc(pts[0][1])]
+        except Exception as e:  # noqa: BLE001
+            print('faiz alınamadı', k, e, file=sys.stderr)
+    print('ABD faizleri:', [k for k in US_YLD if k in wx], file=sys.stderr)
 
 
 def tv_scan(market, payload, tries=40):
@@ -346,17 +375,6 @@ def tv_bist(out, now):
         if market == 'global':
             for t in miss:
                 by.setdefault(WORLD_MKT.get(t.split(':')[0], 'global'), []).append(t)
-        elif market == 'cfd' and miss:
-            # devlet tahvili getirileri 'bond' pazarında; bu pazar sembol listesini dikkate almadığından adla süzülür
-            want = {t.split(':')[1] for t in miss}
-            try:
-                for _, d in tv_scan('bond', {'columns': WX_COLS, 'range': [0, 200],
-                                             'filter': [{'left': 'name', 'operation': 'in_range', 'right': sorted(want)}]}):
-                    if d.get('name') in want and d.get('close') is not None:
-                        wx[d['name']] = wx_row(d)
-            except Exception as e:  # noqa: BLE001
-                print('tablo bond alınamadı:', e, file=sys.stderr)
-            print('tahvil:', sorted(k for k in want if k in wx), file=sys.stderr)
         if by:
             for mk, tt in by.items():
                 if mk == 'global':
@@ -367,6 +385,7 @@ def tv_bist(out, now):
                             wx[d['name']] = wx_row(d)
                 except Exception as e:  # noqa: BLE001
                     print('tablo', mk, 'alınamadı:', e, file=sys.stderr)
+    us_yields(wx)
     print('piyasa tablosu:', len(wx), 'sembol', file=sys.stderr)
     # gram altın / gümüş gelmezse: ons fiyatı × dolar/TL ÷ 31,1035 (getiriler de iki getirinin bileşimi)
     for g, oz in (('XAUTRYG', 'GOLD'), ('XAGTRYG', 'SILVER')):

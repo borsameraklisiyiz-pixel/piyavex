@@ -7184,8 +7184,8 @@ async function blRender() {
       JPYTRY: ['Japon yeni/TL', 'JP', 'FX_IDC:JPYTRY'], SARTRY: ['Suudi riyali/TL', 'SA', 'FX_IDC:SARTRY'], AEDTRY: ['BAE dirhemi/TL', 'AE', 'FX_IDC:AEDTRY'], CNYTRY: ['Çin yuanı/TL', 'CN', 'FX_IDC:CNYTRY'],
       RUBTRY: ['Rus rublesi/TL', 'RU', 'FX_IDC:RUBTRY'], EURUSD: ['Euro/Dolar', 'EU', 'FX:EURUSD'], GBPUSD: ['Sterlin/Dolar', 'GB', 'FX:GBPUSD'], USDJPY: ['Dolar/Japon yeni', 'JP', 'FX:USDJPY'],
       USDCHF: ['Dolar/İsviçre frangı', 'CH', 'FX:USDCHF'], AUDUSD: ['Avustralya doları/Dolar', 'AU', 'FX:AUDUSD'], USDCAD: ['Dolar/Kanada doları', 'CA', 'FX:USDCAD'],
-      TR01Y: ['Türkiye 1 yıllık faiz %', 'TR', 'TVC:TR01Y'], TR05Y: ['Türkiye 5 yıllık faiz %', 'TR', 'TVC:TR05Y'], TR30Y: ['Türkiye 30 yıllık faiz %', 'TR', 'TVC:TR30Y'], US01Y: ['ABD 1 yıllık faiz %', 'US', 'TVC:US01Y'], US05Y: ['ABD 5 yıllık faiz %', 'US', 'TVC:US05Y'], TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', 'TVC:TR02Y'], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', 'TVC:TR10Y'], US02Y: ['ABD 2 yıllık faiz %', 'US', 'TVC:US02Y'], US10Y: ['ABD 10 yıllık faiz %', 'US', 'TVC:US10Y'],
-      US30Y: ['ABD 30 yıllık faiz %', 'US', 'TVC:US30Y'], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', 'TVC:DE10Y'], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', 'TVC:GB10Y'], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', 'TVC:JP10Y']
+      US03M: ['ABD 3 aylık faiz %', 'US', ''], TR01Y: ['Türkiye 1 yıllık faiz %', 'TR', ''], TR05Y: ['Türkiye 5 yıllık faiz %', 'TR', ''], TR30Y: ['Türkiye 30 yıllık faiz %', 'TR', ''], US01Y: ['ABD 1 yıllık faiz %', 'US', ''], US05Y: ['ABD 5 yıllık faiz %', 'US', ''], TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', ''], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', ''], US02Y: ['ABD 2 yıllık faiz %', 'US', ''], US10Y: ['ABD 10 yıllık faiz %', 'US', ''],
+      US30Y: ['ABD 30 yıllık faiz %', 'US', ''], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', 'TVC:DE10Y'], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', 'TVC:GB10Y'], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', 'TVC:JP10Y']
     };
     const TABS = [
       ['idx', 'Endeksler', [['one', 'Öne çıkanlar'], ['tr', 'Türkiye'], ['us', 'Amerika'], ['eu', 'Avrupa'], ['as', 'Asya/Pasifik'], ['me', 'Orta Doğu ve Afrika']]],
@@ -7201,7 +7201,7 @@ async function blRender() {
       cmd: ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'KC1!'],
       'fx.try': ['USDTRY', 'EURTRY', 'GBPTRY', 'CHFTRY', 'JPYTRY', 'SARTRY', 'AEDTRY', 'CNYTRY', 'RUBTRY'],
       'fx.maj': ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'DXY'],
-      bond: ['TR01Y', 'TR02Y', 'TR05Y', 'TR10Y', 'TR30Y', 'US01Y', 'US02Y', 'US05Y', 'US10Y', 'US30Y', 'DE10Y', 'GB10Y', 'JP10Y']
+      bond: ['US03M', 'US05Y', 'US10Y', 'US30Y']
     };
     const st = { t: '', c: {} };
     st.t = ({ forex: 'fx', kripto: 'cry', etf: 'etf', fon: 'fund', us: 'usa' })[document.body.dataset.area] || 'idx';
