@@ -3373,29 +3373,35 @@ function gssFind(q0, c) {
   const q = q0.trim().toLocaleUpperCase('tr').replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''), qs = q.replace(/[\s/]/g, '');
   const sc = (s, n) => { if (!q) return 1; s = String(s).toLocaleUpperCase('tr'); const sn = s.replace(/[\s/]/g, ''); return sn === qs ? 10 : sn.startsWith(qs) ? 6 - Math.min(3, sn.length - qs.length) * 0.5 : sn.includes(qs) ? 2 : String(n || '').toLocaleUpperCase('tr').includes(q) ? 1 : 0; };
   const R = [], add = (r, sym, s, n, ty, ex, w) => { if (r) R.push([r + (w || 0), sym, s, n, ty, ex]); };
-  const on = k => c === 'all' || c === k, lim = q ? 400 : 60;
+  const on = k => c === 'all' || c === k, lim = 1e9;
   const B = (typeof mkt !== 'undefined' && mkt.brows) || [], U = (typeof mkt !== 'undefined' && mkt.rows) || [];
   if (on('bh')) B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), 'BIST:' + x.s, x.s, cleanCo(x.n), 'Hisse', 'BIST', 0.3 + Math.min(1, (x.tv || 0) / 1e10)));
   if (on('ix')) { B.filter(x => x.t === 'X').forEach(x => add(sc(x.s, x.n), 'BIST:' + x.s, x.s, cleanCo(x.n), 'Endeks', 'BIST', ['XU100', 'XU030', 'XBANK'].includes(x.s) ? 0.9 : 0)); GW_IX.forEach(([sym, n, ex]) => add(sc(n, sym), sym, n, ex + ' endeksi', 'Endeks', ex, 0.8)); }
   if (on('us')) U.filter(x => x.t === 'H').sort((a, b) => (b.cap || 0) - (a.cap || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), x.s, x.s, cleanCo(x.n), 'Hisse', x.ex || 'ABD', Math.min(1, (x.cap || 0) / 1e6)));
   if (on('etf')) U.filter(x => x.t === 'E').sort((a, b) => (b.aum || 0) - (a.aum || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), x.s, x.s, cleanCo(x.n), 'ETF', x.ex || 'ABD', Math.min(1, (x.aum || 0) / 1e11)));
-  if (on('fon') && tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => q || (S[r[0]] && S[r[0]][2] != null && r[6] !== 'E' && !r[5])).sort((a, b) => ((S[b[0]] || [])[1] || 0) - ((S[a[0]] || [])[1] || 0)).slice(0, q ? 1e9 : lim).forEach(r => add(sc(r[0], r[1]), 'FON:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 60), r[6] === 'E' ? 'BES fonu' : 'Fon', 'TEFAS', -0.2)); }
+  if (on('fon') && tf && tf.j) { const S = tf.sum || {}; tf.j.f.slice().sort((a, b) => ((S[b[0]] || [])[1] || 0) - ((S[a[0]] || [])[1] || 0)).slice(0, q ? 1e9 : lim).forEach(r => add(sc(r[0], r[1]), 'FON:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 60), r[6] === 'E' ? 'BES fonu' : 'Fon', 'TEFAS', -0.2)); }
   if (on('fx')) GW_FX.forEach(([sym, n, sub]) => add(sc(n, sub), sym, n, sub, 'Döviz', 'Forex', 0.5));
   if (on('em')) GW_EM.forEach(([sym, n, sub]) => add(sc(n, sym), sym, n, sub, 'Emtia', sym.split(':')[0], 0.5));
   if (on('cr')) Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, q ? 1e9 : lim).forEach(s => add(sc(s, coinName(s)), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto', 'Binance', rankOf(s) <= 50 ? 0.8 : 0));
   if (q) R.sort((a, b) => b[0] - a[0]);
-  const seen = new Set(); return R.filter(r => !seen.has(r[1]) && seen.add(r[1])).slice(0, q ? 80 : 120);
+  const seen = new Set(); return R.filter(r => !seen.has(r[1]) && seen.add(r[1]));
 }
 function gssRender() {
   const q = $('#gssQ').value;
   $('#gssC').innerHTML = GW_SC.map(([k, l]) => `<button type="button" data-c="${k}" class="${k === gss.c ? 'on' : ''}">${l}</button>`).join('');
   gss.L = gssFind(q, gss.c); gss.i = Math.min(gss.i, Math.max(0, gss.L.length - 1));
   const wait = !(mkt.brows || []).length;
-  $('#gssL').innerHTML = gss.L.map((r, i) => {
+  gss.shown = 0; $('#gssL').innerHTML = ''; $('#gssN').textContent = gss.L.length ? `${gss.L.length.toLocaleString('tr-TR')} sembol` : '';
+  if (!gss.L.length) { $('#gssL').innerHTML = `<li class="gss-none">${wait ? 'Liste yükleniyor…' : 'Bulunamadı. Farklı yazmayı ya da “Tümü”nü deneyin.'}</li>`; return; }
+  gssMore();
+}
+function gssMore() {
+  const a = gss.shown, b = Math.min(gss.L.length, a + 150); if (a >= b) return;
+  $('#gssL').insertAdjacentHTML('beforeend', gss.L.slice(a, b).map((r, j) => { const i = a + j;
     let x = null; try { const k = chKey(r[1]); x = k ? favInfo(k) : null; } catch { x = null; }
     const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '', c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
     return `<li data-sym="${esc(r[1])}" class="${i === gss.i ? 'on' : ''}" role="option"><b>${esc(r[2])}</b><span class="gss-n">${esc(r[3])}</span><span class="gss-p">${p} ${c}</span><span class="gss-t">${esc(r[4])}</span><small>${esc(r[5])}</small></li>`;
-  }).join('') || `<li class="gss-none">${wait ? 'Liste yükleniyor…' : 'Bulunamadı. Farklı yazmayı ya da “Tümü”nü deneyin.'}</li>`;
+  }).join('')); gss.shown = b;
 }
 function gssOpen(ch) {
   const m = $('#gss'); if (!m) return;
@@ -3407,10 +3413,11 @@ function gssPick(sym) { gssClose(); if (sym) gwGo(sym); }
   const m = $('#gss'); if (!m) return;
   $('#gssQ').addEventListener('input', () => { gss.i = 0; gssRender(); $('#gssL').scrollTop = 0; });
   $('#gssQ').addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); gss.i = Math.max(0, Math.min(gss.L.length - 1, gss.i + (e.key === 'ArrowDown' ? 1 : -1))); $$('#gssL li').forEach((li, j) => li.classList.toggle('on', j === gss.i)); const li = $$('#gssL li')[gss.i]; if (li) li.scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); gss.i = Math.max(0, Math.min(gss.L.length - 1, gss.i + (e.key === 'ArrowDown' ? 1 : -1))); if (gss.i >= gss.shown - 1) gssMore(); $$('#gssL li').forEach((li, j) => li.classList.toggle('on', j === gss.i)); const li = $$('#gssL li')[gss.i]; if (li) li.scrollIntoView({ block: 'nearest' }); }
     else if (e.key === 'Enter') { e.preventDefault(); const r = gss.L[gss.i]; if (r) gssPick(r[1]); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gssClose(); }
   });
+  $('#gssL').addEventListener('scroll', e => { const el = e.target; if (el.scrollTop + el.clientHeight > el.scrollHeight - 400) gssMore(); });
   $('#gssC').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; gss.c = b.dataset.c; gss.i = 0; gssRender(); $('#gssL').scrollTop = 0; $('#gssQ').focus(); });
   $('#gssL').addEventListener('click', e => { const li = e.target.closest('li[data-sym]'); if (li) gssPick(li.dataset.sym); });
   m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-gssx]')) gssClose(); });
@@ -3423,7 +3430,7 @@ function gssPick(sym) { gssClose(); if (sym) gwGo(sym); }
     if (e.key.length === 1 && /[0-9A-Za-zÇĞİÖŞÜçğıöşü]/.test(e.key)) { e.preventDefault(); gssOpen(e.key); }
     else if (e.key === '/') { e.preventDefault(); gssOpen(); }
   });
-  setInterval(() => { if (!m.hidden && !$('#gssQ').value) gssRender(); }, 5000);
+  setInterval(() => { if (m.hidden || $('#gssL').scrollTop > 0) return; if (gssFind($('#gssQ').value, gss.c).length !== (gss.L || []).length) gssRender(); }, 3000);
 })();
 function gwGo(sym) { gwShow(gw.act, sym); if (!gw.act) $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym)); gwHead(); gwList(); if (innerWidth <= 860) $('#gw').classList.remove('side-on'); }
 function gwOpen(sym) {
@@ -6182,6 +6189,7 @@ $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
   ['taramalar', '🔎', 'Hazır taramalar', 'Momentum, altın kesişim, 52 hafta kırılımı… tek tıkla'],
+  ['acilis', '🔔', 'Açılış eşleşmesi', 'Borsa İstanbul hangi hisse tavandan, hangisi tabandan açtı'],
   ['kap', '📢', 'KAP ve SPK', 'Şirket bildirimleri, SPK onayları, sermaye artırımı, birleşme'],
   ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
   ['bist-karsilastir', '⚖️', 'Hisse karşılaştır', 'Borsa İstanbul hisse, endeks ve fonlarını yan yana'],
@@ -7946,6 +7954,50 @@ async function secFilings(r) {
     `<p class="note">Kaynak: ABD Sermaye Piyasası Kurulu (SEC). <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">Tüm bildirimler</a></p>`;
 }
 $('#dSec').addEventListener('click', e => { const b = e.target.closest('.kp-smore'); if (b) { $('#dSec ul[hidden]').hidden = false; b.remove(); } });
+/* açılış eşleşmesi: Borsa İstanbul açılış seansında oluşan fiyatın bir önceki kapanışa göre farkı (15 dk gecikmeli veri) */
+var ao = { sig: true, n: 10 };
+function aoRows() {
+  const b = mkt.bist, op = b && b.op; if (!op) return null;
+  const R = [];
+  for (const x of mkt.brows || []) {
+    if (x.t !== 'H' || x.p == null || x.c == null || !op[x.s]) continue;
+    const prev = x.p / (1 + x.c / 100); if (!(prev > 0)) continue;
+    const g = (op[x.s] / prev - 1) * 100;
+    R.push({ s: x.s, n: x.n, prev, o: op[x.s], g, p: x.p, c: x.c, fo: (x.p / op[x.s] - 1) * 100, tv: x.tv || 0 });
+  }
+  return R;
+}
+function aoRender() {
+  const el = $('#aoBox'); if (!el) return;
+  const all = aoRows();
+  if (!all) { el.innerHTML = `<p class="note">${(mkt.brows || []).length ? 'Açılış verisi bir sonraki veri güncellemesiyle gelecek (Borsa İstanbul açıkken 10 dakikada bir).' : 'Yükleniyor…'}</p>`; return; }
+  const R = ao.sig ? all.filter(r => r.tv >= 5e6) : all;
+  const up = R.filter(r => r.g > 0.05).length, dn = R.filter(r => r.g < -0.05).length, eq = R.length - up - dn;
+  const tav = R.filter(r => r.g >= 9.5), tab = R.filter(r => r.g <= -9.5);
+  const avg = R.length ? R.reduce((a, r) => a + r.g, 0) / R.length : 0;
+  const xi = (mkt.brows || []).find(x => x.s === 'XU100'), xo = mkt.bist.op && mkt.bist.op.XU100;
+  const xg = xi && xo && xi.c != null ? (xo / (xi.p / (1 + xi.c / 100)) - 1) * 100 : null;
+  const pc = v => `<span class="chg ${v >= 0 ? 'up' : 'down'}">${fmtPct(v)}</span>`;
+  const t = mkt.bist.t ? new Date(mkt.bist.t) : null;
+  const day = t ? t.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long' }) : '';
+  const tile = (l, v, sub, cls) => `<div class="ao-t${cls ? ' ' + cls : ''}"><small>${l}</small><b>${v}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const tbl = (L, h) => `<div class="ao-l"><h3>${h}</h3><table class="ao-tb"><thead><tr><th>Hisse</th><th>Önceki kapanış</th><th>Açılış</th><th>Açılış farkı</th><th>Şu an</th></tr></thead><tbody>${L.map(r => `<tr data-bs="${esc(r.s)}"><td><span class="ao-s">${bLogo(r.s)}<span><b>${esc(r.s)}</b><small>${esc(cleanCo(r.n))}</small></span></span></td><td>${fmtPx(r.prev)}</td><td>${fmtPx(r.o)}</td><td>${pc(r.g)}${r.g >= 9.5 ? ' <em class="ao-tag up">tavan</em>' : r.g <= -9.5 ? ' <em class="ao-tag down">taban</em>' : ''}</td><td>${fmtPx(r.p)} ${pc(r.c)}</td></tr>`).join('') || '<tr><td colspan="5" class="mute">Yok</td></tr>'}</tbody></table></div>`;
+  const S = R.slice().sort((a, b) => b.g - a.g);
+  el.innerHTML = `<p class="ao-d">${day ? `<b>${esc(day)}</b> açılış seansı · ` : ''}${R.length} hisse${ao.sig ? ' (işlem hacmi 5 mn ₺ üstü)' : ''}</p>
+    <div class="ao-ts">${tile('BIST 100 açılışı', xg == null ? '—' : pc(xg), xo ? fmtPx(xo) : '')}${tile('Yükselişle açılan', up, `${R.length ? Math.round(up / R.length * 100) : 0}%`, 'up')}${tile('Düşüşle açılan', dn, `${R.length ? Math.round(dn / R.length * 100) : 0}%`, 'down')}${tile('Değişmeden açılan', eq)}${tile('Tavandan açılan', tav.length, tav.slice(0, 4).map(r => r.s).join(', '), 'up')}${tile('Tabandan açılan', tab.length, tab.slice(0, 4).map(r => r.s).join(', '), 'down')}${tile('Ortalama açılış farkı', pc(avg))}</div>
+    <div class="ao-g">${tbl(S.slice(0, ao.n), 'En yüksek açılanlar')}${tbl(S.slice(-ao.n).reverse(), 'En düşük açılanlar')}</div>
+    ${R.length > ao.n * 2 ? `<p class="ao-more"><button type="button" class="btn ghost-d small" data-aomore>${ao.n > 10 ? 'Daha az göster' : 'İlk 30’u göster'}</button></p>` : ''}`;
+}
+(function () {
+  const sec = $('#acilis'); if (!sec) return;
+  sec.addEventListener('click', e => {
+    if (e.target.closest('[data-aomore]')) { ao.n = ao.n > 10 ? 10 : 30; aoRender(); return; }
+    const tr = e.target.closest('tr[data-bs]'); if (tr) openBist(tr.dataset.bs);
+  });
+  $('#aoSig').addEventListener('change', e => { ao.sig = e.target.checked; aoRender(); });
+  document.addEventListener('pvx:live', () => { if (sec.offsetHeight) aoRender(); });
+  const iv = setInterval(() => { if (sec.offsetHeight > 0) { clearInterval(iv); try { bvStart(); } catch { /* yok */ } aoRender(); let c = 0; const t = setInterval(() => { aoRender(); if (++c > 12 || (mkt.bist && mkt.bist.op)) clearInterval(t); }, 2500); setInterval(() => { if (sec.offsetHeight) aoRender(); }, 60000); } }, 800);
+})();
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {

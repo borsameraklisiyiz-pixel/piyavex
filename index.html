@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ed6ab6ea">
+<link rel="stylesheet" href="css/style.css?v=b4b91ad6">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -131,7 +131,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </section>
   <div class="gss" id="gss" hidden role="dialog" aria-modal="true" aria-label="Sembol ara">
     <div class="gss-box">
-      <div class="gss-h"><b>Sembol ara</b><button type="button" class="gss-x" data-gssx aria-label="Kapat">×</button></div>
+      <div class="gss-h"><b>Sembol ara <small id="gssN" class="gss-cnt"></small></b><button type="button" class="gss-x" data-gssx aria-label="Kapat">×</button></div>
       <div class="gss-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gssQ" type="search" autocomplete="off" spellcheck="false" placeholder="Sembol ya da isim: THYAO, AAPL, EUR/USD, altın, BTC…" aria-label="Sembol ara"></div>
       <div class="gss-c" id="gssC" role="tablist"></div>
       <ul class="gss-l" id="gssL" role="listbox"></ul>
@@ -571,6 +571,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div id="blBody"><div class="panel"><p class="note">Bilanço verileri yükleniyor…</p></div></div>
     <p class="note" id="blNote"></p>
+  </div>
+</section>
+
+<section class="band cz" id="acilis" data-area="bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Açılış eşleşmesi</h2>
+      <p>Borsa İstanbul’da her gün 09:40–09:55 arasında emirler toplanır ve 10:00’dan önce tek bir açılış fiyatı belirlenir. Burada her hissenin bu açılış fiyatını bir önceki kapanışla karşılaştırıyoruz: hangileri tavandan ya da tabandan açtı, hangileri en çok yükselip düştü. Satıra basınca hisse sayfası açılır.</p>
+    </div>
+    <label class="ao-sig"><input type="checkbox" id="aoSig" checked> Sığ hisseleri gizle (günlük işlem hacmi 5 mn ₺ altı)</label>
+    <div id="aoBox"><p class="note">Yükleniyor…</p></div>
+    <p class="note">Açılış fiyatı seans açıldıktan sonra oluşan gerçek açılış sonucudur; emir toplama sırasındaki anlık teorik fiyat değildir. Veriler yaklaşık 15 dk gecikmelidir. Tavan/taban için ±%9,5 üstü fark esas alınmıştır. Yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
@@ -1289,6 +1301,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=3f2bab26"></script>
+<script src="js/app.min.js?v=5ded3d1a"></script>
 </body>
 </html>

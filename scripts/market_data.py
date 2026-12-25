@@ -340,7 +340,7 @@ def bist_ta(out, now):
 
 
 def tv_bist(out, now):
-    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE] + ['high', 'low']
+    cols = BASE + [f for _, f in PF] + [f for _, f in FUND] + [f for _, f in EFUND if f not in BASE] + ['high', 'low', 'open']
     cols = list(dict.fromkeys(cols))
     rows = tv_scan('turkey', {'columns': cols, 'range': [0, 3000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
                               'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']}]})
@@ -351,6 +351,8 @@ def tv_bist(out, now):
     q, pf, av, fund = tv_table(rows, bist_kind)
     hl = {d['name']: [round(d['high'], 4), round(d['low'], 4)] for _, d in rows
           if d.get('name') in q and isinstance(d.get('high'), (int, float)) and isinstance(d.get('low'), (int, float))}
+    # açılış seansında oluşan fiyat (açılış eşleşmesi)
+    op = {d['name']: round(d['open'], 4) for _, d in rows if d.get('name') in q and isinstance(d.get('open'), (int, float)) and d['open'] > 0}
     fx, wx = {}, {}
     for market, tick in (('forex', FX_TICK), ('cfd', CFD_TICK), ('america', US_IDX)):
         try:
@@ -429,7 +431,7 @@ def tv_bist(out, now):
     sp = {s: a for s, a in sp.items() if len(a) >= 2}
     tl = {d['name']: round(d['Value.Traded'] / 1e6, 2) for _, d in rows if d.get('name') in q and d.get('Value.Traded')}
     (out / 'bist.json').write_text(json.dumps({'t': now, 'src': 'TradingView', 'q': q, 'n': n, 'tv': tl, 'periods': [k for k, _ in PF],
-                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx, 'wx': wx, 'hl': hl}, separators=(',', ':')))
+                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx, 'wx': wx, 'hl': hl, 'op': op}, separators=(',', ':')))
     (out / 'bist_fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
 
 
