@@ -4028,13 +4028,18 @@ const BC_IND = [
   ['Basit ortalama (SMA)', [['sma5', 'SMA 5', '#f43f5e'], ['sma8', 'SMA 8', '#f97316'], ['sma13', 'SMA 13', '#eab308'], ['sma20', 'SMA 20', '#2563eb'], ['sma50', 'SMA 50', '#f59e0b'], ['sma100', 'SMA 100', '#16a34a'], ['sma200', 'SMA 200', '#7c3aed']]],
   ['Üstel ortalama (EMA)', [['ema5', 'EMA 5', '#ef4444'], ['ema8', 'EMA 8', '#fb923c'], ['ema9', 'EMA 9', '#0ea5e9'], ['ema13', 'EMA 13', '#facc15'], ['ema20', 'EMA 20', '#0891b2'], ['ema50', 'EMA 50', '#db2777'], ['ema100', 'EMA 100', '#65a30d'], ['ema200', 'EMA 200', '#9333ea']]],
   ['Diğer ortalamalar', [
-    ['wma20', 'WMA 20 (ağırlıklı)', '#ea580c'], ['hma20', 'Hull MA 20', '#0d9488']]],
+    ['wma20', 'WMA 20 (ağırlıklı)', '#ea580c'], ['hma20', 'Hull MA 20', '#0d9488'], ['dema20', 'DEMA 20 (çift üssel)', '#db2777'], ['tema20', 'TEMA 20 (üçlü üssel)', '#9333ea'], ['vwma20', 'VWMA 20 (hacim ağırlıklı)', '#0891b2']]],
+  ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
+    ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
-    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a']]],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
+    ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
-    ['cmo', 'Chande Momentum (9)', '#ea580c'], ['mom', 'Momentum (10)', '#2563eb'], ['roc', 'Değişim oranı / ROC (12)', '#0d9488'], ['trix', 'TRIX (15)', '#9333ea']]],
-  ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed']]],
+    ['cmo', 'Chande Momentum (9)', '#ea580c'], ['mom', 'Momentum (10)', '#2563eb'], ['roc', 'Değişim oranı / ROC (12)', '#0d9488'], ['trix', 'TRIX (15)', '#9333ea'],
+    ['kst', 'KST (Know Sure Thing)', '#16a34a'], ['ppo', 'PPO – yüzde fiyat osilatörü (12, 26, 9)', '#2563eb'], ['dpo', 'DPO – trendden arındırılmış (20)', '#7c3aed'], ['crsi', 'Connors RSI (3, 2, 100)', '#db2777'],
+    ['smi', 'SMI Ergodic (5, 20, 5)', '#0891b2'], ['chop', 'Choppiness – yatay piyasa (14)', '#a16207']]],
+  ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed'], ['hv', 'Tarihsel oynaklık (20, yıllık %)', '#ea580c'], ['rvi', 'Göreceli oynaklık endeksi – RVI (10)', '#2563eb']]],
 ];
 const BC_INDF = BC_IND.flatMap(g => g[1]);
 const bcIndOf = k => { const d = BC_INDF.find(x => x[0] === k); if (!d) return d; const c = (store.get('pvx.indCol', {}) || {})[k]; return c ? [d[0], d[1], c] : d; };
@@ -4123,9 +4128,10 @@ function bcInd(st, main, key, gs) {
   const A = [];
   for (let k = 0; k < main.t.length; k++) {
     const g = key(main.t[k]), L = A[A.length - 1], hi = main.o ? main.h[k] : main.c[k], lo = main.o ? main.l[k] : main.c[k];
-    if (L && L.g === g) { L.c = main.c[k]; if (hi > L.h) L.h = hi; if (lo < L.l) L.l = lo; } else A.push({ g, c: main.c[k], h: hi, l: lo });
+    const vv = main.v ? (main.v[k] || 0) : 0, op = main.o ? main.o[k] : (k ? main.c[k - 1] : main.c[k]);
+    if (L && L.g === g) { L.c = main.c[k]; if (hi > L.h) L.h = hi; if (lo < L.l) L.l = lo; L.v += vv; } else A.push({ g, c: main.c[k], h: hi, l: lo, o: op, v: vv });
   }
-  const c = A.map(x => x.c), h = A.map(x => x.h), l = A.map(x => x.l), ix = new Map(A.map((x, i) => [x.g, i]));
+  const c = A.map(x => x.c), h = A.map(x => x.h), l = A.map(x => x.l), o = A.map(x => x.o), v = A.map(x => x.v), ix = new Map(A.map((x, i) => [x.g, i]));
   const pick = arr => gs.map(g => { const i = ix.get(g); return i == null ? null : arr[i]; });
   const r = { ov: [], fills: [], panes: [] };
   const ov = (k, name, col, v, o = {}) => r.ov.push(Object.assign({ k, name, col, v: pick(v), leg: 1 }, o));
@@ -4171,6 +4177,60 @@ function bcInd(st, main, key, gs) {
       pane(k, [['ADX', adx, '#ea580c'], ['+DI', pd, '#16a34a'], ['−DI', nd, '#dc2626']], { lo: 0, guides: [20], dig: 1 });
     }
     else if (k === 'aroon') { const n = 25, up = c.map((_, i) => { if (i < n) return null; let b = i - n; for (let j = i - n; j <= i; j++) if (h[j] >= h[b]) b = j; return 100 * (n - (i - b)) / n; }), dn = c.map((_, i) => { if (i < n) return null; let b = i - n; for (let j = i - n; j <= i; j++) if (l[j] <= l[b]) b = j; return 100 * (n - (i - b)) / n; }); pane(k, [['Yukarı', up, '#16a34a'], ['Aşağı', dn, '#dc2626']], { lo: 0, hi: 100, guides: [30, 70], dig: 0 }); }
+    else if (k === 'dema20') { const e1 = emaA(c, 20), e2 = emaA(e1, 20); ov(k, 'DEMA 20', col, zip2(e1, e2, (a, b) => 2 * a - b)); }
+    else if (k === 'tema20') { const e1 = emaA(c, 20), e2 = emaA(e1, 20), e3 = emaA(e2, 20); ov(k, 'TEMA 20', col, e1.map((x, i) => x == null || e2[i] == null || e3[i] == null ? null : 3 * x - 3 * e2[i] + e3[i])); }
+    else if (k === 'vwma20') { ov(k, 'VWMA 20', col, c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += c[j] * v[j]; b += v[j]; } return b ? a / b : null; })); }
+    else if (k === 'vwap') { ov(k, 'VWAP 20', col, c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += (h[j] + l[j] + c[j]) / 3 * v[j]; b += v[j]; } return b ? a / b : null; }), { w: 1 }); }
+    else if (k === 'mfi') { const tp = c.map((x, i) => (x + h[i] + l[i]) / 3); pane(k, [['MFI', c.map((_, i) => { if (i < 14) return null; let p = 0, q = 0; for (let j = i - 13; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) q += f; } return p + q ? 100 * p / (p + q) : 50; }), col]], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
+    else if (k === 'cmf' || k === 'ad' || k === 'cho') {
+      const mfv = c.map((x, i) => h[i] === l[i] ? 0 : ((x - l[i]) - (h[i] - x)) / (h[i] - l[i]) * v[i]);
+      if (k === 'cmf') pane(k, [['CMF', c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += mfv[j]; b += v[j]; } return b ? a / b : 0; }), col]], { guides: [0], dig: 3 });
+      else { let acc = 0; const ad = mfv.map(x => (acc += x)); if (k === 'ad') pane(k, [['A/D', ad, col]], { dig: 0 }); else pane(k, [['Chaikin', zip2(emaA(ad, 3), emaA(ad, 10), (a, b) => a - b), col]], { guides: [0], dig: 0 }); }
+    }
+    else if (k === 'obv') { let acc = 0; pane(k, [['OBV', c.map((x, i) => (acc += !i ? 0 : x > c[i - 1] ? v[i] : x < c[i - 1] ? -v[i] : 0)), col]], { dig: 0 }); }
+    else if (k === 'pvt') { let acc = 0; pane(k, [['PVT', c.map((x, i) => (acc += !i || !c[i - 1] ? 0 : (x - c[i - 1]) / c[i - 1] * v[i])), col]], { dig: 0 }); }
+    else if (k === 'efi') pane(k, [['EFI', emaA(c.map((x, i) => i ? (x - c[i - 1]) * v[i] : 0), 13), col]], { guides: [0], dig: 0 });
+    else if (k === 'eom') pane(k, [['EOM', smaA(c.map((_, i) => { if (!i || !v[i] || h[i] === l[i]) return 0; const dm = (h[i] + l[i]) / 2 - (h[i - 1] + l[i - 1]) / 2; return dm / (v[i] / 1e6 / (h[i] - l[i])); }), 14), col]], { guides: [0] });
+    else if (k === 'piv') {
+      const N = 20, P = nulls(c.length), R1 = nulls(c.length), S1 = nulls(c.length), R2 = nulls(c.length), S2 = nulls(c.length);
+      for (let s0 = N; s0 < c.length; s0 += N) { let H = -Infinity, L0 = Infinity; for (let j = s0 - N; j < s0; j++) { if (h[j] > H) H = h[j]; if (l[j] < L0) L0 = l[j]; } const C = c[s0 - 1], pp = (H + L0 + C) / 3; for (let j = s0; j < Math.min(c.length, s0 + N); j++) { P[j] = pp; R1[j] = 2 * pp - L0; S1[j] = 2 * pp - H; R2[j] = pp + (H - L0); S2[j] = pp - (H - L0); } }
+      ov(k, 'Pivot', col, P, { dash: 1 }); ov(k, 'R1', '#dc2626', R1, { leg: 0 }); ov(k, 'R2', '#dc2626', R2, { leg: 0, op: 0.6 }); ov(k, 'S1', '#16a34a', S1, { leg: 0 }); ov(k, 'S2', '#16a34a', S2, { leg: 0, op: 0.6 });
+    }
+    else if (k === 'lreg') {
+      const N = Math.min(100, c.length), s0 = c.length - N, M = nulls(c.length), U = nulls(c.length), D = nulls(c.length);
+      if (N > 10) { let sx = 0, sy = 0, sxy = 0, sxx = 0; for (let j = 0; j < N; j++) { const y = c[s0 + j]; sx += j; sy += y; sxy += j * y; sxx += j * j; } const b = (N * sxy - sx * sy) / (N * sxx - sx * sx), a = (sy - b * sx) / N; let q = 0; for (let j = 0; j < N; j++) q += (c[s0 + j] - (a + b * j)) ** 2; const sd = Math.sqrt(q / N); for (let j = 0; j < N; j++) { M[s0 + j] = a + b * j; U[s0 + j] = M[s0 + j] + 2 * sd; D[s0 + j] = M[s0 + j] - 2 * sd; } }
+      band(k, 'Regresyon', col, U, M, D, 'rgba(37,99,235,.06)');
+    }
+    else if (k === 'vstop') {
+      const at = rmaA(trA(h, l, c), 20), out = nulls(c.length); let up = true, ext = c[0], stp = null;
+      for (let i = 0; i < c.length; i++) { if (at[i] == null) { ext = up ? Math.max(ext, c[i]) : Math.min(ext, c[i]); continue; } if (up) { ext = Math.max(ext, c[i]); stp = Math.max(stp == null ? -Infinity : stp, ext - 2 * at[i]); if (c[i] < stp) { up = false; ext = c[i]; stp = ext + 2 * at[i]; } } else { ext = Math.min(ext, c[i]); stp = Math.min(stp == null ? Infinity : stp, ext + 2 * at[i]); if (c[i] > stp) { up = true; ext = c[i]; stp = ext - 2 * at[i]; } } out[i] = stp; }
+      ov(k, 'VStop', col, out, { dots: 1 });
+    }
+    else if (k === 'allig') { const md = h.map((x, i) => (x + l[i]) / 2); ov(k, 'Çene', '#2563eb', shift(rmaA(md, 13), 8)); ov(k, 'Diş', '#dc2626', shift(rmaA(md, 8), 5)); ov(k, 'Dudak', '#16a34a', shift(rmaA(md, 5), 3)); }
+    else if (k === 'zz') {
+      const pv = [[0, c[0]]]; let dir = 0, ext = 0;
+      for (let i = 1; i < c.length; i++) { if (dir >= 0 && h[i] >= h[ext]) { ext = i; } if (dir <= 0 && l[i] <= l[ext]) { ext = i; }
+        const last = pv[pv.length - 1][1];
+        if (dir >= 0 && h[i] >= last * 1.05 && dir !== 1) { dir = 1; ext = i; }
+        else if (dir <= 0 && l[i] <= last * 0.95 && dir !== -1) { dir = -1; ext = i; }
+        if (dir === 1 && l[i] <= h[ext] * 0.95) { pv.push([ext, h[ext]]); dir = -1; ext = i; }
+        else if (dir === -1 && h[i] >= l[ext] * 1.05) { pv.push([ext, l[ext]]); dir = 1; ext = i; } }
+      pv.push([c.length - 1, c[c.length - 1]]);
+      const z = nulls(c.length); for (let j = 1; j < pv.length; j++) { const [a, ya] = pv[j - 1], [b, yb] = pv[j]; for (let i = a; i <= b; i++) z[i] = b === a ? yb : ya + (yb - ya) * (i - a) / (b - a); }
+      ov(k, 'ZigZag', col, z, { w: 1 });
+    }
+    else if (k === 'kst') { const rc = n => c.map((x, i) => i < n ? null : (x / c[i - n] - 1) * 100); const K = c.map((_, i) => { const a = smaA(rc(10), 10)[i], b = smaA(rc(15), 10)[i], d = smaA(rc(20), 10)[i], e = smaA(rc(30), 15)[i]; return [a, b, d, e].some(x => x == null) ? null : a + 2 * b + 3 * d + 4 * e; }); pane(k, [['KST', K, col], ['Sinyal', smaA(K, 9), '#f59e0b']], { guides: [0] }); }
+    else if (k === 'ppo') { const p0 = zip2(emaA(c, 12), emaA(c, 26), (a, b) => b ? (a - b) / b * 100 : 0), sg = emaA(p0, 9); pane(k, [['PPO', p0, '#2563eb'], ['Sinyal', sg, '#f59e0b']], { hist: zip2(p0, sg, (a, b) => a - b), guides: [0] }); }
+    else if (k === 'dpo') { const sm = smaA(c, 20), b = 11; pane(k, [['DPO', c.map((x, i) => i < b || sm[i - b] == null ? null : x - sm[i - b]), col]], { guides: [0] }); }
+    else if (k === 'crsi') {
+      const r3 = rsiA(c, 3), st0 = []; let run = 0; for (let i = 0; i < c.length; i++) { run = !i ? 0 : c[i] > c[i - 1] ? (run > 0 ? run + 1 : 1) : c[i] < c[i - 1] ? (run < 0 ? run - 1 : -1) : 0; st0.push(run); }
+      const rs = rsiA(st0, 2), r1 = c.map((x, i) => i ? (x / c[i - 1] - 1) : null), pr = r1.map((x, i) => { if (i < 101 || x == null) return null; let n = 0; for (let j = i - 100; j < i; j++) if (r1[j] < x) n++; return n; });
+      pane(k, [['CRSI', c.map((_, i) => r3[i] == null || rs[i] == null || pr[i] == null ? null : (r3[i] + rs[i] + pr[i]) / 3), col]], { lo: 0, hi: 100, guides: [10, 90], dig: 1, ob: [90, 10] });
+    }
+    else if (k === 'smi') { const d = c.map((x, i) => i ? x - c[i - 1] : 0), ad = d.map(Math.abs), t = zip2(emaA(emaA(d, 20), 5), emaA(emaA(ad, 20), 5), (a, b) => b ? 100 * a / b : 0); pane(k, [['SMI', t, col], ['Sinyal', emaA(t, 5), '#f59e0b']], { guides: [0], dig: 1 }); }
+    else if (k === 'chop') { const tr = trA(h, l, c), H = hhA(h, 14), L = llA(l, 14); pane(k, [['CHOP', c.map((_, i) => { if (H[i] == null || H[i] === L[i]) return null; let s1 = 0; for (let j = i - 13; j <= i; j++) s1 += tr[j]; return 100 * Math.log10(s1 / (H[i] - L[i])) / Math.log10(14); }), col]], { lo: 0, hi: 100, guides: [38.2, 61.8], dig: 1 }); }
+    else if (k === 'hv') { const lr = c.map((x, i) => i && c[i - 1] ? Math.log(x / c[i - 1]) : null), ann = Math.sqrt(st.iv === 'H' ? 52 : st.iv === 'A' ? 12 : 252); pane(k, [['HV', lr.map((_, i) => { if (i < 20) return null; let m = 0; for (let j = i - 19; j <= i; j++) m += lr[j]; m /= 20; let q = 0; for (let j = i - 19; j <= i; j++) q += (lr[j] - m) ** 2; return Math.sqrt(q / 19) * ann * 100; }), col]], { lo: 0, dig: 1 }); }
+    else if (k === 'rvi') { const sd = c.map((_, i) => { if (i < 9) return null; let m = 0; for (let j = i - 9; j <= i; j++) m += c[j]; m /= 10; let q = 0; for (let j = i - 9; j <= i; j++) q += (c[j] - m) ** 2; return Math.sqrt(q / 10); }); const u = c.map((x, i) => sd[i] == null ? null : i && x > c[i - 1] ? sd[i] : 0), dn = c.map((x, i) => sd[i] == null ? null : i && x < c[i - 1] ? sd[i] : 0), eu = emaA(u, 14), ed = emaA(dn, 14); pane(k, [['RVI', zip2(eu, ed, (a, b) => a + b ? 100 * a / (a + b) : 50), col]], { lo: 0, hi: 100, guides: [50], dig: 1 }); }
     else if (k === 'atr') pane(k, [['ATR', rmaA(trA(h, l, c), 14), col]], { lo: 0 });
     else if (k === 'bbp') { const [u, , d] = bb(); pane(k, [['%B', c.map((v, i) => u[i] == null || u[i] === d[i] ? null : (v - d[i]) / (u[i] - d[i])), col]], { guides: [0, 1] }); }
     else if (k === 'bbw') { const [u, mm, d] = bb(); pane(k, [['Genişlik', u.map((v, i) => v == null || !mm[i] ? null : (v - d[i]) / mm[i] * 100), col]], { lo: 0, dig: 1 }); }
@@ -4761,7 +4821,7 @@ async function lwDraw(box) {
   const pct = cmp.length > 0, ohlc = bars.ohlc !== false, mode = pct ? 'cizgi' : (!ohlc && LW_OHLC.has(st.mode) ? 'alan' : st.mode);
   const C = lwColors(box), intra = lwIntra(st.iv);
   // göstergeler (karşılaştırmada kapalı): mevcut hesaplayıcıyla, mum dizisi üzerinden
-  const ind = pct ? null : bcInd(st, { t: bars.map((_, i) => i), c: bars.map(b => b.close), o: bars.map(b => b.open), h: bars.map(b => b.high), l: bars.map(b => b.low) }, i => i, bars.map((_, i) => i));
+  const ind = pct ? null : bcInd(st, { t: bars.map((_, i) => i), c: bars.map(b => b.close), o: bars.map(b => b.open), h: bars.map(b => b.high), l: bars.map(b => b.low), v: bars.map(b => b.vol || 0) }, i => i, bars.map((_, i) => i));
   const nP = ind ? ind.panes.length : 0;
   const baseH = box._lwBase || (box._lwBase = box.clientHeight || 460);
   box.style.height = nP ? (baseH + nP * LW_PH) + 'px' : '';
