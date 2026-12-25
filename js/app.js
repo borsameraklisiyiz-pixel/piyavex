@@ -4958,10 +4958,17 @@ const LWD = [
   ['hl', 'Yatay çizgi', '<path d="M1.5 12h8.5M14 12h8.5"/><circle cx="12" cy="12" r="2"/>'],
   ['hr', 'Yatay ışın', '<path d="M8 12h14.5"/><circle cx="6" cy="12" r="2"/>'],
   ['vl', 'Dikey çizgi', '<path d="M12 1.5v8.5M12 14v8.5"/><circle cx="12" cy="12" r="2"/>'],
+  ['xl', 'Uzatılmış çizgi (iki yöne)', '<path d="M2 20L22 4"/><circle cx="8" cy="15.2" r="2"/><circle cx="16" cy="8.8" r="2"/>'],
+  ['ch', 'Paralel kanal', '<path d="M3 15L15 5M9 20L21 10"/><circle cx="3" cy="15" r="1.6"/><circle cx="15" cy="5" r="1.6"/>'],
+  ['arr', 'Ok çizgisi', '<path d="M5 19L18 6M11 6h7v7"/>'],
   0,
   ['fib', 'Fibonacci düzeltmesi', '<path d="M3 4.5h18M3 9.5h18M3 14.5h18M3 19.5h18"/><circle cx="6" cy="19.5" r="1.6"/><circle cx="18" cy="4.5" r="1.6"/>'],
   ['rc', 'Dikdörtgen', '<rect x="4" y="6.5" width="16" height="11" rx="1"/><circle cx="4" cy="6.5" r="1.6"/><circle cx="20" cy="17.5" r="1.6"/>'],
+  ['el', 'Elips', '<ellipse cx="12" cy="12" rx="9" ry="6"/>'],
+  ['br', 'Fırça: serbest çizim', '<path d="M3 17c3-6 6 2 9-4s5-6 9-7"/>'],
   ['tx', 'Metin', '<path d="M5 5h14M12 5v15M9.5 20h5"/>'],
+  ['au', 'Yukarı ok (al işareti)', '<path d="M12 4l6 8h-4v8h-4v-8H6z"/>'],
+  ['ad', 'Aşağı ok (sat işareti)', '<path d="M12 20l6-8h-4V4h-4v8H6z"/>'],
   0,
   ['ms', 'Ölçüm: fiyat ve tarih farkı', '<path d="M3.5 16.5L16.5 3.5l4 4L7.5 20.5z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'],
   0,
@@ -4970,7 +4977,7 @@ const LWD = [
   ['eye', 'Çizimleri gizle', '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
   ['del', 'Seçili çizimi sil (seçili yoksa hepsini)', '<path d="M4 6.5h16M10 10.5v6.5M14 10.5v6.5M6 6.5l1 14h10l1-14M9 6.5V3.5h6v3"/>']
 ];
-const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx']);
+const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx', 'au', 'ad']);
 const LWD_FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
 const lwdBar = () => `<div class="lw-draw" role="toolbar" aria-label="Çizim araçları">${LWD.map(x => x ? `<button type="button" data-d="${x[0]}" title="${x[1]}" aria-label="${x[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg></button>` : '<i></i>').join('')}</div>`;
 function lwdStep(b) { const n = b.length; if (n < 2) return 86400; const d = []; for (let i = Math.max(1, n - 12); i < n; i++) d.push(b[i].time - b[i - 1].time); d.sort((x, y) => x - y); return d[d.length >> 1] || 86400; }
@@ -5010,12 +5017,13 @@ function lwdSetup(box, sym) {
     const k = b.dataset.tb, n = e.shiftKey ? 10 : 1;
     if (k === 'x') { D.list.splice(i, 1); D.sel = -1; D.hov = -1; save(); lwdRender(box); return; }
     if (k === 'c') { const cp = JSON.parse(JSON.stringify(sh)); const dl = Math.max(3, Math.round((L.chart.timeScale().getVisibleLogicalRange() || { to: 30, from: 0 }).to - (L.chart.timeScale().getVisibleLogicalRange() || { from: 0 }).from) / 20);
-      for (const z of ['a', 'b']) if (cp[z]) cp[z].t = lwdL2T(L.bars, lwdT2L(L.bars, cp[z].t) + dl);
+      for (const z of ['a', 'b', 'c']) if (cp[z]) cp[z].t = lwdL2T(L.bars, lwdT2L(L.bars, cp[z].t) + dl);
+      if (cp.pts) cp.pts.forEach(q => { q.t = lwdL2T(L.bars, lwdT2L(L.bars, q.t) + dl); });
       D.list.push(cp); D.sel = D.list.length - 1; save(); lwdRender(box); return; }
     const rg = L.main.coordinateToPrice(0), rg2 = L.main.coordinateToPrice(40), dp = (rg != null && rg2 != null ? Math.abs(rg - rg2) : 0) * n / 4;
-    for (const z of ['a', 'b']) if (sh[z]) {
-      if (k === 'l' || k === 'r') sh[z].t = lwdL2T(L.bars, lwdT2L(L.bars, sh[z].t) + (k === 'l' ? -n : n));
-      else sh[z].p += k === 'u' ? dp : -dp;
+    for (const q of ['a', 'b', 'c'].map(z => sh[z]).filter(Boolean).concat(sh.pts || [])) {
+      if (k === 'l' || k === 'r') q.t = lwdL2T(L.bars, lwdT2L(L.bars, q.t) + (k === 'l' ? -n : n));
+      else q.p += k === 'u' ? dp : -dp;
     }
     D.sel = i; save(); lwdRender(box);
   });
@@ -5048,7 +5056,7 @@ function lwdSetup(box, sym) {
     }
     return { t: lwdL2T(L.bars, l), p, x, y };
   };
-  const done = sh => { delete sh.a.x; delete sh.a.y; if (sh.b) { delete sh.b.x; delete sh.b.y; } D.list.push(sh); D.sel = D.list.length - 1; save(); setTool('cur'); };
+  const done = sh => { delete sh.a.x; delete sh.a.y; if (sh.b) { delete sh.b.x; delete sh.b.y; } if (sh.pts) sh.pts = sh.pts.map(q => ({ t: q.t, p: q.p })); if (sh.k === 'ch' && !sh.c) { const d = Math.abs(sh.b.p - sh.a.p) * 0.35 || sh.a.p * 0.02; sh.c = { t: sh.a.t, p: sh.a.p - d }; } D.list.push(sh); D.sel = D.list.length - 1; save(); setTool('cur'); };
   let down = null;
   D.cap.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
@@ -5058,13 +5066,15 @@ function lwdSetup(box, sym) {
       if (k === 'tx') { txt = (prompt('Metin') || '').trim().slice(0, 80); if (!txt) return; }
       done({ k, a: P, txt }); return;
     }
+    if (k === 'br') { D.draft = { k, a: P, pts: [P] }; down = P; lwdRender(box); return; }
     if (!D.draft) { D.draft = { k, a: P, b: { ...P } }; down = P; } else { D.draft.b = P; done(D.draft); D.draft = null; down = null; }
     lwdRender(box);
   });
-  D.cap.addEventListener('pointermove', e => { if (!D.draft) return; const P = at(e, D.cap); if (P) { D.draft.b = P; lwdRender(box); } });
+  D.cap.addEventListener('pointermove', e => { if (!D.draft) return; const P = at(e, D.cap); if (!P) return; if (D.draft.k === 'br') { if (!down) return; const q = D.draft.pts[D.draft.pts.length - 1]; if (Math.hypot(P.x - q.x, P.y - q.y) > 3) D.draft.pts.push(P); } else D.draft.b = P; lwdRender(box); });
   // sürükleyerek de çizilebilsin
   D.cap.addEventListener('pointerup', e => {
     if (!D.draft || !down) return; const P = at(e, D.cap); if (!P) return;
+    if (D.draft.k === 'br') { if (D.draft.pts.length > 1) done(D.draft); D.draft = null; down = null; lwdRender(box); return; }
     if (Math.hypot(P.x - down.x, P.y - down.y) > 10) { D.draft.b = P; done(D.draft); D.draft = null; lwdRender(box); }
     down = null;
   });
@@ -5085,7 +5095,8 @@ function lwdSetup(box, sym) {
     if (drag.h) sh[drag.h] = { t: P.t, p: P.p };
     else {
       const dl = lwdT2L(L.bars, P.t) - drag.l0, dp = P.p - drag.P.p;
-      for (const z of ['a', 'b']) if (drag.o[z]) sh[z] = { t: lwdL2T(L.bars, lwdT2L(L.bars, drag.o[z].t) + dl), p: drag.o[z].p + dp };
+      for (const z of ['a', 'b', 'c']) if (drag.o[z]) sh[z] = { t: lwdL2T(L.bars, lwdT2L(L.bars, drag.o[z].t) + dl), p: drag.o[z].p + dp };
+      if (drag.o.pts) sh.pts = drag.o.pts.map(q => ({ t: lwdL2T(L.bars, lwdT2L(L.bars, q.t) + dl), p: q.p + dp }));
     }
     lwdRender(box);
   });
@@ -5121,6 +5132,19 @@ function lwdRender(box) {
       case 'vl': g = ln(A[0], 0, A[0], H, blue) + hit(A[0], 0, A[0], H); hd.push(['a', A]); break;
       case 'tx': g = `<text class="tx" x="${A[0]}" y="${A[1]}" fill="${C.dk ? '#e6e8ee' : '#131722'}">${esc(sh.txt || '')}</text><rect class="hitr" x="${A[0] - 4}" y="${A[1] - 16}" width="${Math.max(30, (sh.txt || '').length * 7.6 + 8)}" height="22"/>`; hd.push(['a', A]); break;
       case 'rc': { const x = Math.min(A[0], B[0]), y = Math.min(A[1], B[1]), w = Math.abs(B[0] - A[0]), h = Math.abs(B[1] - A[1]); g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lwA(blue, 0.12)}" stroke="${blue}" stroke-width="1.4"/><rect class="hitr" x="${x}" y="${y}" width="${w}" height="${h}"/>`; hd.push(['a', A], ['b', B]); break; }
+      case 'xl': { const E1 = ext(A, B), E2 = ext(B, A); g = ln(E2[0], E2[1], E1[0], E1[1], blue) + hit(E2[0], E2[1], E1[0], E1[1]); hd.push(['a', A], ['b', B]); break; }
+      case 'arr': { const ang = Math.atan2(B[1] - A[1], B[0] - A[0]), q = 11, p1 = [B[0] - q * Math.cos(ang - 0.45), B[1] - q * Math.sin(ang - 0.45)], p2 = [B[0] - q * Math.cos(ang + 0.45), B[1] - q * Math.sin(ang + 0.45)];
+        g = ln(A[0], A[1], B[0], B[1], blue, 2) + `<path d="M${p1[0]} ${p1[1]}L${B[0]} ${B[1]}L${p2[0]} ${p2[1]}" fill="none" stroke="${blue}" stroke-width="2"/>` + hit(A[0], A[1], B[0], B[1]); hd.push(['a', A], ['b', B]); break; }
+      case 'ch': {
+        const Cq = sh.c ? pt(sh.c) : null; g = ln(A[0], A[1], B[0], B[1], blue) + hit(A[0], A[1], B[0], B[1]);
+        if (Cq) { const sl = (B[0] - A[0]) ? (B[1] - A[1]) / (B[0] - A[0]) : 0, off = Cq[1] - (A[1] + sl * (Cq[0] - A[0])), A2 = [A[0], A[1] + off], B2 = [B[0], B[1] + off];
+          g = `<path d="M${A[0]} ${A[1]}L${B[0]} ${B[1]}L${B2[0]} ${B2[1]}L${A2[0]} ${A2[1]}Z" fill="${lwA(blue, 0.08)}" stroke="none"/>` + g + ln(A2[0], A2[1], B2[0], B2[1], blue) + ln((A[0] + A2[0]) / 2, (A[1] + A2[1]) / 2, (B[0] + B2[0]) / 2, (B[1] + B2[1]) / 2, blue, 1, 1) + hit(A2[0], A2[1], B2[0], B2[1]);
+          hd.push(['c', [(A2[0] + B2[0]) / 2, (A2[1] + B2[1]) / 2]]); }
+        hd.push(['a', A], ['b', B]); break;
+      }
+      case 'el': { const cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, rx = Math.abs(B[0] - A[0]) / 2, ry = Math.abs(B[1] - A[1]) / 2; g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${lwA(blue, 0.1)}" stroke="${blue}" stroke-width="1.6"/><ellipse class="hitr" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`; hd.push(['a', A], ['b', B]); break; }
+      case 'br': { const P2 = (sh.pts || []).map(pt).filter(Boolean); if (P2.length < 2) return ''; const d = 'M' + P2.map(q => q[0] + ' ' + q[1]).join('L'); g = `<path d="${d}" fill="none" stroke="${blue}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" d="${d}" fill="none"/>`; break; }
+      case 'au': case 'ad': { const up = sh.k === 'au', c0 = up ? C.up : C.dn, y0 = A[1], x0 = A[0], s0 = up ? 1 : -1; g = `<path d="M${x0} ${y0}l9 ${12 * s0}h-5v${10 * s0}h-8v${-10 * s0}h-5z" fill="${c0}" stroke="${C.dk ? '#111' : '#fff'}" stroke-width="1"/><rect class="hitr" x="${x0 - 10}" y="${Math.min(y0, y0 + 22 * s0)}" width="20" height="22"/>`; hd.push(['a', A]); break; }
       case 'fib': {
         const x1 = Math.min(A[0], B[0]), x2 = Math.max(Math.max(A[0], B[0]), x1 + 60);
         for (let j = 0; j < LWD_FIB.length; j++) {
@@ -5156,7 +5180,7 @@ function lwdRender(box) {
 function lwdTb(box) {
   const D = box._dw; if (!D || !D.tb) return;
   const i = D.sel >= 0 ? D.sel : D.hov;
-  const g = i >= 0 && !D.lock && !D.hide && !D.draft ? D.svg.querySelector(`g[data-i="${i}"]`) : null;
+  const g = i >= 0 && !D.lock && !D.hide && !D.draft && D.tool === 'cur' ? D.svg.querySelector(`g[data-i="${i}"]`) : null;
   if (!g) { D.tb.hidden = true; return; }
   let bb; try { bb = g.getBBox(); } catch { D.tb.hidden = true; return; }
   const W = D.svg.clientWidth || 600, H = D.svg.clientHeight || 300;
