@@ -2699,3 +2699,5 @@ html[data-theme="dark"]{
 .lw-draw button.lwd-more,#tvChart .lw-draw button.lwd-more,#bChart .lw-draw button.lwd-more,.gw-pane .lw-draw button.lwd-more,.fch-lw .lw-draw button.lwd-more{position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:10px;height:20px;min-height:0;padding:0;border-radius:3px;box-shadow:none;background:none;opacity:.5}
 .lw-draw button.lwd-more:hover{opacity:1;background:var(--soft)}
 .lw-draw button.lwd-more svg{width:6px;height:10px;stroke-width:1.8}
+@media (hover:hover){.lw-draw button.lwd-more{opacity:0}.lwd-g:hover button.lwd-more{opacity:.8}}
+.lwd-fly[data-g="em"]{min-width:200px}

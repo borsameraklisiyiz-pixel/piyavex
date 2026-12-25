@@ -4972,6 +4972,19 @@ const LWD = [
   ['au', 'Yukarı ok (al işareti)', '<path d="M12 4l6 8h-4v8h-4v-8H6z"/>'],
   ['ad', 'Aşağı ok (sat işareti)', '<path d="M12 20l6-8h-4V4h-4v8H6z"/>'],
   0,
+  ['pat', 'XABCD formasyonu (5 nokta)', '<path d="M3 18L8 6l5 9 4-11 4 13"/><circle cx="3" cy="18" r="1.4"/><circle cx="8" cy="6" r="1.4"/><circle cx="13" cy="15" r="1.4"/><circle cx="17" cy="4" r="1.4"/><circle cx="21" cy="17" r="1.4"/>'],
+  ['tri', 'Üçgen formasyonu (3 nokta)', '<path d="M3 18L12 5l9 13z"/>'],
+  ['lp', 'Uzun pozisyon (hedef / stop)', '<path d="M4 4h16v8H4zM4 12h16v8H4z"/><path d="M7 8h6" /><path d="M7 16h3"/>'],
+  ['sp', 'Kısa pozisyon (hedef / stop)', '<path d="M4 4h16v8H4zM4 12h16v8H4z"/><path d="M7 8h3"/><path d="M7 16h6"/>'],
+  ['emo', 'Emoji', '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/>'],
+  ['em1', 'Emoji 🚀', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">🚀</text>'],
+  ['em2', 'Emoji 👍', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">👍</text>'],
+  ['em3', 'Emoji 👎', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">👎</text>'],
+  ['em4', 'Emoji ⚠️', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">⚠️</text>'],
+  ['em5', 'Emoji 🔥', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">🔥</text>'],
+  ['em6', 'Emoji 💰', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">💰</text>'],
+  ['em7', 'Emoji ⭐', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">⭐</text>'],
+  ['em8', 'Emoji ❓', '<text x="12" y="17.5" text-anchor="middle" font-size="15" stroke="none" fill="currentColor">❓</text>'],
   ['zm', 'Yakınlaştır (Shift ile uzaklaştır)', '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>'],
   ['ms', 'Ölçüm: fiyat ve tarih farkı', '<path d="M3.5 16.5L16.5 3.5l4 4L7.5 20.5z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'],
   0,
@@ -4980,11 +4993,15 @@ const LWD = [
   ['eye', 'Çizimleri gizle', '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
   ['del', 'Seçili çizimi sil (seçili yoksa hepsini)', '<path d="M4 6.5h16M10 10.5v6.5M14 10.5v6.5M6 6.5l1 14h10l1-14M9 6.5V3.5h6v3"/>']
 ];
-const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx', 'au', 'ad']);
+const LWD_EM = {em1: '🚀', em2: '👍', em3: '👎', em4: '⚠️', em5: '🔥', em6: '💰', em7: '⭐', em8: '❓'};
+const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx', 'au', 'ad'].concat(Object.keys(LWD_EM)));
+const LWD_NP = { pat: 5, tri: 3 };
+const fmtN = (n, d) => n == null || !isFinite(n) ? '—' : Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const LWD_FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
 const LWD_I = {}; LWD.forEach(x => { if (x) LWD_I[x[0]] = x; });
 // gruplar: simgenin yanındaki oka basınca gruptaki diğer araçlar açılır; son seçilen araç simgede kalır
-const LWD_G = [['cur', 'İmleç', ['cur']], 0, ['ln', 'Çizgiler', ['tr', 'ray', 'xl', 'hl', 'hr', 'vl', 'arr']], ['ch', 'Kanal ve Fibonacci', ['ch', 'fib']], ['sh', 'Şekiller ve fırça', ['br', 'rc', 'el']], ['tx', 'Metin', ['tx']], ['mk', 'Al / sat işaretleri', ['au', 'ad']], 0,
+const LWD_G = [['cur', 'İmleç', ['cur']], 0, ['ln', 'Çizgiler', ['tr', 'ray', 'xl', 'hl', 'hr', 'vl', 'arr']], ['fb', 'Fibonacci ve kanal', ['fib', 'ch']], ['pt', 'Formasyonlar', ['pat', 'tri']],
+  ['ps', 'Pozisyon ve tahmin', ['lp', 'sp']], ['sh', 'Fırça ve şekiller', ['br', 'rc', 'el']], ['tx', 'Metin', ['tx']], ['em', 'Emoji ve işaretler', ['emo'].concat(Object.keys(LWD_EM), ['au', 'ad'])], 0,
   ['ms', 'Ölçüm', ['ms']], ['zm', 'Yakınlaştır', ['zm']], 0, ['mag'], ['lock'], ['eye'], 0, ['del']];
 const lwdIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${LWD_I[k][2]}</svg>`;
 const lwdBar = () => {
@@ -5070,6 +5087,7 @@ function lwdSetup(box, sym) {
   bar.addEventListener('click', e => {
     const gm = e.target.closest('[data-gm]'); if (gm) { lwdFly(box, bar, gm.dataset.gm, gm); return; }
     const b = e.target.closest('[data-d]'); if (!b) return; const k = b.dataset.d;
+    if (k === 'emo') { lwdFly(box, bar, 'em', b); return; }
     if (k === 'zm') { const L = box._lw; if (L && L.chart) { const ts = L.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) { const w = r.to - r.from, nw = e.shiftKey ? w * 2 : Math.max(10, w / 2); ts.setVisibleLogicalRange({ from: r.to - nw, to: r.to }); } } return; }
     if (k === 'mag') { D.mag = !D.mag; opt(); paint(); return; }
     if (k === 'lock') { D.lock = !D.lock; D.sel = -1; opt(); paint(); lwdRender(box); return; }
@@ -5091,7 +5109,7 @@ function lwdSetup(box, sym) {
     }
     return { t: lwdL2T(L.bars, l), p, x, y };
   };
-  const done = sh => { delete sh.a.x; delete sh.a.y; if (sh.b) { delete sh.b.x; delete sh.b.y; } if (sh.pts) sh.pts = sh.pts.map(q => ({ t: q.t, p: q.p })); if (sh.k === 'ch' && !sh.c) { const d = Math.abs(sh.b.p - sh.a.p) * 0.35 || sh.a.p * 0.02; sh.c = { t: sh.a.t, p: sh.a.p - d }; } D.list.push(sh); D.sel = D.list.length - 1; save(); setTool('cur'); };
+  const done = sh => { delete sh.a.x; delete sh.a.y; if (sh.b) { delete sh.b.x; delete sh.b.y; } if (sh.pts) sh.pts = sh.pts.map(q => ({ t: q.t, p: q.p })); if ((sh.k === 'lp' || sh.k === 'sp') && !sh.c) sh.c = { t: sh.a.t, p: sh.a.p - (sh.b.p - sh.a.p) / 2 }; if (sh.k === 'ch' && !sh.c) { const d = Math.abs(sh.b.p - sh.a.p) * 0.35 || sh.a.p * 0.02; sh.c = { t: sh.a.t, p: sh.a.p - d }; } D.list.push(sh); D.sel = D.list.length - 1; save(); setTool('cur'); };
   let down = null;
   D.cap.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation();
@@ -5099,13 +5117,15 @@ function lwdSetup(box, sym) {
     if (LWD_ONE.has(k)) {
       let txt = '';
       if (k === 'tx') { txt = (prompt('Metin') || '').trim().slice(0, 80); if (!txt) return; }
+      if (LWD_EM[k]) txt = LWD_EM[k];
       done({ k, a: P, txt }); return;
     }
     if (k === 'br') { D.draft = { k, a: P, pts: [P] }; down = P; lwdRender(box); return; }
+    if (LWD_NP[k]) { if (!D.draft) D.draft = { k, a: P, pts: [P, { ...P }] }; else { D.draft.pts[D.draft.pts.length - 1] = P; if (D.draft.pts.length >= LWD_NP[k]) { done(D.draft); D.draft = null; } else D.draft.pts.push({ ...P }); } lwdRender(box); return; }
     if (!D.draft) { D.draft = { k, a: P, b: { ...P } }; down = P; } else { D.draft.b = P; done(D.draft); D.draft = null; down = null; }
     lwdRender(box);
   });
-  D.cap.addEventListener('pointermove', e => { if (!D.draft) return; const P = at(e, D.cap); if (!P) return; if (D.draft.k === 'br') { if (!down) return; const q = D.draft.pts[D.draft.pts.length - 1]; if (Math.hypot(P.x - q.x, P.y - q.y) > 3) D.draft.pts.push(P); } else D.draft.b = P; lwdRender(box); });
+  D.cap.addEventListener('pointermove', e => { if (!D.draft) return; const P = at(e, D.cap); if (!P) return; if (LWD_NP[D.draft.k]) { D.draft.pts[D.draft.pts.length - 1] = P; lwdRender(box); return; } if (D.draft.k === 'br') { if (!down) return; const q = D.draft.pts[D.draft.pts.length - 1]; if (Math.hypot(P.x - q.x, P.y - q.y) > 3) D.draft.pts.push(P); } else D.draft.b = P; lwdRender(box); });
   // sürükleyerek de çizilebilsin
   D.cap.addEventListener('pointerup', e => {
     if (!D.draft || !down) return; const P = at(e, D.cap); if (!P) return;
@@ -5165,6 +5185,7 @@ function lwdRender(box) {
       case 'hl': g = ln(0, A[1], W, A[1], blue) + hit(0, A[1], W, A[1]) + `<rect class="tag" x="${W - 70}" y="${A[1] - 9}" width="68" height="18" rx="3" fill="${blue}"/>` + lab(W - 36, A[1] + 4, fmtPx(sh.a.p), '#fff', 'middle'); hd.push(['a', A]); break;
       case 'hr': g = ln(A[0], A[1], W, A[1], blue) + hit(A[0], A[1], W, A[1]) + lab(A[0] + 4, A[1] - 5, fmtPx(sh.a.p), blue); hd.push(['a', A]); break;
       case 'vl': g = ln(A[0], 0, A[0], H, blue) + hit(A[0], 0, A[0], H); hd.push(['a', A]); break;
+      case 'em1': case 'em2': case 'em3': case 'em4': case 'em5': case 'em6': case 'em7': case 'em8': g = `<text x="${A[0]}" y="${A[1] + 9}" text-anchor="middle" font-size="26">${esc(sh.txt || '')}</text><rect class="hitr" x="${A[0] - 15}" y="${A[1] - 15}" width="30" height="30"/>`; hd.push(['a', A]); break;
       case 'tx': g = `<text class="tx" x="${A[0]}" y="${A[1]}" fill="${C.dk ? '#e6e8ee' : '#131722'}">${esc(sh.txt || '')}</text><rect class="hitr" x="${A[0] - 4}" y="${A[1] - 16}" width="${Math.max(30, (sh.txt || '').length * 7.6 + 8)}" height="22"/>`; hd.push(['a', A]); break;
       case 'rc': { const x = Math.min(A[0], B[0]), y = Math.min(A[1], B[1]), w = Math.abs(B[0] - A[0]), h = Math.abs(B[1] - A[1]); g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lwA(blue, 0.12)}" stroke="${blue}" stroke-width="1.4"/><rect class="hitr" x="${x}" y="${y}" width="${w}" height="${h}"/>`; hd.push(['a', A], ['b', B]); break; }
       case 'xl': { const E1 = ext(A, B), E2 = ext(B, A); g = ln(E2[0], E2[1], E1[0], E1[1], blue) + hit(E2[0], E2[1], E1[0], E1[1]); hd.push(['a', A], ['b', B]); break; }
@@ -5180,6 +5201,17 @@ function lwdRender(box) {
       case 'el': { const cx = (A[0] + B[0]) / 2, cy = (A[1] + B[1]) / 2, rx = Math.abs(B[0] - A[0]) / 2, ry = Math.abs(B[1] - A[1]) / 2; g = `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${lwA(blue, 0.1)}" stroke="${blue}" stroke-width="1.6"/><ellipse class="hitr" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`; hd.push(['a', A], ['b', B]); break; }
       case 'br': { const P2 = (sh.pts || []).map(pt).filter(Boolean); if (P2.length < 2) return ''; const d = 'M' + P2.map(q => q[0] + ' ' + q[1]).join('L'); g = `<path d="${d}" fill="none" stroke="${blue}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path class="hit" d="${d}" fill="none"/>`; break; }
       case 'au': case 'ad': { const up = sh.k === 'au', c0 = up ? C.up : C.dn, y0 = A[1], x0 = A[0], s0 = up ? 1 : -1; g = `<path d="M${x0} ${y0}l9 ${12 * s0}h-5v${10 * s0}h-8v${-10 * s0}h-5z" fill="${c0}" stroke="${C.dk ? '#111' : '#fff'}" stroke-width="1"/><rect class="hitr" x="${x0 - 10}" y="${Math.min(y0, y0 + 22 * s0)}" width="20" height="22"/>`; hd.push(['a', A]); break; }
+      case 'pat': case 'tri': { const P2 = (sh.pts || []).map(pt).filter(Boolean); if (P2.length < 2) return ''; const d = 'M' + P2.map(q => q[0] + ' ' + q[1]).join('L');
+        const L5 = sh.k === 'pat' ? ['X', 'A', 'B', 'C', 'D'] : ['', '', ''], tc = C.dk ? '#e6e8ee' : '#131722';
+        let f = ''; if (sh.k === 'tri' && P2.length === 3) f = `<path d="${d}Z" fill="${lwA(blue, 0.1)}"/>`; else for (let j = 0; j + 2 < P2.length; j += 2) f += `<path d="M${P2[j][0]} ${P2[j][1]}L${P2[j + 1][0]} ${P2[j + 1][1]}L${P2[j + 2][0]} ${P2[j + 2][1]}Z" fill="${lwA(blue, 0.1)}"/>`;
+        g = f + `<path d="${d}${sh.k === 'tri' && P2.length === 3 ? 'Z' : ''}" fill="none" stroke="${blue}" stroke-width="1.6"/><path class="hit" d="${d}" fill="none"/>` + P2.map((q, j) => `<circle cx="${q[0]}" cy="${q[1]}" r="3" fill="${blue}"/>` + (L5[j] ? `<text x="${q[0]}" y="${q[1] + (j % 2 ? -8 : 16)}" text-anchor="middle" font-size="12" font-weight="600" fill="${tc}">${L5[j]}</text>` : '')).join(''); break; }
+      case 'lp': case 'sp': { const cp = sh.c ? pt(sh.c) : null, yS = cp ? cp[1] : A[1] - (B[1] - A[1]) / 2, x0 = Math.min(A[0], B[0]), w = Math.max(8, Math.abs(B[0] - A[0])), pS = sh.c ? sh.c.p : sh.a.p - (sh.b.p - sh.a.p) / 2;
+        const tg = (sh.b.p / sh.a.p - 1) * 100, sl = (pS / sh.a.p - 1) * 100, rr = Math.abs(sh.a.p - pS) ? Math.abs(sh.b.p - sh.a.p) / Math.abs(sh.a.p - pS) : 0, tc = C.dk ? '#e6e8ee' : '#131722';
+        const box2 = (y1, y2, c0) => `<rect x="${x0}" y="${Math.min(y1, y2)}" width="${w}" height="${Math.abs(y2 - y1)}" fill="${lwA(c0, 0.18)}" stroke="${lwA(c0, 0.6)}" stroke-width="1"/>`;
+        g = box2(A[1], B[1], '#089981') + box2(A[1], yS, '#f23645') + ln(x0, A[1], x0 + w, A[1], tc, 1)
+          + `<text x="${x0 + 4}" y="${B[1] + (B[1] < A[1] ? 14 : -5)}" font-size="11.5" fill="${tc}">Hedef ${fmtN(sh.b.p, 2)} (${tg >= 0 ? '+' : ''}${fmtN(tg, 2)}%)</text><text x="${x0 + 4}" y="${yS + (yS > A[1] ? -5 : 14)}" font-size="11.5" fill="${tc}">Stop ${fmtN(pS, 2)} (${sl >= 0 ? '+' : ''}${fmtN(sl, 2)}%)</text><text x="${x0 + 4}" y="${A[1] - 4}" font-size="11.5" font-weight="600" fill="${tc}">Giriş ${fmtN(sh.a.p, 2)} · R/R ${fmtN(rr, 2)}</text>`
+          + `<rect class="hitr" x="${x0}" y="${Math.min(A[1], B[1], yS)}" width="${w}" height="${Math.max(A[1], B[1], yS) - Math.min(A[1], B[1], yS)}"/>`;
+        hd.push(['a', A], ['b', B]); if (cp) hd.push(['c', [x0 + w / 2, yS]]); break; }
       case 'fib': {
         const x1 = Math.min(A[0], B[0]), x2 = Math.max(Math.max(A[0], B[0]), x1 + 60);
         for (let j = 0; j < LWD_FIB.length; j++) {
