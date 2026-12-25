@@ -5938,6 +5938,7 @@ $('#bcmpForm').addEventListener('submit', e => {
 $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const a = bcmpA(); bcmp.sels[a] = bcmp.sels[a].filter(s => s !== b.dataset.x); bcmpSave(); bcmpRender(); });
 /* ---- sade ana sayfa: ikinci plandaki bölümler kapalı durur, "Araçlar" kartlarından ya da menüden açılır ---- */
 const HUB = [
+  ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
   ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
   ['bist-karsilastir', '⚖️', 'Hisse karşılaştır', 'Borsa İstanbul hisse, endeks ve fonlarını yan yana'],
   ['karsilastir', '⚖️', 'Karşılaştır', 'ABD hisse, ETF ve kripto yan yana'],
@@ -7392,6 +7393,224 @@ async function blRender() {
     el.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
     const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting) && !started) { started = true; io.disconnect(); render(); } }, { rootMargin: '300px' });
     io.observe(el);
+  }
+}
+/* ======================= STRATEJİ TESTİ: kod yazmadan geriye dönük test (tarayıcıda) ======================= */
+{
+  const root = $('#strateji');
+  if (root) {
+    const BT_STR = {
+      ma: { ad: 'Ortalama kesişimi (golden cross)', d: 'Hızlı ortalama yavaşın üstüne çıkınca al, altına inince sat.', tip: 1,
+        p: [['f', 'Hızlı ortalama', 20, 50, 10], ['s', 'Yavaş ortalama', 150, 200, 25]] },
+      px: { ad: 'Fiyat ortalamanın üstünde', d: 'Kapanış ortalamanın üstündeyken elde tut, altına inince sat.', tip: 1,
+        p: [['n', 'Ortalama', 20, 200, 30]] },
+      rsi: { ad: 'RSI dönüşü', d: 'RSI alım seviyesinin altına inince al, satış seviyesinin üstüne çıkınca sat.',
+        p: [['n', 'RSI periyodu', 14, 14, 1], ['lo', 'Alım seviyesi', 25, 35, 5], ['hi', 'Satış seviyesi', 65, 75, 5]] },
+      macd: { ad: 'MACD kesişimi', d: 'MACD sinyal çizgisinin üstüne çıkınca al, altına inince sat.',
+        p: [['f', 'Hızlı', 12, 12, 1], ['s', 'Yavaş', 26, 26, 1], ['g', 'Sinyal', 9, 9, 1]] },
+      bb: { ad: 'Bollinger dönüşü', d: 'Kapanış alt bandın altına inince al, üst bandın üstüne çıkınca sat.',
+        p: [['n', 'Periyot', 20, 20, 1], ['k', 'Standart sapma', 2, 2, 0.5]] }
+    };
+    const PER = [['15m', '15 dk'], ['1h', '1 saat'], ['4h', '4 saat'], ['1d', '1 gün']];
+    const QUICK = ['XU100', 'THYAO', 'ASELS', 'GARAN', 'TUPRS', 'BTC', 'ETH', 'SOL'];
+    const st = { str: 'ma', syms: ['XU100', 'THYAO', 'BTC'], per: new Set(['1d']), from: 2019, com: 0.1, tip: 'sma', par: {} };
+    for (const k in BT_STR) st.par[k] = BT_STR[k].p.map(x => [x[2], x[3], x[4]]);
+    const yNow = new Date().getUTCFullYear();
+    $('#btFrom').innerHTML = Array.from({ length: yNow - 2009 }, (_, i) => yNow - i).map(y => `<option value="${y}"${y === st.from ? ' selected' : ''}>${y}</option>`).join('');
+    const range = (a, b, c) => { const o = []; if (!(c > 0)) c = 1; for (let v = a; v <= b + 1e-9 && o.length < 200; v += c) o.push(Math.round(v * 100) / 100); return o.length ? o : [a]; };
+    const combos = () => {
+      const S = BT_STR[st.str], R = st.par[st.str].map(r => range(+r[0], +r[1], +r[2]));
+      let L = [[]]; for (const r of R) L = L.flatMap(c => r.map(v => c.concat(v)));
+      if (st.str === 'ma' || st.str === 'macd') L = L.filter(c => c[0] < c[1]);
+      if (st.str === 'rsi') L = L.filter(c => c[1] < c[2]);
+      return L.map(c => Object.fromEntries(S.p.map((x, i) => [x[0], c[i]])));
+    };
+    const isBist = c => !!(mkt.brows || []).find(x => x.s === c) || /^XU|^X[A-Z]{3,4}$/.test(c);
+    const kind = c => /USDT$/.test(c) ? 'k' : isBist(c) ? 'b' : 'k';
+    const pairs = () => { const o = []; for (const s0 of st.syms) for (const [pv] of PER) if (st.per.has(pv) && (kind(s0) === 'k' || pv === '1d')) o.push([s0, pv]); return o; };
+    function draw() {
+      $('#btStr').innerHTML = Object.entries(BT_STR).map(([k, v]) => `<button type="button" class="bt-chip${k === st.str ? ' on' : ''}" data-str="${k}">${v.ad}</button>`).join('');
+      const S = BT_STR[st.str];
+      $('#btDesc').textContent = S.d;
+      $('#btSyms').innerHTML = st.syms.map(c => `<span class="bt-chip on">${esc(c)}<small>${kind(c) === 'k' ? 'kripto' : 'BIST'}</small><button type="button" data-rm="${esc(c)}" aria-label="${esc(c)} kaldır">×</button></span>`).join('');
+      $('#btQuick').innerHTML = QUICK.filter(c => !st.syms.includes(c)).map(c => `<button type="button" class="bt-chip sm" data-add="${c}">+ ${c}</button>`).join('');
+      $('#btPer').innerHTML = PER.map(([k, l]) => `<button type="button" class="bt-chip${st.per.has(k) ? ' on' : ''}" data-per="${k}">${l}</button>`).join('') + '<small class="mute bt-pn">Gün içi periyotlar yalnızca kripto için; Borsa İstanbul günlük test edilir.</small>';
+      $('#btPar').innerHTML = (S.tip ? `<div class="bt-p"><span>Ortalama türü</span><select id="btTip"><option value="sma"${st.tip === 'sma' ? ' selected' : ''}>Basit (SMA)</option><option value="ema"${st.tip === 'ema' ? ' selected' : ''}>Üstel (EMA)</option></select></div>` : '')
+        + S.p.map((x, i) => { const r = st.par[st.str][i]; return `<div class="bt-p"><span>${x[1]}</span><label>en az <input type="number" data-pi="${i}" data-pj="0" value="${r[0]}" step="any"></label><label>en çok <input type="number" data-pi="${i}" data-pj="1" value="${r[1]}" step="any"></label><label>adım <input type="number" data-pi="${i}" data-pj="2" value="${r[2]}" step="any" min="0"></label></div>`; }).join('');
+      count();
+    }
+    function count() {
+      const C = combos().length, P = pairs(), np = new Set(P.map(x => x[0])).size, nper = new Set(P.map(x => x[1])).size;
+      $('#btCnt').textContent = P.length ? `${np} sembol × ${nper} periyot × ${C} parametre = ${F[0].format(P.length * C)} test` : 'Sembol ve periyot seçin';
+      $('#btRun').disabled = !P.length || !C || P.length * C > 20000;
+      $('#btMsg').textContent = P.length * C > 20000 ? 'En fazla 20.000 test: aralığı daraltın ya da adımı büyütün.' : '';
+    }
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.str) { st.str = b.dataset.str; draw(); }
+      else if (b.dataset.rm) { st.syms = st.syms.filter(x => x !== b.dataset.rm); draw(); }
+      else if (b.dataset.add) { addSym(b.dataset.add); }
+      else if (b.dataset.per) { const k = b.dataset.per; st.per.has(k) ? st.per.delete(k) : st.per.add(k); draw(); }
+    });
+    root.addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.pi != null) { st.par[st.str][+t.dataset.pi][+t.dataset.pj] = t.value === '' ? 0 : +t.value; count(); }
+      if (t.id === 'btTip') st.tip = t.value;
+      if (t.id === 'btFrom') st.from = +t.value;
+      if (t.id === 'btCom') st.com = Math.max(0, +t.value || 0);
+    });
+    root.addEventListener('change', e => { if (e.target.id === 'btTip') st.tip = e.target.value; });
+    function addSym(v) {
+      const L = String(v).toLocaleUpperCase('tr').replace(/İ/g, 'I').split(/[\s,;]+/).map(x => x.replace(/^(BIST|BINANCE):/, '').replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+      for (const c of L) if (!st.syms.includes(c) && st.syms.length < 12) st.syms.push(c);
+      draw();
+    }
+    $('#btSymQ').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addSym(e.target.value); e.target.value = ''; } });
+    $('#btSymQ').addEventListener('blur', e => { if (e.target.value.trim()) { addSym(e.target.value); e.target.value = ''; } });
+
+    /* veri: Borsa İstanbul günlük (kendi arşivimiz), kripto Binance mumları */
+    const btCache = {};
+    async function bars(c, pv) {
+      const key = c + '|' + pv + '|' + st.from;
+      if (btCache[key]) return btCache[key];
+      return (btCache[key] = (async () => {
+        if (kind(c) === 'b') {
+          const h = await loadBH(c); if (!h || h.c.length < 30) return null;
+          return { t: h.t.map(d => d * 864e5), o: h.o || h.c, c: h.c };
+        }
+        const sym = /USDT$/.test(c) ? c : c + 'USDT', out = [];
+        if (pv === '1d') {
+          let start = Date.UTC(st.from - 1, 6, 1);
+          for (let k = 0; k < 6; k++) { const a = await binance(`/api/v3/klines?symbol=${sym}&interval=1d&limit=1000&startTime=${start}`).catch(() => []); if (!a.length) break; out.push(...a); start = a[a.length - 1][0] + 1; if (a.length < 1000) break; }
+        } else {
+          let end = Date.now();
+          for (let k = 0; k < 3; k++) { const a = await binance(`/api/v3/klines?symbol=${sym}&interval=${pv}&limit=1000&endTime=${end}`).catch(() => []); if (!a.length) break; out.unshift(...a); end = a[0][0] - 1; if (a.length < 1000) break; }
+        }
+        const seen = new Set(), A = out.filter(x => !seen.has(x[0]) && seen.add(x[0])).sort((a, b) => a[0] - b[0]);
+        if (A.length < 30) return null;
+        return { t: A.map(x => x[0]), o: A.map(x => +x[1]), c: A.map(x => +x[4]) };
+      })());
+    }
+    /* göstergeler (seri başına önbellekli) */
+    function ind(B) {
+      const M = new Map(), c = B.c, n = c.length;
+      const memo = (k, f) => M.has(k) ? M.get(k) : (M.set(k, f()), M.get(k));
+      const sma = p => memo('s' + p, () => { const o = new Array(n).fill(null); let s0 = 0; for (let i = 0; i < n; i++) { s0 += c[i]; if (i >= p) s0 -= c[i - p]; if (i >= p - 1) o[i] = s0 / p; } return o; });
+      const emaOf = (a, p, k0) => memo(k0, () => { const o = new Array(n).fill(null), al = 2 / (p + 1); let e = null, cnt = 0, s0 = 0; for (let i = 0; i < n; i++) { const v = a[i]; if (v == null) continue; if (e == null) { s0 += v; cnt++; if (cnt === p) { e = s0 / p; o[i] = e; } } else { e = v * al + e * (1 - al); o[i] = e; } } return o; });
+      const ema = p => emaOf(c, p, 'e' + p);
+      const ma = (t, p) => t === 'ema' ? ema(p) : sma(p);
+      const rsi = p => memo('r' + p, () => { const o = new Array(n).fill(null); let g = 0, l = 0; for (let i = 1; i < n; i++) { const d = c[i] - c[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0); if (i <= p) { g += up; l += dn; if (i === p) { g /= p; l /= p; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (p - 1) + up) / p; l = (l * (p - 1) + dn) / p; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return o; });
+      const macd = (f, s1, g) => memo(`m${f}_${s1}_${g}`, () => { const a = ema(f), b = ema(s1), m = a.map((v, i) => v != null && b[i] != null ? v - b[i] : null); const sg = emaOf(m, g, `ms${f}_${s1}_${g}`); return [m, sg]; });
+      const sd = p => memo('d' + p, () => { const o = new Array(n).fill(null), m = sma(p); for (let i = p - 1; i < n; i++) { let q = 0; for (let j = i - p + 1; j <= i; j++) q += (c[j] - m[i]) ** 2; o[i] = Math.sqrt(q / p); } return o; });
+      return { ma, rsi, macd, sma, sd };
+    }
+    // hedef pozisyon: 1 al / 0 sat / null değiştirme
+    function sig(str, P, I, B, tip) {
+      const c = B.c;
+      if (str === 'ma') { const f = I.ma(tip, P.f), s1 = I.ma(tip, P.s); return i => f[i] == null || s1[i] == null ? null : f[i] > s1[i] ? 1 : 0; }
+      if (str === 'px') { const m = I.ma(tip, P.n); return i => m[i] == null ? null : c[i] > m[i] ? 1 : 0; }
+      if (str === 'rsi') { const r = I.rsi(P.n); return i => r[i] == null ? null : r[i] < P.lo ? 1 : r[i] > P.hi ? 0 : null; }
+      if (str === 'macd') { const [m, g] = I.macd(P.f, P.s, P.g); return i => m[i] == null || g[i] == null ? null : m[i] > g[i] ? 1 : 0; }
+      if (str === 'bb') { const m = I.sma(P.n), d = I.sd(P.n); return i => m[i] == null ? null : c[i] < m[i] - P.k * d[i] ? 1 : c[i] > m[i] + P.k * d[i] ? 0 : null; }
+      return () => null;
+    }
+    function run1(B, i0, f, com, keep) {
+      const { o, c, t } = B, n = c.length; let cash = 1, sh = 0, pos = 0, entry = 0, wins = 0, tr = 0, peak = 1, mdd = 0, inBars = 0;
+      const eq = keep ? [] : null, trades = keep ? [] : null;
+      for (let i = i0; i < n; i++) {
+        const px = i > i0 ? (o[i] || c[i - 1]) : c[i];
+        if (i > i0) {
+          const want = f(i - 1);
+          if (want === 1 && !pos) { sh = cash * (1 - com) / px; entry = px; cash = 0; pos = 1; if (keep) trades.push([t[i], 'al', px]); }
+          else if (want === 0 && pos) { cash = sh * px * (1 - com); tr++; if (px > entry) wins++; sh = 0; pos = 0; if (keep) trades.push([t[i], 'sat', px, px / entry - 1]); }
+        }
+        if (pos) inBars++;
+        const v = pos ? sh * c[i] : cash; if (v > peak) peak = v; const dd = 1 - v / peak; if (dd > mdd) mdd = dd;
+        if (keep) eq.push(v);
+      }
+      const last = pos ? sh * c[n - 1] * (1 - com) : cash; if (pos) { tr++; if (c[n - 1] > entry) wins++; }
+      return { r: last - 1, mdd, tr, win: tr ? wins / tr : null, exp: inBars / Math.max(1, n - i0), eq, trades };
+    }
+    let lastRes = null;
+    $('#btRun').addEventListener('click', async () => {
+      const btn = $('#btRun'), bar = $('#btBar'), msg = $('#btMsg'), out = $('#btOut');
+      btn.disabled = true; bar.hidden = false; bar.firstElementChild.style.width = '0%'; msg.textContent = 'Veriler yükleniyor…'; out.innerHTML = '';
+      if (!mkt.bist) await loadBist().catch(() => {});
+      const P = pairs(), C = combos(), com = st.com / 100, str = st.str, tip = st.tip, t0 = Date.UTC(st.from, 0, 1);
+      const R = [], miss = [], series = {};
+      await Promise.all(P.map(async ([s0, pv]) => { const B = await bars(s0, pv).catch(() => null); if (B) series[s0 + '|' + pv] = B; else miss.push(s0 + (pv === '1d' ? '' : ' ' + pv)); }));
+      const total = P.length * C.length; let done = 0;
+      msg.textContent = 'Testler çalışıyor…';
+      for (const [s0, pv] of P) {
+        const B = series[s0 + '|' + pv]; if (!B) { done += C.length; continue; }
+        let i0 = B.t.findIndex(x => x >= t0); if (i0 < 0) { done += C.length; continue; } i0 = Math.max(i0, 1);
+        const I = ind(B), bh = B.c[B.c.length - 1] / B.c[i0] - 1;
+        let bpk = 0, bmdd = 0; for (let i = i0; i < B.c.length; i++) { if (B.c[i] > bpk) bpk = B.c[i]; bmdd = Math.max(bmdd, 1 - B.c[i] / bpk); }
+        for (let k = 0; k < C.length; k++) {
+          const r = run1(B, i0, sig(str, C[k], I, B, tip), com, false);
+          R.push({ s: s0, pv, P: C[k], bh, bmdd, from: B.t[i0], to: B.t[B.t.length - 1], ...r });
+          if (++done % 400 === 0) { bar.firstElementChild.style.width = (done / total * 100).toFixed(1) + '%'; await new Promise(z => setTimeout(z, 0)); }
+        }
+      }
+      bar.firstElementChild.style.width = '100%';
+      setTimeout(() => { bar.hidden = true; }, 600);
+      btn.disabled = false;
+      msg.textContent = (R.length ? `${F[0].format(R.length)} test tamamlandı.` : 'Test yapılamadı.') + (miss.length ? ` Veri bulunamayan: ${miss.join(', ')}.` : '');
+      lastRes = { R, str, tip, com, series };
+      renderRes();
+    });
+    const pLbl = (str, P, tip) => BT_STR[str].p.map(x => `${x[1].replace(' ortalama', '')} ${String(P[x[0]]).replace('.', ',')}`).join(' · ') + (BT_STR[str].tip ? ` (${tip.toUpperCase()})` : '');
+    const pc = v => v == null ? '—' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v >= 0 ? '+' : ''}${F[1].format(v * 100)}%</span>`;
+    const perL = k => (PER.find(x => x[0] === k) || [0, k])[1];
+    let sortK = 'r', showN = 30;
+    function renderRes() {
+      const out = $('#btOut'); if (!lastRes || !lastRes.R.length) { out.innerHTML = ''; return; }
+      const { R, str, tip } = lastRes;
+      const L = R.slice().sort((a, b) => sortK === 'mdd' ? a.mdd - b.mdd : sortK === 'win' ? (b.win ?? -1) - (a.win ?? -1) : sortK === 'ex' ? (b.r - b.bh) - (a.r - a.bh) : b.r - a.r);
+      const best = {}; for (const x of L) if (!best[x.s + x.pv]) best[x.s + x.pv] = x;
+      const beat = R.filter(x => x.r > x.bh).length;
+      out.innerHTML = `<div class="bt-sum"><div><small>En iyi sonuç</small><b>${pc(L[0].r)}</b><em>${esc(L[0].s)} · ${perL(L[0].pv)} · ${esc(pLbl(str, L[0].P, tip))}</em></div>
+        <div><small>Al ve tutu geçen testler</small><b>${F[0].format(beat)} / ${F[0].format(R.length)}</b><em>%${F[0].format(beat / R.length * 100)}</em></div>
+        <div><small>Ortalama getiri</small><b>${pc(R.reduce((a, x) => a + x.r, 0) / R.length)}</b><em>tüm testlerin ortalaması</em></div></div>
+        <h3 class="bt-h">Sembol başına en iyi ayar</h3>
+        <div class="scroll"><table class="mt-tb bt-t"><thead><tr><th>Sembol</th><th>Periyot</th><th>Parametreler</th><th class="r">Getiri</th><th class="r">Al ve tut</th><th class="r">En büyük düşüş</th><th class="r">İşlem</th><th class="r">Kazanma</th></tr></thead><tbody>${Object.values(best).map(row).join('')}</tbody></table></div>
+        <h3 class="bt-h">Tüm testler <span class="bt-sort">Sırala: ${[['r', 'Getiri'], ['ex', 'Al-tut farkı'], ['mdd', 'Düşük düşüş'], ['win', 'Kazanma oranı']].map(([k, l]) => `<button type="button" data-sort="${k}" class="${sortK === k ? 'on' : ''}">${l}</button>`).join('')}</span></h3>
+        <div class="scroll"><table class="mt-tb bt-t"><thead><tr><th>Sembol</th><th>Periyot</th><th>Parametreler</th><th class="r">Getiri</th><th class="r">Al ve tut</th><th class="r">En büyük düşüş</th><th class="r">İşlem</th><th class="r">Kazanma</th></tr></thead><tbody>${L.slice(0, showN).map(row).join('')}</tbody></table></div>
+        ${L.length > showN ? `<button type="button" class="btn ghost-d small" id="btMore">Daha fazla göster (${F[0].format(L.length - showN)})</button>` : ''}
+        <div id="btDet"></div>`;
+      function row(x) { return `<tr tabindex="0" data-ix="${R.indexOf(x)}"><td><b>${esc(x.s)}</b></td><td>${perL(x.pv)}</td><td class="bt-pl">${esc(pLbl(str, x.P, tip))}</td><td class="r">${pc(x.r)}</td><td class="r">${pc(x.bh)}</td><td class="r down-t">-${F[1].format(x.mdd * 100)}%</td><td class="r">${x.tr}</td><td class="r">${x.win == null ? '—' : '%' + F[0].format(x.win * 100)}</td></tr>`; }
+    }
+    $('#btOut').addEventListener('click', e => {
+      const sb = e.target.closest('[data-sort]'); if (sb) { sortK = sb.dataset.sort; renderRes(); return; }
+      if (e.target.closest('#btMore')) { showN += 50; renderRes(); return; }
+      const tr = e.target.closest('tr[data-ix]'); if (tr) detail(lastRes.R[+tr.dataset.ix]);
+    });
+    $('#btOut').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-ix]'); if (tr && e.key === 'Enter') detail(lastRes.R[+tr.dataset.ix]); });
+    function detail(x) {
+      const { str, tip, com, series } = lastRes, B = series[x.s + '|' + x.pv]; if (!B) return;
+      const i0 = Math.max(1, B.t.findIndex(v => v >= x.from)), r = run1(B, i0, sig(str, x.P, ind(B), B, tip), com, true);
+      const bh = B.c.slice(i0).map(v => v / B.c[i0]), eq = r.eq, n = eq.length, W = 760, H = 260;
+      const all = eq.concat(bh), mn = Math.min(...all), mx = Math.max(...all), lg = mx / mn > 8;
+      const Y = v => { const a = lg ? Math.log(v) : v, lo = lg ? Math.log(mn) : mn, hi = lg ? Math.log(mx) : mx; return 10 + (H - 30) * (1 - (a - lo) / ((hi - lo) || 1)); };
+      const X = i => 44 + i * (W - 54) / Math.max(1, n - 1);
+      const path = A => A.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
+      const fd = ms => new Date(ms).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'short', year: 'numeric' }) + (x.pv === '1d' ? '' : ' ' + new Date(ms).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }));
+      const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => { const v = lg ? mn * (mx / mn) ** f : mn + (mx - mn) * f; return `<text x="40" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${F[2].format(v)}</text><line x1="44" x2="${W - 10}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>`; }).join('');
+      const marks = r.trades.map(tq => { const i = B.t.indexOf(tq[0]) - i0; if (i < 0) return ''; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(eq[i]).toFixed(1)}" r="3.2" class="${tq[1] === 'al' ? 'bt-buy' : 'bt-sell'}"/>`; }).join('');
+      $('#btDet').innerHTML = `<div class="bt-det"><div class="bt-dh"><h3>${esc(x.s)} · ${perL(x.pv)} · ${esc(pLbl(str, x.P, tip))}</h3><button type="button" class="btn ghost-d small" id="btChart">Grafikte aç</button></div>
+        <p class="mute">${fd(B.t[i0])} – ${fd(B.t[B.t.length - 1])} · Strateji ${pc(r.r)} · Al ve tut ${pc(x.bh)} · En büyük düşüş -%${F[1].format(r.mdd * 100)} (al ve tut -%${F[1].format(x.bmdd * 100)}) · Piyasada kalma %${F[0].format(r.exp * 100)}</p>
+        <svg viewBox="0 0 ${W} ${H}" class="bt-svg" role="img" aria-label="Sermaye eğrisi">${ticks}<path d="${path(bh)}" class="bt-bh"/><path d="${path(eq)}" class="bt-eq"/>${marks}</svg>
+        <p class="bt-leg"><span class="bt-k eq"></span>Strateji (1 ile başlayan sermaye) <span class="bt-k bh"></span>Al ve tut${lg ? ' · logaritmik ölçek' : ''} <span class="bt-k buy"></span>Alım <span class="bt-k sell"></span>Satış</p>
+        <div class="scroll"><table class="mt-tb bt-t"><thead><tr><th>Tarih</th><th>İşlem</th><th class="r">Fiyat</th><th class="r">Sonuç</th></tr></thead><tbody>${r.trades.slice(-30).reverse().map(tq => `<tr><td>${fd(tq[0])}</td><td>${tq[1] === 'al' ? '<span class="up-t">Al</span>' : '<span class="down-t">Sat</span>'}</td><td class="r">${F[2].format(tq[2])}</td><td class="r">${tq[3] == null ? '' : pc(tq[3])}</td></tr>`).join('') || '<tr><td colspan="4" class="mute">Bu dönemde işlem oluşmadı.</td></tr>'}</tbody></table></div>
+        ${r.trades.length > 30 ? `<p class="note">Son 30 işlem gösteriliyor (toplam ${r.trades.length}).</p>` : ''}</div>`;
+      $('#btChart').addEventListener('click', () => {
+        const ids = str === 'ma' ? [tip + x.P.f, tip + x.P.s] : str === 'px' ? [tip + x.P.n] : str === 'rsi' ? ['rsi'] : str === 'macd' ? ['macd'] : ['boll'];
+        store.set('pvx.bcInd', ids.filter(k => bcIndOf(k) || k === 'rsi' || k === 'macd' || k === 'boll'));
+        if (kind(x.s) === 'b') openChart('BIST:' + x.s); else openChart('BINANCE:' + (/USDT$/.test(x.s) ? x.s : x.s + 'USDT'));
+      });
+      $('#btDet').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    draw();
   }
 }
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }

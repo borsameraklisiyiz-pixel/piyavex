@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=def5e1a4">
+<link rel="stylesheet" href="css/style.css?v=f42f9105">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -564,6 +564,31 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <p class="note" id="blNote"></p>
   </div>
 </section>
+
+<section class="band bt cz" id="strateji" data-area="bist us etf fon kripto forex">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Strateji testi</h2>
+      <p>Kod yazmadan bir al-sat kuralını geçmiş veride deneyin: birden çok sembol, periyot ve parametre aynı anda. Testler tarayıcınızda çalışır.</p>
+    </div>
+    <div class="bt-card">
+      <div class="bt-row"><label class="bt-l">Strateji</label><div class="bt-chips" id="btStr"></div></div>
+      <p class="note bt-desc" id="btDesc"></p>
+      <div class="bt-row"><label class="bt-l" for="btSymQ">Semboller</label>
+        <div class="bt-syms"><div class="bt-chips" id="btSyms"></div><input id="btSymQ" placeholder="Kod yazıp Enter: THYAO, XU100, BTC…" autocomplete="off"></div></div>
+      <div class="bt-row"><span class="bt-l"></span><div class="bt-chips bt-quick" id="btQuick"></div></div>
+      <div class="bt-row"><span class="bt-l">Periyotlar</span><div class="bt-chips" id="btPer"></div></div>
+      <div class="bt-row"><label class="bt-l" for="btFrom">Başlangıç</label><div class="bt-inl"><select id="btFrom"></select><label class="bt-inl">Komisyon (her işlem) <input id="btCom" type="number" min="0" max="2" step="0.01" value="0.1"> %</label></div></div>
+      <div class="bt-row"><span class="bt-l">Parametreler</span><div class="bt-params" id="btPar"></div></div>
+      <div class="bt-go"><b id="btCnt"></b><button type="button" class="btn" id="btRun">Başlat</button></div>
+      <div class="bt-bar" id="btBar" hidden><i></i></div>
+      <p class="note" id="btMsg"></p>
+    </div>
+    <div id="btOut"></div>
+    <p class="note">Geçmiş getiri geleceğin garantisi değildir; sonuçlar yatırım tavsiyesi değildir. Hesap: sinyal bir mumun kapanışında oluşur, işlem bir sonraki mumun açılışında yapılır; yalnızca alım yönlü (açığa satış yok), tüm sermaye. Borsa İstanbul verisi günlük kapanışlardır (temettü ve bölünme düzeltmesi kaynağına göredir); kripto verisi Binance’ten gelir.</p>
+  </div>
+</section>
+
 
 <!-- BIST KARŞILAŞTIRMA -->
 <section class="band cmp cz" id="bist-karsilastir" data-area="bist fon">
@@ -1225,6 +1250,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=569b2e83"></script>
+<script src="js/app.min.js?v=cec33780"></script>
 </body>
 </html>
