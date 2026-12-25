@@ -115,6 +115,9 @@ function tv(id, file, cfg) {
   tvMount(box, file, cfg);
 }
 const TVX_MA = [5, 8, 13, 20, 50, 100, 200];
+// TradingView'in üst araç çubuğu gizlenir (kendi “Göstergeler” düğmesi 2 gösterge sınırı koyuyor); periyot ve grafik türü bizim menüde
+const TVX_IV = [['1', '1 dk'], ['5', '5 dk'], ['15', '15 dk'], ['30', '30 dk'], ['60', '1 saat'], ['240', '4 saat'], ['D', 'Günlük'], ['W', 'Haftalık'], ['M', 'Aylık']];
+const TVX_STY = [['1', 'Mum'], ['9', 'İçi boş mum'], ['8', 'Heikin Ashi'], ['0', 'Çubuk'], ['2', 'Çizgi'], ['3', 'Alan']];
 // TradingView grafiğine ayarla verilen göstergeler: grafiğin kendi menüsündeki 2 gösterge sınırına takılmaz
 const TVX_ST = [
   ['Trend ve bantlar', [['BB', 'Bollinger bantları'], ['IchimokuCloud', 'Ichimoku bulutu'], ['PSAR', 'Parabolic SAR'], ['VWAP', 'VWAP (hacim ağırlıklı ortalama)'],
@@ -129,6 +132,10 @@ function tvxCfg(cfg) {
   const xs = (store.get('pvx.tvSt', []) || []).filter(k => TVX_ST.some(g => g[1].some(x => x[0] === k))).map(k => ({ id: k + '@tv-basicstudies' }));
   const o = Object.assign({}, cfg); const all = (cfg.studies || []).concat(st, xs).filter((x, i, A) => !x.inputs ? A.findIndex(y => y.id === x.id && !y.inputs) === i : true);
   if (all.length) o.studies = all;
+  o.hide_top_toolbar = true;
+  const iv = store.get('pvx.tvIv', null), sty = store.get('pvx.tvSty', null);
+  if (iv && TVX_IV.some(x => x[0] === iv)) { o.interval = iv; if (/^\d+$/.test(iv)) delete o.range; }
+  if (sty && TVX_STY.some(x => x[0] === sty)) o.style = sty;
   if (bcHex(s.bg)) o.backgroundColor = s.bg;
   if (s.grid === false) o.gridColor = 'rgba(0,0,0,0)';
   const up = bcHex(s.up) || BC_SET_DEF.up, dn = bcHex(s.dn) || BC_SET_DEF.dn;
@@ -139,7 +146,8 @@ function tvxBar(box, file, cfg) {
   const I = store.get('pvx.bcInd', []) || [], s = bcSet(), m = I.filter(k => /^(sma|ema)\d+$/.test(k)).length, XS = store.get('pvx.tvSt', []) || [];
   const grp = (t, p) => `<div class="bc-indg"><span>${t}</span>${TVX_MA.map(n => { const k = p + n, d = bcIndOf(k); return d ? `<label><input type="checkbox" value="${k}"${I.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${d[2]}"></i>${d[1]}</label>` : ''; }).join('')}</div>`;
   const bar = document.createElement('div'); bar.className = 'tvx';
-  bar.innerHTML = `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b>${m ? ` (${m})` : ''}</b></summary><div class="bc-indm bc-mam">${grp('Basit ortalama (SMA)', 'sma')}${grp('Üstel ortalama (EMA)', 'ema')}<p class="note">Buradan eklenen göstergelerde sayı sınırı yok.</p></div></details>
+  const ivN = store.get('pvx.tvIv', null) || cfg.interval || 'D', syN = store.get('pvx.tvSty', null) || cfg.style || '1';
+  bar.innerHTML = `<span class="tvx-sel"><select data-tv="iv" aria-label="Periyot">${TVX_IV.map(x => `<option value="${x[0]}"${x[0] === ivN ? ' selected' : ''}>${x[1]}</option>`).join('')}</select><select data-tv="sty" aria-label="Grafik türü">${TVX_STY.map(x => `<option value="${x[0]}"${x[0] === syN ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></span><details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b>${m ? ` (${m})` : ''}</b></summary><div class="bc-indm bc-mam">${grp('Basit ortalama (SMA)', 'sma')}${grp('Üstel ortalama (EMA)', 'ema')}<p class="note">Buradan eklenen göstergelerde sayı sınırı yok.</p></div></details>
     <details class="bc-indw tvx-stw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-6"/></svg><span class="bc-indl">Göstergeler</span><b>${XS.length ? ` (${XS.length})` : ''}</b></summary><div class="bc-indm tvx-stm">${TVX_ST.map(g => `<div class="bc-indg"><span>${g[0]}</span>${g[1].map(x => `<label><input type="checkbox" value="${x[0]}"${XS.includes(x[0]) ? ' checked' : ''}>${x[1]}</label>`).join('')}</div>`).join('')}<p class="note">İstediğiniz kadar seçebilirsiniz; grafiğin kendi “Göstergeler” düğmesindeki 2 gösterge sınırı buraya uygulanmaz.</p></div></details>
     <details class="bc-indw tvx-col"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.4"/><circle cx="12" cy="7.5" r="1.4"/><circle cx="16" cy="10" r="1.4"/></svg><span class="bc-indl">Renkler</span></summary><div class="bc-indm tvx-cm">
       <label>Yükselen mum <input type="color" data-c="up" value="${bcHex(s.up) || BC_SET_DEF.up}"></label>
@@ -152,6 +160,7 @@ function tvxBar(box, file, cfg) {
   // menü yerinde kalır; grafik arkada yeniden kurulur, hazır olunca eskisiyle değiştirilir (ekran gidip gelmez)
   const redo = () => { clearTimeout(box._tvxT); box._tvxT = setTimeout(() => tvSwap(box, file, cfg), 450); };
   bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; redo(); });
+  bar.querySelector('.tvx-sel').addEventListener('change', e => { const k = e.target.dataset.tv; if (!k) return; store.set(k === 'iv' ? 'pvx.tvIv' : 'pvx.tvSty', e.target.value); redo(); });
   bar.querySelector('.tvx-stm').addEventListener('change', () => { const v = $$('.tvx-stm input:checked', bar).map(x => x.value); store.set('pvx.tvSt', v); const sb = bar.querySelector('.tvx-stw summary b'); if (sb) sb.textContent = v.length ? ` (${v.length})` : ''; redo(); });
   bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); redo(); });
   bar.querySelector('[data-c="reset"]').addEventListener('click', () => { store.set('pvx.bcSet', {}); redo(); });
@@ -7409,6 +7418,7 @@ async function blRender() {
       const hid = store.get('pvx.indHide', []) || []; store.set('pvx.indHide', hid.filter(k => !ind.includes(k)));
       const tc = document.getElementById('tvChart'); if (tc) { tc._bc = null; tc._lwSt = null; delete tc.dataset.tvOn; }
       window.__chTpl = /^BIST:/.test(sym) ? null : { sym, iv, st, cmp };
+      if (!/^BIST:/.test(sym)) { store.set('pvx.tvIv', iv || 'D'); store.set('pvx.tvSty', cmp ? '2' : '1'); store.set('pvx.tvSt', []); }
       openChart(sym);
     });
   }
