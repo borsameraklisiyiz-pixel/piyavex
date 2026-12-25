@@ -1166,6 +1166,121 @@ def us_history(out, max_min=12):
     print('ABD geçmişi (strateji testi):', ok, '/', len(US_HIST), 'sembol', file=sys.stderr)
 
 
+# Sitedeki tek tip grafik için ABD hisse/ETF, dünya endeksleri, döviz ve emtia günlük geçmişi (Yahoo Finance): wh/ANAHTAR.json
+WH_MACRO = {
+    'FOREXCOM:SPXUSD': '^GSPC', 'FOREXCOM:NSXUSD': '^NDX', 'FOREXCOM:DJI': '^DJI', 'OANDA:US30USD': '^DJI', 'FOREXCOM:US2000': '^RUT',
+    'CAPITALCOM:VIX': '^VIX', 'CAPITALCOM:DXY': 'DX-Y.NYB', 'OANDA:UK100GBP': '^FTSE', 'OANDA:DE30EUR': '^GDAXI', 'XETR:DAX': '^GDAXI',
+    'OANDA:FR40EUR': '^FCHI', 'EURONEXT:PX1': '^FCHI', 'OANDA:EU50EUR': '^STOXX50E', 'OANDA:JP225USD': '^N225', 'OANDA:HK33HKD': '^HSI',
+    'OANDA:AU200AUD': '^AXJO', 'SSE:000001': '000001.SS', 'BSE:SENSEX': '^BSESN', 'SIX:SMI': '^SSMI', 'BME:IBC': '^IBEX', 'TASE:TA35': 'TA35.TA',
+    'OANDA:XAUUSD': 'GC=F', 'OANDA:XAGUSD': 'SI=F', 'OANDA:XPTUSD': 'PL=F', 'TVC:PLATINUM': 'PL=F', 'OANDA:XPDUSD': 'PA=F', 'TVC:PALLADIUM': 'PA=F',
+    'OANDA:BCOUSD': 'BZ=F', 'OANDA:WTICOUSD': 'CL=F', 'OANDA:XCUUSD': 'HG=F', 'OANDA:NATGASUSD': 'NG=F', 'OANDA:WHEATUSD': 'ZW=F', 'PEPPERSTONE:COFFEE': 'KC=F',
+}
+WH_FX = ('EURUSD GBPUSD USDJPY USDCHF AUDUSD USDCAD NZDUSD EURGBP EURJPY EURCHF EURAUD EURCAD GBPJPY GBPCHF GBPAUD AUDJPY AUDNZD CADJPY CHFJPY '
+         'USDCNH USDHKD USDHUF USDMXN USDNOK USDPLN USDSEK USDZAR USDAED USDBRL USDINR USDKRW USDRUB USDSAR USDSGD '
+         'USDTRY EURTRY GBPTRY CHFTRY AUDTRY CADTRY JPYTRY CNYTRY AEDTRY').split()
+
+
+def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
+    d = Path(out)
+    d.mkdir(parents=True, exist_ok=True)
+    g6 = lambda v: float(f'{v:.6g}')
+    t_end = time.time() + max_min * 60
+    jobs = {}  # dosya anahtarı -> Yahoo sembolü
+    m = {}     # sitedeki TradingView sembolü -> dosya anahtarı
+    for tv, y in WH_MACRO.items():
+        k = tv.replace(':', '_')
+        jobs[k] = y
+        m[tv] = k
+    for pair in WH_FX:
+        k = 'FX_' + pair
+        jobs[k] = pair + '=X'
+        for ex in ('FX', 'FX_IDC'):
+            m[ex + ':' + pair] = k
+    rows = json.loads(Path(src).read_text())
+    st = [r for r in rows if r[3] == 'H'][:n_stock]
+    aum = {}
+    try:
+        fe = json.loads((Path(src).parent.parent / 'live' / 'fund.json').read_text() if not Path('live/fund.json').exists() else Path('live/fund.json').read_text())['e']
+        ia = fe['cols'].index('aum')
+        aum = {k: v[ia] or 0 for k, v in fe['a'].items()}
+    except Exception as e:  # noqa: BLE001
+        print('ETF büyüklükleri okunamadı:', e, file=sys.stderr)
+    et = sorted([r for r in rows if r[3] == 'E'], key=lambda r: -(aum.get(r[0]) or 0))[:n_etf]
+    us = []
+    for r in st + et:
+        jobs[r[0]] = r[0].replace('.', '-').replace('/', '-')
+        us.append(r[0])
+    state = {'off': 0}
+
+    def get(ysym):
+        if time.time() > t_end or state['off'] >= 25:
+            return None
+        url = YH_CHART + urllib.parse.quote(ysym) + '?range=5y&interval=1d&includePrePost=false'
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:
+                    res = (json.loads(r.read()).get('chart') or {}).get('result') or []
+                if not res:
+                    return None
+                off = (res[0].get('meta') or {}).get('gmtoffset') or 0
+                ts = res[0].get('timestamp') or []
+                q = ((res[0].get('indicators') or {}).get('quote') or [{}])[0]
+                o_, h_, l_, c_, v_ = (q.get(f) or [] for f in ('open', 'high', 'low', 'close', 'volume'))
+                by = {}
+                for k, t in enumerate(ts):
+                    if k >= len(c_):
+                        break
+                    o, h, l, c = o_[k], h_[k], l_[k], c_[k]
+                    if None in (o, h, l, c) or c <= 0:
+                        continue
+                    by[int((t + off) // 86400)] = (o, h, l, c, (v_[k] if k < len(v_) else 0) or 0)
+                return by
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    state['off'] += 1
+                if e.code in (429, 500, 502, 503) and i < 2:
+                    time.sleep(4 * (i + 1))
+                    continue
+                return None
+            except Exception:  # noqa: BLE001
+                if i < 2:
+                    time.sleep(3)
+                    continue
+                return None
+
+    def one(key):
+        by = get(jobs[key])
+        if not by or len(by) < 20:
+            return key, None
+        days = sorted(by)
+        o = [by[x][0] for x in days]
+        h = [max(by[x][1], by[x][0], by[x][3]) for x in days]
+        l = [min(by[x][2], by[x][0], by[x][3]) for x in days]
+        c = [by[x][3] for x in days]
+        r = {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [g6(x) for x in c], 'o': [g6(x) for x in o],
+             'h': [g6(x) for x in h], 'l': [g6(x) for x in l]}
+        v = [int(by[x][4]) for x in days]
+        if any(v):
+            r['v'] = v
+        return key, r
+
+    ok = set()
+    with cf.ThreadPoolExecutor(6) as ex:
+        for f in cf.as_completed([ex.submit(one, k) for k in jobs]):
+            try:
+                key, data = f.result()
+            except Exception as e:  # noqa: BLE001
+                print('dünya geçmişi hatası:', e, file=sys.stderr)
+                continue
+            if data:
+                (d / (key.replace('/', '-') + '.json')).write_text(json.dumps(data, separators=(',', ':')))
+                ok.add(key)
+    m = {tv: k for tv, k in m.items() if k in ok}
+    (d / '_list.json').write_text(json.dumps({'t': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'm': m,
+                                              'u': sorted(x for x in us if x in ok)}, separators=(',', ':')))
+    print('dünya geçmişi:', len(ok), '/', len(jobs), 'sembol', file=sys.stderr)
+    return len(ok)
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--live', action='store_true')
@@ -1175,10 +1290,14 @@ def main():
     ap.add_argument('--out', default='live')
     ap.add_argument('--minutes', type=float, default=30, help='geçmiş doldurma için en fazla dakika')
     ap.add_argument('--limit', type=int, help='(kullanılmıyor)')
+    ap.add_argument('--world-hist', metavar='KLASÖR', help='ABD/dünya günlük geçmişini (tek tip grafik) bu klasöre yaz')
+    ap.add_argument('--us-list', default='data/us.json')
     ap.add_argument('--intraday', metavar='KLASÖR', help='gün içi 15 dakikalık mumları bu klasöre yaz (bist.json --out klasöründen okunur)')
     ap.add_argument('--intraday-age', type=float, default=25, help='son toplama bundan daha yeniyse (dakika) atla')
     a = ap.parse_args()
     out = Path(a.out)
+    if a.world_hist:
+        sys.exit(0 if world_history(a.us_list, a.world_hist, max_min=a.minutes) > 100 else 3)
     if a.intraday and not (a.live or a.perf or a.bist_hist or a.us_hist):
         sys.exit(0 if bist_intraday(out, Path(a.intraday), a.intraday_age * 60) else 3)
     out.mkdir(parents=True, exist_ok=True)

@@ -249,13 +249,12 @@ const chart = sym => {
   if (/^FON:/.test(sym)) { const c = sym.slice(4); lwKill(document.getElementById('tvChart')); document.getElementById('tvChart')._bcTok = (document.getElementById('tvChart')._bcTok || 0) + 1; Promise.resolve().then(() => { if (chSym === sym) fonChart(c); }); return; }
   if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => { if (chSym === sym) bcShow('tvChart', b, { cmp: [], list: BC_CMP }); }); return; }
   document.getElementById('tvChart').classList.remove('fch-on');
-  { const b = document.getElementById('tvChart'); b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } }
   const tpl = window.__chTpl && window.__chTpl.sym === sym ? window.__chTpl : null; window.__chTpl = null;
-  tv('tvChart', 'advanced-chart', Object.assign({
+  chartInto('tvChart', sym, () => Object.assign({
     autosize: true, symbol: sym, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', locale: 'tr',
     allow_symbol_change: true, hide_side_toolbar: false, hide_top_toolbar: false, withdateranges: true, save_image: true,
     calendar: false, hide_volume: false, support_host: 'https://www.tradingview.com'
-  }, tpl ? Object.assign({ interval: tpl.iv || 'D' }, tpl.st ? { studies: tpl.st.map(id => ({ id })) } : {}, tpl.cmp ? { compareSymbols: tpl.cmp.map(x => ({ symbol: x, position: 'SameScale' })), style: '2', range: '12M' } : {}) : {}));
+  }, tpl ? Object.assign({ interval: tpl.iv || 'D' }, tpl.st ? { studies: tpl.st.map(id => ({ id })) } : {}, tpl.cmp ? { compareSymbols: tpl.cmp.map(x => ({ symbol: x, position: 'SameScale' })), style: '2', range: '12M' } : {}) : {}), () => chSym === sym);
 };
 /* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
    BIST hisse/endeks/fon → sitenin kendi grafiği; ABD hisse ve ETF → TradingView; kripto → Binance paritesi */
@@ -991,7 +990,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  tv('tvDet', 'advanced-chart', { autosize: true, symbol: tvSym(r), interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' });
+  { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
   symNews('tvDetNews', r, 'compact');
@@ -3494,7 +3493,7 @@ function gwShow(i, sym) {
     el._bcTok = (el._bcTok || 0) + 1; lwKill(el); el._bc = null; el._lwSt = null; el.innerHTML = ''; delete el.dataset.tvOn;
     if (/^BIST:/.test(sym)) bcShow(el.id, sym.slice(5), { cmp: [], list: BC_CMP });
     else if (/^FON:/.test(sym)) { const tk = el._bcTok; tfInit().catch(() => null).then(() => loadLW()).then(ok => { if (ok && el._bcTok === tk) lwShow(el, sym, { cmp: [], list: ['TUFE', 'XU100', 'USDTRY', 'XAUTRY'], fund: 1 }); }); }
-    else tv(el.id, 'advanced-chart', gwTvCfg(sym));
+    else chartInto(el.id, sym, () => gwTvCfg(sym), () => gw.panes[i] === sym);
   }
   const h = document.querySelector(`.gw-pane[data-i="${i}"] .gw-ph b`); if (h) h.textContent = gwName(sym);
   store.set('pvx.gwPanes', gw.panes.slice(0, 4));
@@ -3986,6 +3985,13 @@ function loadBH(s) {
     for (const [k, v] of tf.by) { const [y, m] = k.split('-').map(Number); t.push(Math.floor(Date.UTC(y, m - 1, 15) / 864e5)); c.push(v); }
     return t.length > 1 ? { t, c } : null;
   }));
+  if (/^W:/.test(s) && !bhCache[s]) bhCache[s] = fetchT(WH_RAW + s.slice(2) + '.json?v=' + Math.floor(Date.now() / 36e5), 20000).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (!j || !j.c || !j.c.length) return null;
+    let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); }
+    const ok = a => a && a.length === j.c.length ? a : null;
+    return ok(j.o) && ok(j.h) && ok(j.l) ? { t, c: j.c, o: j.o, h: j.h, l: j.l, v: ok(j.v) } : { t, c: j.c };
+  });
+  if (/^W:/.test(s)) return bhCache[s].then(h => whLive(s, h));
   if (!bhCache[s]) bhCache[s] = liveGet('bh/' + s + '.json', 36e5).then(j => {
     if (!j?.c?.length) return null;
     const k = s === 'XAUTRY' ? 1 / 31.1035 : 1;
@@ -4012,7 +4018,7 @@ function niceTicks(mn, mx, n = 5) {
   const out = []; for (let v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) out.push(+v.toFixed(10));
   return out;
 }
-function bcNameOf(s) { return BH_NAME[s] || String(s).replace(/^FON:/, ''); }
+function bcNameOf(s) { if (/^[WC]:/.test(s)) return (lwNm[s] && lwNm[s].n) || s.slice(2).replace(/_/g, ':'); return BH_NAME[s] || String(s).replace(/^FON:/, ''); }
 // grafik türleri: ilk dördü açılış-yüksek-düşük-kapanış ister
 const BC_TYPES = [['cubuk', 'Çubuklar'], ['mum', 'Mumlar'], ['bos', 'İçi boş mumlar'], ['cizgi', 'Çizgi'], ['isaret', 'İşaretli çizgi'], ['adim', 'Adım çizgisi'], ['alan', 'Alan'], ['hlc', 'HLC alanı'], ['base', 'Temel çizgi (baseline)'], ['sutun', 'Sütunlar'], ['hl', 'Yüksek-düşük'], ['ha', 'Heikin Ashi']];
 const BC_OHLC = new Set(['mum', 'bos', 'ha', 'cubuk', 'hlc', 'hl']);
@@ -4439,7 +4445,7 @@ function loadLW() {
 const GI_RAW = LIVE_RAW.replace(/live\/$/, 'gi/');
 const giCache = {};
 function loadGI(s) {
-  if (s === 'TUFE' || s === 'XAUTRY') return Promise.resolve(null);
+  if (s === 'TUFE' || s === 'XAUTRY' || /^[WC]:/.test(s)) return Promise.resolve(null);
   if (!giCache[s]) giCache[s] = fetchT(`${GI_RAW}${s}.json?v=${Math.floor(Date.now() / 9e5)}`, 20000).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
     if (!j || !j.c || j.c.length < 2) { setTimeout(() => { delete giCache[s]; }, 6e5); return null; }
     let t = j.t0; const T = [t]; for (const d of j.dt) { t += d * 900; T.push(t); }
@@ -4464,7 +4470,86 @@ function lwTimeTxt(t, iv) {
   return (iv === 'H' ? 'Hafta: ' : '') + new Date(t * 1000).toLocaleDateString('tr-TR', { weekday: iv === 'H' ? undefined : 'short', day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
 }
 // mumlar: {time (TSİ saatiyle UTC saniye), open, high, low, close, vol}
+/* tek tip grafik: ABD hisse/ETF, dünya endeksleri, döviz, emtia (Yahoo günlük geçmişi, wh dalı) ve kripto (Binance) da sitenin kendi grafiğinde */
+var WH_RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/wh/';
+var lwNm = {};
+var whL = null;
+function whList() {
+  return whL || (whL = fetchT(WH_RAW + '_list.json?v=' + Math.floor(Date.now() / 36e5), 20000).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (!j || !j.m) { setTimeout(() => { whL = null; }, 3e5); return null; }
+    j.us = new Set(j.u || []); return j;
+  }));
+}
+function lwKeyOf(sym, wl) {
+  const c = /^BINANCE:([A-Z0-9]+)USDT$/.exec(sym); if (c) return 'C:' + c[1];
+  if (!wl) return null;
+  if (wl.m[sym]) return 'W:' + wl.m[sym];
+  const [ex, t] = sym.includes(':') ? sym.split(':') : ['', sym];
+  if (/^(|NASDAQ|NYSE|AMEX|CBOE|BATS|ARCA|NYSEARCA)$/.test(ex) && wl.us.has(t)) return 'W:' + t;
+  return null;
+}
+function lwTv(sym) { return /^FON:/.test(sym) ? sym : /^[WC]:/.test(sym) ? ((lwNm[sym] || {}).tv || sym) : 'BIST:' + sym; }
+function lwReg(key, sym) {
+  let n = ''; try { n = gwName(sym); } catch { n = ''; }
+  const us = /^W:/.test(key) && !key.includes('_');
+  lwNm[key] = { tv: sym, n: n || key.slice(2), us };
+}
+// TradingView sembolü için sitenin grafiği kullanılabiliyorsa anahtarı döner (veri yoksa null: TradingView grafiği açılır)
+async function lwRoute(sym) {
+  const wl = /^BINANCE:/.test(sym) ? null : await whList();
+  const key = lwKeyOf(sym, wl); if (!key) return null;
+  if (/^C:/.test(key) && !(await bnBars(key.slice(2), 'G'))) return null;
+  return key;
+}
+function lwCmpFor(key) {
+  if (!/^W:/.test(key) || key.includes('_')) return [];
+  const L = ['W:FOREXCOM_SPXUSD', 'W:FOREXCOM_NSXUSD'];
+  lwNm['W:FOREXCOM_SPXUSD'] = lwNm['W:FOREXCOM_SPXUSD'] || { tv: 'FOREXCOM:SPXUSD', n: 'S&P 500' };
+  lwNm['W:FOREXCOM_NSXUSD'] = lwNm['W:FOREXCOM_NSXUSD'] || { tv: 'FOREXCOM:NSXUSD', n: 'Nasdaq 100' };
+  return whL ? L : [];
+}
+// bir kutuya grafik: önce sitenin grafiği, olmazsa TradingView
+function chartInto(id, sym, tvCfg, isCur) {
+  return lwRoute(sym).then(key => {
+    if (isCur && !isCur()) return;
+    if (key) { lwReg(key, sym); bcShow(id, key, { cmp: [], list: lwCmpFor(key) }); }
+    else { const b = document.getElementById(id); if (b) { b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } } tv(id, 'advanced-chart', tvCfg()); }
+  });
+}
+var BN_IV = { 15: '15m', 30: '30m', 60: '1h', 240: '4h', G: '1d', H: '1w', A: '1M' };
+var bnCache = {};
+function bnBars(c, iv) {
+  const k = c + ':' + iv, now = Date.now(), ce = bnCache[k];
+  if (ce && now - ce.t < 20000) return ce.p;
+  const p = (async () => {
+    for (const host of ['https://api.binance.com', 'https://data-api.binance.vision']) {
+      try {
+        const r = await fetchT(`${host}/api/v3/klines?symbol=${c}USDT&interval=${BN_IV[iv] || '1d'}&limit=1000`, 15000); if (!r.ok) continue;
+        const j = await r.json(); if (!Array.isArray(j) || j.length < 2) return null;
+        const sh = lwIntra(iv) ? 10800 : 0;
+        const out = j.map(x => ({ time: Math.floor(x[0] / 1000) + sh, open: +x[1], high: +x[2], low: +x[3], close: +x[4], vol: +x[5] }));
+        out.ohlc = true; out.hasV = true; return out;
+      } catch { /* sonraki adres */ }
+    }
+    return null;
+  })();
+  bnCache[k] = { t: now, p }; p.then(v => { if (!v) delete bnCache[k]; });
+  return p;
+}
+// ABD hissesinde bugünün mumu: seans açıksa son fiyatla eklenir
+function whLive(s, h) {
+  const nm = lwNm[s]; if (!h || !nm || !nm.us) return h;
+  let x = null; try { x = favInfo('u:' + s.slice(2)); } catch { x = null; }
+  if (!x || x.p == null) return h;
+  const P = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()), g = k => (P.find(z => z.type === k) || {}).value;
+  if (/Sat|Sun/.test(g('weekday')) || +g('hour') * 60 + +g('minute') < 570) return h;
+  const day = Math.floor(Date.UTC(+g('year'), +g('month') - 1, +g('day')) / 864e5), L = h.t.length - 1;
+  if (day <= h.t[L]) return h;
+  const pc = h.c[L], v = x.p; if (!(pc > 0) || Math.abs(v / pc - 1) > 0.5) return h;
+  return h.o ? { t: h.t.concat(day), c: h.c.concat(v), o: h.o.concat(pc), h: h.h.concat(Math.max(pc, v)), l: h.l.concat(Math.min(pc, v)), v: h.v ? h.v.concat(0) : null } : { t: h.t.concat(day), c: h.c.concat(v) };
+}
 async function lwBars(sym, iv) {
+  if (/^C:/.test(sym)) return bnBars(sym.slice(2), iv);
   if (/^FON:/.test(sym)) {
     const fp = await loadFP(sym.slice(4)).catch(() => null), M = fpRows(fp), out = [];
     M.forEach((x, i) => {
@@ -4550,14 +4635,14 @@ async function lwShow(box, sym, o) {
   st.tl = lwIsTL(sym); if (!st.tl) st.cur = 'TL';
   if (st.mode === 'hlc' || st.mode === 'hl') st.mode = 'mum';
   box.innerHTML = `<div class="lw"><div class="lw-tvx">${bcIndMenu(st, 1)}${bcSetMenu()}</div><div class="lw-top">
-      <button type="button" class="lw-symb" title="Sembol ara: tüm piyasalar" aria-label="Sembol ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><b>${esc(/^FON:/.test(sym) ? sym.slice(4) : sym)}</b></button>
+      <button type="button" class="lw-symb" title="Sembol ara: tüm piyasalar" aria-label="Sembol ara"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><b>${esc(/^FON:/.test(sym) ? sym.slice(4) : /^[WC]:/.test(sym) ? bcNameOf(sym) : sym)}</b></button>
       <span class="lw-sep"></span>
       <button type="button" class="lw-ivb" aria-haspopup="true" aria-expanded="false" title="Periyot"><b></b><i aria-hidden="true">▾</i></button>
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
       ${bcIndMenu(st)}<span class="lw-gap"></span>
-      <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(/^FON:/.test(sym) ? sym : 'BIST:' + sym) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
+      <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(lwTv(sym)) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -4573,7 +4658,7 @@ async function lwShow(box, sym, o) {
   $('.lw-iv', box).addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b || b.disabled || st.fund) return; W.querySelector('.lw-top').classList.remove('iv-open'); st.iv = b.dataset.iv; st.rng = null; store.set('pvx.lwIv', st.iv); lwDraw(box); });
   $('.lw-ivb', box).addEventListener('click', e => { e.stopPropagation(); if (st.fund) return; const t = W.querySelector('.lw-top'); t.classList.toggle('iv-open'); e.currentTarget.setAttribute('aria-expanded', t.classList.contains('iv-open')); });
   document.addEventListener('click', e => { if (!e.target.closest('.lw-ivb,.lw-iv')) { const t = W.querySelector('.lw-top'); if (t) t.classList.remove('iv-open'); } });
-  $('.lw-symb', box).addEventListener('click', () => { const g = document.getElementById('gw'); if (typeof gwOpen === 'function' && g) { if (g.hidden) gwOpen(/^FON:/.test(sym) ? sym : 'BIST:' + sym); g.classList.add('side-on'); setTimeout(() => { const q = document.getElementById('gwQ'); if (q) q.focus(); }, 80); } });
+  $('.lw-symb', box).addEventListener('click', () => { const g = document.getElementById('gw'); if (typeof gwOpen === 'function' && g) { if (g.hidden) gwOpen(lwTv(sym)); g.classList.add('side-on'); setTimeout(() => { const q = document.getElementById('gwQ'); if (q) q.focus(); }, 80); } });
   $('.lw-rng', box).addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if (!b) return; const r = LW_RNG.find(x => x[0] === b.dataset.r);
     st.rng = r[0];
@@ -4614,7 +4699,8 @@ async function lwShow(box, sym, o) {
     lwDraw(box); return;
   }
   // gün içi verisi olmayanlarda (gram altın, enflasyon) gün içi periyotlar kapalı
-  const gi = await loadGI(sym);
+  const gi = /^C:/.test(sym) ? 1 : await loadGI(sym);
+  if (/^C:/.test(sym)) { clearInterval(box._bnT); box._bnT = setInterval(() => { if (!box.isConnected || box._bc !== st) { clearInterval(box._bnT); return; } lwLive(box); }, 20000); }
   if (box._bc !== st) return;
   st.noIntra = !gi;
   $$('.lw-iv [data-iv]', box).forEach(b => { if (lwIntra(b.dataset.iv) && !gi) { b.disabled = true; b.title = 'Bu sembol için gün içi veri yok'; } });
@@ -4623,6 +4709,7 @@ async function lwShow(box, sym, o) {
 }
 // TL fiyatlı semboller (hisse, endeks, fon) dolar olarak da gösterilebilir
 function lwIsTL(sym) {
+  if (/^[WC]:/.test(sym)) return false;
   if (/^FON:/.test(sym)) return true;
   if (/TRY|^TUFE$/.test(sym)) return false;
   return !!((mkt.brows || []).some(x => x.s === sym) || /^X[A-Z0-9]{2,5}$/.test(sym));
@@ -5289,8 +5376,11 @@ const E_CMP = [['FOREXCOM:SPXUSD', 'S&P 500'], ['FOREXCOM:NSXUSD', 'Nasdaq 100']
 let eCmpOn = new Set();
 function etfChart(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E'];
-  tv('eChart', 'advanced-chart', Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' },
-    eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {}));
+  const mk = () => Object.assign({ autosize: true, symbol: tvSym(r), interval: 'D', range: '12M', timezone: 'Europe/Istanbul', theme: THM(), style: eCmpOn.size ? '2' : '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' },
+    eCmpOn.size ? { compareSymbols: [...eCmpOn].map(s => ({ symbol: s, position: 'SameScale' })) } : {});
+  if (!eCmpOn.size) { chartInto('eChart', tvSym(r), mk); return; }
+  { const b = document.getElementById('eChart'); if (b && b._bc) { b._bcTok = (b._bcTok || 0) + 1; lwKill(b); b._bc = null; b.innerHTML = ''; delete b.dataset.tvOn; } }
+  tv('eChart', 'advanced-chart', mk());
 }
 const E_BENCH = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow Jones'], ['GLD', 'Altın'], ['SLV', 'Gümüş'], ['TLT', 'ABD uzun vadeli tahvil'], ['IBIT', 'Bitcoin']];
 async function etfReturns(sym) {

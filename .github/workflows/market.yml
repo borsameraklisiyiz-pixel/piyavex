@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'live, perf, both, bisthist, ushist ya da news'
+        description: 'live, perf, both, bisthist, ushist, whist ya da news'
         required: false
         default: 'both'
       limit:
@@ -78,6 +78,28 @@ jobs:
           git add -A
           git commit -q -m "Piyasa verisi $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" live
+      - name: Tek tip grafik için ABD ve dünya günlük geçmişi (wh dalı)
+        # günde bir kez ABD kapanışından sonra; dal yoksa ilk çalışmada; hata olursa canlı veri etkilenmez
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ inputs.mode }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHED" = "21 * * * *" ] || [ "$MODE" = "news" ]; then echo "atlandı"; exit 0; fi
+          have=0; git ls-remote --exit-code --heads origin wh >/dev/null 2>&1 && have=1
+          if [ "$have" = 1 ] && [ "$SCHED" != "37 22 * * 1-5" ] && [ "$MODE" != "whist" ]; then echo "wh güncel, atlandı"; exit 0; fi
+          mkdir -p wh
+          python3 -I scripts/market_data.py --world-hist wh --us-list data/us.json --minutes 25 || { echo "dünya geçmişi alınamadı"; exit 0; }
+          cd wh
+          git init -q -b wh
+          git config user.name "PIYAVEX veri"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Dünya günlük geçmişi $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${REPO}.git" wh
       - name: Gün içi grafik verisi (15 dakikalık mumlar; gi dalı)
         # seans içinde yarım saatte bir, seans dışında günde bir kez; hata olursa canlı veri etkilenmez
         continue-on-error: true
