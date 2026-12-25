@@ -4555,7 +4555,9 @@ function lwReg(key, sym) {
   lwNm[key] = { tv: sym, n: n || key.slice(2), us };
 }
 // TradingView sembolü için sitenin grafiği kullanılabiliyorsa anahtarı döner (veri yoksa null: TradingView grafiği açılır)
+var LW_ALL = false; // true: ABD, döviz, emtia ve kripto da sitenin grafiğinde açılır
 async function lwRoute(sym) {
+  if (!LW_ALL) return null;
   const wl = /^BINANCE:/.test(sym) ? null : await whList();
   const key = lwKeyOf(sym, wl); if (!key) return null;
   if (/^C:/.test(key) && !(await bnBars(key.slice(2), 'G'))) return null;
@@ -4970,6 +4972,7 @@ const LWD = [
   ['au', 'Yukarı ok (al işareti)', '<path d="M12 4l6 8h-4v8h-4v-8H6z"/>'],
   ['ad', 'Aşağı ok (sat işareti)', '<path d="M12 20l6-8h-4V4h-4v8H6z"/>'],
   0,
+  ['zm', 'Yakınlaştır (Shift ile uzaklaştır)', '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>'],
   ['ms', 'Ölçüm: fiyat ve tarih farkı', '<path d="M3.5 16.5L16.5 3.5l4 4L7.5 20.5z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'],
   0,
   ['mag', 'Mıknatıs: noktayı mumun açılış / yüksek / düşük / kapanışına yapıştırır', '<path d="M6 3.5v8.5a6 6 0 0 0 12 0V3.5h-3.5v8.5a2.5 2.5 0 0 1-5 0V3.5z"/><path d="M6 7.5h3.5M14.5 7.5H18"/>'],
@@ -4979,7 +4982,37 @@ const LWD = [
 ];
 const LWD_ONE = new Set(['hl', 'hr', 'vl', 'tx', 'au', 'ad']);
 const LWD_FIB = [[0, '#787b86'], [0.236, '#f23645'], [0.382, '#ff9800'], [0.5, '#4caf50'], [0.618, '#089981'], [0.786, '#00bcd4'], [1, '#787b86']];
-const lwdBar = () => `<div class="lw-draw" role="toolbar" aria-label="Çizim araçları">${LWD.map(x => x ? `<button type="button" data-d="${x[0]}" title="${x[1]}" aria-label="${x[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg></button>` : '<i></i>').join('')}</div>`;
+const LWD_I = {}; LWD.forEach(x => { if (x) LWD_I[x[0]] = x; });
+// gruplar: simgenin yanındaki oka basınca gruptaki diğer araçlar açılır; son seçilen araç simgede kalır
+const LWD_G = [['cur', 'İmleç', ['cur']], 0, ['ln', 'Çizgiler', ['tr', 'ray', 'xl', 'hl', 'hr', 'vl', 'arr']], ['ch', 'Kanal ve Fibonacci', ['ch', 'fib']], ['sh', 'Şekiller ve fırça', ['br', 'rc', 'el']], ['tx', 'Metin', ['tx']], ['mk', 'Al / sat işaretleri', ['au', 'ad']], 0,
+  ['ms', 'Ölçüm', ['ms']], ['zm', 'Yakınlaştır', ['zm']], 0, ['mag'], ['lock'], ['eye'], 0, ['del']];
+const lwdIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${LWD_I[k][2]}</svg>`;
+const lwdBar = () => {
+  const sel = store.get('pvx.lwdG', {}) || {};
+  return `<div class="lw-draw" role="toolbar" aria-label="Çizim araçları">${LWD_G.map(g => {
+    if (!g) return '<i></i>';
+    const [id, , L] = g;
+    if (!L) { const x = LWD_I[id]; return `<span class="lwd-g"><button type="button" data-d="${id}" title="${x[1]}" aria-label="${x[1]}">${lwdIco(id)}</button></span>`; }
+    const k = L.includes(sel[id]) ? sel[id] : L[0], x = LWD_I[k];
+    return `<span class="lwd-g"><button type="button" data-d="${k}" data-g="${id}" title="${x[1]}" aria-label="${x[1]}">${lwdIco(k)}</button>${L.length > 1 ? `<button type="button" class="lwd-more" data-gm="${id}" title="${esc(g[1])}: diğer araçlar" aria-label="${esc(g[1])}: diğer araçlar" aria-haspopup="true"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M2 2l4 4-4 4"/></svg></button>` : ''}</span>`;
+  }).join('')}</div>`;
+};
+function lwdFly(box, bar, id, btn) {
+  const old = document.querySelector('.lwd-fly'); if (old) { const same = old.dataset.g === id; old.remove(); if (same) return; }
+  const g = LWD_G.find(x => x && x[0] === id); if (!g) return;
+  const D = box._dw, f = document.createElement('div'); f.className = 'lwd-fly'; f.dataset.g = id; f.setAttribute('role', 'menu');
+  f.innerHTML = `<b>${esc(g[1])}</b>` + g[2].map(k => `<button type="button" role="menuitem" data-fk="${k}" class="${D && D.tool === k ? 'on' : ''}">${lwdIco(k)}<span>${esc(LWD_I[k][1])}</span></button>`).join('');
+  document.body.appendChild(f);
+  const r = btn.getBoundingClientRect(), fh = f.offsetHeight;
+  f.style.left = Math.min(innerWidth - f.offsetWidth - 6, r.right + 6) + 'px'; f.style.top = Math.max(6, Math.min(innerHeight - fh - 6, r.top - 8)) + 'px';
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-fk]'); if (!b) return; const k = b.dataset.fk;
+    const sel = store.get('pvx.lwdG', {}) || {}; sel[id] = k; store.set('pvx.lwdG', sel);
+    const mb = bar.querySelector(`[data-g="${id}"]`); if (mb) { mb.dataset.d = k; mb.title = LWD_I[k][1]; mb.setAttribute('aria-label', LWD_I[k][1]); mb.innerHTML = lwdIco(k); }
+    f.remove(); if (D && D.tool !== k && mb) mb.click(); else if (D && mb) { D.setTool(k); }
+  });
+  setTimeout(() => document.addEventListener('pointerdown', function cl(e) { if (!f.contains(e.target) && !e.target.closest('[data-gm]')) { f.remove(); document.removeEventListener('pointerdown', cl); } }), 0);
+}
 function lwdStep(b) { const n = b.length; if (n < 2) return 86400; const d = []; for (let i = Math.max(1, n - 12); i < n; i++) d.push(b[i].time - b[i - 1].time); d.sort((x, y) => x - y); return d[d.length >> 1] || 86400; }
 function lwdT2L(b, t) {
   const n = b.length; if (!n) return 0;
@@ -5035,7 +5068,9 @@ function lwdSetup(box, sym) {
   D.setTool = setTool; D.save = save;
   paint();
   bar.addEventListener('click', e => {
+    const gm = e.target.closest('[data-gm]'); if (gm) { lwdFly(box, bar, gm.dataset.gm, gm); return; }
     const b = e.target.closest('[data-d]'); if (!b) return; const k = b.dataset.d;
+    if (k === 'zm') { const L = box._lw; if (L && L.chart) { const ts = L.chart.timeScale(), r = ts.getVisibleLogicalRange(); if (r) { const w = r.to - r.from, nw = e.shiftKey ? w * 2 : Math.max(10, w / 2); ts.setVisibleLogicalRange({ from: r.to - nw, to: r.to }); } } return; }
     if (k === 'mag') { D.mag = !D.mag; opt(); paint(); return; }
     if (k === 'lock') { D.lock = !D.lock; D.sel = -1; opt(); paint(); lwdRender(box); return; }
     if (k === 'eye') { D.hide = !D.hide; opt(); paint(); lwdRender(box); return; }
