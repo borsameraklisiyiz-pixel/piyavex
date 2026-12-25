@@ -120,11 +120,15 @@ const TVX_IV = [['1', '1 dk'], ['5', '5 dk'], ['15', '15 dk'], ['30', '30 dk'], 
 const TVX_STY = [['1', 'Mum'], ['9', 'İçi boş mum'], ['8', 'Heikin Ashi'], ['0', 'Çubuk'], ['2', 'Çizgi'], ['3', 'Alan']];
 // TradingView grafiğine ayarla verilen göstergeler: grafiğin kendi menüsündeki 2 gösterge sınırına takılmaz
 const TVX_ST = [
+  ['Para girişi / çıkışı (hacim akışı)', [['MF', 'MFI (para akışı endeksi)'], ['CMF', 'Chaikin para akışı (CMF)'], ['ACCD', 'Biriktirme / dağıtım (A/D)'], ['OBV', 'OBV (denge hacmi)'],
+    ['PriceVolumeTrend', 'Fiyat-hacim trendi (PVT)'], ['EFI', 'Elder kuvvet endeksi'], ['ChaikinOscillator', 'Chaikin osilatörü'], ['EaseOfMovement', 'Hareket kolaylığı (EOM)']]],
   ['Trend ve bantlar', [['BB', 'Bollinger bantları'], ['IchimokuCloud', 'Ichimoku bulutu'], ['PSAR', 'Parabolic SAR'], ['VWAP', 'VWAP (hacim ağırlıklı ortalama)'],
-    ['PivotPointsStandard', 'Pivot noktaları'], ['LinearRegression', 'Doğrusal regresyon kanalı'], ['ZigZag', 'ZigZag'], ['MAWeighted', 'WMA (ağırlıklı ortalama)'], ['hullMA', 'Hull ortalaması']]],
-  ['Osilatörler', [['RSI', 'RSI'], ['MACD', 'MACD'], ['Stochastic', 'Stokastik'], ['StochasticRSI', 'Stokastik RSI'], ['CCI', 'CCI'], ['DM', 'DMI / ADX'],
-    ['AwesomeOscillator', 'Awesome Oscillator'], ['ROC', 'ROC (değişim hızı)'], ['UltimateOsc', 'Ultimate Oscillator'], ['AROON', 'Aroon'], ['KST', 'KST']]],
-  ['Hacim ve oynaklık', [['ATR', 'ATR (ortalama gerçek aralık)'], ['OBV', 'OBV (denge hacmi)'], ['EaseOfMovement', 'Hareket kolaylığı (EOM)'], ['ChaikinOscillator', 'Chaikin osilatörü']]]
+    ['PivotPointsStandard', 'Pivot noktaları'], ['LinearRegression', 'Doğrusal regresyon kanalı'], ['DONCH', 'Donchian kanalı'], ['VSTOP', 'Oynaklık stopu (VStop)'], ['WilliamsAlligator', 'Williams Alligator'], ['ZigZag', 'ZigZag']]],
+  ['Ortalamalar', [['MAWeighted', 'WMA (ağırlıklı ortalama)'], ['hullMA', 'Hull ortalaması'], ['DoubleEMA', 'DEMA (çift üssel)'], ['TripleEMA', 'TEMA (üçlü üssel)'], ['MAVolumeWeighted', 'VWMA (hacim ağırlıklı)']]],
+  ['Osilatörler', [['RSI', 'RSI'], ['MACD', 'MACD'], ['Stochastic', 'Stokastik'], ['StochasticRSI', 'Stokastik RSI'], ['CCI', 'CCI'], ['DM', 'DMI / ADX'], ['WilliamR', 'Williams %R'], ['MOM', 'Momentum'],
+    ['AwesomeOscillator', 'Awesome Oscillator'], ['ROC', 'ROC (değişim hızı)'], ['UltimateOsc', 'Ultimate Oscillator'], ['AROON', 'Aroon'], ['KST', 'KST'], ['Trix', 'TRIX'], ['PriceOsc', 'PPO (yüzde fiyat osilatörü)'],
+    ['DetrendedPriceOscillator', 'DPO (trendden arındırılmış)'], ['CRSI', 'Connors RSI'], ['SMIErgodicIndicator', 'SMI Ergodic'], ['ChoppinessIndex', 'Choppiness (yatay piyasa)']]],
+  ['Oynaklık', [['ATR', 'ATR (ortalama gerçek aralık)'], ['HV', 'Tarihsel oynaklık'], ['VolatilityIndex', 'Göreceli oynaklık endeksi (RVI)'], ['BollingerBandsWidth', 'Bollinger bant genişliği'], ['BollingerBandsR', 'Bollinger %B']]]
 ];
 function tvxCfg(cfg) {
   const s = bcSet(), I = store.get('pvx.bcInd', []) || [], col = k => (bcIndOf(k) || [0, 0, '#2563eb'])[2];
@@ -903,7 +907,8 @@ const usQuote = {};     // Finnhub önbelleği: sym -> {c, dp, t}
 async function loadUS() {
   try {
     let rows = window.PVX_US;
-    if (!rows) { const r = await fetch('data/us.json'); rows = await r.json(); }
+    for (let i = 0; !rows && i < 3; i++) { try { const r = await fetchT('data/us.json' + (i ? '?r=' + i : ''), 25000); if (r.ok) rows = await r.json(); } catch { /* yeniden dene */ } }
+    if (!rows) throw new Error('us');
     const rank = s => { const i = POP_ETF.indexOf(s); return i < 0 ? 1e6 : i; };
     us.data = rows.map(r => r).sort((a, b) => (b[5] - a[5]) || (rank(a[0]) - rank(b[0])) || a[0].localeCompare(b[0]));
     us.data.forEach(r => us.bySym.set(r[0], r));
@@ -929,6 +934,7 @@ function usFiltered() {
   return list;
 }
 function renderUS() {
+  if (!us.data.length) { $('#uCount').textContent = 'Hisse ve ETF listesi yükleniyor…'; $('#uRows').innerHTML = ''; return; }
   const list = usFiltered();
   $('#uCount').textContent = `${F[0].format(list.length)} sonuç · toplam ${F[0].format(us.data.length)} hisse ve ETF`;
   $('#uRows').innerHTML = list.length ? list.slice(0, us.limit).map(r => {
@@ -989,7 +995,6 @@ function selectUS(sym, scroll) {
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
   symNews('tvDetNews', r, 'compact');
-  secFilings(r);
   $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
   if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
 }
@@ -2586,7 +2591,59 @@ const BV_PRE = [
   ['hafta', 'Bir haftadır artıda', 'Son 5 işlem günü üst üste artı kapanış', 'sig', { upd: '5-1e9' }, ['upd', -1]],
   ['ustun', 'Tüm ortalamaların üstünde', 'Fiyat bütün EMA ve SMA’ların üstünde', 'sig', { mall: '100-100' }, ['r5', -1]],
   ['altin', 'Altın kesişim', 'SMA 50, son 20 günde SMA 200’ü yukarı kesti', 'sig', { x50_200: '0-20' }, ['x50_200', 1]],
+  ['mom', 'Hacimli momentum', 'Fiyat EMA 20’nin üstünde, RSI 50–70, hacim ortalamanın 1,2 katından fazla', 'tek', { e20: '0-1e9', rsi: '50-70', rv: '1.2-1e9' }, ['rv', -1], ['ch', 'rsi', 'rv', 'e20', 'per', 'cap']],
+  ['sirali', 'Sıralı ortalamalar', 'EMA 20 > EMA 50 > EMA 200 ve RSI 50–70: düzenli yükselen trend', 'sig', { eord2: '1-1', rsi: '50-70' }, ['r5', -1], ['ch', 'r5', 'rsi', 'd50', 'd200', 'cap']],
+  ['guclu', 'Güçlü trend, hacimli gün', 'Fiyat 50 günlüğün %10 üstünde, bugün artıda ve hacim 1,5 kat', 'tek', { d50: '10-1e9', ch: '0-1e9', rv: '1.5-1e9' }, ['rv', -1], ['ch', 'd50', 'rv', 'rsi', 'per', 'cap']],
+  ['akilli', 'Hacimle gelen alım', 'Hacim ortalamanın 2 katından fazla ve fiyat %2’den fazla artıda', 'pv', { rv: '2-1e9', ch: '2-1e9' }, ['rv', -1], ['ch', 'rv', 'vol', 'tv', 'rsi', 'cap']],
+  ['kirilim', '52 hafta zirvesi kırılımı', 'Yıllık zirvenin %1 yakınında ya da üstünde, hacim 1,5 kat', 'tek', { h52d: '-1-1e9', rv: '1.5-1e9' }, ['rv', -1], ['ch', 'h52d', 'rv', 'p1y', 'cap']],
+  ['sert', 'Günün sert yükselenleri', 'Bugün %5’ten fazla artıda ve hacim 2 kat', 'pv', { ch: '5-1e9', rv: '2-1e9' }, ['ch', -1], ['ch', 'rv', 'vol', 'tv', 'rsi', 'cap']],
+  ['kisa', 'Kısa vadeli dönüş sinyali', 'EMA 5 bugün EMA 13’ü yukarı kesti', 'sig', { x5_13: '0-0' }, ['rv', -1], ['ch', 'x5_13', 'rv', 'rsi', 'cap']],
+  ['hdon', 'Haftalık trend dönüşü', 'EMA 9, son 5 günde EMA 21’i yukarı kesti', 'sig', { x9_21: '0-5' }, ['x9_21', 1], ['ch', 'x9_21', 'r5', 'rsi', 'cap']],
+  ['dipdon', 'Dipten dönüş', 'Yıllık dibin %10 yakınında ve bugün %1’den fazla artıda', 'tek', { l52d: '-1e9-10', ch: '1-1e9' }, ['ch', -1], ['ch', 'l52d', 'rsi', 'rv', 'cap']],
+  ['destek', '200 günlük ortalama desteği', 'Fiyat 200 günlüğün %0–3 üstünde ve bugün artıda', 'tek', { d200: '0-3', ch: '0-1e9' }, ['d200', 1], ['ch', 'd200', 'd50', 'rsi', 'cap']],
+  ['olum', 'Ölüm kesişimi', 'SMA 50, son 20 günde SMA 200’ü aşağı kesti', 'sig', { x50_200: '-20.5--0.1' }, ['x50_200', -1], ['ch', 'x50_200', 'd200', 'rsi', 'cap']],
+  ['dushafta', 'Bir haftadır düşüşte', 'Son 5 işlem günü üst üste eksi kapanış', 'sig', { dnd: '5-1e9' }, ['dnd', -1], ['ch', 'dnd', 'r5', 'rsi', 'cap']],
 ];
+/* hazır taramalar ekranı: kategorili kartlar, eşleşen hisse sayısı, tıklayınca tarayıcıda açılır */
+const HT_GRP = [
+  ['Trend ve momentum', ['mom', 'sirali', 'guclu', 'akilli', 'tal', 'altin', 'kirilim', 'ustun']],
+  ['Gün içi ve kısa vade', ['sert', 'rvol', 'kisa', 'hdon', 'ema', 'hafta']],
+  ['Dip, dönüş ve zayıflık', ['asat', 'dipdon', 'destek', 'olum', 'dushafta']]
+];
+const HT_IC = { mom: '⚡', sirali: '⭐', guclu: '🚀', akilli: '💰', tal: '🏄', altin: '✨', kirilim: '📈', ustun: '🏔️', sert: '🔥', rvol: '📊', kisa: '↗️', hdon: '🔄', ema: '〽️', hafta: '📅', asat: '🌙', dipdon: '🪃', destek: '🛡️', olum: '📉', dushafta: '🔻' };
+var ht = { m: 'bist' };
+function htCount(p, m) {
+  const rows = (m === 'bist' ? mkt.brows : mkt.rows) || [];
+  if (!rows.length) return null;
+  const f = typeof p[4] === 'function' ? p[4](m) : p[4];
+  let n = 0;
+  for (const x of rows) { if (x.t !== 'H') continue; let ok = true; for (const [k, spec] of Object.entries(f)) { if (k === 'sec' ? !spec.split('|').includes(x.sec) : !inRange(bvVal(x, k), spec)) { ok = false; break; } } if (ok) n++; }
+  return n;
+}
+function htHas(p, m) {
+  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H'); if (!rows.length) return true;
+  const f = typeof p[4] === 'function' ? p[4](m) : p[4];
+  return Object.keys(f).every(k => k === 'sec' || rows.some(x => bvVal(x, k) != null));
+}
+function htRender() {
+  const box = $('#htG'); if (!box) return;
+  $$('#htM button').forEach(b => b.classList.toggle('on', b.dataset.m === ht.m));
+  box.innerHTML = HT_GRP.map(([g, ids]) => {
+    const ps = ids.map(id => BV_PRE.find(p => p[0] === id)).filter(p => p && htHas(p, ht.m));
+    if (!ps.length) return '';
+    return `<div class="ht-grp"><h3>${esc(g)} <small>${ps.length}</small></h3><div class="ht-cards">${ps.map(p => { const n = htCount(p, ht.m); return `<button type="button" class="ht-card" data-ht="${p[0]}"><i aria-hidden="true">${HT_IC[p[0]] || '🔎'}</i><span><b>${esc(p[1])}</b><small>${esc(p[2])}</small></span><em class="${n ? '' : 'z'}">${n == null ? '…' : F[0].format(n)}<small>hisse</small></em></button>`; }).join('')}</div></div>`;
+  }).join('') + (ht.m === 'us' && HT_GRP.some(g => g[1].some(id => { const p = BV_PRE.find(q => q[0] === id); return p && !htHas(p, 'us'); })) ? '<p class="note">ABD hisselerinde RSI ve hareketli ortalama verisi olmadığı için yalnızca fiyat ve hacme dayalı taramalar gösteriliyor.</p>' : '');
+}
+$('#htM').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b) return; ht.m = b.dataset.m; if (ht.m === 'us' && typeof loadLive === 'function') { try { loadLive(); } catch { /* sonra */ } } htRender(); });
+$('#htG').addEventListener('click', e => {
+  const b = e.target.closest('[data-ht]'); if (!b) return;
+  const id = b.dataset.ht, m = ht.m;
+  try { setArea(m === 'bist' ? 'bist' : 'us', { keepChart: true }); } catch { /* yok */ }
+  bvStart(); setMkt(m); bv.tab = 'S'; bvPreset(id);
+  setTimeout(() => $('#borsa').scrollIntoView({ behavior: 'smooth' }), 60);
+});
+document.addEventListener('pvx:live', () => { if (!$('#taramalar').hidden && $('#taramalar').offsetHeight) htRender(); });
+{ const iv = setInterval(() => { const k = $('#taramalar'); if (k && k.offsetHeight > 0) { clearInterval(iv); try { bvStart(); } catch { /* yok */ } htRender(); let c = 0; const t = setInterval(() => { htRender(); if (++c > 12 || (mkt.brows && mkt.brows.length && mkt.rows && mkt.rows.length)) clearInterval(t); }, 2500); } }, 800); }
 const PRE_MAIN = 6;
 const preF = p => typeof p[4] === 'function' ? p[4](bv.m) : p[4];
 const preS = p => typeof p[5] === 'function' ? p[5](bv.m) : p[5];
@@ -6008,6 +6065,7 @@ $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data
 /* ---- sade ana sayfa: ikinci plandaki bölümler kapalı durur, "Araçlar" kartlarından ya da menüden açılır ---- */
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
+  ['taramalar', '🔎', 'Hazır taramalar', 'Momentum, altın kesişim, 52 hafta kırılımı… tek tıkla'],
   ['kap', '📢', 'KAP ve SPK', 'Şirket bildirimleri, SPK onayları, sermaye artırımı, birleşme'],
   ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
   ['bist-karsilastir', '⚖️', 'Hisse karşılaştır', 'Borsa İstanbul hisse, endeks ve fonlarını yan yana'],

@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=83242901">
+<link rel="stylesheet" href="css/style.css?v=687db337">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -562,6 +562,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div id="blBody"><div class="panel"><p class="note">Bilanço verileri yükleniyor…</p></div></div>
     <p class="note" id="blNote"></p>
+  </div>
+</section>
+
+<section class="band cz" id="taramalar" data-area="bist us etf fon kripto forex">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Hazır taramalar</h2>
+      <p>Tek tıkla teknik tarama: trend, momentum, hacim, kesişimler ve dipten dönüşler. Kartın sağındaki sayı, koşulu şu anda tutan hisse sayısıdır; karta basınca liste tarayıcıda açılır, koşulları oradan değiştirebilirsiniz.</p>
+    </div>
+    <div class="seg2 ht-m" id="htM" role="group" aria-label="Borsa"><button type="button" data-m="bist" class="on">Borsa İstanbul</button><button type="button" data-m="us">ABD borsası</button></div>
+    <div id="htG"><p class="note">Yükleniyor…</p></div>
+    <p class="note">Veriler gecikmelidir (Borsa İstanbul yaklaşık 15 dk). Göstergeler günlük verilerle hesaplanır. Yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
@@ -1268,6 +1280,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=86c2062f"></script>
+<script src="js/app.min.js?v=fcbf140f"></script>
 </body>
 </html>
