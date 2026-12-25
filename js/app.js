@@ -4676,6 +4676,23 @@ async function lwDraw(box) {
       const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: !!o2.leg && !o2.dots, priceLineVisible: false, visible: !lwHid(o2.k) });
       s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
     }
+    // Parabolic SAR ve SuperTrend dönüşlerinde mumun altına AL, üstüne SAT işareti
+    try {
+      const mk = [];
+      for (const o2 of ind.ov) {
+        const v = o2.v;
+        if (o2.k === 'psar') for (let i = 1; i < bars.length; i++) {
+          if (v[i] == null || v[i - 1] == null || bars[i].close == null || bars[i - 1].close == null) continue;
+          const b0 = v[i - 1] < bars[i - 1].close, b1 = v[i] < bars[i].close;
+          if (b1 && !b0) mk.push({ time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' });
+          else if (!b1 && b0) mk.push({ time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
+        }
+        if (o2.k === 'st') for (let i = 1; i < bars.length; i++) {
+          if (v[i] != null && v[i - 1] == null) mk.push(o2.col === 'var(--up)' ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
+        }
+      }
+      if (mk.length && LWC.createSeriesMarkers && main) { const seen = new Set(); LWC.createSeriesMarkers(main, mk.sort((a, b) => a.time - b.time).filter(m => { const k = m.time + m.text; if (seen.has(k)) return false; seen.add(k); return true; })); }
+    } catch { /* işaret çizilemedi */ }
     ind.panes.forEach((p, j) => {
       const pi = j + 1, ss = [];
       if (p.hist) {
@@ -4763,6 +4780,30 @@ function lwdSetup(box, sym) {
   D.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); D.svg.setAttribute('class', 'lw-svg');
   D.cap = document.createElement('div'); D.cap.className = 'lw-cap';
   plot.append(D.svg, D.cap);
+  // çizimin üstüne gelince / seçilince küçük araç çubuğu: kaydır, kopyala, sil
+  D.tb = document.createElement('div'); D.tb.className = 'lw-tb'; D.tb.hidden = true;
+  D.tb.innerHTML = '<button type="button" data-tb="l" title="Bir mum sola (Shift: 10 mum)">◀</button><button type="button" data-tb="r" title="Bir mum sağa (Shift: 10 mum)">▶</button><button type="button" data-tb="u" title="Yukarı">▲</button><button type="button" data-tb="d" title="Aşağı">▼</button><button type="button" data-tb="c" title="Kopyala">⧉</button><button type="button" data-tb="x" class="del" title="Sil">🗑</button>';
+  plot.append(D.tb); D.hov = -1;
+  D.svg.addEventListener('pointerover', e => { const g = e.target.closest('[data-i]'); if (g && !D.lock && D.hov !== +g.dataset.i) { D.hov = +g.dataset.i; clearTimeout(D.hovT); lwdTb(box); } });
+  D.svg.addEventListener('pointerout', e => { if (!e.target.closest('[data-i]')) return; clearTimeout(D.hovT); D.hovT = setTimeout(() => { D.hov = -1; lwdTb(box); }, 900); });
+  D.tb.addEventListener('pointerenter', () => clearTimeout(D.hovT));
+  D.tb.addEventListener('pointerleave', () => { clearTimeout(D.hovT); D.hovT = setTimeout(() => { D.hov = -1; lwdTb(box); }, 600); });
+  D.tb.addEventListener('pointerdown', e => e.stopPropagation());
+  D.tb.addEventListener('click', e => {
+    const b = e.target.closest('[data-tb]'); if (!b) return; e.stopPropagation();
+    const i = D.tb._i, sh = D.list[i], L = box._lw; if (!sh || !L || !L.bars) return;
+    const k = b.dataset.tb, n = e.shiftKey ? 10 : 1;
+    if (k === 'x') { D.list.splice(i, 1); D.sel = -1; D.hov = -1; save(); lwdRender(box); return; }
+    if (k === 'c') { const cp = JSON.parse(JSON.stringify(sh)); const dl = Math.max(3, Math.round((L.chart.timeScale().getVisibleLogicalRange() || { to: 30, from: 0 }).to - (L.chart.timeScale().getVisibleLogicalRange() || { from: 0 }).from) / 20);
+      for (const z of ['a', 'b']) if (cp[z]) cp[z].t = lwdL2T(L.bars, lwdT2L(L.bars, cp[z].t) + dl);
+      D.list.push(cp); D.sel = D.list.length - 1; save(); lwdRender(box); return; }
+    const rg = L.main.coordinateToPrice(0), rg2 = L.main.coordinateToPrice(40), dp = (rg != null && rg2 != null ? Math.abs(rg - rg2) : 0) * n / 4;
+    for (const z of ['a', 'b']) if (sh[z]) {
+      if (k === 'l' || k === 'r') sh[z].t = lwdL2T(L.bars, lwdT2L(L.bars, sh[z].t) + (k === 'l' ? -n : n));
+      else sh[z].p += k === 'u' ? dp : -dp;
+    }
+    D.sel = i; save(); lwdRender(box);
+  });
   const save = () => { store.set(key(), D.list.slice(-80)); };
   const opt = () => store.set('pvx.drwO', { mag: D.mag, lock: D.lock, hide: D.hide });
   const bar = $('.lw-draw', box);
@@ -4895,6 +4936,20 @@ function lwdRender(box) {
   D.list.forEach((sh, i) => { h += one(sh, i, i === D.sel && !D.lock); });
   if (D.draft) h += one(D.draft, -1, false);
   D.svg.innerHTML = h + '</g>';
+  lwdTb(box);
+}
+function lwdTb(box) {
+  const D = box._dw; if (!D || !D.tb) return;
+  const i = D.sel >= 0 ? D.sel : D.hov;
+  const g = i >= 0 && !D.lock && !D.hide && !D.draft ? D.svg.querySelector(`g[data-i="${i}"]`) : null;
+  if (!g) { D.tb.hidden = true; return; }
+  let bb; try { bb = g.getBBox(); } catch { D.tb.hidden = true; return; }
+  const W = D.svg.clientWidth || 600, H = D.svg.clientHeight || 300;
+  D.tb._i = i; D.tb.hidden = false;
+  const tw = D.tb.offsetWidth || 190, th = D.tb.offsetHeight || 32;
+  let x = Math.max(4, Math.min(W - tw - 4, bb.x + bb.width / 2 - tw / 2)), y = bb.y - th - 8;
+  if (y < 4) y = Math.min(H - th - 4, bb.y + bb.height + 8);
+  D.tb.style.left = x + 'px'; D.tb.style.top = Math.max(4, y) + 'px';
 }
 document.addEventListener('keydown', e => {
   if (e.key !== 'Delete' && e.key !== 'Backspace') return;
