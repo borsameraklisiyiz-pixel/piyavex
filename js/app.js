@@ -1401,12 +1401,18 @@ const SAMPLE = [
   { id: 3, kind: 'stock', sym: 'NVDA', qty: 15, cost: 118, px: null, sample: true },
   { id: 4, kind: 'stock', sym: 'AAPL', qty: 10, cost: 195, px: null, sample: true }
 ];
-let pf = store.get('pvx.pf', null) || SAMPLE;
+// birden çok portföy: liste pvx.pfs; ilk portföy eski anahtarda (pvx.pf) kalır, diğerleri pvx.pf.<id>
+let pfs = store.get('pvx.pfs', null);
+if (!pfs || !Array.isArray(pfs.L) || !pfs.L.length) pfs = { act: 'p1', L: [{ id: 'p1', ad: 'Portföyüm' }] };
+if (!pfs.L.some(x => x.id === pfs.act)) pfs.act = pfs.L[0].id;
+const pfKey = id => id === 'p1' ? 'pvx.pf' : 'pvx.pf.' + id;
+const pfLoad = id => store.get(pfKey(id), null) || (id === 'p1' ? SAMPLE : []);
+let pf = pfLoad(pfs.act);
 let cur = store.get('pvx.cur', 'USD');
 let editId = null, lastDeleted = null;
 const stockPx = {}, extraPx = {};
 const PAL = ['#2962ff', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#142a6b'];
-const save = () => store.set('pvx.pf', pf);
+const save = () => store.set(pfKey(pfs.act), pf);
 const isTry = h => h.kind === 'bist' || h.kind === 'fon';
 const mq = () => { try { return mkt; } catch { return null; } };   // piyasa verisi (sayfa açılırken henüz tanımlı değil)
 const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon' };
@@ -1499,6 +1505,48 @@ form.addEventListener('submit', e => {
   save(); resetForm(); refreshPrices(); renderPortfolio();
 });
 $('#fCancel').addEventListener('click', () => { resetForm(); $('#fMsg').textContent = ''; });
+
+/* portföy sekmeleri: yeni, yeniden adlandır, sil; tüm portföylerin özeti */
+function pfTabsRender() {
+  const T = $('#pfTabs'); if (!T) return;
+  T.innerHTML = pfs.L.map(x => `<button type="button" role="tab" aria-selected="${x.id === pfs.act}" class="${x.id === pfs.act ? 'on' : ''}" data-pfid="${esc(x.id)}">${esc(x.ad)}</button>`).join('') + '<button type="button" class="pf-new" data-pfnew="1">+ Yeni portföy</button>';
+  $('#pfActs').innerHTML = `<button type="button" class="btn ghost-d small" data-pfren="1">Adını değiştir</button>${pfs.L.length > 1 ? '<button type="button" class="btn ghost-d small" data-pfdel="1">Portföyü sil</button>' : ''}`;
+  const S = $('#pfSum');
+  if (pfs.L.length < 2) { S.hidden = true; return; }
+  const val = H => { let v = 0, c = 0, ok = true; for (const h of H) { const p = priceOf(h); const a = toUsd(h, p == null ? null : p * h.qty), b = toUsd(h, h.cost * h.qty); if (a == null) ok = false; else v += a; if (b != null) c += b; } return { v, c, ok }; };
+  const R = pfs.L.map(x => ({ x, ...val(x.id === pfs.act ? pf : pfLoad(x.id)) }));
+  const tv = R.reduce((a, r) => a + r.v, 0), tc = R.reduce((a, r) => a + r.c, 0);
+  const fm = v => cur === 'TRY' && usdtry ? '₺' + F[0].format(v * usdtry) : '$' + F[0].format(v);
+  const plS = (v, c) => c > 0 ? `<em class="${v >= c ? 'up-t' : 'down-t'}">${v >= c ? '+' : ''}${F[1].format((v / c - 1) * 100)}%</em>` : '';
+  S.hidden = false;
+  S.innerHTML = `<div class="pf-sc all"><small>Tüm portföyler</small><b>${R.every(r => r.ok) || tv ? fm(tv) : '—'}</b>${R.every(r => r.ok) ? plS(tv, tc) : ''}</div>` + R.map(r => `<button type="button" class="pf-sc${r.x.id === pfs.act ? ' on' : ''}" data-pfid="${esc(r.x.id)}"><small>${esc(r.x.ad)}</small><b>${!r.ok && !r.v ? '—' : fm(r.v) + (r.ok ? '' : '*')}</b>${r.ok ? plS(r.v, r.c) : ''}</button>`).join('');
+}
+function pfSwitch(id) {
+  if (id === pfs.act || !pfs.L.some(x => x.id === id)) return;
+  save(); pfs.act = id; store.set('pvx.pfs', pfs);
+  pf = pfLoad(id); editId = null; lastDeleted = null;
+  const u = $('#pfUndo'); if (u) u.hidden = true;
+  renderPortfolio(); pfTabsRender();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-pfid],[data-pfnew],[data-pfren],[data-pfdel]'); if (!t || !t.closest('#portfoy')) return;
+  if (t.dataset.pfid) { pfSwitch(t.dataset.pfid); return; }
+  if (t.dataset.pfnew) {
+    const ad = (prompt('Yeni portföyün adı:', 'Portföy ' + (pfs.L.length + 1)) || '').trim().slice(0, 30); if (!ad) return;
+    const id = 'p' + Date.now().toString(36); pfs.L.push({ id, ad }); store.set(pfKey(id), []); store.set('pvx.pfs', pfs); pfSwitch(id); pfTabsRender(); return;
+  }
+  const me = pfs.L.find(x => x.id === pfs.act);
+  if (t.dataset.pfren && me) { const ad = (prompt('Portföyün yeni adı:', me.ad) || '').trim().slice(0, 30); if (ad) { me.ad = ad; store.set('pvx.pfs', pfs); pfTabsRender(); } return; }
+  if (t.dataset.pfdel && me && pfs.L.length > 1) {
+    if (!confirm(`“${me.ad}” portföyü ve içindeki ${pf.length} varlık silinsin mi?`)) return;
+    try { localStorage.removeItem(pfKey(me.id)); } catch { /* yok */ }
+    if (me.id === 'p1') { const nx = pfs.L.find(x => x.id !== 'p1'); store.set('pvx.pf', pfLoad(nx.id)); try { localStorage.removeItem(pfKey(nx.id)); } catch { /* yok */ } nx.id = 'p1'; pfs.L = pfs.L.filter(x => x !== me); pfs.act = 'p1'; pf = pfLoad('p1'); }
+    else { pfs.L = pfs.L.filter(x => x !== me); pfs.act = pfs.L[0].id; pf = pfLoad(pfs.act); }
+    store.set('pvx.pfs', pfs); editId = null; renderPortfolio(); pfTabsRender();
+  }
+});
+pfTabsRender();
+setInterval(() => { const s0 = $('#portfoy'); if (s0 && s0.classList.contains('open') && pfs.L.length > 1) pfTabsRender(); }, 5000);
 $('#pfRows').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
   if (ed) {
