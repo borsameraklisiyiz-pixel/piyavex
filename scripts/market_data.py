@@ -1091,11 +1091,85 @@ def perf(out, q, minutes):
     print('performans:', len(a), 'sembol', file=sys.stderr)
 
 
+# Strateji testi için ABD hisse ve ETF geçmişi (Yahoo Finance; bölünmeye göre düzeltilmiş): uh/SEMBOL.json
+US_HIST = ('AAPL MSFT NVDA AMZN GOOGL META TSLA AVGO BRK-B JPM LLY V UNH XOM MA COST HD PG JNJ WMT NFLX ABBV BAC CRM ORCL KO CVX MRK AMD PEP '
+           'ADBE TMO LIN ACN MCD CSCO ABT WFC DIS INTU QCOM IBM GE CAT TXN AMGN VZ PFE NOW ISRG UBER PM GS MS SPGI HON UNP RTX LOW BKNG '
+           'AMAT NKE T BA ELV DE LMT SBUX MU INTC PANW PLTR SNOW SHOP PYPL COIN MSTR ARM SMCI ANET CRWD ABNB MRNA RIVN LCID SOFI HOOD NIO BABA '
+           'TSM ASML PDD JD SPY QQQ DIA IWM VTI VOO GLD SLV TLT XLK XLF XLE SMH SOXX ARKK TQQQ SQQQ IBIT').split()
+
+
+def us_history(out, max_min=12):
+    d = out / 'uh'
+    d.mkdir(exist_ok=True)
+    g6 = lambda v: float(f'{v:.6g}')
+    t_end = time.time() + max_min * 60
+
+    def get(sym, q):
+        url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?' + q
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:
+                    res = (json.loads(r.read()).get('chart') or {}).get('result') or []
+                if not res:
+                    return None
+                ts = res[0].get('timestamp') or []
+                qq = ((res[0].get('indicators') or {}).get('quote') or [{}])[0]
+                o, c = qq.get('open') or [], qq.get('close') or []
+                rows = [(t, o[k], c[k]) for k, t in enumerate(ts) if k < len(c) and c[k] and o[k]]
+                return rows or None
+            except urllib.error.HTTPError as e:
+                if e.code in (429, 500, 502, 503) and i < 2:
+                    time.sleep(4 * (i + 1))
+                    continue
+                return None
+            except Exception:  # noqa: BLE001
+                if i < 2:
+                    time.sleep(3)
+                    continue
+                return None
+
+    def pack(rows, unit, op=True):
+        tt = [int(t // unit) for t, _, _ in rows]
+        r = {'t0': tt[0], 'dt': [b - a for a, b in zip(tt, tt[1:])], 'c': [g6(x) for _, _, x in rows]}
+        if op:
+            r['o'] = [g6(x) for _, x, _ in rows]
+        return r
+
+    def one(sym):
+        if time.time() > t_end:
+            return sym, None
+        dly = get(sym, 'range=10y&interval=1d')
+        if not dly or len(dly) < 60:
+            return sym, None
+        data = {'d': pack(dly, 86400)}
+        hr = get(sym, 'range=730d&interval=60m')
+        if hr and len(hr) > 100:
+            data['h'] = pack(hr, 60, False)  # dakika; gün içinde açılış ≈ önceki kapanış
+        m15 = get(sym, 'range=60d&interval=15m')
+        if m15 and len(m15) > 100:
+            data['q'] = pack(m15, 60, False)
+        return sym, data
+
+    ok = 0
+    with cf.ThreadPoolExecutor(4) as ex:
+        for f in cf.as_completed([ex.submit(one, s0) for s0 in US_HIST]):
+            try:
+                sym, data = f.result()
+            except Exception:  # noqa: BLE001
+                continue
+            if data:
+                (d / (sym + '.json')).write_text(json.dumps(data, separators=(',', ':')))
+                ok += 1
+    (d / '_list.json').write_text(json.dumps(sorted(p.stem for p in d.glob('*.json') if not p.stem.startswith('_'))))
+    print('ABD geçmişi (strateji testi):', ok, '/', len(US_HIST), 'sembol', file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--live', action='store_true')
     ap.add_argument('--perf', action='store_true')
     ap.add_argument('--bist-hist', action='store_true', help='BIST 5 yıllık günlük geçmiş (İş Yatırım)')
+    ap.add_argument('--us-hist', action='store_true', help='ABD hisse/ETF günlük ve gün içi geçmişi (Yahoo; strateji testi)')
     ap.add_argument('--out', default='live')
     ap.add_argument('--minutes', type=float, default=30, help='geçmiş doldurma için en fazla dakika')
     ap.add_argument('--limit', type=int, help='(kullanılmıyor)')
@@ -1103,12 +1177,17 @@ def main():
     ap.add_argument('--intraday-age', type=float, default=25, help='son toplama bundan daha yeniyse (dakika) atla')
     a = ap.parse_args()
     out = Path(a.out)
-    if a.intraday and not (a.live or a.perf or a.bist_hist):
+    if a.intraday and not (a.live or a.perf or a.bist_hist or a.us_hist):
         sys.exit(0 if bist_intraday(out, Path(a.intraday), a.intraday_age * 60) else 3)
     out.mkdir(parents=True, exist_ok=True)
     q = live(out) if a.live else None
     if a.bist_hist:
         bist_history(out)
+    if a.us_hist or (a.live and not (out / 'uh' / '_list.json').exists()):
+        try:
+            us_history(out)
+        except Exception as e:  # noqa: BLE001
+            print('ABD geçmişi alınamadı:', e, file=sys.stderr)
     if a.perf:
         if q is None:
             try:

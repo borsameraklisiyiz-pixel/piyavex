@@ -7412,8 +7412,9 @@ async function blRender() {
         p: [['n', 'Periyot', 20, 20, 1], ['k', 'Standart sapma', 2, 2, 0.5]] }
     };
     const PER = [['15m', '15 dk'], ['1h', '1 saat'], ['4h', '4 saat'], ['1d', '1 gün']];
-    const QUICK = ['XU100', 'THYAO', 'ASELS', 'GARAN', 'TUPRS', 'BTC', 'ETH', 'SOL'];
-    const st = { str: 'ma', syms: ['XU100', 'THYAO', 'BTC'], per: new Set(['1d']), from: 2019, com: 0.1, tip: 'sma', par: {} };
+    const QUICK = [['Borsa İstanbul', ['XU100', 'THYAO', 'ASELS', 'GARAN', 'TUPRS']], ['ABD', ['SPY', 'QQQ', 'AAPL', 'NVDA', 'TSLA', 'MSFT']], ['Kripto', ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'DOGE']]];
+    const US_BT = new Set(["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "BRK-B", "JPM", "LLY", "V", "UNH", "XOM", "MA", "COST", "HD", "PG", "JNJ", "WMT", "NFLX", "ABBV", "BAC", "CRM", "ORCL", "KO", "CVX", "MRK", "AMD", "PEP", "ADBE", "TMO", "LIN", "ACN", "MCD", "CSCO", "ABT", "WFC", "DIS", "INTU", "QCOM", "IBM", "GE", "CAT", "TXN", "AMGN", "VZ", "PFE", "NOW", "ISRG", "UBER", "PM", "GS", "MS", "SPGI", "HON", "UNP", "RTX", "LOW", "BKNG", "AMAT", "NKE", "T", "BA", "ELV", "DE", "LMT", "SBUX", "MU", "INTC", "PANW", "PLTR", "SNOW", "SHOP", "PYPL", "COIN", "MSTR", "ARM", "SMCI", "ANET", "CRWD", "ABNB", "MRNA", "RIVN", "LCID", "SOFI", "HOOD", "NIO", "BABA", "TSM", "ASML", "PDD", "JD", "SPY", "QQQ", "DIA", "IWM", "VTI", "VOO", "GLD", "SLV", "TLT", "XLK", "XLF", "XLE", "SMH", "SOXX", "ARKK", "TQQQ", "SQQQ", "IBIT"]);
+    const st = { str: 'ma', syms: ['XU100', 'AAPL', 'BTC'], per: new Set(['1d']), from: 2019, com: 0.1, tip: 'sma', par: {} };
     for (const k in BT_STR) st.par[k] = BT_STR[k].p.map(x => [x[2], x[3], x[4]]);
     const yNow = new Date().getUTCFullYear();
     $('#btFrom').innerHTML = Array.from({ length: yNow - 2009 }, (_, i) => yNow - i).map(y => `<option value="${y}"${y === st.from ? ' selected' : ''}>${y}</option>`).join('');
@@ -7426,15 +7427,16 @@ async function blRender() {
       return L.map(c => Object.fromEntries(S.p.map((x, i) => [x[0], c[i]])));
     };
     const isBist = c => !!(mkt.brows || []).find(x => x.s === c) || /^XU|^X[A-Z]{3,4}$/.test(c);
-    const kind = c => /USDT$/.test(c) ? 'k' : isBist(c) ? 'b' : 'k';
-    const pairs = () => { const o = []; for (const s0 of st.syms) for (const [pv] of PER) if (st.per.has(pv) && (kind(s0) === 'k' || pv === '1d')) o.push([s0, pv]); return o; };
+    const kind = c => /USDT$/.test(c) ? 'k' : isBist(c) ? 'b' : US_BT.has(c) ? 'u' : 'k';
+    const KL = { b: 'BIST', u: 'ABD', k: 'kripto' };
+    const pairs = () => { const o = []; for (const s0 of st.syms) for (const [pv] of PER) if (st.per.has(pv) && (kind(s0) !== 'b' || pv === '1d')) o.push([s0, pv]); return o; };
     function draw() {
       $('#btStr').innerHTML = Object.entries(BT_STR).map(([k, v]) => `<button type="button" class="bt-chip${k === st.str ? ' on' : ''}" data-str="${k}">${v.ad}</button>`).join('');
       const S = BT_STR[st.str];
       $('#btDesc').textContent = S.d;
-      $('#btSyms').innerHTML = st.syms.map(c => `<span class="bt-chip on">${esc(c)}<small>${kind(c) === 'k' ? 'kripto' : 'BIST'}</small><button type="button" data-rm="${esc(c)}" aria-label="${esc(c)} kaldır">×</button></span>`).join('');
-      $('#btQuick').innerHTML = QUICK.filter(c => !st.syms.includes(c)).map(c => `<button type="button" class="bt-chip sm" data-add="${c}">+ ${c}</button>`).join('');
-      $('#btPer').innerHTML = PER.map(([k, l]) => `<button type="button" class="bt-chip${st.per.has(k) ? ' on' : ''}" data-per="${k}">${l}</button>`).join('') + '<small class="mute bt-pn">Gün içi periyotlar yalnızca kripto için; Borsa İstanbul günlük test edilir.</small>';
+      $('#btSyms').innerHTML = st.syms.map(c => `<span class="bt-chip on">${esc(c)}<small>${KL[kind(c)]}</small><button type="button" data-rm="${esc(c)}" aria-label="${esc(c)} kaldır">×</button></span>`).join('');
+      $('#btQuick').innerHTML = QUICK.map(([g, L]) => { const r = L.filter(c => !st.syms.includes(c)); return r.length ? `<span class="bt-qg"><small class="mute">${g}</small>${r.map(c => `<button type="button" class="bt-chip sm" data-add="${c}">+ ${c}</button>`).join('')}</span>` : ''; }).join('');
+      $('#btPer').innerHTML = PER.map(([k, l]) => `<button type="button" class="bt-chip${st.per.has(k) ? ' on' : ''}" data-per="${k}">${l}</button>`).join('') + '<small class="mute bt-pn">Borsa İstanbul günlük test edilir. ABD: günlük 10 yıl, 1 ve 4 saat son 2 yıl, 15 dk son 60 gün. Kripto: Binance (gün içinde son ~1.000 mumun üç katı).</small>';
       $('#btPar').innerHTML = (S.tip ? `<div class="bt-p"><span>Ortalama türü</span><select id="btTip"><option value="sma"${st.tip === 'sma' ? ' selected' : ''}>Basit (SMA)</option><option value="ema"${st.tip === 'ema' ? ' selected' : ''}>Üstel (EMA)</option></select></div>` : '')
         + S.p.map((x, i) => { const r = st.par[st.str][i]; return `<div class="bt-p"><span>${x[1]}</span><label>en az <input type="number" data-pi="${i}" data-pj="0" value="${r[0]}" step="any"></label><label>en çok <input type="number" data-pi="${i}" data-pj="1" value="${r[1]}" step="any"></label><label>adım <input type="number" data-pi="${i}" data-pj="2" value="${r[2]}" step="any" min="0"></label></div>`; }).join('');
       count();
@@ -7461,7 +7463,7 @@ async function blRender() {
     });
     root.addEventListener('change', e => { if (e.target.id === 'btTip') st.tip = e.target.value; });
     function addSym(v) {
-      const L = String(v).toLocaleUpperCase('tr').replace(/İ/g, 'I').split(/[\s,;]+/).map(x => x.replace(/^(BIST|BINANCE):/, '').replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+      const L = String(v).toLocaleUpperCase('tr').replace(/İ/g, 'I').split(/[\s,;]+/).map(x => x.replace(/^(BIST|BINANCE|NASDAQ|NYSE|AMEX):/, '').replace(/\./g, '-').replace(/[^A-Z0-9-]/g, '')).filter(Boolean);
       for (const c of L) if (!st.syms.includes(c) && st.syms.length < 12) st.syms.push(c);
       draw();
     }
@@ -7477,6 +7479,18 @@ async function blRender() {
         if (kind(c) === 'b') {
           const h = await loadBH(c); if (!h || h.c.length < 30) return null;
           return { t: h.t.map(d => d * 864e5), o: h.o || h.c, c: h.c };
+        }
+        if (kind(c) === 'u') {
+          const j = await liveGet('uh/' + c + '.json', 36e5).catch(() => null);
+          const un = (x, ms) => { if (!x || !x.c || x.c.length < 30) return null; let v = x.t0; const t = [v * ms]; for (const d of x.dt) { v += d; t.push(v * ms); } return { t, c: x.c, o: x.o || x.c.map((q, i) => i ? x.c[i - 1] : q) }; };
+          if (!j) return null;
+          if (pv === '1d') return un(j.d, 864e5);
+          if (pv === '15m') return un(j.q, 6e4);
+          const H = un(j.h, 6e4); if (!H || pv === '1h') return H;
+          // 4 saat: her işlem gününün saatlik mumları dörderli gruplanır
+          const t = [], o = [], cc = []; let day = null, k = 0;
+          for (let i = 0; i < H.t.length; i++) { const d = Math.floor(H.t[i] / 864e5); if (d !== day) { day = d; k = 0; } if (k % 4 === 0) { t.push(H.t[i]); o.push(H.o[i]); cc.push(H.c[i]); } else cc[cc.length - 1] = H.c[i]; k++; }
+          return t.length >= 30 ? { t, o, c: cc } : null;
         }
         const sym = /USDT$/.test(c) ? c : c + 'USDT', out = [];
         if (pv === '1d') {
@@ -7606,7 +7620,7 @@ async function blRender() {
       $('#btChart').addEventListener('click', () => {
         const ids = str === 'ma' ? [tip + x.P.f, tip + x.P.s] : str === 'px' ? [tip + x.P.n] : str === 'rsi' ? ['rsi'] : str === 'macd' ? ['macd'] : ['boll'];
         store.set('pvx.bcInd', ids.filter(k => bcIndOf(k) || k === 'rsi' || k === 'macd' || k === 'boll'));
-        if (kind(x.s) === 'b') openChart('BIST:' + x.s); else openChart('BINANCE:' + (/USDT$/.test(x.s) ? x.s : x.s + 'USDT'));
+        if (kind(x.s) === 'b') openChart('BIST:' + x.s); else if (kind(x.s) === 'u') openChart(x.s.replace('-', '.')); else openChart('BINANCE:' + (/USDT$/.test(x.s) ? x.s : x.s + 'USDT'));
       });
       $('#btDet').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

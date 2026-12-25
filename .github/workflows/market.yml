@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'live, perf, both, bisthist ya da news'
+        description: 'live, perf, both, bisthist, ushist ya da news'
         required: false
         default: 'both'
       limit:
@@ -49,8 +49,8 @@ jobs:
           args=""
           if [ "$MODE" = "news" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler"; exit 0; fi
           if [ -n "$MODE" ]; then
-            case "$MODE" in live) args="--live";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
-          elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf"
+            case "$MODE" in live) args="--live";; ushist) args="--live --us-hist";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
+          elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf --us-hist"
           elif [ "$SCHED" = "7 16 * * 1-5" ]; then args="--live --bist-hist"
           else args="--live"; fi
           if [ ! -d live/bh ]; then case "$args" in *--live*) args="$args --bist-hist";; esac; fi
