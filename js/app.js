@@ -787,6 +787,7 @@ let usSock = null;
 const ust = { rows: [], last: null, buy: 0, sell: 0 };
 function renderUSFlow() {
   const box = $('#usFlow');
+  { const pn = box.closest('.us-flow'); if (pn) pn.hidden = !fhKey; }
   if (!fhKey) {
     box.innerHTML = `<div class="us-cta"><svg viewBox="0 0 110 80" aria-hidden="true"><rect x="4" y="10" width="102" height="62" rx="10" fill="#fbe7ec"/><g fill="#2962ff">${[12, 26, 40, 54, 68, 82].map((x, i) => `<rect x="${x + 4}" y="${50 - [8, 18, 12, 28, 22, 36][i]}" width="9" height="${[8, 18, 12, 28, 22, 36][i] + 10}" rx="2" opacity="${0.45 + i * 0.1}"/>`).join('')}</g></svg>
       <div><p>Hisselerde her işlemi saniyesinde görmek için ücretsiz bir Finnhub anahtarı ekleyin. ABD borsaları alıcı/satıcı kimliği paylaşmaz; yönü fiyat hareketinden (tik kuralı) tahmin ederiz.</p><button class="btn small" id="openKey">Anahtar ekle</button></div></div>`;
