@@ -246,8 +246,8 @@ document.getElementById('chMax').addEventListener('click', () => gwOpen(chSym));
 tv('tvNdx', 'single-quote', { symbol: 'FOREXCOM:NSXUSD', width: '100%', isTransparent: true });
 const chart = sym => {
   chSym = sym; setTimeout(chAlmRender, 0);
-  if (/^FON:/.test(sym)) { const c = sym.slice(4); lwKill(document.getElementById('tvChart')); document.getElementById('tvChart')._bcTok = (document.getElementById('tvChart')._bcTok || 0) + 1; Promise.resolve().then(() => fonChart(c)); return; }
-  if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => bcShow('tvChart', b, { cmp: [], list: BC_CMP })); return; }
+  if (/^FON:/.test(sym)) { const c = sym.slice(4); lwKill(document.getElementById('tvChart')); document.getElementById('tvChart')._bcTok = (document.getElementById('tvChart')._bcTok || 0) + 1; Promise.resolve().then(() => { if (chSym === sym) fonChart(c); }); return; }
+  if (/^BIST:/i.test(sym)) { document.getElementById('tvChart').classList.remove('fch-on'); const b = sym.slice(5).toUpperCase(); Promise.resolve().then(() => { if (chSym === sym) bcShow('tvChart', b, { cmp: [], list: BC_CMP }); }); return; }
   document.getElementById('tvChart').classList.remove('fch-on');
   { const b = document.getElementById('tvChart'); b._bcTok = (b._bcTok || 0) + 1; lwKill(b); if (b._bc) { b._bc = null; b.innerHTML = ''; } }
   const tpl = window.__chTpl && window.__chTpl.sym === sym ? window.__chTpl : null; window.__chTpl = null;
@@ -3361,9 +3361,70 @@ function gwHead() {
   const cs = gwCur(), k = chKey(cs); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
   const fx = GW_FX.find(f => f[0] === cs);
   const nm = fx ? fx[1] : x ? x.s : String(cs || '').replace(/^[A-Z_]+:/, '');
-  $('#gwSym').innerHTML = `<b>${esc(nm)}</b>${x && x.n && x.n !== nm ? `<small>${esc(x.n)}</small>` : fx ? `<small>${esc(fx[2])}</small>` : ''}`;
+  $('#gwSym').innerHTML = `<b>${esc(nm)}<svg class="gw-symq" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></b>${x && x.n && x.n !== nm ? `<small>${esc(x.n)}</small>` : fx ? `<small>${esc(fx[2])}</small>` : ''}`;
   $('#gwAct').innerHTML = k ? `<button type="button" class="gw-st big${favs.includes(k) ? ' on' : ''}" data-gk="${esc(k)}" title="Favoriler">${favs.includes(k) ? '★<em> Favorilerde</em>' : '☆<em> Favorilere ekle</em>'}</button><button type="button" class="gw-al" data-chalm="${esc(k)}" title="Fiyat alarmı kur">🔔 Alarm</button>` : '';
 }
+/* sembol arama penceresi: üstteki sembol adına basınca ya da grafik ekranında harf yazınca açılır */
+const GW_SC = [['all', 'Tümü'], ['bh', 'BIST hisse'], ['ix', 'Endeks'], ['us', 'ABD hisse'], ['etf', 'ETF'], ['fon', 'Fon'], ['fx', 'Döviz'], ['em', 'Emtia'], ['cr', 'Kripto']];
+const GW_IX = [['FOREXCOM:SPXUSD', 'S&P 500', 'ABD'], ['FOREXCOM:NSXUSD', 'Nasdaq 100', 'ABD'], ['FOREXCOM:DJI', 'Dow Jones', 'ABD'], ['OANDA:UK100GBP', 'FTSE 100', 'İngiltere'], ['OANDA:EU50EUR', 'Euro Stoxx 50', 'Avrupa'], ['OANDA:JP225USD', 'Nikkei 225', 'Japonya'], ['OANDA:HK33HKD', 'Hang Seng', 'Hong Kong'], ['OANDA:AU200AUD', 'ASX 200', 'Avustralya']];
+const GW_EM = [['OANDA:XAUUSD', 'Altın', 'ons / dolar'], ['BIST:XAUTRY', 'Gram altın', 'TL'], ['OANDA:XAGUSD', 'Gümüş', 'ons / dolar'], ['OANDA:BCOUSD', 'Brent petrol', 'varil / dolar'], ['OANDA:WTICOUSD', 'WTI petrol', 'varil / dolar'], ['OANDA:XCUUSD', 'Bakır', 'dolar'], ['OANDA:NATGASUSD', 'Doğal gaz', 'dolar'], ['OANDA:WHEATUSD', 'Buğday', 'dolar'], ['PEPPERSTONE:COFFEE', 'Kahve', 'dolar']];
+var gss = { c: 'all', i: 0, L: [] };
+function gssFind(q0, c) {
+  const q = q0.trim().toLocaleUpperCase('tr').replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''), qs = q.replace(/[\s/]/g, '');
+  const sc = (s, n) => { if (!q) return 1; s = String(s).toLocaleUpperCase('tr'); const sn = s.replace(/[\s/]/g, ''); return sn === qs ? 10 : sn.startsWith(qs) ? 6 - Math.min(3, sn.length - qs.length) * 0.5 : sn.includes(qs) ? 2 : String(n || '').toLocaleUpperCase('tr').includes(q) ? 1 : 0; };
+  const R = [], add = (r, sym, s, n, ty, ex, w) => { if (r) R.push([r + (w || 0), sym, s, n, ty, ex]); };
+  const on = k => c === 'all' || c === k, lim = q ? 400 : 60;
+  const B = (typeof mkt !== 'undefined' && mkt.brows) || [], U = (typeof mkt !== 'undefined' && mkt.rows) || [];
+  if (on('bh')) B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), 'BIST:' + x.s, x.s, cleanCo(x.n), 'Hisse', 'BIST', 0.3 + Math.min(1, (x.tv || 0) / 1e10)));
+  if (on('ix')) { B.filter(x => x.t === 'X').forEach(x => add(sc(x.s, x.n), 'BIST:' + x.s, x.s, cleanCo(x.n), 'Endeks', 'BIST', ['XU100', 'XU030', 'XBANK'].includes(x.s) ? 0.9 : 0)); GW_IX.forEach(([sym, n, ex]) => add(sc(n, sym), sym, n, ex + ' endeksi', 'Endeks', ex, 0.8)); }
+  if (on('us')) U.filter(x => x.t === 'H').sort((a, b) => (b.cap || 0) - (a.cap || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), x.s, x.s, cleanCo(x.n), 'Hisse', x.ex || 'ABD', Math.min(1, (x.cap || 0) / 1e6)));
+  if (on('etf')) U.filter(x => x.t === 'E').sort((a, b) => (b.aum || 0) - (a.aum || 0)).slice(0, q ? 1e9 : lim).forEach(x => add(sc(x.s, x.n), x.s, x.s, cleanCo(x.n), 'ETF', x.ex || 'ABD', Math.min(1, (x.aum || 0) / 1e11)));
+  if (on('fon') && tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => q || (S[r[0]] && S[r[0]][2] != null && r[6] !== 'E' && !r[5])).sort((a, b) => ((S[b[0]] || [])[1] || 0) - ((S[a[0]] || [])[1] || 0)).slice(0, q ? 1e9 : lim).forEach(r => add(sc(r[0], r[1]), 'FON:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 60), r[6] === 'E' ? 'BES fonu' : 'Fon', 'TEFAS', -0.2)); }
+  if (on('fx')) GW_FX.forEach(([sym, n, sub]) => add(sc(n, sub), sym, n, sub, 'Döviz', 'Forex', 0.5));
+  if (on('em')) GW_EM.forEach(([sym, n, sub]) => add(sc(n, sym), sym, n, sub, 'Emtia', sym.split(':')[0], 0.5));
+  if (on('cr')) Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, q ? 1e9 : lim).forEach(s => add(sc(s, coinName(s)), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto', 'Binance', rankOf(s) <= 50 ? 0.8 : 0));
+  if (q) R.sort((a, b) => b[0] - a[0]);
+  const seen = new Set(); return R.filter(r => !seen.has(r[1]) && seen.add(r[1])).slice(0, q ? 80 : 120);
+}
+function gssRender() {
+  const q = $('#gssQ').value;
+  $('#gssC').innerHTML = GW_SC.map(([k, l]) => `<button type="button" data-c="${k}" class="${k === gss.c ? 'on' : ''}">${l}</button>`).join('');
+  gss.L = gssFind(q, gss.c); gss.i = Math.min(gss.i, Math.max(0, gss.L.length - 1));
+  const wait = !(mkt.brows || []).length;
+  $('#gssL').innerHTML = gss.L.map((r, i) => {
+    let x = null; try { const k = chKey(r[1]); x = k ? favInfo(k) : null; } catch { x = null; }
+    const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '', c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
+    return `<li data-sym="${esc(r[1])}" class="${i === gss.i ? 'on' : ''}" role="option"><b>${esc(r[2])}</b><span class="gss-n">${esc(r[3])}</span><span class="gss-p">${p} ${c}</span><span class="gss-t">${esc(r[4])}</span><small>${esc(r[5])}</small></li>`;
+  }).join('') || `<li class="gss-none">${wait ? 'Liste yükleniyor…' : 'Bulunamadı. Farklı yazmayı ya da “Tümü”nü deneyin.'}</li>`;
+}
+function gssOpen(ch) {
+  const m = $('#gss'); if (!m) return;
+  m.hidden = false; const i = $('#gssQ'); i.value = ch || ''; gss.i = 0; gssRender(); i.focus();
+}
+function gssClose() { const m = $('#gss'); if (m) m.hidden = true; }
+function gssPick(sym) { gssClose(); if (sym) gwGo(sym); }
+(function () {
+  const m = $('#gss'); if (!m) return;
+  $('#gssQ').addEventListener('input', () => { gss.i = 0; gssRender(); $('#gssL').scrollTop = 0; });
+  $('#gssQ').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); gss.i = Math.max(0, Math.min(gss.L.length - 1, gss.i + (e.key === 'ArrowDown' ? 1 : -1))); $$('#gssL li').forEach((li, j) => li.classList.toggle('on', j === gss.i)); const li = $$('#gssL li')[gss.i]; if (li) li.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); const r = gss.L[gss.i]; if (r) gssPick(r[1]); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gssClose(); }
+  });
+  $('#gssC').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; gss.c = b.dataset.c; gss.i = 0; gssRender(); $('#gssL').scrollTop = 0; $('#gssQ').focus(); });
+  $('#gssL').addEventListener('click', e => { const li = e.target.closest('li[data-sym]'); if (li) gssPick(li.dataset.sym); });
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-gssx]')) gssClose(); });
+  $('#gwSym').addEventListener('click', () => gssOpen());
+  $('#gwSym').setAttribute('role', 'button'); $('#gwSym').tabIndex = 0; $('#gwSym').title = 'Sembol ara';
+  // grafik ekranı açıkken harf ya da rakam yazınca arama penceresi o harfle açılır
+  document.addEventListener('keydown', e => {
+    if ($('#gw').hidden || !m.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || (document.activeElement || {}).isContentEditable) return;
+    if (e.key.length === 1 && /[0-9A-Za-zÇĞİÖŞÜçğıöşü]/.test(e.key)) { e.preventDefault(); gssOpen(e.key); }
+    else if (e.key === '/') { e.preventDefault(); gssOpen(); }
+  });
+  setInterval(() => { if (!m.hidden && !$('#gssQ').value) gssRender(); }, 5000);
+})();
 function gwGo(sym) { gwShow(gw.act, sym); if (!gw.act) $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === sym)); gwHead(); gwList(); if (innerWidth <= 860) $('#gw').classList.remove('side-on'); }
 function gwOpen(sym) {
   const g = $('#gw'), c = $('#tvChart'); if (!g || !c) return;

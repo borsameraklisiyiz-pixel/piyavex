@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=0cc867df">
+<link rel="stylesheet" href="css/style.css?v=ed6ab6ea">
 </head>
 <body>
 
@@ -129,6 +129,15 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="gw-chart" id="gwChart"></div>
     <div class="gw-stat" id="gwStat" aria-live="off"></div>
   </section>
+  <div class="gss" id="gss" hidden role="dialog" aria-modal="true" aria-label="Sembol ara">
+    <div class="gss-box">
+      <div class="gss-h"><b>Sembol ara</b><button type="button" class="gss-x" data-gssx aria-label="Kapat">×</button></div>
+      <div class="gss-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gssQ" type="search" autocomplete="off" spellcheck="false" placeholder="Sembol ya da isim: THYAO, AAPL, EUR/USD, altın, BTC…" aria-label="Sembol ara"></div>
+      <div class="gss-c" id="gssC" role="tablist"></div>
+      <ul class="gss-l" id="gssL" role="listbox"></ul>
+      <p class="gss-f">↑ ↓ ile gezin, Enter ile açın, Esc ile kapatın. Grafik ekranında herhangi bir harf yazınca da bu pencere açılır.</p>
+    </div>
+  </div>
 </div>
 
 <main>
@@ -1280,6 +1289,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=e6f8bfc8"></script>
+<script src="js/app.min.js?v=3f2bab26"></script>
 </body>
 </html>
