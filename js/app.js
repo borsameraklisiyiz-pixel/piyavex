@@ -989,6 +989,7 @@ function selectUS(sym, scroll) {
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
   symNews('tvDetNews', r, 'compact');
+  secFilings(r);
   $$('#uRows button').forEach(b => b.classList.toggle('on', b.dataset.s === r[0]));
   if (scroll && matchMedia('(max-width: 900px)').matches) $('.us-detail').scrollIntoView({ behavior: 'smooth' });
 }
@@ -2981,7 +2982,7 @@ function openBist(s) {
   $('#bAlm').innerHTML = almBtn(favKey(x));
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
-  bFonPos(x); bTekRender(x);
+  bFonPos(x); bTekRender(x); kapStock(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
@@ -6007,6 +6008,7 @@ $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data
 /* ---- sade ana sayfa: ikinci plandaki bölümler kapalı durur, "Araçlar" kartlarından ya da menüden açılır ---- */
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
+  ['kap', '📢', 'KAP ve SPK', 'Şirket bildirimleri, SPK onayları, sermaye artırımı, birleşme'],
   ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
   ['bist-karsilastir', '⚖️', 'Hisse karşılaştır', 'Borsa İstanbul hisse, endeks ve fonlarını yan yana'],
   ['karsilastir', '⚖️', 'Karşılaştır', 'ABD hisse, ETF ve kripto yan yana'],
@@ -7696,6 +7698,80 @@ async function blRender() {
     draw();
   }
 }
+/* ---- KAP bildirimleri (fon dalı kap/, yarım saatte bir) ve ABD'de SEC bildirimleri ---- */
+const KAP_URL = i => `https://www.kap.org.tr/tr/Bildirim/${i}`;
+const kapDay = t => { const d = t.slice(0, 10), now = new Date(), td = now.toISOString().slice(0, 10); const y = new Date(now - 864e5).toISOString().slice(0, 10); return (d === td ? 'Bugün' : d === y ? 'Dün' : trDate(d)) + ' ' + t.slice(11, 16); };
+const KAP_CAT = [
+  ['sa', 'Sermaye artırımı / azaltımı', /sermaye art[ıi]r|sermaye azalt|bedelli|bedelsiz|tahsisli/i],
+  ['bo', 'Borçlanma aracı ihracı', /borçlanma|ihraç tavan|ihraç belgesi|tahvil|bono|kira sertifika/i],
+  ['bi', 'Birleşme / bölünme', /birleşme|bölünme/i],
+  ['ha', 'Halka arz / izahname', /halka arz|izahname/i],
+  ['ya', 'İşlem yasağı / ceza', /işlem yasağı|idari para|ceza|tedbir/i]
+];
+const kapCat = r => { const t = r[3] + ' ' + r[4]; const c = KAP_CAT.find(k => k[2].test(t)); return c ? c[0] : 'di'; };
+const kp = { t: 'son', cat: '', q: '', lim: 40, d: {} };
+function kapRow(r, codes) {
+  const cs = (codes || []).slice(0, 3);
+  return `<li><a href="${KAP_URL(r[0])}" target="_blank" rel="noopener"><time>${esc(kapDay(r[1]))}</time>${cs.length ? `<span class="kp-cs">${cs.map(c => `<b data-kpc="${esc(c)}">${esc(c)}</b>`).join('')}</span>` : r[6] ? `<span class="kp-cs"><i>${esc(cleanCo(r[6]).slice(0, 28))}</i></span>` : ''}<span class="kp-tx"><b>${esc(r[3])}</b>${r[4] && r[4] !== r[3] ? `<small>${esc(r[4])}</small>` : ''}</span></a></li>`;
+}
+async function kapRender() {
+  const box = $('#kpList'), f = kp.t === 'son' ? 'kap/son.json' : 'kap/spk.json';
+  if (!kp.d[kp.t]) { box.innerHTML = '<p class="note">Yükleniyor…</p>'; const j = await fonGet(f, 6e5).catch(() => null); if (j && j.e && j.e.length) kp.d[kp.t] = j; }
+  const E = (kp.d[kp.t] || {}).e || [];
+  if (!E.length) { box.innerHTML = '<p class="note">Bildirimler hazırlanıyor. Kısa süre içinde burada görünecek.</p>'; $('#kpCat').hidden = true; return; }
+  const q = kp.q.trim().toLocaleUpperCase('tr-TR');
+  let L = E.filter(r => !q || r[2].some(c => c === q) || (r[3] + ' ' + r[4] + ' ' + (r[6] || '')).toLocaleUpperCase('tr-TR').includes(q));
+  const cb = $('#kpCat');
+  if (kp.t === 'spk') {
+    const cnt = {}; L.forEach(r => { const k = kapCat(r); cnt[k] = (cnt[k] || 0) + 1; });
+    cb.hidden = false;
+    cb.innerHTML = `<button data-c="" class="${kp.cat ? '' : 'on'}">Tümü <small>${L.length}</small></button>` + [...KAP_CAT.map(k => [k[0], k[1]]), ['di', 'Diğer']].filter(k => cnt[k[0]]).map(k => `<button data-c="${k[0]}" class="${kp.cat === k[0] ? 'on' : ''}">${esc(k[1])} <small>${cnt[k[0]]}</small></button>`).join('');
+    if (kp.cat) L = L.filter(r => kapCat(r) === kp.cat);
+  } else cb.hidden = true;
+  box.innerHTML = L.length ? `<ul class="kp-ul">${L.slice(0, kp.lim).map(r => kapRow(r, r[2])).join('')}</ul>${L.length > kp.lim ? `<button class="btn ghost-d small kp-more" type="button">Daha fazla göster (${L.length - kp.lim})</button>` : ''}` : '<p class="note">Bu aramayla eşleşen bildirim yok.</p>';
+}
+$('#kpTab').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; kp.t = b.dataset.t; kp.cat = ''; kp.lim = 40; $$('#kpTab button').forEach(x => x.classList.toggle('on', x === b)); kapRender(); });
+$('#kpCat').addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (!b) return; kp.cat = b.dataset.c; kp.lim = 40; kapRender(); });
+{ let t = null; $('#kpQ').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { kp.q = e.target.value; kp.lim = 40; kapRender(); }, 200); }); }
+$('#kpList').addEventListener('click', e => {
+  if (e.target.closest('.kp-more')) { kp.lim += 60; kapRender(); return; }
+  const c = e.target.closest('[data-kpc]'); if (c && mkt.brows && mkt.brows.find(r => r.s === c.dataset.kpc)) { e.preventDefault(); openBist(c.dataset.kpc); }
+});
+{ const iv = setInterval(() => { const k = $('#kap'); if (k && k.offsetHeight > 0) { const r = k.getBoundingClientRect(); if (r.top < innerHeight + 400 && r.bottom > -400) { clearInterval(iv); kapRender(); } } }, 700); }
+var kapSeq = 0;
+async function kapStock(x) {
+  const box = $('#bKap'), seq = ++kapSeq; box.hidden = true; box.innerHTML = '';
+  if (x.t === 'X') return;
+  const j = await fonGet(`kap/s/${x.s}.json`, 6e5).catch(() => null);
+  if (seq !== kapSeq) return;
+  const E = j && j.e || [];
+  box.hidden = false;
+  box.innerHTML = `<h3>KAP bildirimleri</h3>` + (E.length
+    ? `<ul class="kp-ul">${E.slice(0, 12).map(r => kapRow(r, [])).join('')}</ul>${E.length > 12 ? `<ul class="kp-ul" hidden>${E.slice(12).map(r => kapRow(r, [])).join('')}</ul><button class="btn ghost-d small kp-smore" type="button">Tümünü göster (${E.length})</button>` : ''}`
+    : '<p class="note">Son 120 günde bu koda ait bildirim bulunamadı.</p>') +
+    `<p class="note">Kaynak: KAP. <a href="https://www.kap.org.tr/tr/arama?q=${encodeURIComponent(x.s)}" target="_blank" rel="noopener">KAP'ta ${esc(x.s)} için tüm bildirimler</a></p>`;
+}
+$('#bKap').addEventListener('click', e => { const b = e.target.closest('.kp-smore'); if (b) { $('#bKap ul[hidden]').hidden = false; b.remove(); } });
+const SEC_FORM = { '8-K': 'Önemli gelişme bildirimi', '8-K/A': 'Önemli gelişme (düzeltme)', '10-Q': 'Çeyrek dönem raporu', '10-K': 'Yıllık rapor', '10-K/A': 'Yıllık rapor (düzeltme)', '4': 'Yönetici / ortak pay işlemi', '3': 'İlk pay sahipliği bildirimi', '144': 'Pay satış niyeti bildirimi', 'DEF 14A': 'Genel kurul daveti', 'DEFA14A': 'Genel kurul ek bilgileri', '6-K': 'Yabancı şirket ara bildirimi', '20-F': 'Yabancı şirket yıllık raporu', 'SC 13G': '%5 üzeri pay bildirimi', 'SC 13G/A': '%5 üzeri pay bildirimi (güncelleme)', 'SC 13D': '%5 üzeri pay bildirimi (aktif)', 'SC 13D/A': '%5 üzeri pay (aktif, güncelleme)', 'S-8': 'Çalışan pay planı kaydı', 'S-1': 'Halka arz kayıt belgesi', 'S-3': 'Pay / tahvil ihracı kaydı', '424B2': 'İhraç izahname eki', '424B5': 'İhraç izahname eki', '11-K': 'Çalışan planı yıllık raporu', 'SD': 'Çatışma minerali raporu', 'ARS': 'Ortaklara yıllık rapor', 'FWP': 'İhraç tanıtım metni', 'CORRESP': 'SEC yazışması', 'UPLOAD': 'SEC yazışması' };
+var secSeq = 0;
+async function secFilings(r) {
+  const box = $('#dSec'), seq = ++secSeq; box.hidden = true; box.innerHTML = '';
+  if (!r || r[3] === 'E') return;
+  let cik = null; try { cik = (await cikMap())[ckey(r[0])]; } catch { /* yok */ }
+  if (!cik || seq !== secSeq) return;
+  let j = null; try { const res = await fetch(`https://data.sec.gov/submissions/CIK${pad10(cik)}.json`); if (res.ok) j = await res.json(); } catch { /* ağ */ }
+  if (seq !== secSeq) return;
+  const f = j && j.filings && j.filings.recent;
+  const L = [];
+  if (f) for (let i = 0; i < f.form.length && L.length < 40; i++) L.push([f.form[i], f.filingDate[i], f.accessionNumber[i], f.primaryDocument[i], f.items ? f.items[i] : '']);
+  box.hidden = false;
+  const row = x => `<li><a href="https://www.sec.gov/Archives/edgar/data/${cik}/${x[2].replace(/-/g, '')}/${encodeURIComponent(x[3] || '')}" target="_blank" rel="noopener"><time>${esc(trDate(x[1]))}</time><span class="kp-cs"><b>${esc(x[0])}</b></span><span class="kp-tx"><b>${esc(SEC_FORM[x[0]] || 'SEC bildirimi')}</b>${x[0].startsWith('8-K') && x[4] ? `<small>Madde ${esc(x[4])}</small>` : ''}</span></a></li>`;
+  box.innerHTML = `<h4>SEC bildirimleri</h4>` + (L.length
+    ? `<ul class="kp-ul">${L.slice(0, 10).map(row).join('')}</ul>${L.length > 10 ? `<ul class="kp-ul" hidden>${L.slice(10).map(row).join('')}</ul><button class="btn ghost-d small kp-smore" type="button">Daha fazla göster</button>` : ''}`
+    : '<p class="note">SEC bildirim listesine şu an ulaşılamadı.</p>') +
+    `<p class="note">Kaynak: ABD Sermaye Piyasası Kurulu (SEC). <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">Tüm bildirimler</a></p>`;
+}
+$('#dSec').addEventListener('click', e => { const b = e.target.closest('.kp-smore'); if (b) { $('#dSec ul[hidden]').hidden = false; b.remove(); } });
 function caLoad() { return caP || (caP = fonGet('ca.json', 9e5).then(j => { caJ = j && Array.isArray(j.e) ? j : false; return caJ; })); }
 const caTags = s => { const m = (s || '').toLocaleLowerCase('tr'), t = []; if (m.includes('bedelsiz')) t.push(['Bedelsiz', 'up']); if (m.includes('bedelli')) t.push(['Bedelli', '']); if (m.includes('tahsisli')) t.push(['Tahsisli', '']); if (m.includes('azaltım')) t.push(['Azaltım', 'down']); if (m.includes('halka arz')) t.push(['Halka arz', '']); return t; };
 function caRender() {

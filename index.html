@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=4c0a50ca">
+<link rel="stylesheet" href="css/style.css?v=83242901">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -565,6 +565,20 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band cz" id="kap" data-area="bist us etf fon kripto forex">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>KAP bildirimleri ve SPK onayları</h2>
+      <p>Borsa İstanbul şirketlerinin Kamuyu Aydınlatma Platformu'ndaki (KAP) son bildirimleri ve SPK onayı, ihraç, sermaye artırımı, birleşme gibi kurul kararlarıyla ilgili açıklamalar. Yarım saatte bir yenilenir; her satır KAP'taki asıl bildirime gider.</p>
+    </div>
+    <div class="kp-bar"><div class="chips" id="kpTab" role="group" aria-label="Liste"><button data-t="son" class="on">Son bildirimler</button><button data-t="spk">SPK onayları ve kurul kararları</button></div>
+      <input id="kpQ" type="search" placeholder="Hisse kodu ya da kelime: ASELS, temettü, geri alım…" autocomplete="off" aria-label="Bildirimlerde ara"></div>
+    <div class="chips sm kp-cat" id="kpCat" hidden></div>
+    <div id="kpList" class="kp-list"><p class="note">Yükleniyor…</p></div>
+    <p class="note kp-foot">Kaynak: <a href="https://www.kap.org.tr" target="_blank" rel="noopener">KAP</a>. SPK haftalık bültenlerinin tamamı için <a href="https://spk.gov.tr" target="_blank" rel="noopener">SPK'nın sitesine</a> bakın. Yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
 <section class="band bt cz" id="strateji" data-area="bist us etf fon kripto forex">
   <div class="wrap">
     <div class="sec-head">
@@ -639,6 +653,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="tv-box det-chart" id="tvDet"></div>
         <div class="news-h"><h4 id="dNewsH">Bu hisseyle ilgili haberler</h4><div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
         <div class="tv-box det-news" id="tvDetNews"></div>
+        <div class="sec-fl" id="dSec" hidden></div>
       </div>
     </div>
   </div>
@@ -1069,6 +1084,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="panel b-panel" id="bTek" hidden></div>
       <div class="panel b-panel" id="bFonP" hidden></div>
+      <div class="panel b-panel" id="bKap" hidden></div>
     </div>
   </div>
 </div>
@@ -1252,6 +1268,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=9fb4ddac"></script>
+<script src="js/app.min.js?v=86c2062f"></script>
 </body>
 </html>

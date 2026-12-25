@@ -2643,3 +2643,12 @@ html[data-theme="dark"]{
 .pf-sc small{color:var(--mute,#777);font-size:12px}.pf-sc b{font-size:17px;font-variant-numeric:tabular-nums}.pf-sc em{font-style:normal;font-size:13px}
 .pf-top .pf-total.panel .pf-cur button.on{color:var(--accent,#2962ff)}
 .tvx-sel{display:inline-flex;gap:6px;align-items:center;margin-right:4px}.tvx-sel select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13.5px;font-weight:600;background:var(--card,#fff);color:inherit;cursor:pointer}
+.kp-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}.kp-bar input{flex:1 1 260px;max-width:380px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:var(--card,#fff);color:inherit}
+.kp-cat{margin-bottom:10px}.kp-cat small{opacity:.65;font-weight:600}
+.kp-ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card,#fff);overflow:hidden}.kp-ul+.kp-ul{margin-top:-1px;border-top-left-radius:0;border-top-right-radius:0}
+.kp-ul li+li{border-top:1px solid var(--line)}.kp-ul a{display:grid;grid-template-columns:92px 120px 1fr;gap:10px;align-items:start;padding:10px 14px;color:inherit;text-decoration:none}.kp-ul a:hover{background:rgba(41,98,255,.05)}
+.kp-ul time{font-size:12.5px;opacity:.7;font-variant-numeric:tabular-nums;padding-top:2px}.kp-cs{display:flex;flex-wrap:wrap;gap:4px}.kp-cs b{font-size:12px;font-weight:700;background:rgba(41,98,255,.1);color:var(--accent,#2962ff);border-radius:6px;padding:2px 6px}.kp-cs i{font-style:normal;font-size:12px;opacity:.7}
+.kp-tx b{display:block;font-size:14px;font-weight:600}.kp-tx small{display:block;font-size:13px;opacity:.72;margin-top:2px}
+#bKap .kp-ul a,#dSec .kp-ul a{grid-template-columns:92px 1fr}#bKap .kp-cs:empty{display:none}#dSec .kp-ul a{grid-template-columns:82px 64px 1fr}
+.kp-more,.kp-smore{margin-top:10px}.kp-foot{margin-top:12px}.sec-fl{margin-top:16px}.sec-fl h4{margin:0 0 8px}
+@media (max-width:640px){.kp-ul a{grid-template-columns:1fr;gap:4px}#bKap .kp-ul a,#dSec .kp-ul a{grid-template-columns:1fr}}
