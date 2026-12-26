@@ -2753,3 +2753,10 @@ html[data-theme="dark"]{
 .yr-qk button:hover{border-color:#2962ff;color:#2962ff}
 @media (max-width:640px){.yr-qk b{flex-basis:100%}}
 .yr-qk button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+.yrk{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.yrk h3{margin:0 0 10px;font-size:20px}.yrk h4{margin:18px 0 6px;font-size:15px}.yrk h4 small{font-weight:400;color:var(--mute);font-size:12px;margin-left:6px}
+.yrk-cv{width:100%;max-width:760px;display:block;border:1px solid var(--line);border-radius:10px}
+.yrk-t,.yrk-c{border-collapse:collapse;font-size:13px;white-space:nowrap}.yrk-t th,.yrk-t td,.yrk-c th,.yrk-c td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}
+.yrk-t th:first-child,.yrk-t td:first-child{text-align:left}.yrk-t td:first-child i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.yrk-t .up{color:var(--up)}.yrk-t .dn{color:var(--dn)}.yrk-c td{text-align:center;font-weight:600;min-width:72px}.yrk-c th{font-size:12px}
+.yrk-pick{margin-top:14px}.yrk-pick select{margin-left:6px;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink)}

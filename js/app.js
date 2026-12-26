@@ -6596,12 +6596,77 @@ function yrDraw(cv, D, p, amt) {
   const d = new Date(D.T[idx] * 1000); g.fillText(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), L, H - 50);
   g.textAlign = 'right'; g.fillText('sinanlafinans.web.app', W - 40, H - 50);
 }
+
+// ---- Risk ve getiri paneli (getiri yarışındaki seçimle aynı veriler) ----
+function yrkCv(id, w, h) { const cv = $(id); if (!cv) return null; const r = Math.min(2, window.devicePixelRatio || 1); cv.width = w * r; cv.height = h * r; const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); const dk = THM() === 'dark'; g.fillStyle = dk ? '#0f1115' : '#fff'; g.fillRect(0, 0, w, h); g.font = '12px Inter, system-ui, sans-serif'; return { g, w, h, ink: dk ? '#e6e8ee' : '#131722', mute: dk ? '#8b93a7' : '#6b7280', line: dk ? '#262a33' : '#eceef2' }; }
+function yrkPct(x, d = 1) { return (x >= 0 ? '+' : '') + (x * 100).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%'; }
+function yrkStats(x, T0, T1) {
+  const t = [], c = []; x.t.forEach((tt, i) => { if (tt >= T0 - 43200 && tt <= T1 + 43200) { t.push(tt); c.push(x.c[i]); } });
+  const r = []; for (let i = 1; i < c.length; i++) if (c[i - 1] > 0) r.push(c[i] / c[i - 1] - 1);
+  if (r.length < 5) return null;
+  const yrs = Math.max(1 / 365, (t[t.length - 1] - t[0]) / (365.25 * 86400)), ppy = r.length / yrs, m = r.reduce((a, b) => a + b, 0) / r.length;
+  const sd = Math.sqrt(r.reduce((a, b) => a + (b - m) * (b - m), 0) / (r.length - 1));
+  let pk = c[0], mdd = 0, ddAt = t[0]; c.forEach((v, i) => { if (v > pk) pk = v; const d = v / pk - 1; if (d < mdd) { mdd = d; ddAt = t[i]; } });
+  const tot = c[c.length - 1] / c[0] - 1, cagr = Math.pow(1 + tot, 1 / yrs) - 1, vol = sd * Math.sqrt(ppy);
+  return { r, tot, cagr, vol, mdd, ddAt, best: Math.max(...r), worst: Math.min(...r), up: r.filter(v => v > 0).length / r.length, ratio: vol ? cagr / vol : 0, ppy };
+}
+function yrkRender(D) {
+  const box = $('#yrRk'); if (!box) return;
+  const ok = D.S.filter(x => !x.err && x.v); if (!ok.length || D.T.length < 5) { box.hidden = true; return; }
+  box.hidden = false; const T0 = D.T[0], T1 = D.T[D.T.length - 1], col = x => YR_COL[D.S.indexOf(x) % YR_COL.length];
+  ok.forEach(x => { x.st = yrkStats(x, T0, T1); });
+  const okS = ok.filter(x => x.st);
+  const dt = t => new Date(t * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+  const cls = v => v >= 0 ? 'up' : 'dn';
+  $('#yrkTbl').innerHTML = `<thead><tr><th>Yatırım</th><th>Toplam getiri</th><th>Yıllık getiri</th><th>Yıllık oynaklık</th><th>En büyük düşüş</th><th>En iyi gün</th><th>En kötü gün</th><th>Yükselen gün</th><th>Getiri / risk</th></tr></thead><tbody>` +
+    okS.map(x => { const s2 = x.st; return `<tr><td><i style="background:${col(x)}"></i>${esc(yrName(x.k))}</td><td class="${cls(s2.tot)}">${yrkPct(s2.tot)}</td><td class="${cls(s2.cagr)}">${yrkPct(s2.cagr)}</td><td>${yrkPct(s2.vol).replace('+', '')}</td><td class="dn" title="${dt(s2.ddAt)}">${yrkPct(s2.mdd)}</td><td class="up">${yrkPct(s2.best)}</td><td class="dn">${yrkPct(s2.worst)}</td><td>%${Math.round(s2.up * 100)}</td><td>${s2.ratio.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</td></tr>`; }).join('') + '</tbody>';
+  // düşüş (zirveden uzaklık)
+  const W = Math.min(760, ($('#yrRk').clientWidth || 760) - 2);
+  let c = yrkCv('#yrkDD', W, 230); if (c) { const { g, w, h } = c, L = 46, R = 10, Tp = 10, B = h - 24, N = D.T.length;
+    const dd = ok.map(x => { let pk = 0; return x.v.map(v => { if (v == null) return null; if (v > pk) pk = v; return v / pk - 1; }); });
+    const lo = Math.min(-0.05, ...dd.flat().filter(v => v != null)), X = i => L + (w - L - R) * i / (N - 1), Y = v => Tp + (B - Tp) * (v / lo);
+    g.fillStyle = c.mute; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let k = 0; k <= 4; k++) { const v = lo * k / 4; g.strokeStyle = c.line; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText(Math.round(v * 100) + '%', L - 6, Y(v)); }
+    g.textAlign = 'center'; [0, Math.floor(N / 2), N - 1].forEach(i => g.fillText(dt(D.T[i]), Math.min(w - 50, Math.max(L + 40, X(i))), h - 10));
+    dd.forEach((a, si) => { g.strokeStyle = col(ok[si]); g.lineWidth = 1.6; g.beginPath(); let st = 0; a.forEach((v, i) => { if (v == null) return; st++ ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)); }); g.stroke(); }); }
+  // seçili yatırım: dağılım ve Monte Carlo
+  const sel = $('#yrkSym'), prev = sel.value; sel.innerHTML = okS.map(x => `<option value="${x.k}">${esc(yrName(x.k))}</option>`).join(''); if (okS.some(x => x.k === prev)) sel.value = prev;
+  const one = okS.find(x => x.k === sel.value) || okS[0]; if (!one) return; const st1 = one.st, amt = Math.max(1, +$('#yrAmt').value || 1000), cs = D.cur === 'usd' ? '$' : D.cur === 'try' ? '₺' : '';
+  c = yrkCv('#yrkHist', W, 210); if (c) { const { g, w, h } = c, L = 10, R = 10, B = h - 24, lim = Math.max(0.02, Math.min(0.15, Math.ceil(Math.max(...st1.r.map(Math.abs)) * 50) / 50)), nb = 40, bw = 2 * lim / nb, cnt = new Array(nb).fill(0);
+    st1.r.forEach(v => { cnt[Math.max(0, Math.min(nb - 1, Math.floor((v + lim) / bw)))]++; }); const mx = Math.max(...cnt), X = v => L + (w - L - R) * (v + lim) / (2 * lim);
+    cnt.forEach((n, i) => { const v0 = -lim + i * bw, x0 = X(v0) + 1, x1 = X(v0 + bw) - 1, y = B - (B - 14) * n / mx; g.fillStyle = v0 + bw / 2 >= 0 ? '#16a34a' : '#dc2626'; g.fillRect(x0, y, Math.max(1, x1 - x0), B - y); });
+    g.fillStyle = c.mute; g.textAlign = 'center'; [-lim, -lim / 2, 0, lim / 2, lim].forEach(v => g.fillText(Math.round(v * 1000) / 10 + '%', Math.min(w - 20, Math.max(20, X(v))), h - 10));
+    g.strokeStyle = c.ink; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(0), 8); g.lineTo(X(0), B); g.stroke(); g.setLineDash([]); }
+  $('#yrkHistN').textContent = `${st1.r.length.toLocaleString('tr-TR')} işlem günü · günlerin %${Math.round(st1.up * 100)}'i artıda · en iyi ${yrkPct(st1.best)}, en kötü ${yrkPct(st1.worst)}`;
+  c = yrkCv('#yrkMC', W, 240); if (c) { const { g, w, h } = c, L = 62, R = 64, Tp = 12, B = h - 24, n = Math.round(st1.ppy), P = 400, r = st1.r, paths = [];
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let p2 = 0; p2 < P; p2++) { const a = new Float64Array(n + 1); a[0] = amt; for (let i = 1; i <= n; i++) a[i] = a[i - 1] * (1 + r[Math.floor(rnd() * r.length)]); paths.push(a); }
+    const q = [0.05, 0.25, 0.5, 0.75, 0.95].map(f => { const o2 = new Float64Array(n + 1); for (let i = 0; i <= n; i++) { const col2 = paths.map(a => a[i]).sort((a, b) => a - b); o2[i] = col2[Math.floor(f * (P - 1))]; } return o2; });
+    const hi = Math.max(...q[4]) * 1.05, lo2 = Math.min(amt * 0.95, ...q[0]) * 0.95, X = i => L + (w - L - R) * i / n, Y = v => B - (B - Tp) * (v - lo2) / (hi - lo2);
+    g.fillStyle = c.mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (let k = 0; k <= 4; k++) { const v = lo2 + (hi - lo2) * k / 4; g.strokeStyle = c.line; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke(); g.fillText(cs + Math.round(v).toLocaleString('tr-TR'), L - 6, Y(v)); }
+    const band = (a, b2, f) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i <= n; i++) g.lineTo(X(i), Y(a[i])); for (let i = n; i >= 0; i--) g.lineTo(X(i), Y(b2[i])); g.closePath(); g.fill(); };
+    band(q[0], q[4], 'rgba(41,98,255,.12)'); band(q[1], q[3], 'rgba(41,98,255,.25)');
+    for (let p2 = 0; p2 < 12; p2++) { g.strokeStyle = 'rgba(120,130,150,.35)'; g.lineWidth = 1; g.beginPath(); paths[p2].forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke(); }
+    g.strokeStyle = '#2962ff'; g.lineWidth = 2.2; g.beginPath(); q[2].forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke();
+    g.textAlign = 'left'; g.font = '600 12px Inter, system-ui, sans-serif'; [[4, 'iyi'], [2, 'orta'], [0, 'kötü']].forEach(([j, t]) => { g.fillStyle = j === 2 ? '#2962ff' : c.mute; g.fillText(cs + Math.round(q[j][n]).toLocaleString('tr-TR'), w - R + 4, Y(q[j][n])); });
+    g.fillStyle = c.mute; g.textAlign = 'center'; g.font = '12px Inter, system-ui, sans-serif'; g.fillText('bugün', X(0) + 18, h - 10); g.fillText('6 ay', X(n / 2), h - 10); g.fillText('1 yıl sonra', X(n) - 30, h - 10);
+    const loss = paths.filter(a => a[n] < amt).length / P;
+    $('#yrkMCN').textContent = `${yrName(one.k)} geçmişteki günlük hareketlerini rastgele sırayla tekrar etseydi, ${cs}${amt.toLocaleString('tr-TR')} bir yıl sonra denemelerin yarısında ${cs}${Math.round(q[1][n]).toLocaleString('tr-TR')} ile ${cs}${Math.round(q[3][n]).toLocaleString('tr-TR')} arasında olurdu (orta: ${cs}${Math.round(q[2][n]).toLocaleString('tr-TR')}). Denemelerin %${Math.round(loss * 100)}'inde para azaldı. 400 deneme; gelecek tahmini değildir.`; }
+  // korelasyon (haftalık getiriler)
+  const wk = ok.map(x => { const o2 = new Map(); x.v.forEach((v, i) => { if (v != null) o2.set(Math.floor((D.T[i] - 345600) / 604800), v); }); return o2; });
+  const keys = [...new Set(wk.flatMap(m => [...m.keys()]))].sort((a, b) => a - b);
+  const ret = wk.map(m => keys.map((k2, i) => i && m.has(k2) && m.has(keys[i - 1]) ? m.get(k2) / m.get(keys[i - 1]) - 1 : null));
+  const cor = (a, b2) => { const p2 = []; a.forEach((v, i) => { if (v != null && b2[i] != null) p2.push([v, b2[i]]); }); if (p2.length < 8) return null; const ma = p2.reduce((s2, x) => s2 + x[0], 0) / p2.length, mb = p2.reduce((s2, x) => s2 + x[1], 0) / p2.length; let sab = 0, sa = 0, sb = 0; p2.forEach(([x, y]) => { sab += (x - ma) * (y - mb); sa += (x - ma) ** 2; sb += (y - mb) ** 2; }); return sa && sb ? sab / Math.sqrt(sa * sb) : null; };
+  const cc = v => v == null ? '' : v >= 0 ? `rgba(22,163,74,${0.12 + 0.6 * v})` : `rgba(220,38,38,${0.12 + 0.6 * -v})`;
+  $('#yrkCor').innerHTML = ok.length < 2 ? '<caption>Korelasyon için en az iki yatırım seçin.</caption>' : `<thead><tr><th></th>${ok.map(x => `<th>${esc(yrName(x.k))}</th>`).join('')}</tr></thead><tbody>` + ok.map((x, i) => `<tr><th>${esc(yrName(x.k))}</th>${ok.map((y, j) => { const v = i === j ? 1 : cor(ret[i], ret[j]); return `<td style="background:${cc(v)}">${v == null ? '–' : v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+}
 async function yrPlay(record) {
   cancelAnimationFrame(yr.raf); const cv = $('#yrC'), note = $('#yrN');
   if (yr.sel.length < 2) { note.textContent = 'Karşılaştırmak için en az iki sembol ekleyin.'; return; }
   note.textContent = 'Veriler yükleniyor…';
   const D = await yrSeries(); D.cur = $('#yrCur').value; const bad = D.S.filter(x => x.err).map(x => yrName(x.k));
   if (D.T.length < 5) { note.textContent = 'Bu semboller için yeterli ortak geçmiş veri bulunamadı.'; return; }
+  yr.D = D; try { yrkRender(D); } catch (e) { console.error(e); }
   const amt = Math.max(1, +$('#yrAmt').value || 1000), dur = (+$('#yrDur').value || 15) * 1000;
   note.textContent = (bad.length ? `Verisi bulunamayan: ${bad.join(', ')}. ` : '') + 'Getiriler fiyat değişimidir, temettüler dahil değildir. ' + (D.cur === 'own' ? 'Her yatırım kendi para birimindedir (Borsa İstanbul ₺, diğerleri çoğunlukla $).' : D.cur === 'usd' ? 'Borsa İstanbul fiyatları günlük dolar kuruyla $’a çevrildi.' : 'Dolar bazlı fiyatlar günlük kurla ₺’ye çevrildi.');
   let mr = null, chunks = [];
@@ -6621,6 +6686,7 @@ async function yrPlay(record) {
 function yrInit() {
   if (!$('#yaris')) return;
   yrQRender(); yrSelRender(); yrOpts().then(() => { yrSelRender(); yr.ready = true; });
+  $('#yrkSym').addEventListener('change', () => { if (yr.D) try { yrkRender(yr.D); } catch (e) { console.error(e); } });
   $('#yrQk').addEventListener('click', async e => { const b = e.target.closest('[data-yq]'); if (!b) return; const wl = await whList(); let k = b.dataset.yq; if (b.dataset.ya && (!wl || !Object.values(wl.m).includes(k.slice(2)))) k = b.dataset.ya; yr.nm[k] = b.textContent; const i = yr.sel.indexOf(k); if (i >= 0) yr.sel.splice(i, 1); else if (yr.sel.length < 6) yr.sel.push(k); else { $('#yrN').textContent = 'En fazla 6 yatırım karşılaştırılabilir.'; return; } yrSelRender(); });
   const addQ = async () => { const q = $('#yrQ'), v = q.value.trim().toLocaleUpperCase('tr'); if (!v) return; const M = await yrOpts(); const k = M[v] || M[v.split(' ')[0]]; if (!k) { $('#yrN').textContent = `“${q.value}” bulunamadı. Listeden seçin (ör. THYAO, AAPL, BTC, Altın).`; return; } if (!yr.sel.includes(k) && yr.sel.length < 6) yr.sel.push(k); q.value = ''; yrSelRender(); };
   $('#yrAdd').addEventListener('click', addQ);

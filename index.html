@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=b87507d8">
+<link rel="stylesheet" href="css/style.css?v=f2dad438">
 </head>
 <body>
 
@@ -587,6 +587,19 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <button type="button" id="yrPlay" class="btn">▶ Oynat</button><button type="button" id="yrRec" class="btn yr-rec">Video indir</button></div>
       <canvas id="yrC" width="1080" height="1080" role="img" aria-label="Getiri yarışı grafiği"></canvas>
       <p class="note" id="yrN"></p>
+      <div class="yrk" id="yrRk" hidden>
+        <h3>Risk ve getiri</h3>
+        <div class="tbl-wrap"><table class="yrk-t" id="yrkTbl"></table></div>
+        <h4>Zirveden düşüş <small>Her yatırımın o güne kadarki en yüksek değerinden ne kadar aşağıda olduğu</small></h4>
+        <canvas id="yrkDD" class="yrk-cv"></canvas>
+        <div class="yrk-pick"><label>Ayrıntı: <select id="yrkSym"></select></label></div>
+        <h4>Günlük getiri dağılımı</h4>
+        <canvas id="yrkHist" class="yrk-cv"></canvas><p class="note" id="yrkHistN"></p>
+        <h4>Monte Carlo: 1 yıl sonra ne olabilir?</h4>
+        <canvas id="yrkMC" class="yrk-cv"></canvas><p class="note" id="yrkMCN"></p>
+        <h4>Korelasyon <small>Haftalık getiriler; 1 = birlikte hareket, 0 = ilişkisiz, −1 = ters</small></h4>
+        <div class="tbl-wrap"><table class="yrk-c" id="yrkCor"></table></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1317,6 +1330,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=4994d734"></script>
+<script src="js/app.min.js?v=127b50e6"></script>
 </body>
 </html>
