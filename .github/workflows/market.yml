@@ -92,6 +92,8 @@ jobs:
           have=0; git ls-remote --exit-code --heads origin wh >/dev/null 2>&1 && have=1
           if [ "$have" = 1 ] && [ "$SCHED" != "37 22 * * 1-5" ] && [ "$MODE" != "whist" ]; then echo "wh güncel, atlandı"; exit 0; fi
           mkdir -p wh
+          # önceki dosyalar başlangıç olarak alınır; bu sefer indirilemeyen sembol eski haliyle kalır
+          if [ "$have" = 1 ] && git fetch -q --depth 1 origin wh; then git archive FETCH_HEAD | tar -x -C wh; fi
           python3 -I scripts/market_data.py --world-hist wh --us-list data/us.json --minutes 25 || { echo "dünya geçmişi alınamadı"; exit 0; }
           cd wh
           git init -q -b wh

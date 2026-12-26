@@ -473,11 +473,11 @@ YH_STATE = {'off': 0}
 
 
 def yahoo_ohlc(sym):
-    """Yahoo Finance'ten 5 yıllık günlük açılış / en yüksek / en düşük / kapanış: {gün: (o, h, l, c)}.
+    """Yahoo Finance'ten tüm geçmiş günlük açılış / en yüksek / en düşük / kapanış: {gün: (o, h, l, c)}.
     Yahoo sürekli reddederse (çok sayıda 429) geri kalan semboller için denemeyi bırakır."""
     if YH_STATE['off'] >= 12:
         return None
-    url = YH_CHART + urllib.parse.quote(sym + '.IS') + '?range=5y&interval=1d&includePrePost=false'
+    url = YH_CHART + urllib.parse.quote(sym + '.IS') + '?period1=0&period2=' + str(int(time.time())) + '&interval=1d&includePrePost=false'
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:  # tam tarayıcı kimliğine 429 veriyor
@@ -526,7 +526,12 @@ def bist_history(out):
     stats = {'mum': 0}
 
     def one(sym):
-        rows = iy_history(sym)
+        try:
+            rows = iy_history(sym, 40)   # tüm geçmiş
+        except Exception:  # noqa: BLE001
+            rows = None
+        if not rows or len(rows) < 2:
+            rows = iy_history(sym)  # uzun aralık reddedilirse son 5 yıl
         if not rows or len(rows) < 2:
             return sym, None
         days = [r[0] for r in rows]
@@ -544,7 +549,8 @@ def bist_history(out):
                         o_.append(g6(o)); h_.append(g6(max(h, o, c))); l_.append(g6(min(l, o, c))); v_.append(int(v[4] / k) if k > 0 else 0); hit += 1
                     else:
                         o_.append(c); h_.append(c); l_.append(c); v_.append(0)
-                if hit >= len(rows) * 0.6:
+                y0 = min(y)
+                if hit >= sum(1 for t, _ in rows if t >= y0) * 0.6:
                     data.update(o=o_, h=h_, l=l_)
                     if any(v_):
                         data['v'] = v_
@@ -1223,7 +1229,7 @@ def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
     def get(ysym):
         if time.time() > t_end or state['off'] >= 25:
             return None
-        url = YH_CHART + urllib.parse.quote(ysym) + '?range=5y&interval=1d&includePrePost=false'
+        url = YH_CHART + urllib.parse.quote(ysym) + '?period1=0&period2=' + str(int(time.time())) + '&interval=1d&includePrePost=false'
         for i in range(3):
             try:
                 with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:
@@ -1273,7 +1279,7 @@ def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
         return key, r
 
     ok = set()
-    with cf.ThreadPoolExecutor(6) as ex:
+    with cf.ThreadPoolExecutor(8) as ex:
         for f in cf.as_completed([ex.submit(one, k) for k in jobs]):
             try:
                 key, data = f.result()
@@ -1283,6 +1289,8 @@ def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
             if data:
                 (d / (key.replace('/', '-') + '.json')).write_text(json.dumps(data, separators=(',', ':')))
                 ok.add(key)
+            elif (d / (key.replace('/', '-') + '.json')).exists():
+                ok.add(key)  # bu sefer alınamadı: önceki dosya kalır
     m = {tv: k for tv, k in m.items() if k in ok}
     (d / '_list.json').write_text(json.dumps({'t': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'm': m,
                                               'u': sorted(x for x in us if x in ok)}, separators=(',', ':')))

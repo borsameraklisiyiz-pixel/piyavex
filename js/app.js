@@ -4680,8 +4680,13 @@ function bnBars(c, iv) {
   const p = (async () => {
     for (const host of ['https://api.binance.com', 'https://data-api.binance.vision']) {
       try {
-        const r = await fetchT(`${host}/api/v3/klines?symbol=${c}USDT&interval=${BN_IV[iv] || '1d'}&limit=1000`, 15000); if (!r.ok) continue;
-        const j = await r.json(); if (!Array.isArray(j) || j.length < 2) return null;
+        const u = `${host}/api/v3/klines?symbol=${c}USDT&interval=${BN_IV[iv] || '1d'}&limit=1000`;
+        const r = await fetchT(u, 15000); if (!r.ok) continue;
+        let j = await r.json(); if (!Array.isArray(j) || j.length < 2) return null;
+        // günlükte tüm geçmiş: 1000'lik sayfalarla geriye doğru (Binance'te işlem başladığı güne kadar)
+        for (let pg = 0; iv === 'G' && j.length >= 1000 * (pg + 1) && pg < 6; pg++) {
+          try { const r2 = await fetchT(`${u}&endTime=${j[0][0] - 1}`, 15000); if (!r2.ok) break; const j2 = await r2.json(); if (!Array.isArray(j2) || !j2.length) break; j = j2.concat(j); } catch { break; }
+        }
         const sh = lwIntra(iv) ? 10800 : 0;
         const out = j.map(x => ({ time: Math.floor(x[0] / 1000) + sh, open: +x[1], high: +x[2], low: +x[3], close: +x[4], vol: +x[5] }));
         out.ohlc = true; out.hasV = true; return out;
