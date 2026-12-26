@@ -4039,7 +4039,7 @@ const BC_IND = [
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
     ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
-  ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
+  ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
     ['cmo', 'Chande Momentum (9)', '#ea580c'], ['mom', 'Momentum (10)', '#2563eb'], ['roc', 'Değişim oranı / ROC (12)', '#0d9488'], ['trix', 'TRIX (15)', '#9333ea'],
     ['kst', 'KST (Know Sure Thing)', '#16a34a'], ['ppo', 'PPO – yüzde fiyat osilatörü (12, 26, 9)', '#2563eb'], ['dpo', 'DPO – trendden arındırılmış (20)', '#7c3aed'], ['crsi', 'Connors RSI (3, 2, 100)', '#db2777'],
@@ -4073,7 +4073,7 @@ document.addEventListener('click', e => {
 const BC_MAG = g => /ortalama/i.test(g);
 const bcIsMA = k => /^(sma|ema|wma|hma)\d+$/.test(k);
 const BC_PAR = { rsi: [['Periyot', 14]], stoch: [['%K', 14], ['%D', 3]], macd: [['Hızlı', 12], ['Yavaş', 26], ['Sinyal', 9]], cci: [['Periyot', 20]], wr: [['Periyot', 14]], mom: [['Periyot', 10]], roc: [['Periyot', 12]],
-  mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]], alpha: [['Çarpan', 1], ['Periyot', 14]], t3: [['Periyot', 8], ['Hacim faktörü', 0.7]] };
+  mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]], aso: [['Periyot', 10]], alpha: [['Çarpan', 1], ['Periyot', 14]], t3: [['Periyot', 8], ['Hacim faktörü', 0.7]] };
 const bcParDef = k => { const m = k.match(/^(sma|ema|wma|hma)(\d+)$/); return m ? [['Periyot', +m[2]]] : BC_PAR[k] || null; };
 const bcPar = k => { const d = bcParDef(k); if (!d) return []; const v = (store.get('pvx.bcPar', {}) || {})[k] || []; return d.map((x, i) => { const n = +v[i]; return isFinite(n) && n > 0 ? n : x[1]; }); };
 const bcOver = (k, g) => /bant|trend|ortalama/i.test(g) || k === 'vwap';
@@ -4267,6 +4267,17 @@ function bcInd(st, main, key, gs) {
     else if (k === 'chop') { const tr = trA(h, l, c), H = hhA(h, 14), L = llA(l, 14); pane(k, [['CHOP', c.map((_, i) => { if (H[i] == null || H[i] === L[i]) return null; let s1 = 0; for (let j = i - 13; j <= i; j++) s1 += tr[j]; return 100 * Math.log10(s1 / (H[i] - L[i])) / Math.log10(14); }), col]], { lo: 0, hi: 100, guides: [38.2, 61.8], dig: 1 }); }
     else if (k === 'hv') { const lr = c.map((x, i) => i && c[i - 1] ? Math.log(x / c[i - 1]) : null), ann = Math.sqrt(st.iv === 'H' ? 52 : st.iv === 'A' ? 12 : 252); pane(k, [['HV', lr.map((_, i) => { if (i < 20) return null; let m = 0; for (let j = i - 19; j <= i; j++) m += lr[j]; m /= 20; let q = 0; for (let j = i - 19; j <= i; j++) q += (lr[j] - m) ** 2; return Math.sqrt(q / 19) * ann * 100; }), col]], { lo: 0, dig: 1 }); }
     else if (k === 'rvi') { const sd = c.map((_, i) => { if (i < 9) return null; let m = 0; for (let j = i - 9; j <= i; j++) m += c[j]; m /= 10; let q = 0; for (let j = i - 9; j <= i; j++) q += (c[j] - m) ** 2; return Math.sqrt(q / 10); }); const u = c.map((x, i) => sd[i] == null ? null : i && x > c[i - 1] ? sd[i] : 0), dn = c.map((x, i) => sd[i] == null ? null : i && x < c[i - 1] ? sd[i] : 0), eu = emaA(u, 14), ed = emaA(dn, 14); pane(k, [['RVI', zip2(eu, ed, (a, b) => a + b ? 100 * a / (a + b) : 50), col]], { lo: 0, hi: 100, guides: [50], dig: 1 }); }
+    else if (k === 'aso') {
+      // Ortalama duyarlılık: mum içi ve son N mumluk grubun alıcı/satıcı payı (%), N periyot ortalaması; alıcı çizgisi satıcıyı kesince AL/SAT
+      const N = bcPar(k)[0], GH = hhA(h, N), GL = llA(l, N), bu = nulls(c.length), be = nulls(c.length);
+      for (let i = N - 1; i < c.length; i++) { const r1 = h[i] - l[i] || 1, go = o[i - N + 1], r2 = GH[i] - GL[i] || 1;
+        bu[i] = (((c[i] - l[i]) + (h[i] - o[i])) / 2 * 100 / r1 + ((c[i] - GL[i]) + (GH[i] - go)) / 2 * 100 / r2) / 2;
+        be[i] = (((h[i] - c[i]) + (o[i] - l[i])) / 2 * 100 / r1 + ((GH[i] - c[i]) + (go - GL[i])) / 2 * 100 / r2) / 2; }
+      const B = smaA(bu, N), S = smaA(be, N), sig = nulls(c.length);
+      for (let i = 1; i < c.length; i++) if (B[i] != null && B[i - 1] != null && S[i - 1] != null) { if (B[i] > S[i] && B[i - 1] <= S[i - 1]) sig[i] = 1; else if (B[i] < S[i] && B[i - 1] >= S[i - 1]) sig[i] = -1; }
+      pane(k, [['Alıcı', B, '#16a34a'], ['Satıcı', S, '#dc2626']], { lo: 0, hi: 100, guides: [50], dig: 1 });
+      ov(k, 'ASO sinyal', col, nulls(c.length), { leg: 0, sig: pick(sig) });
+    }
     else if (k === 'alpha') {
       // AlphaTrend: ATR tabanlı iz süren çizgi; para akışı (MFI, hacim yoksa RSI) 50 üstündeyken yalnızca yükselir, altındayken yalnızca düşer
       const [M, N] = bcPar(k), at = smaA(trA(h, l, c), N), hasV = v.some(x => x > 0), tp = c.map((x, i) => (x + h[i] + l[i]) / 3), rs = rsiA(c, N);
