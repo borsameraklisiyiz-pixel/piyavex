@@ -534,10 +534,18 @@ def bist_history(out):
             rows = iy_history(sym)  # uzun aralık reddedilirse son 5 yıl
         if not rows or len(rows) < 2:
             return sym, None
+        y = yahoo_ohlc(sym) if sym not in BH_EXTRA else None
+        if y:
+            # İş Yatırım son ~5 yılı verir; daha eski günler Yahoo'dan, ilk ortak günde aynı fiyata ölçeklenerek eklenir
+            d_first = rows[0][0]
+            common = [t for t, _ in rows[:30] if t in y and y[t][3] > 0]
+            older = sorted(t for t in y if t < d_first)
+            if common and older:
+                k0 = dict(rows)[common[0]] / y[common[0]][3]
+                rows = [(t, g6(y[t][3] * k0)) for t in older] + list(rows)
         days = [r[0] for r in rows]
         data = {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [r[1] for r in rows]}
         if sym not in BH_EXTRA:
-            y = yahoo_ohlc(sym)
             if y:
                 # mumlar İş Yatırım kapanışına göre ölçeklenir (bölünme/bedelsiz farkları tutarlı olsun)
                 o_, h_, l_, v_, hit = [], [], [], [], 0
