@@ -9,6 +9,7 @@
       "**/node_modules/**",
       "scripts/**",
       "worker/**",
+      "bot/**",
       "*.py",
       "*.sh",
       "*.md",

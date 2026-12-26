@@ -1,0 +1,17 @@
+{
+  "borsa": "okx",
+  "demo_hesap": false,
+  "deneme_modu": true,
+  "pariteler": ["BTC/USDT", "ETH/USDT"],
+  "karsi_para": "USDT",
+  "periyot": "4h",
+  "carpan": 1,
+  "periyot_uzunlugu": 14,
+  "islem_yuzdesi": 10,
+  "en_az_islem": 5,
+  "en_fazla_islem": 50,
+  "gunluk_en_fazla_islem": 6,
+  "gunluk_zarar_siniri": 15,
+  "deneme_bakiye": 100,
+  "kontrol_saniye": 60
+}
