@@ -6696,7 +6696,9 @@ function yrInit() {
   $('#yrCur').value = store.get('pvx.yrCur', 'usd'); $('#yrCur').addEventListener('change', e => store.set('pvx.yrCur', e.target.value));
   $('#yrPlay').addEventListener('click', () => yrPlay(false));
   $('#yrRec').addEventListener('click', () => yrPlay(true));
-  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(() => yrPlay(false), 300); } }); io.observe($('#yrC'));
+  // bölüm görünür olunca bir kez kendiliğinden oynat (risk paneli de böylece dolar)
+  const auto = () => { if (yr.auto) return; const r = $('#yaris').getBoundingClientRect(); if (r.height && r.top < innerHeight + 200 && r.bottom > -200) { yr.auto = 1; io.disconnect(); removeEventListener('scroll', auto); setTimeout(() => yrPlay(false), 300); } };
+  const io = new IntersectionObserver(auto, { rootMargin: '200px' }); io.observe($('#yaris')); addEventListener('scroll', auto, { passive: true }); setTimeout(auto, 1500);
 }
 setTimeout(() => { try { yrInit(); } catch (e) { console.error(e); } }, 0);
 const HUB = [
