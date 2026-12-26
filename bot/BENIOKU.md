@@ -10,11 +10,11 @@ Sinyal, sitedeki AlphaTrend ile aynı formülle ve yalnızca **kapanmış mumlar
 
 ## Kurulum (Windows)
 
-1. **Python'u kur.** https://www.python.org/downloads/ adresinden indir. Kurulumda **"Add Python to PATH"** kutusunu işaretle.
+1. **Python'u kur.** https://www.python.org/downloads/ adresinden **Python install manager** (`python-manager-....msix`) dosyasını indir, çift tıklayıp kur. Sonra terminali açıp `py install 3.13` yaz ve kurulmasını bekle.
 2. **Bu klasörü bilgisayarına indir.** GitHub'daki depodan `bot` klasörünü indir (Code → Download ZIP, sonra `bot` klasörünü çıkar).
 3. **Gerekli paketi kur.** Klasörde boş bir yere Shift + sağ tık → "Terminalde aç", sonra:
    ```
-   pip install -r requirements.txt
+   py -m pip install -r requirements.txt
    ```
 4. **Ayarları hazırla.** `ayarlar.ornek.json` dosyasını kopyala ve adını **`ayarlar.json`** yap. Not defteriyle açıp düzenle (aşağıdaki tabloya bak).
 5. **API anahtarı oluştur** (OKX veya Bybit hesabında):

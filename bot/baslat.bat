@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-python alphatrend_bot.py
+where py >nul 2>nul && (py alphatrend_bot.py) || (python alphatrend_bot.py)
 pause
