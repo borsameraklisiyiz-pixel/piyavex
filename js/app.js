@@ -735,7 +735,7 @@ function flowSocket(sym, onT, onD, onSrc) {
   return { close() { closed = true; cleanup(); } };
 }
 function onTrade(t) {
-  t.usd = t.p * t.q;
+  t.usd = t.p * t.q; domTrade(t);
   flow.win.push(t); flow.n++;
   if (!flow.max || t.usd > flow.max.usd) flow.max = t;
   if (t.usd >= whaleMin()) {
@@ -799,6 +799,63 @@ function renderDepth() {
   }
 }
 setInterval(() => { renderTrades(); renderDepth(); }, 300);
+/* ---- Kademe (DOM): fiyat merdiveni; derin emir defteri REST ile 1 sn'de bir; kademeye tıklayınca alarm ---- */
+const dom = { on: false, step: 0, book: null, vol: new Map(), last: null, busy: false, t: 0, sym: '' };
+function domStepAuto(p) { const r = p * 0.0002, e = Math.pow(10, Math.floor(Math.log10(r))); return [1, 2, 5, 10].map(k => k * e).find(v => v >= r) || 10 * e; }
+function domTrade(t) {
+  dom.last = t; const st = dom.step || domStepAuto(t.p), k = Math.round(t.p / st) * st;
+  const v = dom.vol.get(k) || [0, 0]; v[t.buy ? 0 : 1] += t.q; dom.vol.set(k, v);
+}
+async function domFetch() {
+  if (!dom.on || dom.busy || document.hidden) return; dom.busy = true;
+  const b = flow.sym.replace(/usdt$/, '').toUpperCase();
+  try {
+    let a = null, d = null;
+    try { const j = await (await fetchT(`https://www.okx.com/api/v5/market/books?instId=${b}-USDT&sz=400`, 6000)).json(); if (j.data && j.data[0]) { a = j.data[0].asks; d = j.data[0].bids; $('#domSrc').textContent = 'OKX'; } } catch { /* Binance'e geç */ }
+    if (!a) { const j = await binance(`/api/v3/depth?symbol=${b}USDT&limit=500`); a = j.asks; d = j.bids; $('#domSrc').textContent = 'Binance'; }
+    if (dom.sym !== flow.sym) { dom.sym = flow.sym; dom.vol.clear(); }
+    dom.book = { asks: a.map(r => [+r[0], +r[1]]), bids: d.map(r => [+r[0], +r[1]]) }; domRender();
+  } catch { $('#domBody').innerHTML = '<p class="note">Kademe verisi şu an alınamadı.</p>'; }
+  dom.busy = false;
+}
+function domRender() {
+  const B = dom.book; if (!B || !B.asks.length || !B.bids.length) return;
+  const mid = (B.asks[0][0] + B.bids[0][0]) / 2, st = dom.step || domStepAuto(mid), R = 14;
+  const lv = new Map(), add = (p, q, side) => { const k = side ? Math.ceil(p / st - 1e-9) * st : Math.floor(p / st + 1e-9) * st; const v = lv.get(+k.toFixed(10)) || [0, 0]; v[side] += q; lv.set(+k.toFixed(10), v); };
+  B.bids.forEach(([p, q]) => add(p, q, 0)); B.asks.forEach(([p, q]) => add(p, q, 1));
+  const c0 = Math.round(mid / st), rows = [];
+  for (let i = R; i >= -R; i--) rows.push(+((c0 + i) * st).toFixed(10));
+  const qs = rows.map(k => lv.get(k) || [0, 0]), mx = Math.max(...qs.flat(), 1e-12);
+  const vm = Math.max(...rows.map(k => { const v = dom.vol.get(k); return v ? v[0] + v[1] : 0; }), 1e-12);
+  const top = qs.map(q => Math.max(q[0], q[1])).sort((x, y) => y - x)[2] || mx;
+  const lp = dom.last && dom.last.p, lk = lp ? +(Math.round(lp / st) * st).toFixed(10) : null;
+  let sb = 0, sa = 0; B.bids.slice(0, 50).forEach(r => sb += r[1]); B.asks.slice(0, 50).forEach(r => sa += r[1]);
+  const imb = sb + sa ? sb / (sb + sa) * 100 : 50;
+  $('#domImb').innerHTML = `<span class="up-t">Alış %${F[0].format(imb)}</span><i style="--w:${imb.toFixed(1)}%"></i><span class="down-t">Satış %${F[0].format(100 - imb)}</span>`;
+  $('#domBody').innerHTML = rows.map((k, i) => {
+    const [bq, aq] = qs[i], v = dom.vol.get(k), vt = v ? v[0] + v[1] : 0;
+    const cls = (k === lk ? ' last' : '') + (k < mid ? ' bz' : ' az') + (Math.max(bq, aq) >= top && Math.max(bq, aq) > 0 ? ' wall' : '');
+    return `<div class="dom-r${cls}" data-p="${k}" tabindex="0" title="Bu fiyata alarm kur">
+      <span class="dom-b" style="--w:${(bq / mx * 100).toFixed(1)}%">${bq ? esc(fmtQty(bq)) : ''}</span>
+      <span class="dom-p">${esc(fmtPx(k))}</span>
+      <span class="dom-a" style="--w:${(aq / mx * 100).toFixed(1)}%">${aq ? esc(fmtQty(aq)) : ''}</span>
+      <span class="dom-v" style="--w:${(vt / vm * 100).toFixed(1)}%">${vt ? esc(fmtQty(vt)) : ''}</span></div>`;
+  }).join('');
+}
+function domShow(on) {
+  dom.on = on; $$('#bookMode button').forEach(b => b.classList.toggle('on', (b.dataset.bm === 'dom') === on));
+  $('#bookList').hidden = on; $('#domBox').hidden = !on;
+  if (on) { $('#domBody').innerHTML = '<p class="note">Kademeler yükleniyor…</p>'; domFetch(); }
+}
+setInterval(domFetch, 1200);
+$('#bookMode').addEventListener('click', e => { const b = e.target.closest('[data-bm]'); if (b) domShow(b.dataset.bm === 'dom'); });
+$('#domStep').addEventListener('change', e => { dom.step = +e.target.value; dom.vol.clear(); domRender(); });
+const domAlarm = r => {
+  const p = +r.dataset.p, k = 'c:' + flow.sym.replace(/usdt$/, '').toUpperCase(), now = dom.book ? (dom.book.asks[0][0] + dom.book.bids[0][0]) / 2 : dom.last ? dom.last.p : p;
+  almOpen(k); $('#almVal').value = String(p); almOpSel = p >= now ? 'u' : 'd'; almOpSet = true; almOpUi(); almDirTxt();
+};
+$('#domBody').addEventListener('click', e => { const r = e.target.closest('.dom-r'); if (r) domAlarm(r); });
+$('#domBody').addEventListener('keydown', e => { const r = e.target.closest('.dom-r'); if (r && e.key === 'Enter') domAlarm(r); });
 setInterval(renderPressure, 1000);
 $('#flowSym').addEventListener('change', e => { flow.sym = e.target.value; startFlow(); });
 $('#pauseBtn').addEventListener('click', e => {
@@ -4986,11 +5043,12 @@ async function lwDraw(box) {
   // göstergeler
   const col = c => c === 'var(--up)' ? C.up : c === 'var(--down)' ? C.dn : c;
   const pts = v => bars.map((b, i) => v[i] == null || !isFinite(v[i]) ? { time: b.time } : { time: b.time, value: v[i] });
-  const ovS = [], paneS = []; box._fib = [];
+  const ovS = [], paneS = []; box._fib = []; box._st = null;
   if (ind) {
     for (const o2 of ind.ov) {
-      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: (!!o2.leg || !!o2.ttl) && !o2.dots, title: o2.ttl || '', priceLineVisible: false, visible: !lwHid(o2.k) });
+      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots && o2.k !== 'st', pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: (!!o2.leg || !!o2.ttl) && !o2.dots, title: o2.ttl || '', priceLineVisible: false, visible: !lwHid(o2.k) });
       s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
+      if (o2.k === 'st') { if (!box._st) box._st = { up: null, dn: null, bars, C }; box._st[o2.col === 'var(--up)' ? 'up' : 'dn'] = o2.v; }
       if (o2.lbl) { const i0 = o2.v.findIndex(x => x != null); if (i0 >= 0) box._fib.push({ s, t: bars[i0].time, p: o2.v[i0], txt: o2.lbl, col: col(o2.col), k: o2.k }); }
     }
     // Parabolic SAR ve SuperTrend dönüşlerinde mumun altına AL, üstüne SAT işareti
@@ -5005,9 +5063,6 @@ async function lwDraw(box) {
           else if (!b1 && b0) mk.push({ time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
         }
         if (o2.sig) for (let i = 1; i < bars.length && i < o2.sig.length; i++) { const g = o2.sig[i]; if (g && g !== o2.sig[i - 1]) mk.push(g > 0 ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' }); }
-        if (o2.k === 'st') for (let i = 1; i < bars.length; i++) {
-          if (v[i] != null && v[i - 1] == null) mk.push(o2.col === 'var(--up)' ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
-        }
       }
       if (mk.length && LWC.createSeriesMarkers && main) { const seen = new Set(); LWC.createSeriesMarkers(main, mk.sort((a, b) => a.time - b.time).filter(m => { const k = m.time + m.text; if (seen.has(k)) return false; seen.add(k); return true; })); }
     } catch { /* işaret çizilemedi */ }
@@ -5262,12 +5317,49 @@ function lwdSetup(box, sym) {
 }
 function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
 function lwFibPos(box) {
+  lwStCloud(box);
   const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
   const F = (box._fib || []).filter(f => !lwHid(f.k));
   if (!F.length) { if (lay) lay.innerHTML = ''; return; }
   if (!lay) { lay = document.createElement('div'); lay.className = 'lw-flb'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(lay); }
   const ts = L.chart.timeScale(); let x = ts.timeToCoordinate(F[0].t); if (x == null || x < 0) x = 0; x = Math.min(x, Math.max(0, L.plot.clientWidth - 160));
   lay.innerHTML = F.map(f => { const y = f.s.priceToCoordinate(f.p); return y == null ? '' : `<span style="left:${Math.round(x) + 4}px;top:${Math.round(y)}px;color:${f.col}">${f.txt}</span>`; }).join('');
+}
+// SuperTrend bulutu: çizgi ile fiyat arasını trend rengiyle boyar, dönüşlerde kutulu AL/SAT etiketi
+function lwStCloud(box) {
+  const L = box._lw; if (!L || !L.plot || !L.main) return;
+  let cv = L.plot.querySelector('.lw-stc'); const S = box._st;
+  if (!S || lwHid('st') || L.pct) { if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'lw-stc'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(cv); }
+  const ts = L.chart.timeScale(), pn = L.chart.panes ? L.chart.panes()[0] : null;
+  const W = ts.width(), H = pn && pn.getHeight ? pn.getHeight() : L.plot.clientHeight - ts.height(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const B = S.bars, C = S.C, n = B.length, vr = ts.getVisibleLogicalRange(); if (!vr) return;
+  const i0 = Math.max(1, Math.floor(vr.from) - 1), i1 = Math.min(n - 1, Math.ceil(vr.to) + 1);
+  const X = i => ts.timeToCoordinate(B[i].time), Y = v => L.main.priceToCoordinate(v);
+  const side = i => S.up && S.up[i] != null ? 1 : S.dn && S.dn[i] != null ? -1 : 0, val = i => side(i) > 0 ? S.up[i] : side(i) < 0 ? S.dn[i] : null;
+  const mid = i => { const b = B[i]; return b.open != null ? (b.open + b.close) / 2 : b.close != null ? b.close : b.value; };
+  let i = i0;
+  while (i <= i1) {
+    const d = side(i); if (!d) { i++; continue; }
+    const run = []; while (i <= i1 && side(i) === d) { const x = X(i), y = Y(val(i)), m = Y(mid(i)); if (x != null && y != null && m != null) run.push([x, y, m]); i++; }
+    if (run.length < 1) continue;
+    g.beginPath(); run.forEach((r, k) => k ? g.lineTo(r[0], r[1]) : g.moveTo(r[0], r[1])); for (let k = run.length - 1; k >= 0; k--) g.lineTo(run[k][0], run[k][2]); g.closePath();
+    g.fillStyle = d > 0 ? 'rgba(22,163,74,.13)' : 'rgba(229,72,77,.13)'; g.fill();
+    g.beginPath(); run.forEach((r, k) => k ? g.lineTo(r[0], r[1]) : g.moveTo(r[0], r[1])); g.strokeStyle = d > 0 ? C.up : C.dn; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
+  }
+  g.font = '600 11px Inter, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = i0; k <= i1; k++) {
+    const d = side(k); if (!d || side(k - 1) === d || !side(k - 1)) continue;
+    const b = B[k], x = X(k); if (x == null) continue;
+    const y0 = Y(d > 0 ? (b.low != null ? b.low : b.close != null ? b.close : b.value) : (b.high != null ? b.high : b.close != null ? b.close : b.value)); if (y0 == null) continue;
+    const t = d > 0 ? 'AL' : 'SAT', w = g.measureText(t).width + 12, h = 18, y = d > 0 ? y0 + 16 : y0 - 16;
+    const col = d > 0 ? C.up : C.dn;
+    g.beginPath(); g.moveTo(x, d > 0 ? y0 + 4 : y0 - 4); g.lineTo(x - 5, d > 0 ? y - h / 2 : y + h / 2); g.lineTo(x + 5, d > 0 ? y - h / 2 : y + h / 2); g.closePath(); g.fillStyle = col; g.fill();
+    g.beginPath(); if (g.roundRect) g.roundRect(x - w / 2, y - h / 2, w, h, 4); else g.rect(x - w / 2, y - h / 2, w, h); g.fill();
+    g.fillStyle = '#fff'; g.fillText(t, x, y + .5);
+  }
 }
 function lwdLater(box) { lwFibLater(box); const D = box && box._dw; if (!D || D.raf) return; D.raf = requestAnimationFrame(() => { D.raf = 0; lwdRender(box); }); }
 function lwdRender(box) {

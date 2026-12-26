@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=acfbc132">
+<link rel="stylesheet" href="css/style.css?v=02bff505">
 </head>
 <body>
 
@@ -968,8 +968,15 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <ul class="whales" id="whaleList"><li class="empty">Eşiği aşan işlem bekleniyor…</li></ul>
       </div>
       <div class="panel">
-        <h3>Emir defteri</h3>
-        <div class="book">
+        <div class="book-top"><h3>Emir defteri</h3><div class="seg2 sm" id="bookMode" role="group" aria-label="Görünüm"><button type="button" data-bm="list" class="on">Liste</button><button type="button" data-bm="dom">Kademe</button></div></div>
+        <div class="dom" id="domBox" hidden>
+          <div class="dom-bar"><label>Kademe aralığı <select id="domStep"><option value="0">Otomatik</option><option value="0.0001">0,0001</option><option value="0.001">0,001</option><option value="0.01">0,01</option><option value="0.1">0,1</option><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="50">50</option><option value="100">100</option></select></label><small class="mute">Kaynak: <span id="domSrc">—</span></small></div>
+          <div class="dom-imb" id="domImb"></div>
+          <div class="dom-h"><span>Alış</span><span>Fiyat</span><span>Satış</span><span>İşlem</span></div>
+          <div class="dom-body" id="domBody"></div>
+          <p class="note">Her fiyat seviyesinde bekleyen alış/satış miktarı ve o seviyede gerçekleşen işlem hacmi. Kalın satırlar en büyük emir duvarlarıdır. Bir kademeye tıklayın, o fiyata alarm kurulsun.</p>
+        </div>
+        <div class="book" id="bookList">
           <div class="book-h"><span>Fiyat</span><span class="r">Miktar</span><span class="r">Toplam</span></div>
           <div id="asks" class="asks"></div>
           <div class="spread" id="spread">—</div>
@@ -1342,6 +1349,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=87b08997"></script>
+<script src="js/app.min.js?v=a608049f"></script>
 </body>
 </html>
