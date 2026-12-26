@@ -4037,7 +4037,7 @@ const BC_IND = [
   ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
     ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
-    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['afib', 'Otomatik Fibonacci', '#b45309'], ['atl', 'Otomatik trend çizgileri (yükselen/düşen)', '#2962ff'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
@@ -4277,6 +4277,23 @@ function bcInd(st, main, key, gs) {
       const pickL = arr => arr.sort((a, b) => b.sc - a.sc).slice(0, 3);
       const res = pickL(G.filter(g => g.p > px * 1.002)), sup = pickL(G.filter(g => g.p < px * 0.998));
       [[res, 'Direnç', '#dc2626'], [sup, 'Destek', '#16a34a']].forEach(([L, t, cl]) => L.forEach((g, j) => { const from = Math.max(s0, g.f - 5); ov(k, `${t} ${j + 1}`, cl, c.map((_, i) => i >= from ? g.p : null), { leg: 0, ttl: t + (g.n > 1 ? ` ×${g.n}` : ''), dash: g.n < 3 ? 1 : 0, w: g.n >= 3 ? 1 : 0 }); }));
+    }
+    else if (k === 'afib') {
+      // son 200 mumun en yüksek ve en düşük noktası arasında Fibonacci düzeltme seviyeleri
+      const N = c.length, s0 = Math.max(0, N - 200); let ih = s0, il = s0;
+      for (let i = s0; i < N; i++) { if (h[i] > h[ih]) ih = i; if (l[i] < l[il]) il = i; }
+      const H = h[ih], L = l[il], up = il < ih, from = Math.min(ih, il), FC = { 0: '#787b86', 0.236: '#f23645', 0.382: '#ff9800', 0.5: '#4caf50', 0.618: '#089981', 0.786: '#00bcd4', 1: '#787b86' };
+      if (H > L) [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const pv = up ? H - (H - L) * f : L + (H - L) * f; ov(k, 'Fib ' + f, FC[f], c.map((_, i) => i >= from ? pv : null), { leg: 0, ttl: String(f).replace('.', ','), dash: f === 0 || f === 1 ? 0 : 1 }); });
+    }
+    else if (k === 'atl') {
+      // yükselen trend: yükselen iki dibi birleştirir; düşen trend: alçalan iki tepeyi birleştirir; sonradan kapanışla kırılmamış en yeni çizgi
+      const N = c.length, s0 = Math.max(0, N - 300), w = 5, H2 = [], L2 = [];
+      for (let i = s0 + w; i < N - 2; i++) { let hi = true, lo = true; for (let j = i - w; j <= Math.min(N - 1, i + w); j++) { if (j === i) continue; if (h[j] >= h[i]) hi = false; if (l[j] <= l[i]) lo = false; } if (hi) H2.push(i); if (lo) L2.push(i); }
+      const at = smaA(trA(h, l, c), 14)[N - 1] || c[N - 1] * 0.02;
+      const find = (P, val, rising) => { for (let b = P.length - 1; b > 0; b--) for (let a = b - 1; a >= 0; a--) { const i1 = P[a], i2 = P[b]; if (i2 - i1 < 8) continue; const y1 = val[i1], y2 = val[i2]; if (rising ? y2 <= y1 : y2 >= y1) continue; const m = (y2 - y1) / (i2 - i1); let ok = true; for (let i = i1 + 1; i < N; i++) { const y = y1 + m * (i - i1); if (rising ? c[i] < y - at * 0.3 : c[i] > y + at * 0.3) { ok = false; break; } } if (ok) return { i1, y1, m }; } return null; };
+      const R = find(L2, l, true), D = find(H2, h, false);
+      if (R) ov(k, 'Yükselen trend', '#16a34a', c.map((_, i) => i >= R.i1 ? R.y1 + R.m * (i - R.i1) : null), { leg: 0, ttl: 'Yükselen trend', w: 1 });
+      if (D) ov(k, 'Düşen trend', '#dc2626', c.map((_, i) => i >= D.i1 ? D.y1 + D.m * (i - D.i1) : null), { leg: 0, ttl: 'Düşen trend', w: 1 });
     }
     else if (k === 'aso') {
       // Ortalama duyarlılık: mum içi ve son N mumluk grubun alıcı/satıcı payı (%), N periyot ortalaması; alıcı çizgisi satıcıyı kesince AL/SAT
@@ -4775,7 +4792,7 @@ async function lwShow(box, sym, o) {
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
-      ${bcIndMenu(st)}<button type="button" title="Otomatik destek ve direnç çiz" aria-label="Otomatik destek ve direnç" aria-pressed="${(st.ind || []).includes('sr')}" class="lw-srb${(st.ind || []).includes('sr') ? ' on' : ''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 17h18"/><path d="M7 14l4-4 3 2 4-4" stroke-width="1.6"/></svg><span>D/D</span></button><span class="lw-gap"></span>
+      ${bcIndMenu(st)}<details class="lw-srw"><summary class="lw-srb" title="Otomatik çizimler: destek/direnç, Fibonacci, trend"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 17h18"/><path d="M7 14l4-4 3 2 4-4" stroke-width="1.6"/></svg><span>Otomatik çiz</span></summary><div class="lw-srm">${[['sr', 'Destek ve direnç'], ['atl', 'Trend çizgileri (yükselen / düşen)'], ['afib', 'Fibonacci seviyeleri']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div></details><span class="lw-gap"></span>
       <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(lwTv(sym)) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -6712,11 +6729,12 @@ function yrInit() {
   const io = new IntersectionObserver(auto, { rootMargin: '200px' }); io.observe($('#yaris')); addEventListener('scroll', auto, { passive: true }); setTimeout(auto, 1500);
 }
 setTimeout(() => { try { yrInit(); } catch (e) { console.error(e); } }, 0);
+document.addEventListener('pointerdown', e => { $$('.lw-srw[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 document.addEventListener('click', e => {
-  const b = e.target.closest('.lw-srb'); if (!b) return;
-  const box = b.closest('.lw'), i = box && box.querySelector('.bc-indm:not(.bc-mam) input[value="sr"]'); if (!i) return;
-  i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true }));
-  const nb = (document.contains(b) ? b : box.isConnected && box.querySelector('.lw-srb')) || $('.lw-srb'); if (nb) { nb.classList.toggle('on', i.checked); nb.setAttribute('aria-pressed', i.checked); }
+  const b = e.target.closest('[data-srk]'); if (!b) return;
+  const k = b.dataset.srk, box = b.closest('.lw'), i = box && box.querySelector(`.bc-indm:not(.bc-mam) input[value="${k}"]`); if (!i) return;
+  i.checked = !i.checked; b.classList.toggle('on', i.checked); i.dispatchEvent(new Event('change', { bubbles: true }));
+  const nb = $(`.lw [data-srk="${k}"]`); if (nb) { nb.classList.toggle('on', i.checked); const d = nb.closest('details'); if (d) d.open = true; }
 });
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
