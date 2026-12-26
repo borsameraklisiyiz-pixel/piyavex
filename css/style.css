@@ -2776,3 +2776,7 @@ html[data-theme="dark"]{
 #tvChart,#bChart,.gw-pane,.fch-lw{container-type:inline-size}
 @container (max-width:860px){.lw-top .lw-srb span{display:none}}
 @container (max-width:720px){.lw-top .bc-indl{display:none}}
+.bc-auto{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.bc-auto b{font-size:12.5px;margin-right:4px}
+.bc-auto button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:4px 11px;min-height:0;font:600 12px inherit;cursor:pointer}
+.bc-auto button.on{background:#2962ff;border-color:#2962ff;color:#fff}
