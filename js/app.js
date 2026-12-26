@@ -163,10 +163,14 @@ function tvxBar(box, file, cfg) {
   box._tvx = () => tvSwap(box, file, cfg);
   // menü yerinde kalır; grafik arkada yeniden kurulur, hazır olunca eskisiyle değiştirilir (ekran gidip gelmez)
   const redo = () => { clearTimeout(box._tvxT); box._tvxT = setTimeout(() => tvSwap(box, file, cfg), 450); };
-  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; redo(); });
+  // gösterge ve renk seçimleri menü açıkken grafiği yenilemez; menü kapanınca tek seferde uygulanır
+  let pend = false; const later = () => { pend = true; };
+  bar.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (!d.open && pend) { pend = false; redo(); } }));
+  document.addEventListener('pointerdown', e => { if (!bar.isConnected) return; bar.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; later(); });
   bar.querySelector('.tvx-sel').addEventListener('change', e => { const k = e.target.dataset.tv; if (!k) return; store.set(k === 'iv' ? 'pvx.tvIv' : 'pvx.tvSty', e.target.value); redo(); });
-  bar.querySelector('.tvx-stm').addEventListener('change', () => { const v = $$('.tvx-stm input:checked', bar).map(x => x.value); store.set('pvx.tvSt', v); const sb = bar.querySelector('.tvx-stw summary b'); if (sb) sb.textContent = v.length ? ` (${v.length})` : ''; redo(); });
-  bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); redo(); });
+  bar.querySelector('.tvx-stm').addEventListener('change', () => { const v = $$('.tvx-stm input:checked', bar).map(x => x.value); store.set('pvx.tvSt', v); const sb = bar.querySelector('.tvx-stw summary b'); if (sb) sb.textContent = v.length ? ` (${v.length})` : ''; later(); });
+  bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); later(); });
   bar.querySelector('[data-c="reset"]').addEventListener('click', () => { store.set('pvx.bcSet', {}); redo(); });
   return bar;
 }
