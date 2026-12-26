@@ -2736,3 +2736,14 @@ html[data-theme="dark"]{
 .bc-ionl .bc-pf button{width:auto;height:auto;border-radius:8px;padding:6px 14px;font:600 12.5px inherit;line-height:1.2}
 .bc-ionl .bc-pf button[data-pa="ok"]{background:#2962ff;color:#fff}
 .bc-indw:not(.bc-maw) .tvx-stm{width:380px}@media (max-width:640px){.bc-indw:not(.bc-maw) .tvx-stm{width:min(380px,calc(100vw - 24px))}}
+.yr-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.yr-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.yr-sel{display:flex;flex-wrap:wrap;gap:6px}.yr-sel span{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px;font-weight:700;font-size:14px}
+.yr-sel i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.yr-sel button{border:0;background:var(--soft);color:var(--ink);width:22px;height:22px;min-height:0;padding:0;border-radius:50%;cursor:pointer}
+#yrQ{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:500 15px inherit;background:var(--card);color:var(--ink)}
+.yr-opt label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.yr-opt input,.yr-opt select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:600 14px inherit;background:var(--card);color:var(--ink);width:auto}
+.yr-opt input{width:110px}
+#yrC{width:100%;max-width:640px;aspect-ratio:1;align-self:center;border-radius:12px;border:1px solid var(--line)}
+.btn.yr-rec{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}

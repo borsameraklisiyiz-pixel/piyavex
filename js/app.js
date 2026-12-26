@@ -6463,9 +6463,137 @@ $('#bcmpForm').addEventListener('submit', e => {
 });
 $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const a = bcmpA(); bcmp.sels[a] = bcmp.sels[a].filter(s => s !== b.dataset.x); bcmpSave(); bcmpRender(); });
 /* ---- sade ana sayfa: ikinci plandaki bölümler kapalı durur, "Araçlar" kartlarından ya da menüden açılır ---- */
+// --- getiri yarışı: seçilen yatırımlar aynı tutarla başlasaydı; animasyonlu çizgi ve video indirme
+const YR_COL = ['#76b900', '#ee4d2d', '#2962ff', '#f59e0b', '#9333ea', '#0d9488'];
+const YR_CR = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['BNB', 'BNB'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['AVAX', 'Avalanche']];
+const yr = { sel: store.get('pvx.yrSel', null) || ['XU100', 'W:AAPL'], nm: {}, map: null, raf: 0, rec: null };
+async function yrOpts() {
+  let nb = 0; try { nb = (mkt.brows || []).length; } catch (e) { nb = 0; }
+  if (yr.map && yr.mapN === nb && yr.mapW) return yr.map;
+  const M = {}, add = (code, key, name) => { if (!code || M[code.toLocaleUpperCase('tr')]) return; M[code.toLocaleUpperCase('tr')] = key; yr.nm[key] = name || code; };
+  add('XU100', 'XU100', 'BIST 100'); add('XU030', 'XU030', 'BIST 30');
+  try { (mkt.brows || []).filter(x => x.t === 'H').forEach(x => add(x.s, x.s, x.s)); } catch (e) { /* liste yoksa geç */ }
+  YR_CR.forEach(([c, n]) => add(c, 'C:' + c, n));
+  const wl = await whList();
+  if (wl) {
+    Object.keys(wl.m).forEach(tv => { const k = 'W:' + wl.m[tv], n = gwName(tv); add(n, k, n); });
+    (wl.u || []).forEach(t => add(t, 'W:' + t, t));
+  }
+  yr.map = M; yr.mapN = nb; yr.mapW = !!wl;
+  $('#yrL').innerHTML = Object.keys(M).slice(0, 4000).map(c => `<option value="${esc(c)}">${esc(yr.nm[M[c]] !== c ? yr.nm[M[c]] : '')}</option>`).join('');
+  return M;
+}
+const yrName = k => yr.nm[k] || k.replace(/^[WC]:/, '').replace(/^FX_/, '');
+function yrSelRender() {
+  store.set('pvx.yrSel', yr.sel);
+  $('#yrSel').innerHTML = yr.sel.map((k, i) => `<span style="--c:${YR_COL[i % YR_COL.length]}"><i></i>${esc(yrName(k))}<button type="button" data-yx="${i}" aria-label="${esc(yrName(k))} kaldır">×</button></span>`).join('');
+}
+async function yrSeries() {
+  const per = +$('#yrPer').value, now = Date.now() / 1000, from = per ? now - per * 365.25 * 86400 : 0;
+  const S = [];
+  for (const k of yr.sel) {
+    let b = null; try { b = await lwBars(k, 'G'); } catch (e) { b = null; }
+    if (!b || !b.length) { S.push({ k, err: 1 }); continue; }
+    S.push({ k, t: b.map(x => x.time), c: b.map(x => x.close) });
+  }
+  const cur = $('#yrCur').value, isTL = k => !/^[WC]:/.test(k) || k === 'W:FX_USDTRY';
+  if (cur !== 'own' && S.some(x => !x.err && (cur === 'usd' ? isTL(x.k) : !isTL(x.k)))) {
+    let fx = null; try { fx = await lwBars('W:FX_USDTRY', 'G'); } catch (e) { fx = null; }
+    if (fx && fx.length) { const ft = fx.map(x => x.time), fc = fx.map(x => x.close);
+      S.forEach(x => { if (x.err || (cur === 'usd' ? !isTL(x.k) : isTL(x.k))) return; let j = 0; const t2 = [], c2 = [];
+        x.t.forEach((t, i) => { while (j + 1 < ft.length && ft[j + 1] <= t + 43200) j++; if (ft[j] > t + 43200) return; t2.push(t); c2.push(cur === 'usd' ? x.c[i] / fc[j] : x.c[i] * fc[j]); }); x.t = t2; x.c = c2; }); }
+  }
+  const ok = S.filter(x => !x.err && x.t.length); if (!ok.length) return { S, T: [] };
+  const t0 = Math.max(from, ...ok.map(x => x.t[0])), set = new Set();
+  ok.forEach(x => x.t.forEach(t => { if (t >= t0) set.add(Math.floor(t / 86400)); }));
+  const T = [...set].sort((a, b) => a - b).map(d => d * 86400);
+  ok.forEach(x => { let j = 0, base = null; x.v = T.map(t => { while (j + 1 < x.t.length && x.t[j + 1] <= t + 43200) j++; const c = x.t[j] <= t + 43200 ? x.c[j] : null; if (c != null && base == null) base = c; return c == null || !base ? null : c / base; }); });
+  return { S, T };
+}
+function yrDraw(cv, D, p, amt) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, dk = THM() === 'dark', ink = dk ? '#e6e8ee' : '#131722', mute = dk ? '#8b93a7' : '#6b7280';
+  g.fillStyle = dk ? '#0f1115' : '#ffffff'; g.fillRect(0, 0, W, H);
+  const ok = D.S.filter(x => !x.err && x.v), N = D.T.length; if (!N) return; const cs = D.cur === 'usd' ? '$' : D.cur === 'try' ? '₺' : '';
+  const idx = Math.max(1, Math.min(N - 1, Math.floor(p * (N - 1))));
+  // başlık
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.font = '800 64px Inter, system-ui, sans-serif';
+  const parts = []; ok.forEach((x, i) => { if (i) parts.push(['vs', mute, '600 44px Inter, system-ui, sans-serif']); parts.push([yrName(x.k), YR_COL[D.S.indexOf(x) % YR_COL.length], '800 64px Inter, system-ui, sans-serif']); });
+  let tw = 0; parts.forEach(q => { g.font = q[2]; q.w = g.measureText(q[0]).width + 24; tw += q.w; });
+  let sc = Math.min(1, (W - 80) / tw), x0 = (W - tw * sc) / 2;
+  parts.forEach(q => { g.font = q[2].replace(/(\d+)px/, (m, n) => Math.round(n * sc) + 'px'); g.fillStyle = q[1]; g.textAlign = 'left'; g.fillText(q[0], x0 + 12 * sc, 120); x0 += q.w * sc; });
+  g.textAlign = 'center'; g.fillStyle = mute; g.font = '500 34px Inter, system-ui, sans-serif';
+  g.fillText(`${cs}${fmtN(amt, 0)} ile başlasaydınız · fiyat getirisi${D.cur === 'usd' ? ' · dolar bazında' : D.cur === 'try' ? ' · TL bazında' : ''}`, W / 2, 178);
+  // alan
+  const L = 150, R = W - 250, Tp = 260, B = H - 150;
+  let mx = 0; ok.forEach(x => { for (let i = 0; i <= idx; i++) if (x.v[i] != null && x.v[i] > mx) mx = x.v[i]; });
+  mx = Math.max(1.2, mx * 1.12) * amt;
+  const X = i => L + (R - L) * i / Math.max(1, idx), Y = v => B - (B - Tp) * v / mx;
+  const step = (() => { const r = mx / 4, e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; })();
+  g.strokeStyle = dk ? '#2a2f3a' : '#eef0f3'; g.lineWidth = 2; g.fillStyle = mute; g.font = '600 28px Inter, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = 0; v <= mx; v += step) { const y = Y(v); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.fillText(cs + (v >= 1e6 ? fmtNum(v) : fmtN(v, 0)), L - 14, y); }
+  g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.moveTo(L, Tp - 20); g.lineTo(L, B); g.lineTo(R + 10, B); g.stroke();
+  // yıllar
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = ink; g.font = '600 30px Inter, system-ui, sans-serif';
+  let ly = null, lx = -1e9; for (let i = 0; i <= idx; i++) { const y = new Date(D.T[i] * 1000).getUTCFullYear(); if (ly !== null && y !== ly && X(i) - lx > 110) { g.fillText(String(y), X(i), B + 16); g.fillRect(X(i) - 2, B, 4, 12); lx = X(i); } ly = y; }
+  // çizgiler
+  const ends = [];
+  ok.forEach(x => { const col = YR_COL[D.S.indexOf(x) % YR_COL.length]; g.strokeStyle = col; g.lineWidth = 7; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); let st = false, last = null;
+    for (let i = 0; i <= idx; i++) { const v = x.v[i]; if (v == null) continue; const px = X(i), py = Y(v * amt); if (!st) { g.moveTo(px, py); st = true; } else g.lineTo(px, py); last = [px, py, v]; }
+    g.stroke(); if (last) ends.push({ col, x: last[0], y: last[1], v: last[2], n: yrName(x.k) }); });
+  // uç etiketleri (çakışmayı önle)
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].ly < 118) ends[i].ly = ends[i - 1].ly + 118; else ends[i].ly = ends[i].y; if (ends[0]) ends[0].ly = ends[0].ly == null ? ends[0].y : ends[0].ly;
+  if (ends.length) { const over = ends[ends.length - 1].ly - (H - 200); if (over > 0) ends.forEach(e => { e.ly -= over; }); if (ends[0].ly < Tp + 30) { const d = Tp + 30 - ends[0].ly; ends.forEach(e => { e.ly += d; }); } }
+  ends.forEach(e => { if (e.ly == null) e.ly = e.y; g.fillStyle = e.col; g.beginPath(); g.arc(e.x, e.y, 11, 0, 7); g.fill();
+    const tx = R + 26, pc = (e.v - 1) * 100; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = '800 30px Inter, system-ui, sans-serif'; g.fillText(e.n.slice(0, 12), tx, e.ly - 30);
+    g.font = '800 40px Inter, system-ui, sans-serif'; g.fillText(cs + fmtN(e.v * amt, 0), tx, e.ly + 10);
+    g.font = '700 28px Inter, system-ui, sans-serif'; g.fillStyle = pc >= 0 ? '#089981' : '#f23645'; g.fillText((pc >= 0 ? '+' : '') + fmtN(pc, 1) + '%', tx, e.ly + 44); });
+  // tarih ve imza
+  g.fillStyle = mute; g.font = '600 30px Inter, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const d = new Date(D.T[idx] * 1000); g.fillText(d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), L, H - 50);
+  g.textAlign = 'right'; g.fillText('sinanlafinans.web.app', W - 40, H - 50);
+}
+async function yrPlay(record) {
+  cancelAnimationFrame(yr.raf); const cv = $('#yrC'), note = $('#yrN');
+  if (yr.sel.length < 2) { note.textContent = 'Karşılaştırmak için en az iki sembol ekleyin.'; return; }
+  note.textContent = 'Veriler yükleniyor…';
+  const D = await yrSeries(); D.cur = $('#yrCur').value; const bad = D.S.filter(x => x.err).map(x => yrName(x.k));
+  if (D.T.length < 5) { note.textContent = 'Bu semboller için yeterli ortak geçmiş veri bulunamadı.'; return; }
+  const amt = Math.max(1, +$('#yrAmt').value || 1000), dur = (+$('#yrDur').value || 15) * 1000;
+  note.textContent = (bad.length ? `Verisi bulunamayan: ${bad.join(', ')}. ` : '') + 'Getiriler fiyat değişimidir, temettüler dahil değildir. ' + (D.cur === 'own' ? 'Her yatırım kendi para birimindedir (Borsa İstanbul ₺, diğerleri çoğunlukla $).' : D.cur === 'usd' ? 'Borsa İstanbul fiyatları günlük dolar kuruyla $’a çevrildi.' : 'Dolar bazlı fiyatlar günlük kurla ₺’ye çevrildi.');
+  let mr = null, chunks = [];
+  if (record) {
+    if (!cv.captureStream || typeof MediaRecorder === 'undefined') { note.textContent = 'Bu tarayıcı video kaydını desteklemiyor.'; return; }
+    const ty = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    mr = new MediaRecorder(cv.captureStream(30), ty ? { mimeType: ty, videoBitsPerSecond: 6e6 } : undefined);
+    mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => { const b = new Blob(chunks, { type: mr.mimeType || 'video/webm' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'getiri-yarisi-' + yr.sel.map(yrName).join('-vs-').replace(/[^\w-]+/g, '') + (/mp4/.test(b.type) ? '.mp4' : '.webm'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); $('#yrRec').disabled = false; $('#yrRec').textContent = 'Video indir'; };
+    mr.start(); $('#yrRec').disabled = true; $('#yrRec').textContent = 'Kaydediliyor…';
+  }
+  const t0 = performance.now();
+  const fr = () => { const p = Math.min(1, (performance.now() - t0) / dur), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; yrDraw(cv, D, e, amt);
+    if (p < 1) yr.raf = requestAnimationFrame(fr); else if (mr) setTimeout(() => mr.stop(), 1800); };
+  fr();
+}
+function yrInit() {
+  if (!$('#yaris')) return;
+  yrSelRender(); yrOpts().then(yrSelRender);
+  const addQ = async () => { const q = $('#yrQ'), v = q.value.trim().toLocaleUpperCase('tr'); if (!v) return; const M = await yrOpts(); const k = M[v] || M[v.split(' ')[0]]; if (!k) { $('#yrN').textContent = `“${q.value}” bulunamadı. Listeden seçin (ör. THYAO, AAPL, BTC, Altın).`; return; } if (!yr.sel.includes(k) && yr.sel.length < 6) yr.sel.push(k); q.value = ''; yrSelRender(); };
+  $('#yrAdd').addEventListener('click', addQ);
+  $('#yrQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addQ(); } });
+  $('#yrQ').addEventListener('focus', () => yrOpts(), { once: true });
+  $('#yrSel').addEventListener('click', e => { const b = e.target.closest('[data-yx]'); if (!b) return; yr.sel.splice(+b.dataset.yx, 1); yrSelRender(); });
+  $('#yrCur').value = store.get('pvx.yrCur', 'usd'); $('#yrCur').addEventListener('change', e => store.set('pvx.yrCur', e.target.value));
+  $('#yrPlay').addEventListener('click', () => yrPlay(false));
+  $('#yrRec').addEventListener('click', () => yrPlay(true));
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(() => yrPlay(false), 300); } }); io.observe($('#yrC'));
+}
+setTimeout(() => { try { yrInit(); } catch (e) { console.error(e); } }, 0);
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
   ['taramalar', '🔎', 'Hazır taramalar', 'Momentum, altın kesişim, 52 hafta kırılımı… tek tıkla'],
+  ['yaris', '🏁', 'Getiri yarışı', 'İki yatırımı aynı tutarla yarıştırın, videosunu indirin'],
   ['acilis', '🔔', 'Açılış eşleşmesi', 'Borsa İstanbul hangi hisse tavandan, hangisi tabandan açtı'],
   ['kap', '📢', 'KAP ve SPK', 'Şirket bildirimleri, SPK onayları, sermaye artırımı, birleşme'],
   ['siralamalar', '🏆', 'Sıralamalar', 'Zirveden uzaklık, kim aldı, 1.000 $ yatırsaydınız, yeni halka arzlar'],
