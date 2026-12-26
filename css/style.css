@@ -2752,3 +2752,4 @@ html[data-theme="dark"]{
 .yr-qk button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:4px 11px;min-height:0;font:600 12.5px inherit;cursor:pointer}
 .yr-qk button:hover{border-color:#2962ff;color:#2962ff}
 @media (max-width:640px){.yr-qk b{flex-basis:100%}}
+.yr-qk button.on{background:#2962ff;border-color:#2962ff;color:#fff}

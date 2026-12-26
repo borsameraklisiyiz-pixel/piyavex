@@ -6477,12 +6477,13 @@ const yr = { sel: store.get('pvx.yrSel', null) || ['XU100', 'W:AAPL'], nm: {}, m
 async function yrOpts() {
   let nb = 0; try { nb = (mkt.brows || []).length; } catch (e) { nb = 0; }
   if (yr.map && yr.mapN === nb && yr.mapW) return yr.map;
-  const M = {}, add = (code, key, name) => { if (!code || M[code.toLocaleUpperCase('tr')]) return; M[code.toLocaleUpperCase('tr')] = key; yr.nm[key] = name || code; };
+  const M = {}, add = (code, key, name) => { if (!code || M[code.toLocaleUpperCase('tr')]) return; M[code.toLocaleUpperCase('tr')] = key; if (!yr.nm[key]) yr.nm[key] = name || code; };
   add('XU100', 'XU100', 'BIST 100'); add('XU030', 'XU030', 'BIST 30');
   try { (mkt.brows || []).filter(x => x.t === 'H').forEach(x => add(x.s, x.s, x.s)); } catch (e) { /* liste yoksa geç */ }
   YR_CR.forEach(([c, n]) => add(c, 'C:' + c, n));
   const wl = await whList();
-  YR_Q.forEach(g => g[1].forEach(([n, k, alt]) => { const kk = alt && wl && !Object.values(wl.m).includes(k.slice(2)) ? alt : k; yr.nm[kk] = n; add(n, kk, n); }));
+  YR_Q.forEach(g => g[1].forEach(([n, k, alt]) => { const kk = alt && !(wl && Object.values(wl.m).includes(k.slice(2))) ? alt : k; yr.nm[kk] = n; add(n, kk, n); if (alt && kk === k) { M[alt.slice(2)] = k; M[alt.slice(2) + 'USD'] = k; M[alt.slice(2) + 'USDT'] = k; } }));
+  yr.sel = [...new Set(yr.sel.map(k => { const c = /^C:(BTC|ETH)$/.exec(k); return c && M[c[1]] ? M[c[1]] : k; }))];
   if (wl) {
     Object.keys(wl.m).forEach(tv => { const k = 'W:' + wl.m[tv], n = gwName(tv); add(n, k, n); });
     (wl.u || []).forEach(t => add(t, 'W:' + t, t));
@@ -6492,12 +6493,14 @@ async function yrOpts() {
   return M;
 }
 const yrName = k => yr.nm[k] || k.replace(/^[WC]:/, '').replace(/^FX_/, '');
+function yrQOn() { $$('#yrQk [data-yq]').forEach(b => b.classList.toggle('on', yr.sel.includes(b.dataset.yq) || yr.sel.includes(b.dataset.ya))); }
 function yrQRender() {
   const el = $('#yrQk'); if (!el) return;
   el.innerHTML = YR_Q.map(g => `<div><b>${g[0]}</b>${g[1].map(([n, k, alt]) => `<button type="button" data-yq="${k}" data-ya="${alt || ''}">${esc(n)}</button>`).join('')}</div>`).join('');
 }
 function yrSelRender() {
-  store.set('pvx.yrSel', yr.sel);
+  store.set('pvx.yrSel', yr.sel); clearTimeout(yr.selT); if (yr.ready) yr.selT = setTimeout(() => { if (!yr.rec) yrPlay(false); }, 400);
+  setTimeout(yrQOn, 0);
   $('#yrSel').innerHTML = yr.sel.map((k, i) => `<span style="--c:${YR_COL[i % YR_COL.length]}"><i></i>${esc(yrName(k))}<button type="button" data-yx="${i}" aria-label="${esc(yrName(k))} kaldır">×</button></span>`).join('');
 }
 async function yrSeries() {
@@ -6581,8 +6584,8 @@ async function yrPlay(record) {
     const ty = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
     mr = new MediaRecorder(cv.captureStream(30), ty ? { mimeType: ty, videoBitsPerSecond: 6e6 } : undefined);
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    mr.onstop = () => { const b = new Blob(chunks, { type: mr.mimeType || 'video/webm' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'getiri-yarisi-' + yr.sel.map(yrName).join('-vs-').replace(/[^\w-]+/g, '') + (/mp4/.test(b.type) ? '.mp4' : '.webm'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); $('#yrRec').disabled = false; $('#yrRec').textContent = 'Video indir'; };
-    mr.start(); $('#yrRec').disabled = true; $('#yrRec').textContent = 'Kaydediliyor…';
+    mr.onstop = () => { const b = new Blob(chunks, { type: mr.mimeType || 'video/webm' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'getiri-yarisi-' + yr.sel.map(yrName).join('-vs-').replace(/[^\w-]+/g, '') + (/mp4/.test(b.type) ? '.mp4' : '.webm'); document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); $('#yrRec').disabled = false; $('#yrRec').textContent = 'Video indir'; yr.rec = null; };
+    mr.start(); yr.rec = mr; $('#yrRec').disabled = true; $('#yrRec').textContent = 'Kaydediliyor…';
   }
   const t0 = performance.now();
   const fr = () => { const p = Math.min(1, (performance.now() - t0) / dur), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; yrDraw(cv, D, e, amt);
@@ -6591,7 +6594,7 @@ async function yrPlay(record) {
 }
 function yrInit() {
   if (!$('#yaris')) return;
-  yrQRender(); yrSelRender(); yrOpts().then(yrSelRender);
+  yrQRender(); yrSelRender(); yrOpts().then(() => { yrSelRender(); yr.ready = true; });
   $('#yrQk').addEventListener('click', async e => { const b = e.target.closest('[data-yq]'); if (!b) return; const wl = await whList(); let k = b.dataset.yq; if (b.dataset.ya && (!wl || !Object.values(wl.m).includes(k.slice(2)))) k = b.dataset.ya; yr.nm[k] = b.textContent; const i = yr.sel.indexOf(k); if (i >= 0) yr.sel.splice(i, 1); else if (yr.sel.length < 6) yr.sel.push(k); else { $('#yrN').textContent = 'En fazla 6 yatırım karşılaştırılabilir.'; return; } yrSelRender(); });
   const addQ = async () => { const q = $('#yrQ'), v = q.value.trim().toLocaleUpperCase('tr'); if (!v) return; const M = await yrOpts(); const k = M[v] || M[v.split(' ')[0]]; if (!k) { $('#yrN').textContent = `“${q.value}” bulunamadı. Listeden seçin (ör. THYAO, AAPL, BTC, Altın).`; return; } if (!yr.sel.includes(k) && yr.sel.length < 6) yr.sel.push(k); q.value = ''; yrSelRender(); };
   $('#yrAdd').addEventListener('click', addQ);
