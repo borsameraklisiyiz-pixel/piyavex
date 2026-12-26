@@ -5853,25 +5853,44 @@ function ipoLoad(t) {
   if (t === 'b') return Promise.all([y, mkt.bist ? null : loadBist()]);
   if (t === 'u') return Promise.all([y, mkt.live ? null : loadLive(), loadPf()]);
   if (t === 'e') return Promise.all([thLoadEtfx(), mkt.live ? null : loadLive(), loadFund('us'), loadPf()]);
+  if (t === 'c') return memo('newcoins', newCoins);
   return tfInit().then(() => new Promise(r => { const w = () => (tf.fd ? r() : setTimeout(w, 200)); w(); }));
+}
+// yeni listelenen coinler: OKX spot listeleme tarihi (listTime); alınamazsa Binance vadeli listeleme tarihi (onboardDate)
+async function newCoins() {
+  const day = ms => Math.floor(+ms / 864e5);
+  try {
+    const [a, b] = await Promise.all([fetchT('https://www.okx.com/api/v5/public/instruments?instType=SPOT', 15000).then(r => r.json()), fetchT('https://www.okx.com/api/v5/market/tickers?instType=SPOT', 15000).then(r => r.json())]);
+    const T = new Map((b.data || []).map(x => [x.instId, x]));
+    const L = (a.data || []).filter(x => x.quoteCcy === 'USDT' && x.state === 'live' && +x.listTime > 0).map(x => { const k = T.get(x.instId) || {}, p = +k.last, o = +k.sodUtc0 || +k.open24h; return { s: x.baseCcy, d: day(x.listTime), p, ch: p && o ? (p / o - 1) * 100 : null, vol: +k.volCcy24h || 0, src: 'OKX' }; });
+    if (L.length) { mkt.newc = L; return; }
+  } catch (e) { /* Binance'e geç */ }
+  const [a, b] = await Promise.all([fetchT('https://fapi.binance.com/fapi/v1/exchangeInfo', 15000).then(r => r.json()), fetchT('https://fapi.binance.com/fapi/v1/ticker/24hr', 15000).then(r => r.json())]);
+  const T = new Map((Array.isArray(b) ? b : []).map(x => [x.symbol, x]));
+  mkt.newc = (a.symbols || []).filter(x => x.quoteAsset === 'USDT' && x.contractType === 'PERPETUAL' && x.status === 'TRADING' && x.onboardDate).map(x => { const k = T.get(x.symbol) || {}; return { s: x.baseAsset.replace(/^1000+/, ''), d: day(x.onboardDate), p: +k.lastPrice, ch: k.priceChangePercent == null ? null : +k.priceChangePercent, vol: +k.quoteVolume || 0, src: 'Binance vadeli' }; });
 }
 const dayTr = n => n == null ? '—' : new Date(n * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 function ipoRender() {
   const box = $('#ipoBody'); if (!box || !ipo) return;
   const t = ipo.t, today = Math.floor(Date.now() / 864e5), since = today - ipo.d;
   let L = [], cols = [], empty = 'Bu dönemde yeni halka arz yok.', note = '';
-  const asset = x => `<span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span>`;
+  const asset = x => `<span class="asset">${x.coin ? logo(x.s, true, 'sm') : rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n))}</small></span></span>`;
   if (t === 'b') {
     const Y = (mkt.yeni && mkt.yeni.b) || {}, R = new Map((mkt.brows || []).map(x => [x.s, x]));
     L = Object.entries(Y).filter(([s, r]) => r[0] >= since && R.has(s) && R.get(s).t !== 'X').map(([s, r]) => ({ x: R.get(s), d: r[0], o: r[1], c0: r[2], ret: r[2] ? (R.get(s).p / r[2] - 1) * 100 : null }));
     cols = [['İlk işlem günü', z => dayTr(z.d)], ['İlk gün kapanışı', z => fmtPx(z.c0) + ' ₺', 1], ['Son fiyat', z => fmtPx(z.x.p) + ' ₺', 1], ['İlk kapanıştan bu yana', z => pctSpan(z.ret)], ['Bugün', z => pctSpan(z.x.c), 1]];
-    note = 'İlk işlem günü, Borsa İstanbul fiyat geçmişindeki ilk gündür (son 5 yıl). Getiri, halka arz fiyatından değil ilk işlem gününün kapanışından hesaplanır.';
+    note = 'İlk işlem günü, Borsa İstanbul fiyat geçmişindeki ilk gündür. Getiri, halka arz fiyatından değil ilk işlem gününün kapanışından hesaplanır.';
   } else if (t === 'u') {
     const Y = (mkt.yeni && mkt.yeni.u) || {}, R = new Map((mkt.rows || []).filter(x => x.t === 'H').map(x => [x.s, x]));
     L = Object.entries(Y).filter(([s, r]) => r[0] >= since && R.has(s)).map(([s, r]) => ({ x: R.get(s), d: r[0], ip: r[1], ret: r[1] ? (R.get(s).p / r[1] - 1) * 100 : rowPer(R.get(s), 'ALL') }));
     cols = [['Halka arz tarihi', z => dayTr(z.d)], ['Arz fiyatı', z => z.ip ? fmtPx(z.ip) + ' $' : '—', 1], ['Son fiyat', z => fmtPx(z.x.p) + ' $', 1], ['Arzdan bu yana', z => pctSpan(z.ret)], ['Piyasa değeri', z => fmtCapC(z.x.cap, '$'), 1]];
     if (!Object.keys(Y).length) empty = 'ABD halka arz tarihleri veri kaynağından henüz gelmedi. Veri güncellemesinde gelirse burada listelenecek.';
     note = 'Halka arz tarihi ve arz fiyatı TradingView verisidir; getiri arz fiyatından hesaplanır.';
+  } else if (t === 'c') {
+    L = (mkt.newc || []).filter(z => z.d >= since).map(z => ({ x: { s: z.s, n: (typeof NAMES !== 'undefined' && NAMES[z.s]) || z.s, coin: 1 }, d: z.d, ret: z.ch, z }));
+    cols = [['Listelenme', z => dayTr(z.d)], ['Fiyat', z => z.z.p ? fmtPx(z.z.p) + ' $' : '—', 1], ['Bugün', z => pctSpan(z.ret)], ['24 saat hacim', z => z.z.vol ? '$' + fmtBig(z.z.vol) : '—', 1]];
+    empty = mkt.newc ? 'Bu dönemde yeni listelenen coin yok.' : 'Yeni coin listesi şu an alınamadı.';
+    note = `Listelenme, coinin ${(mkt.newc && mkt.newc[0] && mkt.newc[0].src) || 'OKX'} borsasında USDT ile işleme açıldığı gündür; "Bugün" günlük değişimdir. Yeni coinler çok oynaktır.`;
   } else if (t === 'e') {
     const X = mkt.etfx || {}, R = new Map((mkt.rows || []).filter(x => x.t === 'E').map(x => [x.s, x]));
     L = Object.entries(X).filter(([s, a]) => a[0] != null && a[0] >= since && R.has(s)).map(([s, a]) => { const x = R.get(s); return { x, d: a[0], iss: a[2] || a[1], ret: rowPer(x, 'ALL') }; });
@@ -5888,8 +5907,8 @@ function ipoRender() {
   L.sort((a, b) => srt === 'new' ? b.d - a.d : srt === 'up' ? (b.ret ?? -1e9) - (a.ret ?? -1e9) : (a.ret ?? 1e9) - (b.ret ?? 1e9));
   const n = L.length, show = L.slice(0, ipo.n);
   const avg = L.filter(z => z.ret != null), pos = avg.filter(z => z.ret > 0).length;
-  const sum = avg.length && t !== 'f' ? `<div class="e-tiles ipo-k"><div><small>Yeni ${t === 'e' ? 'ETF' : 'halka arz'}</small><b>${F[0].format(n)}</b></div><div><small>Ortalama getiri</small><b class="${avg.reduce((s, z) => s + z.ret, 0) >= 0 ? 'up-t' : 'down-t'}">${fmtPct(avg.reduce((s, z) => s + z.ret, 0) / avg.length)}</b></div><div><small>Kazandıranlar</small><b>${pos} / ${avg.length}</b></div></div>` : '';
-  const head = t === 'f' ? 'Fon' : t === 'e' ? 'ETF' : 'Hisse';
+  const sum = avg.length && t !== 'f' ? `<div class="e-tiles ipo-k"><div><small>Yeni ${t === 'e' ? 'ETF' : t === 'c' ? 'coin' : 'halka arz'}</small><b>${F[0].format(n)}</b></div><div><small>Ortalama getiri</small><b class="${avg.reduce((s, z) => s + z.ret, 0) >= 0 ? 'up-t' : 'down-t'}">${fmtPct(avg.reduce((s, z) => s + z.ret, 0) / avg.length)}</b></div><div><small>Kazandıranlar</small><b>${pos} / ${avg.length}</b></div></div>` : '';
+  const head = t === 'f' ? 'Fon' : t === 'e' ? 'ETF' : t === 'c' ? 'Coin' : 'Hisse';
   box.innerHTML = sum + `<div class="scroll"><table class="pf-table ipo-t"><thead><tr><th>${head}</th>${cols.map(c => `<th class="r${c[2] ? ' an-h' : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${show.map(z => `<tr data-k="${t}" data-s="${esc(z.x ? z.x.s : z.r[0])}" tabindex="0"><td>${z.x ? asset(z.x) : `<span class="asset"><span class="tf-code">${esc(z.r[0])}</span><span><b class="ipo-fn">${esc(z.r[1])}</b></span></span>`}</td>${cols.map(c => `<td class="r${c[2] ? ' an-h' : ''}">${c[1](z)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="note">${empty}</td></tr>`}</tbody></table></div>
     ${n > ipo.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small ipo-more">Daha fazla göster</button></div>' : ''}<p class="note">${note} Satıra tıklayın, sayfası açılsın. Yatırım tavsiyesi değildir.</p>`;
 }
@@ -5898,7 +5917,7 @@ function ipoGo() {
   ipoLoad(t).then(() => { if (ipo.t === t) ipoRender(); }, () => { $('#ipoBody').innerHTML = '<p class="note">Veriler şu an alınamadı.</p>'; });
 }
 function ipoStart() {
-  if (!ipo) ipo = { t: { us: 'u', etf: 'e', fon: 'f' }[document.body.dataset.area] || 'b', d: 366, s: 'new', n: 25 };
+  if (!ipo) ipo = { t: { us: 'u', etf: 'e', fon: 'f', kripto: 'c' }[document.body.dataset.area] || 'b', d: 366, s: 'new', n: 25 };
   $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === ipo.t));
   ipoGo();
 }
@@ -5908,10 +5927,10 @@ function ipoStart() {
   $('#ipoTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (!ipo) ipoStart(); ipo.t = b.dataset.t; ipo.n = 25; $$('#ipoTabs button').forEach(x => x.classList.toggle('on', x === b)); ipoGo(); });
   $('#ipoPer').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b || !ipo) return; ipo.d = +b.dataset.d; ipo.n = 25; $$('#ipoPer button').forEach(x => x.classList.toggle('on', x === b)); ipoRender(); });
   $('#ipoSort').addEventListener('change', e => { if (!ipo) return; ipo.s = e.target.value; ipoRender(); });
-  const go = r => { const k = r.dataset.k, s = r.dataset.s; if (k === 'b') openBist(s); else if (k === 'f') openFund(s); else if (k === 'e') openEtf(s); else openSym(s); };
+  const go = r => { const k = r.dataset.k, s = r.dataset.s; if (k === 'b') openBist(s); else if (k === 'f') openFund(s); else if (k === 'e') openEtf(s); else if (k === 'c') openChart('BINANCE:' + s + 'USDT'); else openSym(s); };
   $('#ipoBody').addEventListener('click', e => { if (e.target.closest('.ipo-more')) { ipo.n += 50; ipoRender(); return; } const r = e.target.closest('tr[data-s]'); if (r) go(r); });
   $('#ipoBody').addEventListener('keydown', e => { const r = e.target.closest('tr[data-s]'); if (r && e.key === 'Enter') go(r); });
-  document.addEventListener('pvx:area', () => { if (!ipo) return; const t = { us: 'u', etf: 'e', fon: 'f', bist: 'b' }[document.body.dataset.area]; if (t && t !== ipo.t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } });
+  document.addEventListener('pvx:area', () => { if (!ipo) return; const t = { us: 'u', etf: 'e', fon: 'f', bist: 'b', kripto: 'c' }[document.body.dataset.area]; if (t && t !== ipo.t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } });
 }
 /* ======================= EKONOMİK TAKVİM (TradingView takvim aracı) ======================= */
 var ECO_C = { US: ['ABD', 'Fed'], TR: ['Türkiye', 'TCMB'], EU: ['Euro Bölgesi', 'Avrupa Merkez Bankası'], DE: ['Almanya', 'Almanya'], GB: ['İngiltere', 'İngiltere Merkez Bankası'], CN: ['Çin', 'Çin Merkez Bankası'], JP: ['Japonya', 'Japonya Merkez Bankası'] };
@@ -6756,6 +6775,20 @@ document.addEventListener('click', e => {
   const k = b.dataset.srk, box = b.closest('.lw'), i = box && box.querySelector(`.bc-indm:not(.bc-mam) input[value="${k}"]`); if (!i) return;
   i.checked = !i.checked; b.classList.toggle('on', i.checked); i.dispatchEvent(new Event('change', { bubbles: true }));
   $$(`.lw [data-srk="${k}"]`).forEach(nb => nb.classList.toggle('on', i.checked)); const d = b.isConnected && b.closest('details'); if (d) d.open = true;
+});
+// Tarayıcılar kartları: site bölümünü (BIST/ABD/ETF/Kripto) seçip ilgili tarayıcıyı ya da yeni listelenenler sekmesini açar
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-scan]'); if (!c) return;
+  const k = c.dataset.scan, el2 = e.target.closest('[data-scan2]'), v2 = el2 ? el2.dataset.scan2 : '';
+  const a = k === 'coin' ? 'kripto' : k === 'etf' ? 'etf' : v2 === 'us' ? 'us' : 'bist';
+  setArea(a);
+  if (v2 === 'newc' || v2 === 'newe') {
+    setTimeout(() => { const sec = $('#halka-arz'); if (!sec) return; if (!ipo) ipoStart(); const t = v2 === 'newc' ? 'c' : 'e'; if (ipo.t !== t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+    return;
+  }
+  const want = k === 'etf' ? 'E' : 'S'; let tries = 0;
+  const pick = () => { const b = $(`#bvTabs [data-t="${want}"]`); if (b && !b.classList.contains('on')) b.click(); else if (!b && ++tries < 30) { setTimeout(pick, 150); return; } const sec = $('#borsa'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  setTimeout(pick, 80);
 });
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],

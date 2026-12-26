@@ -2780,3 +2780,9 @@ html[data-theme="dark"]{
 .bc-auto b{font-size:12.5px;margin-right:4px}
 .bc-auto button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:4px 11px;min-height:0;font:600 12px inherit;cursor:pointer}
 .bc-auto button.on{background:#2962ff;border-color:#2962ff;color:#fff}
+.scn-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.scn-c{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;cursor:pointer;color:var(--ink);font:inherit}
+.scn-c:hover{border-color:#2962ff}.scn-c b{font-size:17px}.scn-c span{font-size:13px;color:var(--mute);line-height:1.45;flex:1}
+.scn-c em{font-style:normal;font-size:12.5px;font-weight:600;color:#2962ff;border:1px solid rgba(41,98,255,.35);border-radius:999px;padding:3px 10px;display:inline-block;margin-right:6px}
+.scn-c em:hover{background:rgba(41,98,255,.1)}
+@media (max-width:760px){.scn-g{grid-template-columns:1fr}}
