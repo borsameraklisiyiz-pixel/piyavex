@@ -2701,3 +2701,25 @@ html[data-theme="dark"]{
 .lw-draw button.lwd-more svg{width:6px;height:10px;stroke-width:1.8}
 @media (hover:hover){.lw-draw button.lwd-more{opacity:0}.lwd-g:hover button.lwd-more{opacity:.8}}
 .lwd-fly[data-g="em"]{min-width:200px}
+.bc-indw:not(.bc-maw) .bc-indm{width:340px;max-height:min(520px,75vh)}
+.bc-ion{padding:4px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.bc-ion b{display:block;font-size:12.5px;margin:2px 4px 6px}
+.bc-ionl{display:flex;flex-wrap:wrap;gap:5px}.bc-ionl small{color:var(--mute);font-size:12px;padding:0 4px}
+.bc-ionl span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 8px;font-size:12px;font-weight:600}
+.bc-ionl span i{width:8px;height:8px;border-radius:50%}
+.bc-ionl button{border:0;background:var(--soft);color:var(--ink);width:18px;height:18px;min-height:0;padding:0;border-radius:50%;cursor:pointer;line-height:1;font-size:13px}
+.bc-ich{display:flex;flex-wrap:wrap;gap:5px;padding:2px 2px 8px}
+.bc-ich button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:4px 10px;min-height:0;font:600 12px inherit;cursor:pointer}
+.bc-ich button.on{border-color:#2962ff;color:#2962ff;background:rgba(41,98,255,.08)}
+.bc-indw:not(.bc-maw) .bc-indm label{position:relative;padding:8px}
+.bc-indw:not(.bc-maw) .bc-indm label input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.bc-indw:not(.bc-maw) .bc-indm label i{width:8px;height:8px;border-radius:50%;flex:none}
+.bc-nm{flex:1;min-width:0}
+.bc-indm label em{font-style:normal;font-size:11.5px;color:var(--mute)}
+.bc-sw{flex:none;width:32px;height:18px;border-radius:9px;background:var(--line);position:relative;transition:background .15s;text-decoration:none}
+.bc-sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.bc-indm label input:checked~.bc-sw{background:#2962ff}.bc-indm label input:checked~.bc-sw::after{transform:translateX(14px)}
+.bc-indm label input:focus-visible~.bc-sw{outline:2px solid #2962ff;outline-offset:2px}
+@media (max-width:640px){.bc-indw:not(.bc-maw) .bc-indm{width:min(340px,calc(100vw - 24px))}}
+.lw-top .bc-indw:not(.bc-maw) .bc-indm,.bc-top .bc-indw:not(.bc-maw) .bc-indm{left:auto;right:0;overflow-x:hidden}
+.bc-indw:not(.bc-maw) .bc-indm label{min-width:0}.bc-indw:not(.bc-maw) .bc-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
