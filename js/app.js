@@ -4283,14 +4283,19 @@ function bcInd(st, main, key, gs) {
       const N = c.length, s0 = Math.max(0, N - 200); let ih = s0, il = s0;
       for (let i = s0; i < N; i++) { if (h[i] > h[ih]) ih = i; if (l[i] < l[il]) il = i; }
       const H = h[ih], L = l[il], up = il < ih, from = Math.min(ih, il), FC = { 0: '#787b86', 0.236: '#f23645', 0.382: '#ff9800', 0.5: '#4caf50', 0.618: '#089981', 0.786: '#00bcd4', 1: '#787b86' };
-      if (H > L) [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const pv = up ? H - (H - L) * f : L + (H - L) * f; ov(k, 'Fib ' + f, FC[f], c.map((_, i) => i >= from ? pv : null), { leg: 0, ttl: String(f).replace('.', ','), dash: f === 0 || f === 1 ? 0 : 1 }); });
+      if (H > L) [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1].forEach(f => { const pv = up ? H - (H - L) * f : L + (H - L) * f; ov(k, 'Fib ' + f, FC[f], c.map((_, i) => i >= from ? pv : null), { leg: 0, lbl: String(f).replace('.', ',') + ' (' + pv.toLocaleString('tr-TR', { maximumFractionDigits: pv < 10 ? 4 : 2 }) + ')', dash: f === 0 || f === 1 ? 0 : 1 }); });
     }
     else if (k === 'atl') {
       // yükselen trend: yükselen iki dibi birleştirir; düşen trend: alçalan iki tepeyi birleştirir; sonradan kapanışla kırılmamış en yeni çizgi
       const N = c.length, s0 = Math.max(0, N - 300), w = 5, H2 = [], L2 = [];
       for (let i = s0 + w; i < N - 2; i++) { let hi = true, lo = true; for (let j = i - w; j <= Math.min(N - 1, i + w); j++) { if (j === i) continue; if (h[j] >= h[i]) hi = false; if (l[j] <= l[i]) lo = false; } if (hi) H2.push(i); if (lo) L2.push(i); }
       const at = smaA(trA(h, l, c), 14)[N - 1] || c[N - 1] * 0.02;
-      const find = (P, val, rising) => { for (let b = P.length - 1; b > 0; b--) for (let a = b - 1; a >= 0; a--) { const i1 = P[a], i2 = P[b]; if (i2 - i1 < 8) continue; const y1 = val[i1], y2 = val[i2]; if (rising ? y2 <= y1 : y2 >= y1) continue; const m = (y2 - y1) / (i2 - i1); let ok = true; for (let i = i1 + 1; i < N; i++) { const y = y1 + m * (i - i1); if (rising ? c[i] < y - at * 0.3 : c[i] > y + at * 0.3) { ok = false; break; } } if (ok) return { i1, y1, m }; } return null; };
+      const find = (P, val, rising) => { let best = null;
+        for (let b = P.length - 1; b > 0; b--) for (let a = b - 1; a >= 0; a--) { const i1 = P[a], i2 = P[b]; if (i2 - i1 < 10) continue; const y1 = val[i1], y2 = val[i2]; if (rising ? y2 <= y1 : y2 >= y1) continue; const m = (y2 - y1) / (i2 - i1);
+          let ok = true, out = 0; for (let i = i1 + 1; i < N; i++) { const y = y1 + m * (i - i1), d = rising ? y - c[i] : c[i] - y; if (d > at * 1.2) { ok = false; break; } if (d > at * 0.25 && ++out > 2) { ok = false; break; } } if (!ok) continue;
+          const touch = P.filter(j => j >= i1 && Math.abs(val[j] - (y1 + m * (j - i1))) < at * 0.5).length, sc = touch * 2 + (N - i1) / 40 + (i2 > N - 60 ? 1 : 0);
+          if (!best || sc > best.sc) best = { i1, y1, m, sc }; }
+        return best; };
       const R = find(L2, l, true), D = find(H2, h, false);
       if (R) ov(k, 'Yükselen trend', '#16a34a', c.map((_, i) => i >= R.i1 ? R.y1 + R.m * (i - R.i1) : null), { leg: 0, ttl: 'Yükselen trend', w: 1 });
       if (D) ov(k, 'Düşen trend', '#dc2626', c.map((_, i) => i >= D.i1 ? D.y1 + D.m * (i - D.i1) : null), { leg: 0, ttl: 'Düşen trend', w: 1 });
@@ -4930,7 +4935,7 @@ async function lwDraw(box) {
     handleScroll: { vertTouchDrag: false }
   };
   if (!L) {
-    L = box._lw = { chart: LWC.createChart(plot, opts), ser: [] };
+    L = box._lw = { chart: LWC.createChart(plot, opts), ser: [], plot };
     L.chart.subscribeCrosshairMove(p => { lwLegend(box, p); lwdLater(box); });
     L.chart.timeScale().subscribeVisibleLogicalRangeChange(() => lwdLater(box));
   } else {
@@ -4976,11 +4981,12 @@ async function lwDraw(box) {
   // göstergeler
   const col = c => c === 'var(--up)' ? C.up : c === 'var(--down)' ? C.dn : c;
   const pts = v => bars.map((b, i) => v[i] == null || !isFinite(v[i]) ? { time: b.time } : { time: b.time, value: v[i] });
-  const ovS = [], paneS = [];
+  const ovS = [], paneS = []; box._fib = [];
   if (ind) {
     for (const o2 of ind.ov) {
       const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: (!!o2.leg || !!o2.ttl) && !o2.dots, title: o2.ttl || '', priceLineVisible: false, visible: !lwHid(o2.k) });
       s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
+      if (o2.lbl) { const i0 = o2.v.findIndex(x => x != null); if (i0 >= 0) box._fib.push({ s, t: bars[i0].time, p: o2.v[i0], txt: o2.lbl, col: col(o2.col), k: o2.k }); }
     }
     // Parabolic SAR ve SuperTrend dönüşlerinde mumun altına AL, üstüne SAT işareti
     try {
@@ -5249,7 +5255,16 @@ function lwdSetup(box, sym) {
   D.svg.addEventListener('pointerup', end); D.svg.addEventListener('pointercancel', end);
   plot.addEventListener('pointerdown', e => { if (D.sel >= 0 && !e.target.closest('.lw-svg [data-i]')) { D.sel = -1; lwdRender(box); } });
 }
-function lwdLater(box) { const D = box && box._dw; if (!D || D.raf) return; D.raf = requestAnimationFrame(() => { D.raf = 0; lwdRender(box); }); }
+function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
+function lwFibPos(box) {
+  const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
+  const F = (box._fib || []).filter(f => !lwHid(f.k));
+  if (!F.length) { if (lay) lay.innerHTML = ''; return; }
+  if (!lay) { lay = document.createElement('div'); lay.className = 'lw-flb'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(lay); }
+  const ts = L.chart.timeScale(); let x = ts.timeToCoordinate(F[0].t); if (x == null || x < 0) x = 0; x = Math.min(x, Math.max(0, L.plot.clientWidth - 160));
+  lay.innerHTML = F.map(f => { const y = f.s.priceToCoordinate(f.p); return y == null ? '' : `<span style="left:${Math.round(x) + 4}px;top:${Math.round(y)}px;color:${f.col}">${f.txt}</span>`; }).join('');
+}
+function lwdLater(box) { lwFibLater(box); const D = box && box._dw; if (!D || D.raf) return; D.raf = requestAnimationFrame(() => { D.raf = 0; lwdRender(box); }); }
 function lwdRender(box) {
   const D = box._dw, L = box._lw; if (!D || !D.svg) return;
   if (!L || !L.main || !L.bars || !L.bars.length) { D.svg.innerHTML = ''; return; }
@@ -6525,6 +6540,7 @@ const YR_Q = [
   ['Borsa İstanbul', [['BIST 100', 'XU100'], ['BIST 30', 'XU030'], ['BIST 50', 'XU050'], ['BIST Tüm', 'XUTUM'], ['BIST Banka', 'XBANK'], ['Katılım 100', 'XK100'], ['Sürdürülebilirlik', 'XUSRD']]],
   ['Dünya endeksleri', [['S&P 500', 'W:FOREXCOM_SPXUSD'], ['Nasdaq 100', 'W:FOREXCOM_NSXUSD'], ['Dow Jones', 'W:FOREXCOM_DJI'], ['Russell 2000', 'W:FOREXCOM_US2000'], ['DAX', 'W:XETR_DAX'], ['FTSE 100', 'W:OANDA_UK100GBP'], ['CAC 40', 'W:EURONEXT_PX1'], ['Euro Stoxx 50', 'W:OANDA_EU50EUR'], ['Nikkei 225', 'W:OANDA_JP225USD'], ['Hang Seng', 'W:OANDA_HK33HKD'], ['Şanghay', 'W:SSE_000001'], ['Sensex', 'W:BSE_SENSEX']]],
   ['Kripto', [['Bitcoin', 'W:BITSTAMP_BTCUSD', 'C:BTC'], ['Ethereum', 'W:BITSTAMP_ETHUSD', 'C:ETH'], ['Solana', 'C:SOL'], ['BNB', 'C:BNB'], ['XRP', 'C:XRP']]],
+  ['Bitcoin ETF\'leri', [['IBIT', 'W:IBIT'], ['FBTC', 'W:FBTC'], ['GBTC', 'W:GBTC'], ['ARKB', 'W:ARKB'], ['BITB', 'W:BITB'], ['HODL', 'W:HODL'], ['BRRR', 'W:BRRR'], ['BTCO', 'W:BTCO'], ['EZBC', 'W:EZBC'], ['BTCW', 'W:BTCW'], ['DEFI', 'W:DEFI']]],
   ['Emtia ve döviz', [['Altın (ons)', 'W:OANDA_XAUUSD'], ['Gümüş', 'W:OANDA_XAGUSD'], ['Brent petrol', 'W:OANDA_BCOUSD'], ['Dolar/TL', 'W:FX_USDTRY'], ['Euro/TL', 'W:FX_EURTRY']]]
 ];
 const yr = { sel: store.get('pvx.yrSel', null) || ['XU100', 'W:AAPL'], nm: {}, map: null, raf: 0, rec: null };

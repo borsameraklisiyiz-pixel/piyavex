@@ -2771,3 +2771,8 @@ html[data-theme="dark"]{
 .lw-srm button.on::before{background:#2962ff;border-color:#2962ff;box-shadow:inset 0 0 0 2px var(--card,#fff)}
 .lw-srm button:hover{background:var(--soft)}
 @media (max-width:640px){.lw-srb span{display:none}}
+.lw-flb{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.lw-flb span{position:absolute;transform:translateY(-100%);font:600 11px Inter,system-ui,sans-serif;white-space:nowrap;padding:0 2px;text-shadow:0 0 3px var(--bg,#fff),0 0 3px var(--bg,#fff)}
+#tvChart,#bChart,.gw-pane,.fch-lw{container-type:inline-size}
+@container (max-width:860px){.lw-top .lw-srb span{display:none}}
+@container (max-width:720px){.lw-top .bc-indl{display:none}}

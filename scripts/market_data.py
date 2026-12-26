@@ -30,6 +30,9 @@ PRIORITY = ['SPY', 'QQQ', 'DIA', 'IWM', 'GLD', 'SLV', 'PPLT', 'USO', 'BNO', 'TLT
             'SCHD', 'VUG', 'VTV', 'XLK', 'XLF', 'XLE', 'XLV', 'XLY', 'XLP', 'XLI', 'XLU', 'XLB', 'XLRE', 'XLC', 'SMH', 'SOXX',
             'ARKK', 'IBIT', 'FBTC', 'ETHA', 'TQQQ', 'SQQQ', 'SOXL', 'JEPI', 'JEPQ', 'BND', 'AGG', 'HYG', 'LQD', 'EEM', 'EFA',
             'GDX', 'IAU', 'SPLG', 'RSP', 'QQQM', 'MDY', 'IJH', 'IJR', 'VGT', 'VYM', 'DGRO', 'SPYD', 'COWZ', 'MAGS', 'KRE', 'XBI']
+# spot Bitcoin / Ethereum ETF'leri: grafik geçmişi her zaman alınır
+CRYPTO_ETF = ['IBIT', 'FBTC', 'GBTC', 'BTC', 'ARKB', 'BITB', 'HODL', 'BRRR', 'BTCO', 'EZBC', 'BTCW', 'DEFI', 'BITO', 'BITX', 'BITI',
+              'ETHA', 'ETHE', 'ETH', 'FETH', 'ETHW', 'CETH', 'QETH', 'EZET', 'ETHV', 'MSTY', 'WGMI']
 
 
 def get(url, tries=3, timeout=25):
@@ -1207,7 +1210,10 @@ def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
         aum = {k: v[ia] or 0 for k, v in fe['a'].items()}
     except Exception as e:  # noqa: BLE001
         print('ETF büyüklükleri okunamadı:', e, file=sys.stderr)
-    et = sorted([r for r in rows if r[3] == 'E'], key=lambda r: -(aum.get(r[0]) or 0))[:n_etf]
+    must = set(PRIORITY) | set(CRYPTO_ETF)
+    et_all = [r for r in rows if r[3] == 'E']
+    et = [r for r in et_all if r[0] in must]
+    et += [r for r in sorted(et_all, key=lambda r: -(aum.get(r[0]) or 0)) if r[0] not in must][:max(0, n_etf - len(et))]
     us = []
     for r in st + et:
         jobs[r[0]] = r[0].replace('.', '-').replace('/', '-')
