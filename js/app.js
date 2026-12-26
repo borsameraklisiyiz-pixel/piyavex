@@ -4071,6 +4071,11 @@ document.addEventListener('click', e => {
 }, true);
 const BC_MAG = g => /ortalama/i.test(g);
 const bcIsMA = k => /^(sma|ema|wma|hma)\d+$/.test(k);
+const BC_PAR = { rsi: [['Periyot', 14]], stoch: [['%K', 14], ['%D', 3]], macd: [['Hızlı', 12], ['Yavaş', 26], ['Sinyal', 9]], cci: [['Periyot', 20]], wr: [['Periyot', 14]], mom: [['Periyot', 10]], roc: [['Periyot', 12]],
+  mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]] };
+const bcParDef = k => { const m = k.match(/^(sma|ema|wma|hma)(\d+)$/); return m ? [['Periyot', +m[2]]] : BC_PAR[k] || null; };
+const bcPar = k => { const d = bcParDef(k); if (!d) return []; const v = (store.get('pvx.bcPar', {}) || {})[k] || []; return d.map((x, i) => { const n = +v[i]; return isFinite(n) && n > 0 ? n : x[1]; }); };
+const bcOver = (k, g) => /bant|trend|ortalama/i.test(g) || k === 'vwap';
 const bcCat = g => /hacim|para/i.test(g) ? 'Hacim' : /osil/i.test(g) ? 'Momentum' : /oynak|güç/i.test(g) ? 'Volatilite' : /ortalama/i.test(g) ? 'Ortalama' : 'Trend';
 function bcIndUp(box) {
   const m = $('.bc-indw:not(.bc-maw) .bc-indm', box); if (!m || !$('.bc-ich', m)) return;
@@ -4078,9 +4083,21 @@ function bcIndUp(box) {
   const apply = () => { const t = q.value.toLocaleLowerCase('tr').trim(); $$('label', m).forEach(l => { l.hidden = (!!t && !l.dataset.q.includes(t)) || (!!cat && l.dataset.cat !== cat); }); $$('.bc-indg', m).forEach(g => { g.hidden = !$$('label:not([hidden])', g).length; }); };
   q.addEventListener('input', apply);
   $('.bc-ich', m).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.cat; $$('.bc-ich button', m).forEach(x => x.classList.toggle('on', x === b)); apply(); });
-  const ren = () => { const on = $$('label input:checked', m); $('.bc-ionl', m).innerHTML = on.length ? on.map(i => `<span><i style="background:${bcIndOf(i.value)[2]}"></i>${esc(i.closest('label').dataset.n)}<button type="button" data-off="${i.value}" aria-label="Kaldır" title="Kaldır">×</button></span>`).join('') : '<small>Açık gösterge yok. Aşağıdan anahtarla aç.</small>'; };
+  const nmOf = i => { const n = i.closest('label').dataset.n.replace(/\s*[(–].*$/, '').replace(/\s*\d+$/, '').trim(), pv = bcPar(i.value); return esc(n) + (pv.length ? ` <small>${pv.join(', ')}</small>` : ''); };
+  const ren = () => { const on = $$('label:not(.bc-volr) input:checked', m); $('.bc-ionl', m).innerHTML = on.length ? on.map(i => `<span><i style="background:${bcIndOf(i.value)[2]}"></i>${nmOf(i)}${bcParDef(i.value) ? `<button type="button" class="bc-pb" data-par="${i.value}" aria-label="Ayarlar" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>` : ''}<button type="button" data-off="${i.value}" aria-label="Kaldır" title="Kaldır">×</button></span>`).join('') + '<div class="bc-pf" hidden></div>' : '<small>Açık gösterge yok. Aşağıdan anahtarla aç.</small>'; };
+  const vol = $('.bc-vol', m); if (vol) vol.addEventListener('change', e => { e.stopPropagation(); store.set('pvx.lwVol', vol.checked); const any = $('label:not(.bc-volr) input', m); if (any) any.dispatchEvent(new Event('change', { bubbles: true })); });
+  const reapply = k => { const i = $(`label input[value="${k}"]`, m); if (i) i.dispatchEvent(new Event('change', { bubbles: true })); };
   m.addEventListener('change', () => setTimeout(ren, 0));
-  $('.bc-ionl', m).addEventListener('click', e => { const b = e.target.closest('[data-off]'); if (!b) return; e.preventDefault(); const i = $(`label input[value="${b.dataset.off}"]`, m); if (i) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); } });
+  ['change', 'input'].forEach(t => $('.bc-ionl', m).addEventListener(t, e => { if (e.target.closest('.bc-pf')) e.stopPropagation(); }));
+  $('.bc-ionl', m).addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.bc-pf')) { e.preventDefault(); const ok = $('.bc-pf [data-pa="ok"]', m); if (ok) ok.click(); } });
+  $('.bc-ionl', m).addEventListener('click', e => {
+    const pb = e.target.closest('[data-par]');
+    if (pb) { e.preventDefault(); const k = pb.dataset.par, f = $('.bc-pf', m), d = bcParDef(k), v = bcPar(k); if (!f) return; if (!f.hidden && f.dataset.k === k) { f.hidden = true; return; }
+      f.dataset.k = k; f.hidden = false; f.innerHTML = `<b>${nmOf($(`label input[value="${k}"]`, m))}</b>` + d.map((x, j) => `<label>${esc(x[0])}<input type="number" min="1" max="500" step="${String(x[1]).includes('.') || k === 'boll' && j === 1 ? '0.1' : '1'}" value="${v[j]}"></label>`).join('') + '<div><button type="button" class="btn small" data-pa="ok">Uygula</button><button type="button" class="btn small ghost" data-pa="def">Varsayılan</button></div>';
+      return; }
+    const pa = e.target.closest('[data-pa]');
+    if (pa) { e.preventDefault(); const f = $('.bc-pf', m), k = f.dataset.k, P = Object.assign({}, store.get('pvx.bcPar', {}) || {}); if (pa.dataset.pa === 'def') delete P[k]; else P[k] = $$('input', f).map(x => +x.value); store.set('pvx.bcPar', P); f.hidden = true; reapply(k); return; }
+    const b = e.target.closest('[data-off]'); if (!b) return; e.preventDefault(); const i = $(`label input[value="${b.dataset.off}"]`, m); if (i) { i.checked = false; i.dispatchEvent(new Event('change', { bubbles: true })); } });
   ren();
   const dw = m.closest('details');
   if (dw) dw.addEventListener('toggle', () => { m.style.transform = ''; if (!dw.open) return; const r = m.getBoundingClientRect(), vw = document.documentElement.clientWidth; let dx = 0; if (r.right > vw - 8) dx = vw - 8 - r.right; if (r.left + dx < 8) dx = 8 - r.left; if (dx) m.style.transform = `translateX(${dx}px)`; });
@@ -4088,7 +4105,7 @@ function bcIndUp(box) {
 function bcIndMenu(st, ma) {
   const G = BC_IND.filter(([g]) => !!ma === BC_MAG(g));
   if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
-  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -4154,15 +4171,15 @@ function bcInd(st, main, key, gs) {
   const r = { ov: [], fills: [], panes: [] };
   const ov = (k, name, col, v, o = {}) => r.ov.push(Object.assign({ k, name, col, v: pick(v), leg: 1 }, o));
   const band = (k, nm, col, U, M, D, fill) => { const u = pick(U), d = pick(D); if (fill) r.fills.push({ u, d, col: fill }); if (M) ov(k, nm + ' orta', col, M, { dash: 1 }); r.ov.push({ k, name: nm + ' üst', col, v: u }, { k, name: nm + ' alt', col, v: d }); };
-  const pane = (k, lines, o = {}) => r.panes.push(Object.assign({ k, name: bcIndOf(k)[1], lines: lines.map(([nm, v, col]) => ({ nm, v: pick(v), col })), hist: o.hist ? pick(o.hist) : null, lo: null, hi: null, guides: [], dig: 2 }, o, { hist: o.hist ? pick(o.hist) : null }));
-  const bb = () => { const m = smaA(c, 20), sd = sdA(c, 20, m); return [zip2(m, sd, (a, b) => a + 2 * b), m, zip2(m, sd, (a, b) => a - 2 * b)]; };
+  const pane = (k, lines, o = {}) => r.panes.push(Object.assign({ k, name: (() => { const n = bcIndOf(k)[1], pv = bcPar(k); return pv.length && (store.get('pvx.bcPar', {}) || {})[k] ? n.replace(/\s*\(.*\)\s*$/, '') + ' (' + pv.join(', ') + ')' : n; })(), lines: lines.map(([nm, v, col]) => ({ nm, v: pick(v), col })), hist: o.hist ? pick(o.hist) : null, lo: null, hi: null, guides: [], dig: 2 }, o, { hist: o.hist ? pick(o.hist) : null }));
+  const bb = () => { const [n, q] = bcPar('boll'), m = smaA(c, n), sd = sdA(c, n, m); return [zip2(m, sd, (a, b) => a + q * b), m, zip2(m, sd, (a, b) => a - q * b)]; };
   for (const k of on) {
     const col = bcIndOf(k)[2], nm = bcIndOf(k)[1];
     let m;
-    if ((m = k.match(/^(sma|ema|wma|hma)(\d+)$/))) ov(k, nm.replace(/ \(.*\)/, ''), col, { sma: smaA, ema: emaA, wma: wmaA, hma: hmaA }[m[1]](c, +m[2]));
+    if ((m = k.match(/^(sma|ema|wma|hma)(\d+)$/))) { const n = bcPar(k)[0]; ov(k, m[1].toUpperCase() + ' ' + n, col, { sma: smaA, ema: emaA, wma: wmaA, hma: hmaA }[m[1]](c, n)); }
     else if (k === 'boll') { const [u, mm, d] = bb(); band(k, 'BB', col, u, mm, d, 'rgba(100,116,139,.09)'); }
-    else if (k === 'kelt') { const mm = emaA(c, 20), at = rmaA(trA(h, l, c), 10); band(k, 'Keltner', col, zip2(mm, at, (a, b) => a + 2 * b), mm, zip2(mm, at, (a, b) => a - 2 * b), 'rgba(8,145,178,.07)'); }
-    else if (k === 'donch') { const U = hhA(h, 20), D = llA(l, 20); band(k, 'Donchian', col, U, zip2(U, D, (a, b) => (a + b) / 2), D, 'rgba(37,99,235,.06)'); }
+    else if (k === 'kelt') { const [n, q] = bcPar(k), mm = emaA(c, n), at = rmaA(trA(h, l, c), 10); band(k, 'Keltner', col, zip2(mm, at, (a, b) => a + q * b), mm, zip2(mm, at, (a, b) => a - q * b), 'rgba(8,145,178,.07)'); }
+    else if (k === 'donch') { const n = bcPar(k)[0], U = hhA(h, n), D = llA(l, n); band(k, 'Donchian', col, U, zip2(U, D, (a, b) => (a + b) / 2), D, 'rgba(37,99,235,.06)'); }
     else if (k === 'env') { const mm = smaA(c, 20); band(k, 'Zarf', col, mm.map(v => v == null ? null : v * 1.05), mm, mm.map(v => v == null ? null : v * 0.95), null); }
     else if (k === 'ichi') {
       const mid = n => zip2(hhA(h, n), llA(l, n), (a, b) => (a + b) / 2), cv = mid(9), bs = mid(26), sa = shift(zip2(cv, bs, (a, b) => (a + b) / 2), 26), sb = shift(mid(52), 26);
@@ -4171,12 +4188,12 @@ function bcInd(st, main, key, gs) {
     }
     else if (k === 'psar') ov(k, 'SAR', col, psarA(h, l), { dots: 1 });
     else if (k === 'st') { const [D, U, V] = superA(h, l, c); const v = pick(V); r.ov.push({ k, name: 'SuperTrend', col: 'var(--up)', v: pick(D), leg: 1, vv: v, w: 1.8 }, { k, name: 'SuperTrend', col: 'var(--down)', v: pick(U), w: 1.8 }); }
-    else if (k === 'rsi') pane(k, [['RSI', rsiA(c), col]], { lo: 0, hi: 100, guides: [30, 70], dig: 1, ob: [70, 30] });
-    else if (k === 'stoch') { const K = smaA(stochK(c, h, l, 14), 1), D = smaA(K, 3); pane(k, [['%K', K, col], ['%D', D, '#f59e0b']], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
+    else if (k === 'rsi') pane(k, [['RSI ' + bcPar(k)[0], rsiA(c, bcPar(k)[0]), col]], { lo: 0, hi: 100, guides: [30, 70], dig: 1, ob: [70, 30] });
+    else if (k === 'stoch') { const [n, q] = bcPar(k), K = smaA(stochK(c, h, l, n), 1), D = smaA(K, q); pane(k, [['%K', K, col], ['%D', D, '#f59e0b']], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
     else if (k === 'srsi') { const rs = rsiA(c), st0 = offs(rs, b => stochK(b, b, b, 14)), K = smaA(st0, 3), D = smaA(K, 3); pane(k, [['%K', K, col], ['%D', D, '#f59e0b']], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
-    else if (k === 'macd') { const e1 = emaA(c, 12), e2 = emaA(c, 26), mc = zip2(e1, e2, (a, b) => a - b), sg = emaA(mc, 9); pane(k, [['MACD', mc, '#2563eb'], ['Sinyal', sg, '#f59e0b']], { hist: zip2(mc, sg, (a, b) => a - b), guides: [0] }); }
-    else if (k === 'cci') { const tp = c.map((v, i) => (v + h[i] + l[i]) / 3), sm = smaA(tp, 20); pane(k, [['CCI', tp.map((v, i) => { if (sm[i] == null) return null; let d = 0; for (let j = i - 19; j <= i; j++) d += Math.abs(tp[j] - sm[i]); d /= 20; return d ? (v - sm[i]) / (0.015 * d) : 0; }), col]], { guides: [-100, 100], dig: 1, ob: [100, -100] }); }
-    else if (k === 'wr') { const H = hhA(h, 14), L = llA(l, 14); pane(k, [['%R', c.map((v, i) => H[i] == null ? null : H[i] === L[i] ? -50 : (H[i] - v) / (H[i] - L[i]) * -100), col]], { lo: -100, hi: 0, guides: [-80, -20], dig: 1, ob: [-20, -80] }); }
+    else if (k === 'macd') { const [f0, s0, g0] = bcPar(k), e1 = emaA(c, f0), e2 = emaA(c, s0), mc = zip2(e1, e2, (a, b) => a - b), sg = emaA(mc, g0); pane(k, [['MACD', mc, '#2563eb'], ['Sinyal', sg, '#f59e0b']], { hist: zip2(mc, sg, (a, b) => a - b), guides: [0] }); }
+    else if (k === 'cci') { const N = bcPar(k)[0], tp = c.map((v, i) => (v + h[i] + l[i]) / 3), sm = smaA(tp, N); pane(k, [['CCI', tp.map((v, i) => { if (sm[i] == null) return null; let d = 0; for (let j = i - N + 1; j <= i; j++) d += Math.abs(tp[j] - sm[i]); d /= N; return d ? (v - sm[i]) / (0.015 * d) : 0; }), col]], { guides: [-100, 100], dig: 1, ob: [100, -100] }); }
+    else if (k === 'wr') { const H = hhA(h, bcPar(k)[0]), L = llA(l, bcPar(k)[0]); pane(k, [['%R', c.map((v, i) => H[i] == null ? null : H[i] === L[i] ? -50 : (H[i] - v) / (H[i] - L[i]) * -100), col]], { lo: -100, hi: 0, guides: [-80, -20], dig: 1, ob: [-20, -80] }); }
     else if (k === 'ao') { const hl = h.map((v, i) => (v + l[i]) / 2); pane(k, [], { hist: zip2(smaA(hl, 5), smaA(hl, 34), (a, b) => a - b), guides: [0], hcol: 'chg' }); }
     else if (k === 'uo') {
       const bp = c.map((v, i) => v - Math.min(l[i], i ? c[i - 1] : l[i])), tr = c.map((v, i) => Math.max(h[i], i ? c[i - 1] : h[i]) - Math.min(l[i], i ? c[i - 1] : l[i]));
@@ -4185,8 +4202,8 @@ function bcInd(st, main, key, gs) {
       pane(k, [['UO', c.map((_, i) => a28[i] == null ? null : 100 * (4 * a7[i] + 2 * a14[i] + a28[i]) / 7), col]], { lo: 0, hi: 100, guides: [30, 70], dig: 1, ob: [70, 30] });
     }
     else if (k === 'cmo') pane(k, [['CMO', c.map((_, i) => { if (i < 9) return null; let u = 0, d = 0; for (let j = i - 8; j <= i; j++) { const x = c[j] - c[j - 1]; x > 0 ? u += x : d -= x; } return u + d ? 100 * (u - d) / (u + d) : 0; }), col]], { lo: -100, hi: 100, guides: [-50, 50], dig: 1, ob: [50, -50] });
-    else if (k === 'mom') pane(k, [['Momentum', c.map((v, i) => i < 10 ? null : v - c[i - 10]), col]], { guides: [0] });
-    else if (k === 'roc') pane(k, [['ROC', c.map((v, i) => i < 12 ? null : (v / c[i - 12] - 1) * 100), col]], { guides: [0] });
+    else if (k === 'mom') { const N = bcPar(k)[0]; pane(k, [['Momentum', c.map((v, i) => i < N ? null : v - c[i - N]), col]], { guides: [0] }); }
+    else if (k === 'roc') { const N = bcPar(k)[0]; pane(k, [['ROC', c.map((v, i) => i < N ? null : (v / c[i - N] - 1) * 100), col]], { guides: [0] }); }
     else if (k === 'trix') { const t = emaA(emaA(emaA(c, 15), 15), 15); pane(k, [['TRIX', t.map((v, i) => v == null || t[i - 1] == null ? null : (v / t[i - 1] - 1) * 100), col]], { guides: [0], dig: 3 }); }
     else if (k === 'adx') {
       const pdm = h.map((v, i) => { if (!i) return 0; const u = v - h[i - 1], d = l[i - 1] - l[i]; return u > d && u > 0 ? u : 0; }), ndm = h.map((v, i) => { if (!i) return 0; const u = v - h[i - 1], d = l[i - 1] - l[i]; return d > u && d > 0 ? d : 0; });
@@ -4199,10 +4216,10 @@ function bcInd(st, main, key, gs) {
     else if (k === 'tema20') { const e1 = emaA(c, 20), e2 = emaA(e1, 20), e3 = emaA(e2, 20); ov(k, 'TEMA 20', col, e1.map((x, i) => x == null || e2[i] == null || e3[i] == null ? null : 3 * x - 3 * e2[i] + e3[i])); }
     else if (k === 'vwma20') { ov(k, 'VWMA 20', col, c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += c[j] * v[j]; b += v[j]; } return b ? a / b : null; })); }
     else if (k === 'vwap') { ov(k, 'VWAP 20', col, c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += (h[j] + l[j] + c[j]) / 3 * v[j]; b += v[j]; } return b ? a / b : null; }), { w: 1 }); }
-    else if (k === 'mfi') { const tp = c.map((x, i) => (x + h[i] + l[i]) / 3); pane(k, [['MFI', c.map((_, i) => { if (i < 14) return null; let p = 0, q = 0; for (let j = i - 13; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) q += f; } return p + q ? 100 * p / (p + q) : 50; }), col]], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
+    else if (k === 'mfi') { const N = bcPar(k)[0], tp = c.map((x, i) => (x + h[i] + l[i]) / 3); pane(k, [['MFI', c.map((_, i) => { if (i < N) return null; let p = 0, q = 0; for (let j = i - N + 1; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) q += f; } return p + q ? 100 * p / (p + q) : 50; }), col]], { lo: 0, hi: 100, guides: [20, 80], dig: 1, ob: [80, 20] }); }
     else if (k === 'cmf' || k === 'ad' || k === 'cho') {
       const mfv = c.map((x, i) => h[i] === l[i] ? 0 : ((x - l[i]) - (h[i] - x)) / (h[i] - l[i]) * v[i]);
-      if (k === 'cmf') pane(k, [['CMF', c.map((_, i) => { if (i < 19) return null; let a = 0, b = 0; for (let j = i - 19; j <= i; j++) { a += mfv[j]; b += v[j]; } return b ? a / b : 0; }), col]], { guides: [0], dig: 3 });
+      if (k === 'cmf') pane(k, [['CMF', c.map((_, i) => { const N = bcPar(k)[0]; if (i < N - 1) return null; let a = 0, b = 0; for (let j = i - N + 1; j <= i; j++) { a += mfv[j]; b += v[j]; } return b ? a / b : 0; }), col]], { guides: [0], dig: 3 });
       else { let acc = 0; const ad = mfv.map(x => (acc += x)); if (k === 'ad') pane(k, [['A/D', ad, col]], { dig: 0 }); else pane(k, [['Chaikin', zip2(emaA(ad, 3), emaA(ad, 10), (a, b) => a - b), col]], { guides: [0], dig: 0 }); }
     }
     else if (k === 'obv') { let acc = 0; pane(k, [['OBV', c.map((x, i) => (acc += !i ? 0 : x > c[i - 1] ? v[i] : x < c[i - 1] ? -v[i] : 0)), col]], { dig: 0 }); }
@@ -4249,7 +4266,7 @@ function bcInd(st, main, key, gs) {
     else if (k === 'chop') { const tr = trA(h, l, c), H = hhA(h, 14), L = llA(l, 14); pane(k, [['CHOP', c.map((_, i) => { if (H[i] == null || H[i] === L[i]) return null; let s1 = 0; for (let j = i - 13; j <= i; j++) s1 += tr[j]; return 100 * Math.log10(s1 / (H[i] - L[i])) / Math.log10(14); }), col]], { lo: 0, hi: 100, guides: [38.2, 61.8], dig: 1 }); }
     else if (k === 'hv') { const lr = c.map((x, i) => i && c[i - 1] ? Math.log(x / c[i - 1]) : null), ann = Math.sqrt(st.iv === 'H' ? 52 : st.iv === 'A' ? 12 : 252); pane(k, [['HV', lr.map((_, i) => { if (i < 20) return null; let m = 0; for (let j = i - 19; j <= i; j++) m += lr[j]; m /= 20; let q = 0; for (let j = i - 19; j <= i; j++) q += (lr[j] - m) ** 2; return Math.sqrt(q / 19) * ann * 100; }), col]], { lo: 0, dig: 1 }); }
     else if (k === 'rvi') { const sd = c.map((_, i) => { if (i < 9) return null; let m = 0; for (let j = i - 9; j <= i; j++) m += c[j]; m /= 10; let q = 0; for (let j = i - 9; j <= i; j++) q += (c[j] - m) ** 2; return Math.sqrt(q / 10); }); const u = c.map((x, i) => sd[i] == null ? null : i && x > c[i - 1] ? sd[i] : 0), dn = c.map((x, i) => sd[i] == null ? null : i && x < c[i - 1] ? sd[i] : 0), eu = emaA(u, 14), ed = emaA(dn, 14); pane(k, [['RVI', zip2(eu, ed, (a, b) => a + b ? 100 * a / (a + b) : 50), col]], { lo: 0, hi: 100, guides: [50], dig: 1 }); }
-    else if (k === 'atr') pane(k, [['ATR', rmaA(trA(h, l, c), 14), col]], { lo: 0 });
+    else if (k === 'atr') pane(k, [['ATR', rmaA(trA(h, l, c), bcPar(k)[0]), col]], { lo: 0 });
     else if (k === 'bbp') { const [u, , d] = bb(); pane(k, [['%B', c.map((v, i) => u[i] == null || u[i] === d[i] ? null : (v - d[i]) / (u[i] - d[i])), col]], { guides: [0, 1] }); }
     else if (k === 'bbw') { const [u, mm, d] = bb(); pane(k, [['Genişlik', u.map((v, i) => v == null || !mm[i] ? null : (v - d[i]) / mm[i] * 100), col]], { lo: 0, dig: 1 }); }
   }
@@ -4573,7 +4590,7 @@ function lwReg(key, sym) {
   lwNm[key] = { tv: sym, n: n || key.slice(2), us };
 }
 // TradingView sembolü için sitenin grafiği kullanılabiliyorsa anahtarı döner (veri yoksa null: TradingView grafiği açılır)
-var LW_ALL = false; // true: ABD, döviz, emtia ve kripto da sitenin grafiğinde açılır
+var LW_ALL = true; // true: ABD, döviz, emtia ve kripto da sitenin grafiğinde açılır
 async function lwRoute(sym) {
   if (!LW_ALL) return null;
   const wl = /^BINANCE:/.test(sym) ? null : await whList();
@@ -4891,7 +4908,7 @@ async function lwDraw(box) {
   // hacim (fiyat panelinin alt kısmında)
   const hasV = !pct && bars.some(x => x.vol > 0);
   let vol = null;
-  if (hasV) {
+  if (hasV && store.get('pvx.lwVol', true) !== false) {
     vol = add(LWC.HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' } });
     ch.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 }, visible: false });
     vol.setData(bars.map(x => ({ time: x.time, value: x.vol || 0, color: lwA(x.close >= x.open ? C.up : C.dn, 0.5) })));
