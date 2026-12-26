@@ -3500,6 +3500,7 @@ function gwOpen(sym) {
     gw.home = c.parentElement; gw.next = c.nextSibling;
     gw.thm = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = 'dark';
     g.hidden = false; document.body.classList.add('noscroll'); gwBuild(c); gwStat();
+    try { if (localStorage.getItem('pvx.gwInfo') === '0') g.classList.add('info-off'); } catch {}
     bvStart(); loadBist().then(gwList); usReady.then(gwList); tfInit().then(gwList).catch(() => {});
     gw.t = setInterval(() => { if (!$('#gw').hidden && !$('#gwQ').matches(':focus')) gwList(); }, 5000);
     if (innerWidth > 860) g.classList.add('side-on');
@@ -3507,6 +3508,66 @@ function gwOpen(sym) {
   }
   gw.act = 0; gwGo(sym || chSym || 'BIST:XU100');
 }
+/* ---- grafik ekranı sol paneli: sembol özeti, teknik görünüm, istatistikler ve ilgili haberler ---- */
+var gwi = { tab: 'o', sig: '', t: 0 };
+function gwiData() {
+  const el = gwEl(gw.act || 0), L = el && el._lw, B = L && L.bars;
+  if (!B || B.length < 3) return null;
+  const c = B.map(b => b.close != null ? b.close : b.value).filter(v => v != null), n = c.length;
+  const last = B[B.length - 1], prev = c[n - 2], p = c[n - 1];
+  const sma = k => n >= k ? c.slice(-k).reduce((a, b) => a + b, 0) / k : null;
+  let g = 0, d = 0; for (let i = Math.max(1, n - 14); i < n; i++) { const x = c[i] - c[i - 1]; if (x > 0) g += x; else d -= x; }
+  const rsi = d === 0 ? (g ? 100 : 50) : 100 - 100 / (1 + g / d);
+  const hs = B.slice(-20).map(b => b.high != null ? b.high : b.close), ls = B.slice(-20).map(b => b.low != null ? b.low : b.close);
+  const hh = Math.max(...hs.filter(v => v != null)), ll = Math.min(...ls.filter(v => v != null));
+  const vol = B.slice(-20).map(b => b.volume).filter(v => v != null), av = vol.length ? vol.reduce((a, b) => a + b, 0) / vol.length : null;
+  const ret = k => n > k ? (p / c[n - 1 - k] - 1) * 100 : null;
+  return { B, last, p, prev, ch: prev ? (p / prev - 1) * 100 : null, s20: sma(20), s50: sma(50), s200: sma(200), rsi, hh, ll, av, ret, n, hi: Math.max(...B.slice(-250).map(b => b.high != null ? b.high : b.close).filter(v => v != null)), lo: Math.min(...B.slice(-250).map(b => b.low != null ? b.low : b.close).filter(v => v != null)) };
+}
+function gwiView(D) {
+  let sc = 0; const why = [];
+  if (D.s20 != null) { const u = D.p > D.s20; sc += u ? 1 : -1; why.push(`20 dönemlik ortalamanın ${u ? 'üstünde' : 'altında'}`); }
+  if (D.s50 != null) { const u = D.p > D.s50; sc += u ? 1 : -1; why.push(`50'liğin ${u ? 'üstünde' : 'altında'}`); }
+  if (D.s20 != null && D.s50 != null) sc += D.s20 > D.s50 ? 1 : -1;
+  if (D.rsi >= 70) why.push(`RSI ${F[0].format(D.rsi)} (aşırı alım)`); else if (D.rsi <= 30) why.push(`RSI ${F[0].format(D.rsi)} (aşırı satım)`); else { sc += D.rsi >= 55 ? 1 : D.rsi <= 45 ? -1 : 0; why.push(`RSI ${F[0].format(D.rsi)}`); }
+  const k = sc >= 2 ? 'pos' : sc <= -2 ? 'neg' : 'neu';
+  const lvl = k === 'pos' ? `Fiyat ${fmtPx(D.hh)} üzerinde kalıcı olursa yükseliş ivmesi güçlenebilir.` : k === 'neg' ? `Fiyat ${fmtPx(D.ll)} altına inerse düşüş derinleşebilir.` : `${fmtPx(D.ll)} – ${fmtPx(D.hh)} aralığının dışına çıkış yönü belirleyebilir.`;
+  return { k, t: k === 'pos' ? 'Pozitif görünüm' : k === 'neg' ? 'Negatif görünüm' : 'Nötr görünüm', why: 'Fiyat ' + why.join(', ') + '.', lvl };
+}
+function gwiNews(nm, code) {
+  const j = nws && nws.j; if (!j) return '<p class="note">Haberler yükleniyor…</p>';
+  const lc = v => String(v || '').toLocaleLowerCase('tr-TR');
+  const keys = [code, (nm || '').split(/\s+/)[0]].map(lc).filter(k => k && k.length >= 3);
+  let L = j.items.filter(x => keys.some(k => lc(x.h).includes(k)));
+  const own = L.length; if (L.length < 6) { const have = new Set(L.map(x => x.u)); L = L.concat(j.items.filter(x => !have.has(x.u)).slice(0, 12 - L.length)); }
+  return (own ? '' : '<p class="note">Bu sembolle ilgili yeni haber yok; son piyasa haberleri:</p>') + `<ul class="gwi-nw">${L.slice(0, 12).map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener"><small>${esc(agoTr(x.d))} · ${esc(x.s || '')}</small><b>${esc(x.h)}</b></a></li>`).join('')}</ul>`;
+}
+function gwiRender(force) {
+  const box = $('#gwInfo'); if (!box || $('#gw').hidden || box.offsetParent === null) return;
+  const cs = gwCur(), k = chKey(cs); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
+  const fx = GW_FX.find(f => f[0] === cs), code = fx ? fx[1] : x ? x.s : String(cs || '').replace(/^[A-Z_]+:/, '');
+  const nm = fx ? fx[2] : x && x.n ? x.n : '';
+  const D = gwiData(), sig = [cs, gwi.tab, D && D.n, D && D.p, nws && nws.j && nws.j.items.length].join('|');
+  if (!force && sig === gwi.sig) return; gwi.sig = sig;
+  const cur = x && x.cur === '₺' ? ' ₺' : x && x.cur === '$' ? ' $' : '';
+  $('#gwiH').innerHTML = `<b>${esc(code)}</b>${nm ? `<small>${esc(nm)}</small>` : ''}${D ? `<div class="gwi-px"><span>${esc(fmtPx(D.p))}${cur}</span>${D.ch != null ? pctSpan(D.ch) : ''}</div>` : ''}`;
+  if (gwi.tab === 'n') { $('#gwiB').innerHTML = gwiNews(nm, code); return; }
+  if (!D) { $('#gwiB').innerHTML = '<p class="note">Grafik verisi yükleniyor…</p>'; return; }
+  const V = gwiView(D), r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`, px = v => v == null || !isFinite(v) ? '—' : esc(fmtPx(v)), pc = v => v == null ? '—' : pctSpan(v);
+  const lb = D.last;
+  $('#gwiB').innerHTML = `<div class="gwi-v ${V.k}"><b>${V.t} <i>${V.k === 'pos' ? '▲' : V.k === 'neg' ? '▼' : '◆'}</i></b><p>${esc(V.lvl)}</p><small>${esc(V.why)} Seçili periyoda göre hesaplanır; yatırım tavsiyesi değildir.</small></div>
+    <h4>İstatistikler</h4><div class="gwi-st">
+    ${r('Açılış', px(lb.open))}${r('En yüksek', px(lb.high))}${r('En düşük', px(lb.low))}${r('Önceki kapanış', px(D.prev))}
+    ${lb.volume != null ? r('Hacim', esc(fmtBig(lb.volume))) : ''}${D.av != null ? r('Ort. hacim (20)', esc(fmtBig(D.av))) : ''}
+    ${r('20 dönem en yüksek', px(D.hh))}${r('20 dönem en düşük', px(D.ll))}${r('Son 250 dönem en yüksek', px(D.hi))}${r('Son 250 dönem en düşük', px(D.lo))}
+    ${r('Ortalama 20 / 50', px(D.s20) + ' / ' + px(D.s50))}${D.s200 != null ? r('Ortalama 200', px(D.s200)) : ''}${r('RSI (14)', F[0].format(D.rsi))}</div>
+    <h4>Getiriler</h4><div class="gwi-st">${r('Son 5 dönem', pc(D.ret(5)))}${r('Son 20 dönem', pc(D.ret(20)))}${r('Son 60 dönem', pc(D.ret(60)))}${r('Son 250 dönem', pc(D.ret(250)))}</div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#gwInfo [data-gi]'); if (t) { gwi.tab = t.dataset.gi; $$('#gwInfo [data-gi]').forEach(b => b.classList.toggle('on', b === t)); gwiRender(true); return; }
+  if (e.target.closest('#gwIb')) { const off = $('#gw').classList.toggle('info-off'); $('#gwIb').setAttribute('aria-pressed', !off); try { localStorage.setItem('pvx.gwInfo', off ? '0' : '1'); } catch {} gwiRender(true); }
+});
+setInterval(() => gwiRender(), 1500);
 // alt durum çubuğu: piyasaların açık/kapalı durumu ve saat
 function gwStat() {
   const el = $('#gwStat'); if (!el) return;
