@@ -4037,7 +4037,7 @@ const BC_IND = [
   ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
     ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
-    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
@@ -4073,7 +4073,7 @@ document.addEventListener('click', e => {
 const BC_MAG = g => /ortalama/i.test(g);
 const bcIsMA = k => /^(sma|ema|wma|hma)\d+$/.test(k);
 const BC_PAR = { rsi: [['Periyot', 14]], stoch: [['%K', 14], ['%D', 3]], macd: [['Hızlı', 12], ['Yavaş', 26], ['Sinyal', 9]], cci: [['Periyot', 20]], wr: [['Periyot', 14]], mom: [['Periyot', 10]], roc: [['Periyot', 12]],
-  mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]] };
+  mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]], alpha: [['Çarpan', 1], ['Periyot', 14]], t3: [['Periyot', 8], ['Hacim faktörü', 0.7]] };
 const bcParDef = k => { const m = k.match(/^(sma|ema|wma|hma)(\d+)$/); return m ? [['Periyot', +m[2]]] : BC_PAR[k] || null; };
 const bcPar = k => { const d = bcParDef(k); if (!d) return []; const v = (store.get('pvx.bcPar', {}) || {})[k] || []; return d.map((x, i) => { const n = +v[i]; return isFinite(n) && n > 0 ? n : x[1]; }); };
 const bcOver = (k, g) => /bant|trend|ortalama/i.test(g) || k === 'vwap';
@@ -4094,7 +4094,7 @@ function bcIndUp(box) {
   $('.bc-ionl', m).addEventListener('click', e => {
     const pb = e.target.closest('[data-par]');
     if (pb) { e.preventDefault(); const k = pb.dataset.par, f = $('.bc-pf', m), d = bcParDef(k), v = bcPar(k); if (!f) return; if (!f.hidden && f.dataset.k === k) { f.hidden = true; return; }
-      f.dataset.k = k; f.hidden = false; f.innerHTML = `<b>${nmOf($(`label input[value="${k}"]`, m))}</b>` + d.map((x, j) => `<label>${esc(x[0])}<input type="number" min="1" max="500" step="${String(x[1]).includes('.') || k === 'boll' && j === 1 ? '0.1' : '1'}" value="${v[j]}"></label>`).join('') + '<div><button type="button" class="btn small" data-pa="ok">Uygula</button><button type="button" class="btn small ghost" data-pa="def">Varsayılan</button></div>';
+      f.dataset.k = k; f.hidden = false; f.innerHTML = `<b>${nmOf($(`label input[value="${k}"]`, m))}</b>` + d.map((x, j) => `<label>${esc(x[0])}<input type="number" min="0.1" max="500" step="${String(x[1]).includes('.') || k === 'boll' && j === 1 || k === 'alpha' && j === 0 ? '0.1' : '1'}" value="${v[j]}"></label>`).join('') + '<div><button type="button" class="btn small" data-pa="ok">Uygula</button><button type="button" class="btn small ghost" data-pa="def">Varsayılan</button></div>';
       return; }
     const pa = e.target.closest('[data-pa]');
     if (pa) { e.preventDefault(); const f = $('.bc-pf', m), k = f.dataset.k, P = Object.assign({}, store.get('pvx.bcPar', {}) || {}); if (pa.dataset.pa === 'def') delete P[k]; else P[k] = $$('input', f).map(x => +x.value); store.set('pvx.bcPar', P); f.hidden = true; reapply(k); return; }
@@ -4267,6 +4267,20 @@ function bcInd(st, main, key, gs) {
     else if (k === 'chop') { const tr = trA(h, l, c), H = hhA(h, 14), L = llA(l, 14); pane(k, [['CHOP', c.map((_, i) => { if (H[i] == null || H[i] === L[i]) return null; let s1 = 0; for (let j = i - 13; j <= i; j++) s1 += tr[j]; return 100 * Math.log10(s1 / (H[i] - L[i])) / Math.log10(14); }), col]], { lo: 0, hi: 100, guides: [38.2, 61.8], dig: 1 }); }
     else if (k === 'hv') { const lr = c.map((x, i) => i && c[i - 1] ? Math.log(x / c[i - 1]) : null), ann = Math.sqrt(st.iv === 'H' ? 52 : st.iv === 'A' ? 12 : 252); pane(k, [['HV', lr.map((_, i) => { if (i < 20) return null; let m = 0; for (let j = i - 19; j <= i; j++) m += lr[j]; m /= 20; let q = 0; for (let j = i - 19; j <= i; j++) q += (lr[j] - m) ** 2; return Math.sqrt(q / 19) * ann * 100; }), col]], { lo: 0, dig: 1 }); }
     else if (k === 'rvi') { const sd = c.map((_, i) => { if (i < 9) return null; let m = 0; for (let j = i - 9; j <= i; j++) m += c[j]; m /= 10; let q = 0; for (let j = i - 9; j <= i; j++) q += (c[j] - m) ** 2; return Math.sqrt(q / 10); }); const u = c.map((x, i) => sd[i] == null ? null : i && x > c[i - 1] ? sd[i] : 0), dn = c.map((x, i) => sd[i] == null ? null : i && x < c[i - 1] ? sd[i] : 0), eu = emaA(u, 14), ed = emaA(dn, 14); pane(k, [['RVI', zip2(eu, ed, (a, b) => a + b ? 100 * a / (a + b) : 50), col]], { lo: 0, hi: 100, guides: [50], dig: 1 }); }
+    else if (k === 'alpha') {
+      // AlphaTrend: ATR tabanlı iz süren çizgi; para akışı (MFI, hacim yoksa RSI) 50 üstündeyken yalnızca yükselir, altındayken yalnızca düşer
+      const [M, N] = bcPar(k), at = smaA(trA(h, l, c), N), hasV = v.some(x => x > 0), tp = c.map((x, i) => (x + h[i] + l[i]) / 3), rs = rsiA(c, N);
+      const mom = c.map((_, i) => { if (!hasV) return rs[i] == null ? null : rs[i] >= 50; if (i < N) return null; let p = 0, q = 0; for (let j = i - N + 1; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) p += f; else if (tp[j] < tp[j - 1]) q += f; } return p + q ? p / (p + q) >= 0.5 : true; });
+      const A = nulls(c.length);
+      for (let i = 0; i < c.length; i++) { if (at[i] == null || mom[i] == null) continue; const up = l[i] - at[i] * M, dn = h[i] + at[i] * M, pv = A[i - 1];
+        A[i] = mom[i] ? (pv != null && up < pv ? pv : up) : (pv != null && dn > pv ? pv : dn); }
+      const A2 = A.map((x, i) => i < 2 ? null : A[i - 2]), sig = nulls(c.length); let last = 0;
+      for (let i = 3; i < c.length; i++) { if (A[i] == null || A2[i] == null || A[i - 1] == null || A2[i - 1] == null) continue;
+        if (A[i] > A2[i] && A[i - 1] <= A2[i - 1] && last !== 1) { sig[i] = 1; last = 1; } else if (A[i] < A2[i] && A[i - 1] >= A2[i - 1] && last !== -1) { sig[i] = -1; last = -1; } }
+      ov(k, 'AlphaTrend', col, A, { w: 1, sig: pick(sig) }); ov(k, 'AlphaTrend (2 mum önce)', '#dc2626', A2, { leg: 0, dash: 1 });
+    }
+    else if (k === 't3') { const [N, b] = bcPar(k), e1 = emaA(c, N), e2 = emaA(e1, N), e3 = emaA(e2, N), e4 = emaA(e3, N), e5 = emaA(e4, N), e6 = emaA(e5, N), c1 = -b * b * b, c2 = 3 * b * b + 3 * b * b * b, c3 = -6 * b * b - 3 * b - 3 * b * b * b, c4 = 1 + 3 * b + b * b * b + 3 * b * b;
+      ov(k, 'T3 ' + N, col, e6.map((x, i) => x == null || e5[i] == null || e4[i] == null || e3[i] == null ? null : c1 * x + c2 * e5[i] + c3 * e4[i] + c4 * e3[i]), { w: 1 }); }
     else if (k === 'atr') pane(k, [['ATR', rmaA(trA(h, l, c), bcPar(k)[0]), col]], { lo: 0 });
     else if (k === 'bbp') { const [u, , d] = bb(); pane(k, [['%B', c.map((v, i) => u[i] == null || u[i] === d[i] ? null : (v - d[i]) / (u[i] - d[i])), col]], { guides: [0, 1] }); }
     else if (k === 'bbw') { const [u, mm, d] = bb(); pane(k, [['Genişlik', u.map((v, i) => v == null || !mm[i] ? null : (v - d[i]) / mm[i] * 100), col]], { lo: 0, dig: 1 }); }
@@ -4940,6 +4954,7 @@ async function lwDraw(box) {
           if (b1 && !b0) mk.push({ time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' });
           else if (!b1 && b0) mk.push({ time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
         }
+        if (o2.sig) for (let i = 1; i < bars.length && i < o2.sig.length; i++) { const g = o2.sig[i]; if (g && g !== o2.sig[i - 1]) mk.push(g > 0 ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' }); }
         if (o2.k === 'st') for (let i = 1; i < bars.length; i++) {
           if (v[i] != null && v[i - 1] == null) mk.push(o2.col === 'var(--up)' ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
         }
