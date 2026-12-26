@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=c474537a">
+<link rel="stylesheet" href="css/style.css?v=43354fa6">
 </head>
 <body>
 
@@ -582,7 +582,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div class="yr-card">
       <div class="yr-row"><div id="yrSel" class="yr-sel" aria-label="Seçilenler"></div></div>
-      <div class="yr-row"><input id="yrQ" list="yrL" placeholder="Sembol ekle: THYAO, AAPL, NVDA, BTC, Altın…" autocomplete="off" aria-label="Sembol ekle"><datalist id="yrL"></datalist><button type="button" id="yrAdd" class="btn small">Ekle</button></div>
+      <div class="yr-qk" id="yrQk" aria-label="Hızlı ekle"></div><div class="yr-row"><input id="yrQ" list="yrL" placeholder="Sembol ekle: THYAO, AAPL, NVDA, BTC, Altın…" autocomplete="off" aria-label="Sembol ekle"><datalist id="yrL"></datalist><button type="button" id="yrAdd" class="btn small">Ekle</button></div>
       <div class="yr-row yr-opt"><label>Başlangıç tutarı <input id="yrAmt" type="number" value="1000" min="1" step="100"></label><label>Dönem <select id="yrPer"><option value="1">1 yıl</option><option value="3">3 yıl</option><option value="5" selected>5 yıl</option><option value="0">Tümü</option></select></label><label>Para birimi <select id="yrCur"><option value="usd">Hepsi dolar ($)</option><option value="try">Hepsi TL (₺)</option><option value="own">Kendi para birimi</option></select></label><label>Video süresi <select id="yrDur"><option value="8">8 sn</option><option value="15" selected>15 sn</option><option value="25">25 sn</option></select></label>
         <button type="button" id="yrPlay" class="btn">▶ Oynat</button><button type="button" id="yrRec" class="btn yr-rec">Video indir</button></div>
       <canvas id="yrC" width="1080" height="1080" role="img" aria-label="Getiri yarışı grafiği"></canvas>
@@ -1317,6 +1317,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d1a74a89"></script>
+<script src="js/app.min.js?v=4ee14ea1"></script>
 </body>
 </html>

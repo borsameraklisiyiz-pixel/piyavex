@@ -6466,6 +6466,13 @@ $('#bcmpSel').addEventListener('click', e => { const b = e.target.closest('[data
 // --- getiri yarışı: seçilen yatırımlar aynı tutarla başlasaydı; animasyonlu çizgi ve video indirme
 const YR_COL = ['#76b900', '#ee4d2d', '#2962ff', '#f59e0b', '#9333ea', '#0d9488'];
 const YR_CR = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['BNB', 'BNB'], ['XRP', 'XRP'], ['DOGE', 'Dogecoin'], ['ADA', 'Cardano'], ['AVAX', 'Avalanche']];
+// hızlı ekleme: [ad, anahtar, yedek anahtar (geçmiş verisi yoksa)]
+const YR_Q = [
+  ['Borsa İstanbul', [['BIST 100', 'XU100'], ['BIST 30', 'XU030'], ['BIST 50', 'XU050'], ['BIST Tüm', 'XUTUM'], ['BIST Banka', 'XBANK'], ['Katılım 100', 'XK100'], ['Sürdürülebilirlik', 'XUSRD']]],
+  ['Dünya endeksleri', [['S&P 500', 'W:FOREXCOM_SPXUSD'], ['Nasdaq 100', 'W:FOREXCOM_NSXUSD'], ['Dow Jones', 'W:FOREXCOM_DJI'], ['Russell 2000', 'W:FOREXCOM_US2000'], ['DAX', 'W:XETR_DAX'], ['FTSE 100', 'W:OANDA_UK100GBP'], ['CAC 40', 'W:EURONEXT_PX1'], ['Euro Stoxx 50', 'W:OANDA_EU50EUR'], ['Nikkei 225', 'W:OANDA_JP225USD'], ['Hang Seng', 'W:OANDA_HK33HKD'], ['Şanghay', 'W:SSE_000001'], ['Sensex', 'W:BSE_SENSEX']]],
+  ['Kripto', [['Bitcoin', 'W:BITSTAMP_BTCUSD', 'C:BTC'], ['Ethereum', 'W:BITSTAMP_ETHUSD', 'C:ETH'], ['Solana', 'C:SOL'], ['BNB', 'C:BNB'], ['XRP', 'C:XRP']]],
+  ['Emtia ve döviz', [['Altın (ons)', 'W:OANDA_XAUUSD'], ['Gümüş', 'W:OANDA_XAGUSD'], ['Brent petrol', 'W:OANDA_BCOUSD'], ['Dolar/TL', 'W:FX_USDTRY'], ['Euro/TL', 'W:FX_EURTRY']]]
+];
 const yr = { sel: store.get('pvx.yrSel', null) || ['XU100', 'W:AAPL'], nm: {}, map: null, raf: 0, rec: null };
 async function yrOpts() {
   let nb = 0; try { nb = (mkt.brows || []).length; } catch (e) { nb = 0; }
@@ -6475,6 +6482,7 @@ async function yrOpts() {
   try { (mkt.brows || []).filter(x => x.t === 'H').forEach(x => add(x.s, x.s, x.s)); } catch (e) { /* liste yoksa geç */ }
   YR_CR.forEach(([c, n]) => add(c, 'C:' + c, n));
   const wl = await whList();
+  YR_Q.forEach(g => g[1].forEach(([n, k, alt]) => { const kk = alt && wl && !Object.values(wl.m).includes(k.slice(2)) ? alt : k; yr.nm[kk] = n; add(n, kk, n); }));
   if (wl) {
     Object.keys(wl.m).forEach(tv => { const k = 'W:' + wl.m[tv], n = gwName(tv); add(n, k, n); });
     (wl.u || []).forEach(t => add(t, 'W:' + t, t));
@@ -6484,6 +6492,10 @@ async function yrOpts() {
   return M;
 }
 const yrName = k => yr.nm[k] || k.replace(/^[WC]:/, '').replace(/^FX_/, '');
+function yrQRender() {
+  const el = $('#yrQk'); if (!el) return;
+  el.innerHTML = YR_Q.map(g => `<div><b>${g[0]}</b>${g[1].map(([n, k, alt]) => `<button type="button" data-yq="${k}" data-ya="${alt || ''}">${esc(n)}</button>`).join('')}</div>`).join('');
+}
 function yrSelRender() {
   store.set('pvx.yrSel', yr.sel);
   $('#yrSel').innerHTML = yr.sel.map((k, i) => `<span style="--c:${YR_COL[i % YR_COL.length]}"><i></i>${esc(yrName(k))}<button type="button" data-yx="${i}" aria-label="${esc(yrName(k))} kaldır">×</button></span>`).join('');
@@ -6535,14 +6547,15 @@ function yrDraw(cv, D, p, amt) {
   g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.moveTo(L, Tp - 20); g.lineTo(L, B); g.lineTo(R + 10, B); g.stroke();
   // yıllar
   g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = ink; g.font = '600 30px Inter, system-ui, sans-serif';
-  let ly = null, lx = -1e9; for (let i = 0; i <= idx; i++) { const y = new Date(D.T[i] * 1000).getUTCFullYear(); if (ly !== null && y !== ly && X(i) - lx > 110) { g.fillText(String(y), X(i), B + 16); g.fillRect(X(i) - 2, B, 4, 12); lx = X(i); } ly = y; }
+  const shortP = (D.T[N - 1] - D.T[0]) < 2.2 * 365 * 86400, MO = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  let ly = null, lx = -1e9; for (let i = 0; i <= idx; i++) { const dd = new Date(D.T[i] * 1000), y = shortP ? dd.getUTCFullYear() * 12 + dd.getUTCMonth() : dd.getUTCFullYear(); if (ly !== null && y !== ly && X(i) - lx > 120 && (!shortP || dd.getUTCMonth() % 3 === 0)) { g.fillText(shortP ? MO[dd.getUTCMonth()] + ' ' + String(dd.getUTCFullYear()).slice(2) : String(y), X(i), B + 16); g.fillRect(X(i) - 2, B, 4, 12); lx = X(i); } ly = y; }
   // çizgiler
   const ends = [];
   ok.forEach(x => { const col = YR_COL[D.S.indexOf(x) % YR_COL.length]; g.strokeStyle = col; g.lineWidth = 7; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); let st = false, last = null;
     for (let i = 0; i <= idx; i++) { const v = x.v[i]; if (v == null) continue; const px = X(i), py = Y(v * amt); if (!st) { g.moveTo(px, py); st = true; } else g.lineTo(px, py); last = [px, py, v]; }
     g.stroke(); if (last) ends.push({ col, x: last[0], y: last[1], v: last[2], n: yrName(x.k) }); });
   // uç etiketleri (çakışmayı önle)
-  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].ly < 118) ends[i].ly = ends[i - 1].ly + 118; else ends[i].ly = ends[i].y; if (ends[0]) ends[0].ly = ends[0].ly == null ? ends[0].y : ends[0].ly;
+  ends.sort((a, b) => a.y - b.y); if (ends[0]) ends[0].ly = ends[0].y; for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].ly < 118) ends[i].ly = ends[i - 1].ly + 118; else ends[i].ly = ends[i].y; if (ends[0]) ends[0].ly = ends[0].ly == null ? ends[0].y : ends[0].ly;
   if (ends.length) { const over = ends[ends.length - 1].ly - (H - 200); if (over > 0) ends.forEach(e => { e.ly -= over; }); if (ends[0].ly < Tp + 30) { const d = Tp + 30 - ends[0].ly; ends.forEach(e => { e.ly += d; }); } }
   ends.forEach(e => { if (e.ly == null) e.ly = e.y; g.fillStyle = e.col; g.beginPath(); g.arc(e.x, e.y, 11, 0, 7); g.fill();
     const tx = R + 26, pc = (e.v - 1) * 100; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
@@ -6578,7 +6591,8 @@ async function yrPlay(record) {
 }
 function yrInit() {
   if (!$('#yaris')) return;
-  yrSelRender(); yrOpts().then(yrSelRender);
+  yrQRender(); yrSelRender(); yrOpts().then(yrSelRender);
+  $('#yrQk').addEventListener('click', async e => { const b = e.target.closest('[data-yq]'); if (!b) return; const wl = await whList(); let k = b.dataset.yq; if (b.dataset.ya && (!wl || !Object.values(wl.m).includes(k.slice(2)))) k = b.dataset.ya; yr.nm[k] = b.textContent; const i = yr.sel.indexOf(k); if (i >= 0) yr.sel.splice(i, 1); else if (yr.sel.length < 6) yr.sel.push(k); else { $('#yrN').textContent = 'En fazla 6 yatırım karşılaştırılabilir.'; return; } yrSelRender(); });
   const addQ = async () => { const q = $('#yrQ'), v = q.value.trim().toLocaleUpperCase('tr'); if (!v) return; const M = await yrOpts(); const k = M[v] || M[v.split(' ')[0]]; if (!k) { $('#yrN').textContent = `“${q.value}” bulunamadı. Listeden seçin (ör. THYAO, AAPL, BTC, Altın).`; return; } if (!yr.sel.includes(k) && yr.sel.length < 6) yr.sel.push(k); q.value = ''; yrSelRender(); };
   $('#yrAdd').addEventListener('click', addQ);
   $('#yrQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addQ(); } });

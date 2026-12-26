@@ -2747,3 +2747,8 @@ html[data-theme="dark"]{
 .yr-opt input{width:110px}
 #yrC{width:100%;max-width:640px;aspect-ratio:1;align-self:center;border-radius:12px;border:1px solid var(--line)}
 .btn.yr-rec{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.yr-qk{display:flex;flex-direction:column;gap:6px}.yr-qk div{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.yr-qk b{font-size:12px;color:var(--mute);min-width:118px}
+.yr-qk button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:4px 11px;min-height:0;font:600 12.5px inherit;cursor:pointer}
+.yr-qk button:hover{border-color:#2962ff;color:#2962ff}
+@media (max-width:640px){.yr-qk b{flex-basis:100%}}
