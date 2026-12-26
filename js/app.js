@@ -167,10 +167,10 @@ function tvxBar(box, file, cfg) {
   let pend = false; const later = () => { pend = true; };
   bar.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => { if (!d.open && pend) { pend = false; redo(); } }));
   document.addEventListener('pointerdown', e => { if (!bar.isConnected) return; bar.querySelectorAll('details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
-  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; later(); });
+  bar.querySelector('.bc-mam').addEventListener('change', () => { const keep = (store.get('pvx.bcInd', []) || []).filter(k => !/^(sma|ema)\d+$/.test(k) || !TVX_MA.includes(+k.replace(/\D/g, ''))); store.set('pvx.bcInd', keep.concat($$('.bc-mam input:checked', bar).map(x => x.value).filter(v => bcIndOf(v)))); const n = $$('.bc-mam input:checked', bar).length, sb = bar.querySelector('.bc-maw summary b'); if (sb) sb.textContent = n ? ` (${n})` : ''; later(); });
   bar.querySelector('.tvx-sel').addEventListener('change', e => { const k = e.target.dataset.tv; if (!k) return; store.set(k === 'iv' ? 'pvx.tvIv' : 'pvx.tvSty', e.target.value); redo(); });
   bcIndUp(bar);
-  bar.querySelector('.tvx-stm').addEventListener('change', () => { const v = $$('.tvx-stm input:checked', bar).map(x => x.value); store.set('pvx.tvSt', v); const sb = bar.querySelector('.tvx-stw summary b'); if (sb) sb.textContent = v.length ? ` (${v.length})` : ''; later(); });
+  bar.querySelector('.tvx-stm').addEventListener('change', () => { const v = $$('.tvx-stm input:checked', bar).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.tvSt', v); const sb = bar.querySelector('.tvx-stw summary b'); if (sb) sb.textContent = v.length ? ` (${v.length})` : ''; later(); });
   bar.querySelector('.tvx-cm').addEventListener('change', e => { const c = e.target.dataset.c; if (!c) return; const v = Object.assign({}, store.get('pvx.bcSet', {}) || {}); v[c] = c === 'grid' ? e.target.checked : e.target.value; store.set('pvx.bcSet', v); later(); });
   bar.querySelector('[data-c="reset"]').addEventListener('click', () => { store.set('pvx.bcSet', {}); redo(); });
   return bar;
@@ -4037,7 +4037,7 @@ const BC_IND = [
   ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
     ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
-    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
@@ -4267,6 +4267,17 @@ function bcInd(st, main, key, gs) {
     else if (k === 'chop') { const tr = trA(h, l, c), H = hhA(h, 14), L = llA(l, 14); pane(k, [['CHOP', c.map((_, i) => { if (H[i] == null || H[i] === L[i]) return null; let s1 = 0; for (let j = i - 13; j <= i; j++) s1 += tr[j]; return 100 * Math.log10(s1 / (H[i] - L[i])) / Math.log10(14); }), col]], { lo: 0, hi: 100, guides: [38.2, 61.8], dig: 1 }); }
     else if (k === 'hv') { const lr = c.map((x, i) => i && c[i - 1] ? Math.log(x / c[i - 1]) : null), ann = Math.sqrt(st.iv === 'H' ? 52 : st.iv === 'A' ? 12 : 252); pane(k, [['HV', lr.map((_, i) => { if (i < 20) return null; let m = 0; for (let j = i - 19; j <= i; j++) m += lr[j]; m /= 20; let q = 0; for (let j = i - 19; j <= i; j++) q += (lr[j] - m) ** 2; return Math.sqrt(q / 19) * ann * 100; }), col]], { lo: 0, dig: 1 }); }
     else if (k === 'rvi') { const sd = c.map((_, i) => { if (i < 9) return null; let m = 0; for (let j = i - 9; j <= i; j++) m += c[j]; m /= 10; let q = 0; for (let j = i - 9; j <= i; j++) q += (c[j] - m) ** 2; return Math.sqrt(q / 10); }); const u = c.map((x, i) => sd[i] == null ? null : i && x > c[i - 1] ? sd[i] : 0), dn = c.map((x, i) => sd[i] == null ? null : i && x < c[i - 1] ? sd[i] : 0), eu = emaA(u, 14), ed = emaA(dn, 14); pane(k, [['RVI', zip2(eu, ed, (a, b) => a + b ? 100 * a / (a + b) : 50), col]], { lo: 0, hi: 100, guides: [50], dig: 1 }); }
+    else if (k === 'sr') {
+      // dönüş noktalarını (tepe/dip) bulur, yakın olanları bölge olarak birleştirir; en çok test edilen 3 direnç ve 3 destek
+      const N = c.length, s0 = Math.max(0, N - 400), w = N > 200 ? 4 : 3, at = smaA(trA(h, l, c), 14)[N - 1] || (c[N - 1] * 0.02), px = c[N - 1], pts = [];
+      for (let i = s0 + w; i < N - 1; i++) { let hi = true, lo = true; for (let j = i - w; j <= Math.min(N - 1, i + w); j++) { if (j === i) continue; if (h[j] >= h[i]) hi = false; if (l[j] <= l[i]) lo = false; } if (hi) pts.push([h[i], i]); if (lo) pts.push([l[i], i]); }
+      const tol = Math.max(at * 0.6, px * 0.004), G = []; pts.sort((a, b) => a[0] - b[0]);
+      for (const p2 of pts) { const g = G[G.length - 1]; if (g && p2[0] - g.s / g.n <= tol) { g.s += p2[0]; g.n++; g.hiP = p2[0]; g.f = Math.min(g.f, p2[1]); g.r = Math.max(g.r, p2[1]); } else G.push({ s: p2[0], n: 1, hiP: p2[0], f: p2[1], r: p2[1] }); }
+      G.forEach(g => { g.p = g.s / g.n; g.sc = g.n + 2 * (g.r - s0) / Math.max(1, N - s0); });
+      const pickL = arr => arr.sort((a, b) => b.sc - a.sc).slice(0, 3);
+      const res = pickL(G.filter(g => g.p > px * 1.002)), sup = pickL(G.filter(g => g.p < px * 0.998));
+      [[res, 'Direnç', '#dc2626'], [sup, 'Destek', '#16a34a']].forEach(([L, t, cl]) => L.forEach((g, j) => { const from = Math.max(s0, g.f - 5); ov(k, `${t} ${j + 1}`, cl, c.map((_, i) => i >= from ? g.p : null), { leg: 0, ttl: t + (g.n > 1 ? ` ×${g.n}` : ''), dash: g.n < 3 ? 1 : 0, w: g.n >= 3 ? 1 : 0 }); }));
+    }
     else if (k === 'aso') {
       // Ortalama duyarlılık: mum içi ve son N mumluk grubun alıcı/satıcı payı (%), N periyot ortalaması; alıcı çizgisi satıcıyı kesince AL/SAT
       const N = bcPar(k)[0], GH = hhA(h, N), GL = llA(l, N), bu = nulls(c.length), be = nulls(c.length);
@@ -4327,8 +4338,8 @@ async function bcShow(id, sym, o = {}) {
   $('.bc-type select', box).addEventListener('change', e => { st.mode = e.target.value; store.set('pvx.bcMode', st.mode); bcDraw(box); });
   bcSetApply(box); bcSetBind(box);
   $('.bc-indq input', box).addEventListener('input', e => { const q = e.target.value.toLocaleLowerCase('tr').trim(); $$('.bc-indm label', box).forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); $$('.bc-indg', box).forEach(g => { g.hidden = !$$('label', g).some(l => !l.hidden); }); }); bcIndUp(box);
-  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm:not(.bc-mam) input:checked', box).forEach(x => { x.checked = false; }); st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); bcDraw(box); });
-  $$('.bc-indm', box).forEach(m => m.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); bcDraw(box); }));
+  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm:not(.bc-mam) input:checked', box).forEach(x => { x.checked = false; }); st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); bcDraw(box); });
+  $$('.bc-indm', box).forEach(m => m.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); bcDraw(box); }));
   $('.bc-rng', box).addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; st.rng = b.dataset.r; $$('.bc-rng button', box).forEach(x => x.classList.toggle('on', x === b)); bcDraw(box); });
   const cm = $('.bc-cmp', box);
   if (cm) cm.addEventListener('click', async e => {
@@ -4764,7 +4775,7 @@ async function lwShow(box, sym, o) {
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
-      ${bcIndMenu(st)}<span class="lw-gap"></span>
+      ${bcIndMenu(st)}<button type="button" title="Otomatik destek ve direnç çiz" aria-label="Otomatik destek ve direnç" aria-pressed="${(st.ind || []).includes('sr')}" class="lw-srb${(st.ind || []).includes('sr') ? ' on' : ''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h18M3 17h18"/><path d="M7 14l4-4 3 2 4-4" stroke-width="1.6"/></svg><span>D/D</span></button><span class="lw-gap"></span>
       <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(lwTv(sym)) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -4808,8 +4819,8 @@ async function lwShow(box, sym, o) {
   });
   bcSetBind(box);
   $('.bc-indq input', box).addEventListener('input', e => { const q = e.target.value.toLocaleLowerCase('tr').trim(); $$('.bc-indm label', box).forEach(l => { l.hidden = !!q && !l.dataset.q.includes(q); }); $$('.bc-indg', box).forEach(g => { g.hidden = !$$('label:not([hidden])', g).length; }); }); bcIndUp(box);
-  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm:not(.bc-mam) input:checked', box).forEach(x => { x.checked = false; }); st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); lwDraw(box); });
-  $$('.bc-indm', box).forEach(m => m.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value); store.set('pvx.bcInd', st.ind); lwDraw(box); }));
+  $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm:not(.bc-mam) input:checked', box).forEach(x => { x.checked = false; }); st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); lwDraw(box); });
+  $$('.bc-indm', box).forEach(m => m.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); lwDraw(box); }));
   const cm = $('.lw-cmp', box);
   if (cm) cm.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const s = b.dataset.c; st.cmp.has(s) ? st.cmp.delete(s) : st.cmp.add(s); b.classList.toggle('on', st.cmp.has(s)); lwDraw(box); });
   if (!mkt.bist) await loadBist();
@@ -4951,7 +4962,7 @@ async function lwDraw(box) {
   const ovS = [], paneS = [];
   if (ind) {
     for (const o2 of ind.ov) {
-      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: !!o2.leg && !o2.dots, priceLineVisible: false, visible: !lwHid(o2.k) });
+      const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots, pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: (!!o2.leg || !!o2.ttl) && !o2.dots, title: o2.ttl || '', priceLineVisible: false, visible: !lwHid(o2.k) });
       s.setData(pts(o2.v)); if (o2.leg) ovS.push({ s, o: o2 });
     }
     // Parabolic SAR ve SuperTrend dönüşlerinde mumun altına AL, üstüne SAT işareti
@@ -6701,6 +6712,12 @@ function yrInit() {
   const io = new IntersectionObserver(auto, { rootMargin: '200px' }); io.observe($('#yaris')); addEventListener('scroll', auto, { passive: true }); setTimeout(auto, 1500);
 }
 setTimeout(() => { try { yrInit(); } catch (e) { console.error(e); } }, 0);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.lw-srb'); if (!b) return;
+  const box = b.closest('.lw'), i = box && box.querySelector('.bc-indm:not(.bc-mam) input[value="sr"]'); if (!i) return;
+  i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true }));
+  const nb = (document.contains(b) ? b : box.isConnected && box.querySelector('.lw-srb')) || $('.lw-srb'); if (nb) { nb.classList.toggle('on', i.checked); nb.setAttribute('aria-pressed', i.checked); }
+});
 const HUB = [
   ['strateji', '🧪', 'Strateji testi', 'Golden cross, RSI, MACD… kuralını yılların verisiyle dene'],
   ['taramalar', '🔎', 'Hazır taramalar', 'Momentum, altın kesişim, 52 hafta kırılımı… tek tıkla'],
