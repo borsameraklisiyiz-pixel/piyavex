@@ -3092,3 +3092,8 @@ html,body{max-width:100%;overflow-x:hidden}
   #bvViews[hidden]{display:none}
   #bvViews button{flex:0 0 auto}
 }
+
+/* fon tablosu: rapor ayı ve sabit Kod sütununun kenarı (altında kalan rakam yanlış okunmasın) */
+.tfu-m{display:block;margin-top:3px;font-size:10.5px;color:var(--mute,#9ca3af);white-space:nowrap}
+.tf-table td.tfu-c,.tf-table th.tfu-c{box-shadow:6px 0 8px -6px rgba(16,24,40,.25);padding-right:12px}
+.tf-table td.tfu-c+td,.tf-table th.tfu-c+th{padding-left:14px}

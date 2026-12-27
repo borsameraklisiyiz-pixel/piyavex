@@ -8018,10 +8018,12 @@ function tfRenderU() {
   }
   return false;
 }
+const TFU_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const tfuMon = k => TFU_AY[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
 function tfRowU(r) {
   const x = fgtMap()[r[0]], S = tf.sum && tf.sum[r[0]], fd = tf.fd && tf.fd[r[0]], rk = x && x.rk != null ? x.rk : fd && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null, t = fonTax(r), f = fonFee(r[0]);
   const tl = x ? x.tl : FGT_P.map(() => null), us = x ? x.us : FGT_P.map(() => null);
-  return `<tr data-f="${esc(r[0])}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span></td><td class="tf-n" title="${esc(r[1])}">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td class="num">${tfuRisk(rk)}</td><td>${tfuKat(isKat(r))}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td><td class="num tf-v">${S && S[1] != null ? '₺' + fmtBig(S[1]) : '<span class="mute">—</span>'}</td><td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td>${tl.map(v => tfuPct(v)).join('')}${us.map(v => tfuPct(v, 1)).join('')}</tr>`;
+  return `<tr data-f="${esc(r[0])}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span>${S && S[0] ? `<small class="tfu-m" title="Getiriler bu ayın sonundaki rapor fiyatına göre">${tfuMon(S[0])} raporu</small>` : ''}</td><td class="tf-n" title="${esc(r[1])}">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td class="num">${tfuRisk(rk)}</td><td>${tfuKat(isKat(r))}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td><td class="num tf-v">${S && S[1] != null ? '₺' + fmtBig(S[1]) : '<span class="mute">—</span>'}</td><td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td>${tl.map(v => tfuPct(v)).join('')}${us.map(v => tfuPct(v, 1)).join('')}</tr>`;
 }
 function tfRender() {
   if (!tf) return;
@@ -8030,7 +8032,7 @@ function tfRender() {
   if (!tf.j) { body.innerHTML = `<tr><td colspan="21" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
   tfThRender(); tfHeadU();
   const L = tfRows(), show = L.slice(0, tf.n);
-  $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '');
+  $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '') + (tf.g === 'Y' ? ' · getiriler her fonun KAP’a verdiği son aylık rapordaki ay sonu fiyatına göre (TEFAS’ın günlük fiyatı değil)' : '');
   // emeklilik fonlarının getirisi KAP raporlarında yok: TEFAS'ın BES getiri sayfasına yönlendir
   if (tf.g === 'E' && !tf.th) { const S = tf.sum || {}, n = tf.j.f.filter(r => r[6] === 'E' && S[r[0]]).length; if (!n) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · <span class="tf-bes">Emeklilik fonlarının getirileri yalnızca TEFAS’ta yayımlanıyor: <a href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES fon getirileri ↗</a> · fona tıklayınca bilgileri, satırdaki TEFAS bağlantısıyla günlük fiyatı açılır.</span>`; }
   if (tf.th) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · Tema: <b>${esc(FTH.find(t => t[0] === tf.th)[1])}</b> <button type="button" class="th-clr" data-th="${tf.th}">Temayı kaldır ✕</button>`;
