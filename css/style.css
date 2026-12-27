@@ -978,7 +978,7 @@ body[data-area="forex"] [data-area]:not([data-area~="forex"]){display:none!impor
 .tf-k{color:var(--mute);font-size:13.5px}
 .tf-sb{font-style:normal;font-size:11px;font-weight:700;color:var(--bord);background:#f6e9ec;border-radius:999px;padding:2px 7px;margin-left:4px;white-space:nowrap}
 @media (max-width:1000px){.tf-bar{grid-template-columns:1fr 1fr}.tf-bar input[type=search]{grid-column:1/-1}}
-@media (max-width:640px){.tf-table th:nth-child(4),.tf-table td:nth-child(4),.tf-table th:nth-child(5),.tf-table td:nth-child(5){display:none}.tf-n{font-size:14px}}
+@media (max-width:640px){.tf-n{font-size:14px}}
 
 /* fon sayfası */
 .fs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:22px 0 16px}
@@ -1071,7 +1071,7 @@ body[data-area="forex"] [data-area]:not([data-area~="forex"]){display:none!impor
 .tf-v{font-weight:600}
 @media (max-width:1100px){.fp-pos3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:900px){.fs-head{flex-direction:column}.fp-hpx{align-items:flex-start;text-align:left}.fp-hpx b{font-size:28px}.fs-side{order:0}}
-@media (max-width:640px){.fp-rng{grid-template-columns:repeat(4,minmax(0,1fr))}.tf-table th:nth-child(7),.tf-table td:nth-child(7),.tf-table th:nth-child(8),.tf-table td:nth-child(8){display:none}}
+@media (max-width:640px){.fp-rng{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .fp-posw{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .fp-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
 .fp-pos .fp-t{table-layout:fixed}
@@ -2971,3 +2971,25 @@ html[data-theme="dark"]{
 @keyframes fgtSk{to{background-position:-200% 0}}
 @media (max-width:640px){.fgt-row{grid-template-columns:28px 56px minmax(0,1fr)}.fgt-rt{grid-column:1/-1}.fgt-mini{grid-column:1/-1}.fgt-v{grid-template-columns:70px 1fr}}
 .fgt-v b small{font-size:10px;color:var(--mute,#9ca3af);font-weight:600}.fgt-v em::after{display:none}
+
+/* birleşik fon listesi (TEFAS benzeri satırlar) */
+.tf-table .tfu-g th{text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:6px 4px;color:var(--mute,#6b7280)}
+.tf-table th.tfu-us,.tf-table td.tfu-us{background:rgba(22,163,74,.05)}
+.tf-table th[data-s]{cursor:pointer;white-space:nowrap}
+.tf-table th[data-s].on{color:var(--acc,#2962ff)}
+.tf-table th[data-s][data-dir]:not([data-dir=""])::after{content:' ' attr(data-dir)}
+.tf-table td.tfu-c,.tf-table th.tfu-c{position:sticky;left:0;z-index:1;background:var(--card,#fff)}
+.tf-table th.tfu-c{z-index:2}
+.tf-table .tf-n{max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf-table td{white-space:nowrap}
+.tfu-rk{display:inline-flex;flex-direction:column;align-items:center;gap:3px;min-width:44px;font-weight:800;font-size:15px;line-height:1}
+.tfu-rk small{font-size:11px;font-weight:700;opacity:.7;position:relative;top:-1px}
+.tfu-rk b{display:inline}
+.tfu-rk>i{display:block;width:44px;height:5px;border-radius:9px;background:var(--line,#e5e7eb);overflow:hidden}
+.tfu-rk>i>i{display:block;height:100%;border-radius:9px;background:currentColor}
+.tfu-rk.r1,.tfu-rk.r2{color:#16a34a}.tfu-rk.r3{color:#65a30d}.tfu-rk.r4{color:#d97706}.tfu-rk.r5{color:#ea580c}.tfu-rk.r6,.tfu-rk.r7{color:#e5484d}
+.tfu-kt{display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(13,148,136,.12);color:#0f766e;font-size:12px;font-weight:700}
+.tfu-p{display:inline-flex;flex-direction:column;align-items:flex-end;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.tfu-p i{font-style:normal;font-size:9px}.tfu-p.up{color:var(--up)}.tfu-p.down{color:var(--down)}
+.tf-table .tfu-g th{position:static}
+@media (max-width:640px){.tf-table .tf-n{max-width:150px;font-size:13px}}
