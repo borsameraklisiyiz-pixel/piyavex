@@ -3261,6 +3261,20 @@ function retTable(rows) {
 const bSheet = $('#bSheet');
 let bSym = '';
 const fxRow = (s, name, sub, icon) => { const v = mkt.bist?.fx?.[s]; return v ? { name, sub, icon, v: [v[1], ...['1H', '1A', '3A', '6A', '1Y', '5Y'].map(k => v[2 + mkt.bist.periods.indexOf(k)] ?? null)] } : null; };
+/* hisse sayfası: şirket finansalları, künyesi ve teknik özet (TradingView'in resmi gömülü araçları) */
+let bCoX = null, bCoV = 'f';
+function bCoShow(x) {
+  const P = $('#bCo'); if (!P) return;
+  bCoX = x; P.hidden = x.t !== 'H'; if (P.hidden) return;
+  $$('#bCoT button').forEach(b => b.classList.toggle('on', b.dataset.v === bCoV));
+  const id = 'bCoW' + Date.now().toString(36), sym = 'BIST:' + x.s;
+  $('#bCoBox').innerHTML = `<div class="tv-box b-co-w ${bCoV}" id="${id}"></div>`;
+  const base = { symbol: sym, width: '100%', height: '100%', isTransparent: true, colorTheme: THM(), locale: 'tr' };
+  if (bCoV === 'f') tv(id, 'financials', Object.assign({}, base, { displayMode: 'regular' }));
+  else if (bCoV === 'p') tv(id, 'symbol-profile', base);
+  else tv(id, 'technical-analysis', Object.assign({}, base, { interval: '1D', showIntervalTabs: true, displayMode: 'single' }));
+}
+document.addEventListener('click', e => { const b = e.target.closest('#bCoT button[data-v]'); if (b && bCoX) { bCoV = b.dataset.v; bCoShow(bCoX); } });
 function openBist(s) {
   const x = mkt.brows.find(r => r.s === s); if (!x) return;
   { const want = x.t === 'E' ? 'fon' : 'bist'; if (document.body.dataset.area !== want) setArea(want, { keepChart: true }); }
@@ -3295,6 +3309,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x); kapStock(x);
+  bCoShow(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;

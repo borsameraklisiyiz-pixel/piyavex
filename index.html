@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ddaf6fc5">
+<link rel="stylesheet" href="css/style.css?v=594a17d3">
 </head>
 <body>
 
@@ -1307,6 +1307,12 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="tv-box det-chart" id="bChart"></div>
         <p class="note">Getiriler fiyat değişimidir (temettü hariç). Altın ve döviz satırları TL bazındadır. Veriler gecikmelidir.</p>
       </div>
+      <div class="panel b-panel" id="bCo" hidden>
+        <h3>Şirket: finansallar ve künye</h3>
+        <div class="seg2 b-co-tabs" id="bCoT" role="tablist"><button type="button" data-v="f" class="on">Gelir tablosu ve bilanço</button><button type="button" data-v="p">Hakkında</button><button type="button" data-v="t">Teknik özet</button></div>
+        <div class="b-co-box" id="bCoBox"></div>
+        <p class="note">Finansallar, şirket künyesi (sektör, çalışan sayısı, açıklama) ve teknik özet TradingView’in resmi aracıyla gösterilir. Yatırım tavsiyesi değildir.</p>
+      </div>
       <div class="panel b-panel" id="bTek" hidden></div>
       <div class="panel b-panel" id="bFonP" hidden></div>
       <div class="panel b-panel" id="bKap" hidden></div>
@@ -1494,6 +1500,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=e03182b4"></script>
+<script src="js/app.min.js?v=35d74caa"></script>
 </body>
 </html>
