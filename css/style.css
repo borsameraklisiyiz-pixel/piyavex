@@ -2824,3 +2824,20 @@ html[data-theme="dark"]{
 .gw-trd{gap:4px!important;padding:4px!important}.gw-trd b{padding:4px 12px;border-radius:7px;color:#fff;font-size:12.5px}.gw-trd .al{background:#16a34a}.gw-trd .sat{background:#e5484d}
 .gw-trm{min-width:240px}.gw-trl{list-style:none;margin:8px 0;padding:0}.gw-trl a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}.gw-trl a:hover{background:rgba(41,98,255,.12)}
 @media (max-width:1560px){.gw-act button em{display:none}.gw-act button{white-space:nowrap}}
+/* coin sepetleri */
+.bsk-per{margin-bottom:12px}
+.bsk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.bsk-c{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--line)}
+.bsk-c.up{border-top-color:#16a34a}.bsk-c.dn{border-top-color:#e5484d}
+.bsk-h{display:flex;align-items:center;gap:10px}.bsk-h>span:nth-child(2){flex:1;min-width:0}.bsk-h b{display:block;font-size:15px}.bsk-h small{display:block;color:var(--mute);font-size:12px;line-height:1.35}
+.bsk-t{font:700 11px ui-monospace,Menlo,monospace;color:#2962ff;background:rgba(41,98,255,.1);border-radius:6px;padding:4px 6px}
+.bsk-a{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.bsk-l{display:flex;flex-direction:column;gap:2px}
+.bsk-r{display:grid;grid-template-columns:22px 58px 1fr 70px;align-items:center;gap:6px;border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;padding:4px 4px;border-radius:7px;cursor:pointer;text-align:left}
+.bsk-r:hover{background:rgba(41,98,255,.08)}.bsk-r img,.bsk-r .coin{width:20px;height:20px}
+.bsk-r i{height:6px;border-radius:3px;width:var(--w);justify-self:start}.bsk-r i.p{background:#16a34a}.bsk-r i.n{background:#e5484d}
+.bsk-r>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bsk-f{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:8px}.bsk-f small{color:var(--mute)}
+.bsk-fav{border:1px solid rgba(41,98,255,.4);background:none;color:#2962ff;border-radius:999px;padding:4px 10px;font:600 12px inherit;cursor:pointer}
+@media (max-width:980px){.bsk-g{grid-template-columns:repeat(2,1fr)}}@media (max-width:620px){.bsk-g{grid-template-columns:1fr}}
+.bsk-r .lg{width:22px!important;height:22px!important;min-width:0!important;font-size:7px!important;flex:none}.bsk-r .lg::before{font-size:7px}

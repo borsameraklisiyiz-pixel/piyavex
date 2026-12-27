@@ -2485,6 +2485,40 @@ function cRows() {
   }
   crC = out; crT = Date.now(); return out;
 }
+/* ---- Coin sepetleri: tema bazlı eşit ağırlıklı gruplar ---- */
+const BSK = [
+  ['L1', 'Layer 1 liderleri', 'Kendi blokzinciri olan büyük ağlar', ['BTC', 'ETH', 'SOL', 'BNB', 'AVAX', 'SUI', 'ADA', 'TRX', 'TON']],
+  ['AI', 'Yapay zeka', 'Yapay zeka ve veri ağları', ['NEAR', 'FET', 'RENDER', 'TAO', 'ICP', 'GRT', 'WLD']],
+  ['DeFi', 'DeFi', 'Merkeziyetsiz borsa, borç verme ve türev protokolleri', ['UNI', 'AAVE', 'HYPE', 'INJ', 'LINK', 'PENDLE', 'ENA']],
+  ['MEME', 'Meme coinler', 'Topluluk ve mizah coinleri; çok oynak', ['DOGE', 'SHIB', 'PEPE', 'WIF', 'BONK', 'FLOKI', 'TRUMP']],
+  ['L2', 'Layer 2', 'Ethereum üzerinde hız ve ölçek ağları', ['ARB', 'OP', 'POL', 'STRK', 'IMX', 'MNT']],
+  ['RWA', 'Gerçek varlık ve altın', 'Tokenleştirilmiş altın ve gerçek dünya varlıkları', ['ONDO', 'PAXG', 'XAUT', 'OM']]
+];
+var bsk = { p: 'c' };
+function bskRender() {
+  const box = $('#bskG'); if (!box) return;
+  const P = bsk.p, val = s => P === 'c' ? (prices[s] && prices[s].c) : (cgMeta[s] && cgMeta[s][P]);
+  const html = BSK.map(([tag, name, sub, L]) => {
+    const C = L.filter(s => prices[s] && prices[s].p);
+    if (C.length < 2) return '';
+    const v = C.map(val).filter(x => x != null && isFinite(x)), avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    const srt = C.slice().sort((a, b) => (val(b) ?? -1e9) - (val(a) ?? -1e9)), mx = Math.max(...v.map(Math.abs), 1);
+    const up = v.filter(x => x > 0).length;
+    return `<div class="bsk-c ${avg == null ? '' : avg >= 0 ? 'up' : 'dn'}">
+      <div class="bsk-h"><span class="bsk-t">${tag}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bsk-a">${avg == null ? '—' : pctSpan(avg)}</span></div>
+      <div class="bsk-l">${srt.map(s => { const x = val(s); return `<button type="button" class="bsk-r" data-bsk="${s}">${logo(s, true, 'sm')}<b>${esc(s)}</b><i style="--w:${x == null ? 0 : (Math.abs(x) / mx * 50).toFixed(1)}%" class="${x >= 0 ? 'p' : 'n'}"></i>${x == null ? '<span class="mute">—</span>' : pctSpan(x)}</button>`; }).join('')}</div>
+      <div class="bsk-f"><small>${up}/${v.length} coin artıda</small><button type="button" class="bsk-fav" data-bskfav="${tag}">☆ Favorilere ekle</button></div></div>`;
+  }).join('');
+  box.innerHTML = html || '<p class="note">Coin verileri yükleniyor…</p>';
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-bsk]'); if (r) { openChart('BINANCE:' + r.dataset.bsk + 'USDT'); return; }
+  const f = e.target.closest('[data-bskfav]');
+  if (f) { const g = BSK.find(b => b[0] === f.dataset.bskfav); g[3].filter(s => prices[s]).forEach(s => { if (!favs.includes('c:' + s)) favToggle('c:' + s); }); f.textContent = '★ Favorilere eklendi'; return; }
+  const b = e.target.closest('#bskPer [data-p]'); if (b) { bsk.p = b.dataset.p; $$('#bskPer button').forEach(x => x.classList.toggle('on', x === b)); bskRender(); }
+});
+setInterval(() => { const sec = $('#coin-sepetleri'); if (sec && sec.offsetParent !== null) bskRender(); }, 5000);
+setTimeout(bskRender, 2500);
 /* BIST sinyalleri: bist_sig.json (EMA/SMA uzaklıkları, üst üste artı kapanış, kesişimler) */
 function loadSig() { return memo('bsig', () => liveGet('bist_sig.json', 6e5).then(j => { if (j && j.a) { j.ix = Object.fromEntries(j.cols.map((c, i) => [c, i])); mkt.bsig = j; } return j; })); }
 function sigOf(x, k) {
