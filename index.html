@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=c10d7903">
+<link rel="stylesheet" href="css/style.css?v=168aee41">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -431,6 +431,65 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Ana sayfa sade kalsın diye diğer bölümleri buraya topladık. Bir karta basın, bölüm hemen altında açılsın; yeniden basınca kapanır.</p>
     </div>
     <div class="hub-grid" id="hubGrid"></div>
+  </div>
+</section>
+
+<section class="band uz cz" id="uzmanlar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Ünlülerin Analizleri</h2>
+      <p>Tanınmış ekonomist, analist ve yatırımcıların son videoları ve yazıları. Videoya basın burada oynasın; yazılar kendi sitesinde açılır. Görüşler kişilerin kendisine aittir, yatırım tavsiyesi değildir.</p>
+    </div>
+    <div class="seg2" id="uzTabs" role="tablist" aria-label="Grup"><button type="button" class="on" data-g="">Tümü</button><button type="button" data-g="tr">Türk analistler</button><button type="button" data-g="w">Dünya yatırımcıları</button></div>
+    <div class="uz-ppl" id="uzPpl"></div>
+    <div class="uz-grid" id="uzGrid"><p class="note">Yükleniyor…</p></div>
+    <div class="uz-fix" id="uzFix"></div>
+  </div>
+</section>
+
+<section class="band kr cz" id="kredi">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kredi Hesaplama</h2>
+      <p>İhtiyaç, taşıt, konut ve ticari kredi için aylık taksit, toplam geri ödeme ve ödeme planı. KKDF ve BSMV dahil.</p>
+    </div>
+    <div class="calc">
+      <form class="calc-f" id="krF" autocomplete="off">
+        <label>Kredi türü<select id="krT"><option value="ihtiyac">İhtiyaç kredisi</option><option value="tasit">Taşıt kredisi</option><option value="konut">Konut kredisi</option><option value="ticari">Ticari kredi</option></select></label>
+        <label>Kredi tutarı (₺)<input id="krP" inputmode="decimal" value="100.000"></label>
+        <label>Vade (ay)<input id="krN" inputmode="numeric" value="12"></label>
+        <label>Aylık faiz oranı (%)<input id="krR" inputmode="decimal" value="3,99"></label>
+        <label>KKDF (%)<input id="krK" inputmode="decimal" value="15"></label>
+        <label>BSMV (%)<input id="krB" inputmode="decimal" value="15"></label>
+      </form>
+      <div class="calc-o" id="krO"></div>
+    </div>
+    <div class="calc-tbl" id="krTbl"></div>
+    <p class="note">Faiz oranını bankanızın teklifinden yazın. KKDF ve BSMV oranları kredi türüne göre otomatik gelir; mevzuat değişebilir, bankanıza teyit edin. Dosya masrafı ve sigorta dahil değildir.</p>
+  </div>
+</section>
+
+<section class="band em cz" id="emeklilik">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Emeklilik Birikimi Hesaplama</h2>
+      <p>Her ay kenara koyduğunuz para emekliliğe kadar ne kadar olur? BES devlet katkısı, getiri ve enflasyon dahil.</p>
+    </div>
+    <div class="calc">
+      <form class="calc-f" id="emF" autocomplete="off">
+        <label>Yaşınız<input id="emA" inputmode="numeric" value="30"></label>
+        <label>Emeklilik yaşı<input id="emZ" inputmode="numeric" value="60"></label>
+        <label>Aylık katkı (₺)<input id="emM" inputmode="decimal" value="2.000"></label>
+        <label>Katkıyı her yıl artır (%)<input id="emI" inputmode="decimal" value="25"></label>
+        <label>Beklenen yıllık getiri (%)<input id="emR" inputmode="decimal" value="35"></label>
+        <label>Beklenen yıllık enflasyon (%)<input id="emE" inputmode="decimal" value="25"></label>
+        <label>Devlet katkısı (%)<input id="emD" inputmode="decimal" value="30"></label>
+        <label>Emeklilikte kaç yıl harcanacak<input id="emY" inputmode="numeric" value="20"></label>
+      </form>
+      <div class="calc-o" id="emO"></div>
+    </div>
+    <div class="em-ch" id="emCh"></div>
+    <p class="note">Getiri ve enflasyon tahmindir, gerçekleşenler farklı olabilir. Devlet katkısının tamamını almak için sistemde 10 yıl kalmak ve 56 yaşını doldurmak gerekir; oran ve üst sınır mevzuatla değişebilir. SGK emeklilik tarihinizi <a href="https://www.turkiye.gov.tr/4a-hizmet-dokumu" target="_blank" rel="noopener">e-Devlet</a>'ten öğrenebilirsiniz.</p>
   </div>
 </section>
 
@@ -1366,6 +1425,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d50f96dd"></script>
+<script src="js/app.min.js?v=6ff2b199"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 Çıktılar (--out klasörüne):
   news.json  {t, items: [{h: başlık, u: bağlantı, s: kaynak, d: unix saniye, i: görsel, a: [alanlar]}]}
   yt.json    {t, ch: kanal kimliği, items: [{id, h: başlık, d: unix saniye}]}
+  uz.json    {t, ids: {tutamak: kanal}, items: [{p: kişi, g: tr|w, id: video ya da u: yazı bağlantısı, h, d}], fix: kalıcı kaynaklar}
 Bir kaynak açılmazsa atlanır; hepsi açılmazsa eski dosya korunur.
 """
 import argparse
@@ -197,6 +198,123 @@ def youtube(out: Path):
     print('YouTube:', len(vids), 'video', file=sys.stderr)
 
 
+# Ünlü analist ve yatırımcılar. Her kişi için YouTube tutamakları (ilk açılan kullanılır) ve/veya yazı akışı.
+# Yalnızca başlık, tarih ve bağlantı gösterilir; içerik kopyalanmaz.
+UZ = [
+    # (kişi, grup, [YouTube tutamakları], RSS adresi)
+    ('Mahfi Eğilmez', 'tr', [], 'https://www.mahfiegilmez.com/feeds/posts/default?alt=rss'),
+    ('Devrim Akyıl', 'tr', ['@DevrimAkyil', '@devrimakyil'], ''),
+    ('Emre Alkin', 'tr', ['@EmreAlkin', '@ProfDrEmreAlkin', '@emrealkin'], ''),
+    ('Murat Muratoğlu', 'tr', ['@MuratMuratoglu', '@muratmuratoglu'], ''),
+    ('Selçuk Geçer', 'tr', ['@SelcukGecer', '@selcukgecer'], ''),
+    ('İslam Memiş', 'tr', ['@islammemis', '@IslamMemis'], ''),
+    ('Evren Devrim Zelyut', 'tr', ['@EvrenDevrimZelyut', '@evrendevrimzelyut'], ''),
+    ('Atilla Yeşilada', 'tr', ['@AtillaYesilada', '@atillayesilada'], ''),
+    ('Ray Dalio', 'w', ['@principlesbyraydalio', '@RayDalio'], ''),
+    ('Cathie Wood (ARK Invest)', 'w', ['@ARKInvest2015', '@arkinvest'], ''),
+    ('Howard Marks (Oaktree)', 'w', ['@OaktreeCapital', '@oaktreecapitalmanagement'], ''),
+    ('Bridgewater Associates', 'w', ['@BridgewaterAssociates', '@bridgewater'], ''),
+]
+UZ_FIX = [
+    {'p': 'Warren Buffett', 'h': 'Berkshire Hathaway hissedar mektupları (1977’den bugüne)', 'u': 'https://www.berkshirehathaway.com/letters/letters.html'},
+    {'p': 'Warren Buffett', 'h': 'Berkshire genel kurul videoları arşivi', 'u': 'https://buffett.cnbc.com/'},
+    {'p': 'Howard Marks', 'h': 'Oaktree memoları: piyasa ve risk üzerine notlar', 'u': 'https://www.oaktreecapital.com/insights/memos'},
+    {'p': 'Ray Dalio', 'h': 'Principles: makaleler ve analizler', 'u': 'https://www.principles.com/'},
+    {'p': 'Cathie Wood', 'h': 'ARK Invest araştırma ve analizleri', 'u': 'https://www.ark-invest.com/research'},
+]
+
+
+UZ_KEY = {'Devrim Akyıl': 'akyil', 'Emre Alkin': 'alkin', 'Murat Muratoğlu': 'muratoglu', 'Selçuk Geçer': 'gecer', 'İslam Memiş': 'memis',
+          'Evren Devrim Zelyut': 'zelyut', 'Atilla Yeşilada': 'yesilada', 'Ray Dalio': 'dalio|principles', 'Cathie Wood (ARK Invest)': 'ark',
+          'Howard Marks (Oaktree)': 'oaktree', 'Bridgewater Associates': 'bridgewater'}
+
+
+def fold(t):
+    return t.lower().translate(str.maketrans('çğıöşüâîû', 'cgiosuaiu')).replace('i̇', 'i')
+
+
+def yt_channel(handle, name=''):
+    raw = get('https://www.youtube.com/' + handle).decode('utf-8', 'replace')
+    # yanlış kişinin kanalı gelmesin: kanal adı kişinin adını içermeli
+    tm = re.search(r'<meta property="og:title" content="([^"]*)"', raw) or re.search(r'<title>([^<]*)</title>', raw)
+    key = UZ_KEY.get(name, '')
+    if key and not (tm and re.search(key, fold(html.unescape(tm.group(1))))):
+        print('kanal adı uyuşmadı:', name, handle, (tm.group(1) if tm else '')[:60], file=sys.stderr)
+        return ''
+    m = re.search(r'"externalId":"(UC[\w-]{22})"', raw) or re.search(r'youtube\.com/channel/(UC[\w-]{22})', raw) or re.search(r'"channelId":"(UC[\w-]{22})"', raw)
+    return m.group(1) if m else ''
+
+
+def yt_feed(ch):
+    root = ET.fromstring(get(f'https://www.youtube.com/feeds/videos.xml?channel_id={ch}'))
+    vids = []
+    for en in root:
+        if local(en.tag) != 'entry':
+            continue
+        v = {'id': '', 'h': '', 'd': 0}
+        for c in en:
+            n = local(c.tag)
+            if n == 'videoid':
+                v['id'] = (c.text or '').strip()
+            elif n == 'title':
+                v['h'] = clean(c.text)
+            elif n == 'published':
+                v['d'] = when(c.text)
+        if re.fullmatch(r'[\w-]{11}', v['id']) and '#shorts' not in v['h'].lower():
+            vids.append(v)
+    return vids
+
+
+def experts(out: Path):
+    f = out / 'uz.json'
+    old = {}
+    try:
+        old = json.loads(f.read_text())
+    except Exception:  # noqa: BLE001
+        old = {}
+    ids = dict(old.get('ids') or {})
+    prev = {}
+    for it in old.get('items') or []:
+        prev.setdefault(it.get('p'), []).append(it)
+    items, ok = [], 0
+    for name, grp, handles, rss in UZ:
+        got = []
+        if rss:
+            try:
+                for t, u, d, _img, _ds in parse_feed(get(rss))[:6]:
+                    if t and u.startswith('https://'):
+                        got.append({'p': name, 'g': grp, 'u': u, 'h': t, 'd': d})
+            except Exception as e:  # noqa: BLE001
+                print('uzman akışı açılmadı:', name, repr(e)[:120], file=sys.stderr)
+        for hd in handles:
+            ch = ids.get(hd, '')
+            try:
+                if not ch:
+                    ch = yt_channel(hd, name)
+                    if ch:
+                        ids[hd] = ch
+                if not ch:
+                    continue
+                for v in yt_feed(ch)[:6]:
+                    got.append({'p': name, 'g': grp, 'id': v['id'], 'h': v['h'], 'd': v['d'], 'c': hd})
+                break
+            except Exception as e:  # noqa: BLE001
+                print('uzman YouTube açılmadı:', name, hd, repr(e)[:120], file=sys.stderr)
+            time.sleep(0.5)
+        if got:
+            ok += 1
+        else:
+            got = prev.get(name, [])
+        items += got
+    if not items:
+        print('uzman içeriği yok, uz.json korunuyor', file=sys.stderr)
+        return
+    items.sort(key=lambda x: -x.get('d', 0))
+    f.write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'ids': ids, 'items': items[:120], 'fix': UZ_FIX},
+                            ensure_ascii=False, separators=(',', ':')))
+    print('uzmanlar:', ok, 'kişi,', len(items), 'içerik', file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default='live')
@@ -205,6 +323,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     news(out)
     youtube(out)
+    try:
+        experts(out)
+    except Exception as e:  # noqa: BLE001
+        print('uzmanlar atlandı:', repr(e)[:200], file=sys.stderr)
 
 
 if __name__ == '__main__':

@@ -7181,6 +7181,9 @@ const HUB = [
   ['fon-hisse', '🧺', 'Fonların hisse tercihleri', 'Fonların en çok tuttuğu, aldığı ve sattığı hisseler'],
   ['ekonomik-takvim', '📅', 'Ekonomik takvim', 'Faiz kararları, enflasyon ve önemli veriler'],
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
+  ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
+  ['kredi', '🏦', 'Kredi hesaplama', 'Aylık taksit, toplam geri ödeme, KKDF ve BSMV dahil ödeme planı'],
+  ['emeklilik', '🌅', 'Emeklilik hesaplama', 'BES ve birikim: emeklilikte ne kadar paranız olur'],
   ['videolar', '▶️', 'Videolar', 'YouTube kanalındaki son videolar']
 ];
 function hubRender() {
@@ -7353,6 +7356,78 @@ $('#ytBox').addEventListener('click', e => {
   const el = $('#videolar');
   if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' }); io.observe(el); } else go();
 }
+
+/* ======================= Ünlülerin analizleri (live/uz.json) ======================= */
+const uz = { j: null, g: '', p: '' };
+function uzRender() {
+  const j = uz.j, grid = $('#uzGrid'); if (!grid) return;
+  const all = j && Array.isArray(j.items) ? j.items.filter(x => x && x.h && (/^[\w-]{11}$/.test(x.id || '') || /^https:\/\//.test(x.u || ''))) : [];
+  const L0 = all.filter(x => !uz.g || x.g === uz.g), ppl = [...new Set(L0.map(x => x.p))];
+  if (uz.p && !ppl.includes(uz.p)) uz.p = '';
+  $('#uzPpl').innerHTML = ppl.length > 1 ? `<button type="button" class="${uz.p ? '' : 'on'}" data-up="">Herkes</button>` + ppl.map(n => `<button type="button" class="${uz.p === n ? 'on' : ''}" data-up="${esc(n)}">${esc(n)}</button>`).join('') : '';
+  const L = L0.filter(x => !uz.p || x.p === uz.p).slice(0, uz.p ? 12 : 24);
+  grid.innerHTML = L.length ? L.map((x, i) => x.id
+    ? `<article class="uz-c"><button type="button" class="uz-v" data-uv="${x.id}" aria-label="${esc(x.h)} videosunu oynat"><img src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg" alt="" loading="lazy"><i></i></button><div class="uz-m"><b>${esc(x.p)}</b><a href="https://www.youtube.com/watch?v=${x.id}" target="_blank" rel="noopener">${esc(x.h)}</a><small>${x.d ? agoTr(x.d) : ''} · Video</small></div></article>`
+    : `<article class="uz-c uz-t"><div class="uz-m"><b>${esc(x.p)}</b><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a><small>${x.d ? agoTr(x.d) : ''} · Yazı</small></div></article>`).join('')
+    : `<p class="note">${j ? 'Bu grupta henüz içerik yok; veriler saatte bir güncellenir.' : 'İçerikler yükleniyor…'}</p>`;
+  const fx = j && Array.isArray(j.fix) ? j.fix.filter(x => /^https:\/\//.test(x.u || '')) : [];
+  $('#uzFix').innerHTML = fx.length && uz.g !== 'tr' ? `<h3>Kalıcı kaynaklar</h3><div class="uz-fl">${fx.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.p)}</b><span>${esc(x.h)}</span></a>`).join('')}</div>` : '';
+}
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-uv]'); if (v) { v.outerHTML = `<div class="uz-v uz-on">${ytEmbed(`https://www.youtube-nocookie.com/embed/${v.dataset.uv}?autoplay=1&rel=0&hl=tr`, 'Video')}</div>`; return; }
+  const t = e.target.closest('#uzTabs [data-g]'); if (t) { uz.g = t.dataset.g; uz.p = ''; $$('#uzTabs button').forEach(b => b.classList.toggle('on', b === t)); uzRender(); return; }
+  const pp = e.target.closest('#uzPpl [data-up]'); if (pp) { uz.p = pp.dataset.up; uzRender(); }
+});
+{
+  const el = $('#uzmanlar'), go = () => liveGet('uz.json', 36e5).then(j => { uz.j = j || { items: [] }; uzRender(); }, () => { uz.j = { items: [] }; uzRender(); });
+  if (el && window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' }); io.observe(el); } else if (el) go();
+}
+/* ======================= Kredi ve emeklilik hesaplama ======================= */
+const cNum = v => { const t = String(v || '').trim().replace(/\s/g, ''); const n = parseFloat(/,/.test(t) ? t.replace(/\./g, '').replace(',', '.') : (/^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t)); return isFinite(n) ? n : NaN; };
+const cTL = v => isFinite(v) ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: v >= 1000 ? 0 : 2, minimumFractionDigits: v >= 1000 ? 0 : 2 }).format(v) + ' ₺' : '—';
+const KR_TAX = { ihtiyac: [15, 15], tasit: [15, 15], konut: [0, 0], ticari: [0, 5] };
+var krAll = false;
+function krCalc() {
+  const P = cNum($('#krP').value), n = Math.round(cNum($('#krN').value)), f = cNum($('#krR').value) / 100, k = cNum($('#krK').value) / 100, b = cNum($('#krB').value) / 100;
+  const o = $('#krO'), tb = $('#krTbl');
+  if (!(P > 0) || !(n >= 1 && n <= 480) || !(f >= 0) || !(k >= 0) || !(b >= 0)) { o.innerHTML = '<p class="note">Tutar, vade (1–480 ay) ve faiz oranını girin.</p>'; tb.innerHTML = ''; return; }
+  const r = f * (1 + k + b), A = r > 0 ? P * r / (1 - Math.pow(1 + r, -n)) : P / n;
+  let bal = P, tf = 0, tk = 0, tbs = 0; const rows = [];
+  for (let i = 1; i <= n; i++) { const fi = bal * f, ki = fi * k, bi = fi * b, ap = A - fi - ki - bi; bal = Math.max(0, bal - ap); tf += fi; tk += ki; tbs += bi; rows.push([i, A, ap, fi, ki, bi, bal]); }
+  const tot = A * n, yr = (Math.pow(1 + r, 12) - 1) * 100;
+  o.innerHTML = `<div class="calc-big"><small>Aylık taksit</small><b>${cTL(A)}</b></div>
+    <dl><div><dt>Toplam geri ödeme</dt><dd>${cTL(tot)}</dd></div><div><dt>Toplam faiz</dt><dd>${cTL(tf)}</dd></div><div><dt>KKDF</dt><dd>${cTL(tk)}</dd></div><div><dt>BSMV</dt><dd>${cTL(tbs)}</dd></div>
+    <div><dt>Kredinin maliyeti (faiz + vergi)</dt><dd>${cTL(tot - P)} <small>(%${F[1].format((tot / P - 1) * 100)})</small></dd></div><div><dt>Yıllık bileşik maliyet</dt><dd>%${F[1].format(yr)}</dd></div></dl>`;
+  const sh = krAll ? rows : rows.slice(0, 12);
+  tb.innerHTML = `<h3>Ödeme planı</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ay</th><th>Taksit</th><th>Anapara</th><th>Faiz</th><th>KKDF</th><th>BSMV</th><th>Kalan borç</th></tr></thead><tbody>${sh.map(x => `<tr><td>${x[0]}</td>${x.slice(1).map(v => `<td>${cTL(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${n > 12 ? `<button type="button" class="bsk-more" id="krMore">${krAll ? 'Daha az göster' : `Tüm ödeme planını göster (${n} ay)`}</button>` : ''}`;
+}
+function emCalc() {
+  const a = cNum($('#emA').value), z = cNum($('#emZ').value), m0 = cNum($('#emM').value), inc = cNum($('#emI').value) / 100, R = cNum($('#emR').value) / 100, E = cNum($('#emE').value) / 100, D = cNum($('#emD').value) / 100, Y = cNum($('#emY').value);
+  const o = $('#emO');
+  if (!(a >= 15 && z > a && z <= 90) || !(m0 > 0) || !(R > -1) || !(E > -1) || !(D >= 0) || !(Y >= 1)) { o.innerHTML = '<p class="note">Yaş, emeklilik yaşı ve aylık katkıyı girin.</p>'; $('#emCh').innerHTML = ''; return; }
+  const yrs = Math.round(z - a), rm = Math.pow(1 + R, 1 / 12) - 1;
+  let bal = 0, st = 0, paid = 0, gov = 0, m = m0; const pts = [[0, 0, 0]];
+  for (let y = 1; y <= yrs; y++) {
+    for (let i = 0; i < 12; i++) { bal = bal * (1 + rm) + m; st = st * (1 + rm) + m * D; paid += m; gov += m * D; }
+    pts.push([y, bal, st]); m *= 1 + inc;
+  }
+  const tot = bal + st, real = tot / Math.pow(1 + E, yrs), mr = Math.pow(1 + R, 1 / 12) - 1, nm = Y * 12;
+  const pay = mr > 0 ? tot * mr / (1 - Math.pow(1 + mr, -nm)) : tot / nm, payReal = pay / Math.pow(1 + E, yrs);
+  o.innerHTML = `<div class="calc-big"><small>${z} yaşında birikiminiz (bugünün parasıyla)</small><b>${cTL(real)}</b><em>O günün parasıyla ${cTL(tot)}: enflasyon yüzünden rakam büyük görünür</em></div>
+    <dl><div><dt>Sizin ödediğiniz</dt><dd>${cTL(paid)}</dd></div><div><dt>Devlet katkısı (ana para)</dt><dd>${cTL(gov)}</dd></div><div><dt>Getiriden gelen</dt><dd>${cTL(tot - paid - gov)}</dd></div>
+    <div><dt>${Y} yıl boyunca aylık çekebileceğiniz (bugünün parasıyla)</dt><dd>${cTL(payReal)} <small>(o günün parasıyla ${cTL(pay)})</small></dd></div><div><dt>Son yıldaki aylık katkınız</dt><dd>${cTL(m / (1 + inc))}</dd></div></dl>`;
+  const W = 640, H = 200, mx = pts[pts.length - 1][1] + pts[pts.length - 1][2] || 1, X = y => 36 + y / yrs * (W - 46), Yc = v => H - 22 - v / mx * (H - 36);
+  const own = pts.map(p => `${X(p[0]).toFixed(1)},${Yc(p[1]).toFixed(1)}`).join(' '), all = pts.map(p => `${X(p[0]).toFixed(1)},${Yc(p[1] + p[2]).toFixed(1)}`).join(' ');
+  const tk = [0, .5, 1].map(f => `<text x="4" y="${(Yc(mx * f) + 4).toFixed(1)}">${f ? new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 }).format(mx * f) : '0'}</text>`).join('');
+  $('#emCh').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Birikimin yıllara göre büyümesi"><polygon class="em-a2" points="${X(0)},${Yc(0)} ${all} ${X(yrs)},${Yc(0)}"/><polygon class="em-a1" points="${X(0)},${Yc(0)} ${own} ${X(yrs)},${Yc(0)}"/>${tk}<text x="${X(0)}" y="${H - 4}">${a} yaş</text><text x="${X(yrs) - 40}" y="${H - 4}">${z} yaş</text></svg><div class="em-lg"><span><i class="em-a1"></i>Kendi birikiminiz</span><span><i class="em-a2"></i>Devlet katkısı</span></div>`;
+}
+if ($('#krF')) {
+  $('#krT').addEventListener('change', () => { const t = KR_TAX[$('#krT').value] || [0, 0]; $('#krK').value = t[0]; $('#krB').value = t[1]; if ($('#krT').value === 'konut' && cNum($('#krN').value) < 60) $('#krN').value = 120; krCalc(); });
+  $('#krF').addEventListener('input', krCalc); $('#krF').addEventListener('submit', e => e.preventDefault());
+  document.addEventListener('click', e => { if (e.target.closest('#krMore')) { krAll = !krAll; krCalc(); } });
+  krCalc();
+}
+if ($('#emF')) { $('#emF').addEventListener('input', emCalc); $('#emF').addEventListener('submit', e => e.preventDefault()); emCalc(); }
 
 /* ---- ısı haritası düğmesi ---- */
 function hmOpen(on, scroll) {
