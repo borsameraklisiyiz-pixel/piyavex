@@ -4205,7 +4205,7 @@ const BC_IND = [
   ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
     ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
-    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['afib', 'Otomatik Fibonacci', '#b45309'], ['atl', 'Otomatik trend çizgileri (yükselen/düşen)', '#2962ff'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
+    ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['afib', 'Otomatik Fibonacci', '#b45309'], ['pat', 'Otomatik formasyon: mum, ikili dip/tepe, OBO/TOBO; giriş, stop, hedef', '#16a34a'], ['atl', 'Otomatik trend çizgileri (yükselen/düşen)', '#2962ff'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
@@ -4274,7 +4274,7 @@ function bcIndUp(box) {
 function bcIndMenu(st, ma) {
   const G = BC_IND.filter(([g]) => !!ma === BC_MAG(g));
   if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
-  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci'], ['pat', 'Formasyon']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -5428,13 +5428,154 @@ function lwdSetup(box, sym) {
 }
 function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
 function lwFibPos(box) {
-  lwStCloud(box);
+  lwStCloud(box); try { lwPat(box); } catch (e) { /* formasyon çizilemedi */ }
   const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
   const F = (box._fib || []).filter(f => !lwHid(f.k));
   if (!F.length) { if (lay) lay.innerHTML = ''; return; }
   if (!lay) { lay = document.createElement('div'); lay.className = 'lw-flb'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(lay); }
   const ts = L.chart.timeScale(); let x = ts.timeToCoordinate(F[0].t); if (x == null || x < 0) x = 0; x = Math.min(x, Math.max(0, L.plot.clientWidth - 160));
   lay.innerHTML = F.map(f => { const y = f.s.priceToCoordinate(f.p); return y == null ? '' : `<span style="left:${Math.round(x) + 4}px;top:${Math.round(y)}px;color:${f.col}">${f.txt}</span>`; }).join('');
+}
+/* ---- otomatik formasyon: mum formasyonları, ikili dip/tepe, OBO/TOBO ve giriş/stop/hedef seviyeleri ---- */
+function patFind(B) {
+  const n = B.length; if (n < 40) return null;
+  const O = B.map(b => b.open), H = B.map(b => b.high), L = B.map(b => b.low), C = B.map(b => b.close);
+  if (O.some(v => v == null) || H.some(v => v == null)) return null;
+  const tr = C.map((_, i) => i ? Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1])) : H[i] - L[i]);
+  const atr = tr.slice(-14).reduce((a, b) => a + b, 0) / 14;
+  // mum formasyonları (son 60 mum)
+  const cs = [];
+  for (let i = Math.max(2, n - 60); i < n; i++) {
+    const body = Math.abs(C[i] - O[i]), rng = H[i] - L[i] || 1e-12, up = H[i] - Math.max(O[i], C[i]), dn = Math.min(O[i], C[i]) - L[i];
+    const pb = Math.abs(C[i - 1] - O[i - 1]), fall = C[i - 1] < C[Math.max(0, i - 5)], rise = C[i - 1] > C[Math.max(0, i - 5)];
+    let t = null, d = 0;
+    if (C[i] > O[i] && C[i - 1] < O[i - 1] && C[i] >= O[i - 1] && O[i] <= C[i - 1] && body > pb && fall) { t = 'Yutan boğa'; d = 1; }
+    else if (C[i] < O[i] && C[i - 1] > O[i - 1] && C[i] <= O[i - 1] && O[i] >= C[i - 1] && body > pb && rise) { t = 'Yutan ayı'; d = -1; }
+    else if (dn >= 2 * body && up <= body * 0.6 && body / rng > 0.08 && fall && rng > atr * 0.8) { t = 'Çekiç'; d = 1; }
+    else if (up >= 2 * body && dn <= body * 0.6 && body / rng > 0.08 && rise && rng > atr * 0.8) { t = 'Kayan yıldız'; d = -1; }
+    else if (body <= rng * 0.08 && rng > atr * 0.9) { t = 'Doji'; d = 0; }
+    if (t) cs.push({ i, t, d });
+  }
+  const cdl = cs.filter(c => c.d !== 0).slice(-3).concat(cs.filter(c => c.d === 0).slice(-1)).sort((a, b) => a.i - b.i);
+  // dönüş noktaları (5 mum sağ-sol)
+  const w = 5, hi = [], lo = [];
+  for (let i = Math.max(w, n - 220); i < n - 2; i++) {
+    const r = Math.min(n - 1, i + w);
+    let isH = true, isL = true;
+    for (let j = i - w; j <= r; j++) { if (j === i) continue; if (H[j] > H[i]) isH = false; if (L[j] < L[i]) isL = false; }
+    if (isH) hi.push(i); if (isL) lo.push(i);
+  }
+  const maxH = (a, b) => { let k = a; for (let j = a; j <= b; j++) if (H[j] > H[k]) k = j; return k; };
+  const minL = (a, b) => { let k = a; for (let j = a; j <= b; j++) if (L[j] < L[k]) k = j; return k; };
+  const tol = Math.max(atr * 1.2, C[n - 1] * 0.015);
+  const cands = [];
+  // ikili dip / ikili tepe
+  for (let a = 0; a < lo.length; a++) for (let b = a + 1; b < lo.length; b++) {
+    const i1 = lo[a], i2 = lo[b]; if (i2 - i1 < 8 || n - 1 - i2 > 60) continue;
+    if (Math.abs(L[i1] - L[i2]) > tol) continue;
+    const m = maxH(i1, i2); if (H[m] - Math.max(L[i1], L[i2]) < atr * 2.5) continue;
+    if (L[minL(i1, i2)] < Math.min(L[i1], L[i2]) - tol * 0.5) continue;
+    cands.push({ k: 'W', d: 1, pts: [i1, m, i2], neck: H[m], low: Math.min(L[i1], L[i2]), last: i2, nm: 'İkili dip (W)' });
+  }
+  for (let a = 0; a < hi.length; a++) for (let b = a + 1; b < hi.length; b++) {
+    const i1 = hi[a], i2 = hi[b]; if (i2 - i1 < 8 || n - 1 - i2 > 60) continue;
+    if (Math.abs(H[i1] - H[i2]) > tol) continue;
+    const m = minL(i1, i2); if (Math.min(H[i1], H[i2]) - L[m] < atr * 2.5) continue;
+    if (H[maxH(i1, i2)] > Math.max(H[i1], H[i2]) + tol * 0.5) continue;
+    cands.push({ k: 'M', d: -1, pts: [i1, m, i2], neck: L[m], low: Math.max(H[i1], H[i2]), last: i2, nm: 'İkili tepe (M)' });
+  }
+  // TOBO / OBO
+  for (let a = 0; a + 2 < lo.length; a++) {
+    const s1 = lo[a], hd = lo[a + 1], s2 = lo[a + 2]; if (n - 1 - s2 > 60 || s2 - s1 < 10) continue;
+    if (!(L[hd] < L[s1] - atr * 0.8 && L[hd] < L[s2] - atr * 0.8) || Math.abs(L[s1] - L[s2]) > tol * 1.5) continue;
+    if (L[minL(s1, s2)] < L[hd] - atr * 0.2) continue;
+    const m1 = maxH(s1, hd), m2 = maxH(hd, s2);
+    cands.push({ k: 'TOBO', d: 1, pts: [s1, m1, hd, m2, s2], neckL: [m1, H[m1], m2, H[m2]], neck: Math.max(H[m1], H[m2]), low: L[hd], last: s2, nm: 'Ters OBO (TOBO)' });
+  }
+  for (let a = 0; a + 2 < hi.length; a++) {
+    const s1 = hi[a], hd = hi[a + 1], s2 = hi[a + 2]; if (n - 1 - s2 > 60 || s2 - s1 < 10) continue;
+    if (!(H[hd] > H[s1] + atr * 0.8 && H[hd] > H[s2] + atr * 0.8) || Math.abs(H[s1] - H[s2]) > tol * 1.5) continue;
+    if (H[maxH(s1, s2)] > H[hd] + atr * 0.2) continue;
+    const m1 = minL(s1, hd), m2 = minL(hd, s2);
+    cands.push({ k: 'OBO', d: -1, pts: [s1, m1, hd, m2, s2], neckL: [m1, L[m1], m2, L[m2]], neck: Math.min(L[m1], L[m2]), low: H[hd], last: s2, nm: 'OBO' });
+  }
+  // en yeni ve geçerli olanı seç: boyun çizgisi kırıldıysa durum "kırdı", ters yönde bozulduysa ele
+  let best = null;
+  for (const c of cands) {
+    let brk = null, bad = false;
+    for (let j = c.last + 1; j < n; j++) {
+      if (c.d > 0 ? C[j] < c.low - atr * 0.3 : C[j] > c.low + atr * 0.3) { bad = true; break; }
+      if (brk == null && (c.d > 0 ? C[j] > c.neck : C[j] < c.neck)) brk = j;
+    }
+    if (bad || (brk != null && n - 1 - brk > 25)) continue;
+    c.brk = brk; c.sc = c.last + (c.k.length > 1 && c.k !== 'W' ? 3 : 0);
+    if (!best || c.sc > best.sc) best = c;
+  }
+  let set = null;
+  if (best) {
+    const e = C[n - 1], hgt = Math.abs(best.neck - best.low), d = best.d;
+    const stop = d > 0 ? best.low - atr * 0.3 : best.low + atr * 0.3;
+    const t1 = best.neck + d * hgt, t2 = best.neck + d * hgt * 1.618;
+    if ((d > 0 && t1 > e && stop < e) || (d < 0 && t1 < e && stop > e)) set = { e, stop, t1, t2, d };
+  }
+  return { cdl, pat: best, set, atr };
+}
+function lwPat(box) {
+  const L = box._lw; if (!L || !L.plot || !L.main) return;
+  let cv = L.plot.querySelector('.lw-pat');
+  const on = box._bc && (box._bc.ind || []).includes('pat') && !lwHid('pat') && !L.pct;
+  if (!on) { if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  const B = L.bars; if (!B || !B.length) return;
+  const sig = B.length + ':' + B[B.length - 1].close;
+  if (box._patK !== sig) { box._patK = sig; box._patR = patFind(B); }
+  const R = box._patR;
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'lw-pat'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(cv); }
+  const ts = L.chart.timeScale(), pn = L.chart.panes ? L.chart.panes()[0] : null;
+  const W = ts.width(), Hh = pn && pn.getHeight ? pn.getHeight() : L.plot.clientHeight - ts.height(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); cv.style.width = W + 'px'; cv.style.height = Hh + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+  if (!R) return;
+  const X = i => ts.timeToCoordinate(B[i].time), Y = v => L.main.priceToCoordinate(v);
+  const GR = '#16a34a', RD = '#e5484d', BL = '#2962ff';
+  g.font = '600 11.5px Inter, system-ui, sans-serif'; g.textBaseline = 'middle';
+  const used = [];
+  const tag = (x, y, t, col, al) => { const w = g.measureText(t).width + 14, h = 20; let x0 = al === 'r' ? x - w : al === 'c' ? x - w / 2 : x; x0 = Math.max(2, Math.min(W - w - 2, x0)); let y0 = Math.max(2, Math.min(Hh - h - 2, y - h / 2));
+    const hit = yy => used.some(r => x0 < r[0] + r[2] && x0 + w > r[0] && yy < r[1] + r[3] + 2 && yy + h + 2 > r[1]);
+    if (hit(y0)) { for (let k = 1; k < 8; k++) { const a = y0 + k * (h + 3), b = y0 - k * (h + 3); if (b > 2 && !hit(b)) { y0 = b; break; } if (a < Hh - h - 2 && !hit(a)) { y0 = a; break; } } }
+    used.push([x0, y0, w, h]); g.fillStyle = col; g.beginPath(); if (g.roundRect) g.roundRect(x0, y0, w, h, 5); else g.rect(x0, y0, w, h); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(t, x0 + 7, y0 + h / 2 + .5); };
+  const pct = v => (v >= 0 ? '+%' : '-%') + F[1].format(Math.abs(v));
+  const S = R.set;
+  if (S) {
+    const line = (v, col, t) => { const y = Y(v); if (y == null || isNaN(y) || y < 4 || y > Hh - 4) return; g.setLineDash([6, 5]); g.strokeStyle = col; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); tag(W - 8, y, t, col, 'r'); };
+    line(S.t2, S.d > 0 ? GR : RD, `Hedef 2 ${fmtPx(S.t2)} (${pct((S.t2 / S.e - 1) * 100)})`);
+    line(S.t1, S.d > 0 ? GR : RD, `Hedef 1 ${fmtPx(S.t1)} (${pct((S.t1 / S.e - 1) * 100)})`);
+    line(S.e, BL, `Giriş (son fiyat) ${fmtPx(S.e)}`);
+    line(S.stop, S.d > 0 ? RD : GR, `Stop ${fmtPx(S.stop)} (${pct((S.stop / S.e - 1) * 100)})`);
+  }
+  // mum formasyonları
+  let lastX = -1e9;
+  for (const c of R.cdl) {
+    const x = X(c.i); if (x == null || x - lastX < 70) continue; const b = B[c.i]; lastX = x;
+    const y = c.d < 0 ? Y(b.high) - 16 : Y(b.low) + 16; if (y == null || isNaN(y)) continue;
+    tag(x, y, c.t, c.d > 0 ? GR : c.d < 0 ? RD : '#64748b', 'c');
+  }
+  const P = R.pat;
+  if (P) {
+    const col = P.d > 0 ? GR : RD, val = (i, k) => (k % 2 === 0) === (P.d > 0) ? B[i].low : B[i].high;
+    g.lineWidth = 2.2; g.strokeStyle = col; g.lineJoin = 'round'; g.beginPath();
+    let ok = true; P.pts.forEach((i, k) => { const x = X(i), y = Y(val(i, k)); if (x == null || y == null) { ok = false; return; } k ? g.lineTo(x, y) : g.moveTo(x, y); });
+    const xe = X(B.length - 1), ye = Y(B[B.length - 1].close); if (ok && xe != null) g.lineTo(xe, ye);
+    if (ok) g.stroke();
+    // boyun çizgisi
+    g.setLineDash([6, 4]); g.lineWidth = 1.5; g.beginPath();
+    const x1 = X(P.pts[0]), x2 = X(B.length - 1);
+    if (P.neckL) { const [a, va, b, vb] = P.neckL, xa = X(a), xb = X(b); if (xa != null && xb != null) { const sl = (Y(vb) - Y(va)) / ((xb - xa) || 1); g.moveTo(xa, Y(va)); g.lineTo(x2 + 30, Y(va) + sl * (x2 + 30 - xa)); } }
+    else if (x1 != null) { g.moveTo(x1, Y(P.neck)); g.lineTo(x2 + 30, Y(P.neck)); }
+    g.stroke(); g.setLineDash([]);
+    const xm = X(P.pts[Math.floor(P.pts.length / 2)]), yb = Y(P.d > 0 ? P.low : P.low);
+    if (xm != null && yb != null) tag(xm, yb + (P.d > 0 ? 28 : -28), P.nm + (P.brk != null ? (P.d > 0 ? ' · ▲ yukarı kırdı' : ' · ▼ aşağı kırdı') : ' · oluşuyor'), col, 'c');
+    if (P.brk != null) { const xb = X(P.brk), b = B[P.brk]; if (xb != null) tag(xb + 8, Y(b.close) + (P.d > 0 ? 24 : -24), (P.d > 0 ? '⚡ AL @ ' : '⚡ SAT @ ') + fmtPx(b.close), col, 'l'); }
+  }
 }
 // SuperTrend bulutu: çizgi ile fiyat arasını trend rengiyle boyar, dönüşlerde kutulu AL/SAT etiketi
 function lwStCloud(box) {
