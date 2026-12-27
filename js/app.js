@@ -7042,16 +7042,21 @@ const YR_Q = [
   ['Borsa İstanbul', [['BIST 100', 'XU100'], ['BIST 30', 'XU030'], ['BIST 50', 'XU050'], ['BIST Tüm', 'XUTUM'], ['BIST Banka', 'XBANK'], ['Katılım 100', 'XK100'], ['Sürdürülebilirlik', 'XUSRD']]],
   ['Dünya endeksleri', [['S&P 500', 'W:FOREXCOM_SPXUSD'], ['Nasdaq 100', 'W:FOREXCOM_NSXUSD'], ['Dow Jones', 'W:FOREXCOM_DJI'], ['Russell 2000', 'W:FOREXCOM_US2000'], ['DAX', 'W:XETR_DAX'], ['FTSE 100', 'W:OANDA_UK100GBP'], ['CAC 40', 'W:EURONEXT_PX1'], ['Euro Stoxx 50', 'W:OANDA_EU50EUR'], ['Nikkei 225', 'W:OANDA_JP225USD'], ['Hang Seng', 'W:OANDA_HK33HKD'], ['Şanghay', 'W:SSE_000001'], ['Sensex', 'W:BSE_SENSEX']]],
   ['Kripto', [['Bitcoin', 'W:BITSTAMP_BTCUSD', 'C:BTC'], ['Ethereum', 'W:BITSTAMP_ETHUSD', 'C:ETH'], ['Solana', 'C:SOL'], ['BNB', 'C:BNB'], ['XRP', 'C:XRP']]],
+  ['ETF\'ler', [['SPY (S&P 500)', 'W:SPY'], ['QQQ (Nasdaq 100)', 'W:QQQ'], ['VOO', 'W:VOO'], ['VTI (tüm ABD)', 'W:VTI'], ['SCHD (temettü)', 'W:SCHD'], ['GLD (altın)', 'W:GLD'], ['TLT (tahvil)', 'W:TLT'], ['ARKK', 'W:ARKK'], ['SMH (yarı iletken)', 'W:SMH'], ['VEA (gelişmiş)', 'W:VEA']]],
   ['Bitcoin ETF\'leri', [['IBIT', 'W:IBIT'], ['FBTC', 'W:FBTC'], ['GBTC', 'W:GBTC'], ['ARKB', 'W:ARKB'], ['BITB', 'W:BITB'], ['HODL', 'W:HODL'], ['BRRR', 'W:BRRR'], ['BTCO', 'W:BTCO'], ['EZBC', 'W:EZBC'], ['BTCW', 'W:BTCW'], ['DEFI', 'W:DEFI']]],
   ['Emtia ve döviz', [['Altın (ons)', 'W:OANDA_XAUUSD'], ['Gümüş', 'W:OANDA_XAGUSD'], ['Brent petrol', 'W:OANDA_BCOUSD'], ['Dolar/TL', 'W:FX_USDTRY'], ['Euro/TL', 'W:FX_EURTRY']]]
 ];
 const yr = { sel: store.get('pvx.yrSel', null) || ['XU100', 'W:AAPL'], nm: {}, map: null, raf: 0, rec: null };
 async function yrOpts() {
   let nb = 0; try { nb = (mkt.brows || []).length; } catch (e) { nb = 0; }
-  if (yr.map && yr.mapN === nb && yr.mapW) return yr.map;
+  const nf = typeof tf !== 'undefined' && tf && tf.j ? tf.j.f.length : 0;
+  if (yr.map && yr.mapN === nb && yr.mapW && yr.mapF === nf) return yr.map;
   const M = {}, add = (code, key, name) => { if (!code || M[code.toLocaleUpperCase('tr')]) return; M[code.toLocaleUpperCase('tr')] = key; if (!yr.nm[key]) yr.nm[key] = name || code; };
   add('XU100', 'XU100', 'BIST 100'); add('XU030', 'XU030', 'BIST 30');
   try { (mkt.brows || []).filter(x => x.t === 'H').forEach(x => add(x.s, x.s, x.s)); } catch (e) { /* liste yoksa geç */ }
+  // borsa yatırım fonları (BYF) ve TEFAS fonları
+  try { (mkt.brows || []).filter(x => x.t === 'E').forEach(x => add(x.s, x.s, x.s + ' (BYF)')); } catch (e) { /* liste yoksa geç */ }
+  if (nf) tf.j.f.forEach(r => add(r[0], 'FON:' + r[0], r[0] + ' · ' + String(r[1]).replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 40)));
   YR_CR.forEach(([c, n]) => add(c, 'C:' + c, n));
   const wl = await whList();
   YR_Q.forEach(g => g[1].forEach(([n, k, alt]) => { const kk = alt && !(wl && Object.values(wl.m).includes(k.slice(2))) ? alt : k; yr.nm[kk] = n; add(n, kk, n); if (alt && kk === k) { M[alt.slice(2)] = k; M[alt.slice(2) + 'USD'] = k; M[alt.slice(2) + 'USDT'] = k; } }));
@@ -7060,7 +7065,7 @@ async function yrOpts() {
     Object.keys(wl.m).forEach(tv => { const k = 'W:' + wl.m[tv], n = gwName(tv); add(n, k, n); });
     (wl.u || []).forEach(t => add(t, 'W:' + t, t));
   }
-  yr.map = M; yr.mapN = nb; yr.mapW = !!wl;
+  yr.map = M; yr.mapN = nb; yr.mapW = !!wl; yr.mapF = nf;
   $('#yrL').innerHTML = Object.keys(M).slice(0, 4000).map(c => `<option value="${esc(c)}">${esc(yr.nm[M[c]] !== c ? yr.nm[M[c]] : '')}</option>`).join('');
   return M;
 }
@@ -7068,7 +7073,12 @@ const yrName = k => yr.nm[k] || k.replace(/^[WC]:/, '').replace(/^FX_/, '');
 function yrQOn() { $$('#yrQk [data-yq]').forEach(b => b.classList.toggle('on', yr.sel.includes(b.dataset.yq) || yr.sel.includes(b.dataset.ya))); }
 function yrQRender() {
   const el = $('#yrQk'); if (!el) return;
-  el.innerHTML = YR_Q.map(g => `<div><b>${g[0]}</b>${g[1].map(([n, k, alt]) => `<button type="button" data-yq="${k}" data-ya="${alt || ''}">${esc(n)}</button>`).join('')}</div>`).join('');
+  // fonlar: borsa fonları ve büyüklüğe göre en büyük TEFAS fonları (liste yüklendiyse)
+  const fg = [];
+  try { ['GLDTR', 'USDTR', 'ZGOLD', 'GMSTR'].forEach(c => { if ((mkt.brows || []).some(x => x.s === c)) { fg.push([c + ' (BYF)', c]); yr.nm[c] = c + ' (BYF)'; } }); } catch (e) { /* yok */ }
+  if (typeof tf !== 'undefined' && tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && !r[5] && S[r[0]]).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).slice(0, 8).forEach(r => { fg.push([r[0], 'FON:' + r[0]]); yr.nm['FON:' + r[0]] = r[0]; }); }
+  const Q = fg.length ? YR_Q.concat([['Fonlar', fg]]) : YR_Q;
+  el.innerHTML = Q.map(g => `<div><b>${g[0]}</b>${g[1].map(([n, k, alt]) => `<button type="button" data-yq="${k}" data-ya="${alt || ''}">${esc(n)}</button>`).join('')}</div>`).join('');
 }
 function yrSelRender() {
   store.set('pvx.yrSel', yr.sel); clearTimeout(yr.selT); if (yr.ready) yr.selT = setTimeout(() => { if (!yr.rec) yrPlay(false); }, 400);
@@ -7232,6 +7242,8 @@ async function yrPlay(record) {
 function yrInit() {
   if (!$('#yaris')) return;
   yrQRender(); yrSelRender(); yrOpts().then(() => { yrSelRender(); yr.ready = true; });
+  // bölüm görününce fon listesini yükle: TEFAS fonları ve borsa fonları da seçilebilsin
+  if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (!es.some(x => x.isIntersecting)) return; io.disconnect(); tfInit().catch(() => null).then(() => { yrQRender(); yrQOn(); yrOpts(); }); }, { rootMargin: '400px' }); io.observe($('#yaris')); }
   $('#yrkSym').addEventListener('change', () => { if (yr.D) try { yrkRender(yr.D); } catch (e) { console.error(e); } });
   $('#yrQk').addEventListener('click', async e => { const b = e.target.closest('[data-yq]'); if (!b) return; const wl = await whList(); let k = b.dataset.yq; if (b.dataset.ya && (!wl || !Object.values(wl.m).includes(k.slice(2)))) k = b.dataset.ya; yr.nm[k] = b.textContent; const i = yr.sel.indexOf(k); if (i >= 0) yr.sel.splice(i, 1); else if (yr.sel.length < 6) yr.sel.push(k); else { $('#yrN').textContent = 'En fazla 6 yatırım karşılaştırılabilir.'; return; } yrSelRender(); });
   const addQ = async () => { const q = $('#yrQ'), v = q.value.trim().toLocaleUpperCase('tr'); if (!v) return; const M = await yrOpts(); const k = M[v] || M[v.split(' ')[0]]; if (!k) { $('#yrN').textContent = `“${q.value}” bulunamadı. Listeden seçin (ör. THYAO, AAPL, BTC, Altın).`; return; } if (!yr.sel.includes(k) && yr.sel.length < 6) yr.sel.push(k); q.value = ''; yrSelRender(); };
