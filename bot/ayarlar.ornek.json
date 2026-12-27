@@ -1,5 +1,6 @@
 {
   "borsa": "okx",
+  "borsa_adresi": "",
   "demo_hesap": false,
   "deneme_modu": true,
   "pariteler": ["BTC/USDT", "ETH/USDT"],

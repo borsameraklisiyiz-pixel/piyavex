@@ -163,9 +163,30 @@ def make_exchange(cfg):
         params.update(apiKey=key, secret=secret)
         if name == 'okx':
             params['password'] = os.environ.get('OKX_API_PASSPHRASE', '')
+    params['timeout'] = 30000
+    host = (cfg.get('borsa_adresi') or '').strip().replace('https://', '').strip('/')
+    if host:
+        params['hostname'] = host
     ex = getattr(ccxt, name)(params)
     if cfg.get('demo_hesap'):
         ex.set_sandbox_mode(True)  # borsanın sahte parayla çalışan deneme hesabı
+    elif name == 'okx' and not host:
+        # adres verilmediyse ulaşılabilen OKX adresini bul (Türkiye'den www.okx.com bazen açılmaz)
+        ok = False
+        for h in ('www.okx.com', 'tr.okx.com', 'my.okx.com', 'app.okx.com', 'aws.okx.com'):
+            ex.hostname = h
+            try:
+                ex.timeout = 8000
+                ex.fetch_time()
+                log(f'OKX adresi: {h}')
+                ok = True
+                break
+            except Exception as e:
+                log(f'{h} adresine ulaşılamadı ({type(e).__name__}).')
+        if not ok:
+            ex.hostname = 'www.okx.com'
+            log('Hiçbir OKX adresine ulaşılamadı. İnternet bağlantısını, VPN ya da güvenlik duvarını kontrol edin; olmazsa ayarlarda "borsa": "bybit" deneyin.')
+        ex.timeout = 30000
     return ex, bool(key and secret)
 
 
