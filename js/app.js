@@ -7340,6 +7340,7 @@ const HUB = [
   ['ekonomik-takvim', '📅', 'Ekonomik takvim', 'Faiz kararları, enflasyon ve önemli veriler'],
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
+  ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
@@ -7674,6 +7675,47 @@ document.addEventListener('click', e => {
   const el = $('#sektorler');
   if (el && window.IntersectionObserver) { let tm = null; const io = new IntersectionObserver(es => { if (!es.some(x => x.isIntersecting)) return; try { bvStart(); } catch (er) { /* yok */ } sekRender(); if (!tm) tm = setInterval(() => { if (!sekRows().length || el.classList.contains('open')) sekRender(); }, 3000); }, { rootMargin: '300px' }); io.observe(el); }
 }
+/* ======================= Büyük yatırımcıların portföyleri (SEC 13F; data/f13) ======================= */
+const f13 = { j: null, d: {}, open: '', f: '' };
+const f13Money = v => v >= 1e12 ? F[2].format(v / 1e12) + ' tn $' : v >= 1e9 ? F[1].format(v / 1e9) + ' mr $' : v >= 1e6 ? F[0].format(v / 1e6) + ' mn $' : F[0].format(v) + ' $';
+const f13Date = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+const F13_ST = { y: ['Yeni aldı', 'p'], a: ['Artırdı', 'p'], c: ['Azalttı', 'd'], s: ['', ''] };
+const f13Nm = (n, t) => `${t ? `<b class="f13-t" data-f13ch="${esc(t)}">${esc(t)}</b>` : ''}<span>${esc(cleanCo(n).replace(/\b(INC|CORP|CO|LTD|PLC|COM|CL [A-C]|NEW|DEL)\b\.?/g, '').trim())}</span>`;
+async function f13Load() {
+  if (!f13.j) f13.j = await repoGet('data/f13/_list.json').catch(() => null) || { m: [] };
+  f13Render();
+}
+function f13Render() {
+  const j = f13.j, G = $('#f13G'); if (!G || !j) return;
+  if (!j.m || !j.m.length) { G.innerHTML = '<p class="note">Portföy verisi SEC’ten ilk çekimde gelecek (SEC veri işi her iş günü çalışır).</p>'; $('#f13Cons').innerHTML = ''; return; }
+  const nm = id => (j.m.find(m => m.id === id) || {}).n || id, who = L => L.map(id => nm(id).replace(/^.*\((.*)\)$/, '$1')).join(', ');
+  const cons = (t, L, c) => L && L.length ? `<div class="f13-c"><h4>${t}</h4>${L.slice(0, 8).map(r => `<div class="f13-cr">${f13Nm(r[0], r[1])}<em class="${c}">${r[2].length} yatırımcı</em><small>${esc(who(r[2]))}</small></div>`).join('')}</div>` : '';
+  $('#f13Cons').innerHTML = (j.buy && j.buy.length) || (j.sell && j.sell.length) ? `<div class="f13-cons">${cons('🟢 Birden çok büyük yatırımcının aldığı', j.buy, 'p')}${cons('🔴 Birden çok büyük yatırımcının sattığı', j.sell, 'd')}</div>` : '';
+  G.innerHTML = j.m.map(m => `<button type="button" class="f13-card${f13.open === m.id ? ' on' : ''}" data-f13="${m.id}"><span class="f13-h"><b>${esc(m.n)}</b><small>${esc(m.d)}</small></span><span class="f13-s"><span><em>Portföy</em><b>${f13Money(m.tot)}</b></span><span><em>Hisse</em><b>${m.cnt}</b></span><span><em>Yeni</em><b class="up">${m.nb || 0}</b></span><span><em>Tamamen sattı</em><b class="down">${m.ns || 0}</b></span></span><span class="f13-top">${m.top.map(t => `<i><span>${esc(t[1] || cleanCo(t[0]).split(' ')[0])}</span><em style="width:${Math.min(100, t[2]).toFixed(1)}%"></em><b>%${F[1].format(t[2])}</b></i>`).join('')}</span><small class="f13-dt">${f13Date(m.date)} tarihli rapor</small></button>`).join('');
+}
+async function f13Open(id) {
+  const D = $('#f13D'); f13.open = id; f13.f = ''; f13Render();
+  D.hidden = false; D.innerHTML = '<p class="note">Portföy yükleniyor…</p>'; D.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if (!f13.d[id]) f13.d[id] = await repoGet(`data/f13/${id}.json`).catch(() => null);
+  f13Detail();
+}
+function f13Detail() {
+  const x = f13.d[f13.open], D = $('#f13D'); if (!x) { D.innerHTML = '<p class="note">Portföy alınamadı.</p>'; return; }
+  const H = x.h.filter(r => !f13.f || (f13.f === 'p' ? r[6] === 'y' || r[6] === 'a' : r[6] === f13.f));
+  const cnt = k => x.h.filter(r => k === 'p' ? r[6] === 'y' || r[6] === 'a' : r[6] === k).length;
+  D.innerHTML = `<div class="f13-dh"><div><h3>${esc(x.n)}</h3><p class="mute">${f13Date(x.date)} raporu${x.prev ? ` · önceki: ${f13Date(x.prev)}` : ''} · toplam ${f13Money(x.tot)} · ${x.h.length} hisse</p></div><button type="button" class="btn ghost-d small" data-f13x="1">Kapat ✕</button></div>
+  <div class="chips sm f13-f">${[['', 'Tümü', x.h.length], ['p', 'Aldıkları (yeni + artırdı)', cnt('p')], ['y', 'Yeni aldı', cnt('y')], ['c', 'Azalttı', cnt('c')], ['sold', 'Tamamen sattı', x.sold.length]].map(([k, t, n]) => `<button type="button" data-f13f="${k}" class="${f13.f === k ? 'on' : ''}">${t} <b>${n}</b></button>`).join('')}</div>
+  <div class="scroll"><table class="pf-table f13-tbl"><thead><tr><th>#</th><th>Şirket</th><th class="num">Portföy payı</th><th class="num">Değer</th><th class="num">Adet</th><th class="num">Adet değişimi</th><th>Hareket</th></tr></thead><tbody>${f13.f === 'sold'
+    ? x.sold.map((r, i) => `<tr><td>${i + 1}</td><td class="f13-n">${f13Nm(r[0], r[1])}</td><td class="num mute">—</td><td class="num">${f13Money(r[2])}</td><td class="num">${F[0].format(r[3])}</td><td class="num down">−%100</td><td><span class="f13-st d">Tamamen sattı</span></td></tr>`).join('')
+    : H.map((r, i) => `<tr><td>${i + 1}</td><td class="f13-n">${f13Nm(r[0], r[1])}</td><td class="num"><span class="f13-pct"><em style="width:${Math.min(100, r[4] * 2).toFixed(1)}%"></em>%${F[2].format(r[4])}</span></td><td class="num">${f13Money(r[2])}</td><td class="num">${F[0].format(r[3])}</td><td class="num ${r[5] == null ? '' : r[5] >= 0 ? 'up' : 'down'}">${r[5] == null ? (r[6] === 'y' ? 'yeni' : '—') : fmtPct(r[5])}</td><td>${F13_ST[r[6]][0] ? `<span class="f13-st ${F13_ST[r[6]][1]}">${F13_ST[r[6]][0]}</span>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-f13ch]'); if (t && t.closest('#buyuk-yatirimcilar')) { e.stopPropagation(); openChart(t.dataset.f13ch); return; }
+  const c = e.target.closest('#f13G [data-f13]'); if (c) { f13Open(c.dataset.f13); return; }
+  const f = e.target.closest('#f13D [data-f13f]'); if (f) { f13.f = f.dataset.f13f; f13Detail(); return; }
+  if (e.target.closest('#f13D [data-f13x]')) { f13.open = ''; $('#f13D').hidden = true; f13Render(); }
+});
+{ const el = $('#buyuk-yatirimcilar'); if (el && window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); f13Load(); } }, { rootMargin: '300px' }); io.observe(el); } }
 /* ======================= Notlarım (yalnızca bu cihazda) ======================= */
 const notGet = () => store.get('pvx.notes', []) || [];
 function notPx(sym) {

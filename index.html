@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=c7aa8ba5">
+<link rel="stylesheet" href="css/style.css?v=b63fa592">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#notlar">Notlarım</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -448,6 +448,19 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="fgt-per" id="sekP"></div>
     <div id="sekL"><p class="note">Yükleniyor…</p></div>
     <p class="note">Getiriler piyasa değeriyle ağırlıklıdır (büyük şirketin etkisi büyük). Rotasyon haritası: yatay eksen 3 aylık, dikey eksen 1 aylık getirinin piyasa ortalamasından farkı. Yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
+<section class="band f13 cz" id="buyuk-yatirimcilar" data-area="bist us">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Büyük Yatırımcıların Portföyleri</h2>
+      <p>Warren Buffett, Michael Burry, Bill Ackman, Ray Dalio, Cathie Wood… Ne tutuyorlar, son çeyrekte ne aldılar, ne sattılar? Kaynak: SEC’e verilen 13F raporları.</p>
+    </div>
+    <div id="f13Cons"></div>
+    <div class="f13-g" id="f13G"><p class="note">Yükleniyor…</p></div>
+    <div class="f13-d" id="f13D" hidden></div>
+    <p class="note">13F raporu, ABD’de 100 milyon dolardan fazla hisse yöneten kurumların her çeyrek sonunda verdiği zorunlu bildirimdir; çeyrek bitiminden en geç 45 gün sonra yayımlanır, yani anlık değildir. Yalnızca ABD borsalarındaki hisseler ve ETF’ler yer alır; açığa satış, nakit ve opsiyonlar dahil değildir. Siyasetçiler (ör. ABD Başkanı) 13F vermez; onların varlık bildirimleri yılda bir kez ve tutar aralığı olarak yayımlanır. Yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
@@ -1481,6 +1494,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=ec6e4dc2"></script>
+<script src="js/app.min.js?v=6c1b9a6c"></script>
 </body>
 </html>

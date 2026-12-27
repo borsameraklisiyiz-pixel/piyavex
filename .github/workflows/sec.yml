@@ -48,6 +48,14 @@ jobs:
           if [ -n "$ONLY" ]; then args="$args --only $ONLY"; fi
           if [ -n "$ETFS" ]; then args="$args --etfs $ETFS"; fi
           python3 -I scripts/sec_data.py $args
+      - name: Büyük yatırımcıların portföyleri (13F)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          SEC_UA: ${{ secrets.SEC_UA }}
+        run: |
+          if [ -z "$SEC_UA" ]; then exit 0; fi
+          python3 -I scripts/f13.py --max-age 5
       - name: Değişiklikleri kaydet
         run: |
           git config user.name "PIYAVEX veri"
