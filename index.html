@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=168aee41">
+<link rel="stylesheet" href="css/style.css?v=03d81331">
 </head>
 <body>
 
@@ -1126,6 +1126,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <small>Toplam değer</small>
         <strong id="pfTotal">—</strong>
         <div class="pf-pl"><span>Kâr / zarar</span><b id="pfPL">—</b></div>
+        <div class="pf-two" id="pfTwo"></div>
         <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
         <div class="alloc" id="pfAlloc"></div>
         <ul class="legend" id="pfLegend"></ul>
@@ -1145,6 +1146,10 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
           <label><span id="fCostL">Alış fiyatı ($)</span> <input id="fCost" type="number" step="any" min="0" required inputmode="decimal"></label>
         </div>
+        <div class="row2">
+          <label>Alış tarihi <input id="fDate" type="date"></label>
+          <label>O günkü dolar kuru (₺) <input id="fFx" type="number" step="any" min="0" inputmode="decimal" placeholder="Tarihe göre gelir"></label>
+        </div>
         <label class="stock-only"><span id="fPxL">Güncel fiyat ($)</span> <input id="fPx" type="number" step="any" min="0" inputmode="decimal" placeholder="Canlı fiyat gelmezse elle girin (isteğe bağlı)"></label>
         <div class="form-btns">
           <button class="btn" type="submit" id="fSubmit">Portföye ekle</button>
@@ -1156,11 +1161,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="panel">
       <div class="scroll">
         <table class="pf-table stack">
-          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">K/Z</th><th></th></tr></thead>
+          <thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Güncel</th><th class="r">Değer</th><th class="r">TL getiri</th><th class="r">$ getiri</th><th></th></tr></thead>
           <tbody id="pfRows"></tbody>
         </table>
       </div>
       <div class="pf-foot"><button class="btn ghost-d small" id="pfUndo" hidden>Son silmeyi geri al</button></div>
+      <div class="pf-mon" id="pfMonW">
+        <div class="pf-mon-h"><div><h3>Aylık değişim (son 12 ay)</h3><small>Her ay sonundaki portföy değeri ve o ayın getirisi, TL ve dolar olarak</small></div>
+          <div class="seg2" id="pfMonS" role="group" aria-label="Sıralama"><button type="button" class="on" data-ms="d">Tarihe göre</button><button type="button" data-ms="t">En iyi ay (TL)</button><button type="button" data-ms="u">En iyi ay ($)</button></div></div>
+        <div id="pfMon"><p class="note">Hesaplanıyor…</p></div>
+      </div>
     </div>
 
     <details class="panel settings" id="settings" hidden>
@@ -1425,6 +1435,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=6ff2b199"></script>
+<script src="js/app.min.js?v=d804ade1"></script>
 </body>
 </html>

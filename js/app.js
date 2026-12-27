@@ -1524,28 +1524,42 @@ let pfTimer = null;
 const schedulePortfolio = () => { if (!pfTimer) pfTimer = setTimeout(() => { pfTimer = null; renderPortfolio(); }, 1000); };
 const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+// TL ve dolar getirisi: maliyet alış günündeki kurla, değer bugünkü kurla çevrilir
+const pfTwo = (h, p) => {
+  const fx0 = h.fx > 0 ? h.fx : usdtry, cN = h.cost * h.qty, vN = p != null ? p * h.qty : null;
+  if (!fx0 || !usdtry) return null;
+  const tr = isTry(h);
+  const cT = tr ? cN : cN * fx0, cU = tr ? cN / fx0 : cN;
+  const vT = vN == null ? null : tr ? vN : vN * usdtry, vU = vN == null ? null : tr ? vN / usdtry : vN;
+  return { cT, cU, vT, vU, noFx: !(h.fx > 0) };
+};
+const tlS = v => (v >= 0 ? '+' : '−') + '₺' + F[2].format(Math.abs(v)), usS = v => (v >= 0 ? '+' : '−') + '$' + F[2].format(Math.abs(v));
+const twoCell = (pl, c, f, lab) => pl == null || !c ? '<td class="num" data-l="' + lab + '">—</td>' : `<td class="num ${pl >= 0 ? 'up-t' : 'down-t'}" data-l="${lab}"><span>${esc(f(pl))}<br><small>${esc(fmtPct(pl / c * 100))}</small></span></td>`;
 function renderPortfolio() {
-  let tv = 0, tc = 0;
+  let tv = 0, tc = 0, sT = { c: 0, v: 0 }, sU = { c: 0, v: 0 }, noFx = 0;
   const rows = pf.map(h => {
-    const p = priceOf(h), val = toUsd(h, p != null ? p * h.qty : null), cost = toUsd(h, h.cost * h.qty);
-    if (val != null) { tv += val; tc += cost; }
-    return { h, p, val, cost, pl: val != null ? val - cost : null };
+    const p = priceOf(h), val = toUsd(h, p != null ? p * h.qty : null), two = pfTwo(h, p);
+    const cost = two ? two.cU : toUsd(h, h.cost * h.qty);
+    if (val != null) { tv += val; tc += cost || 0; if (two) { sT.c += two.cT; sT.v += two.vT; sU.c += two.cU; sU.v += two.vU; if (two.noFx) noFx++; } }
+    return { h, p, val, cost, two, pl: val != null && cost != null ? val - cost : null };
   });
-  $('#pfRows').innerHTML = rows.length ? rows.map(({ h, p, val, pl, cost }) => `<tr>
+  $('#pfRows').innerHTML = rows.length ? rows.map(({ h, p, val, two }) => `<tr>
     <td data-l="Varlık"><span class="asset">${pfLogo(h)}<span>${esc(h.sym)}<small>${PF_KIND[h.kind] || ''}${h.sample ? ' · örnek' : ''}</small></span></span></td>
     <td class="num" data-l="Adet">${esc(fmtQty(h.qty))}</td>
     <td class="num" data-l="Alış">${esc(moneyH(h, h.cost))}</td>
     <td class="num" data-l="Güncel">${p != null ? esc(moneyH(h, p)) : '<span class="tag">' + (h.kind === 'crypto' ? 'fiyat yok' : 'fiyatı elle girin') + '</span>'}</td>
     <td class="num" data-l="Değer"><b>${esc(money(val))}</b></td>
-    <td class="num ${pl == null ? '' : pl >= 0 ? 'up-t' : 'down-t'}" data-l="K/Z">${pl == null ? '—' : `<span>${esc((pl >= 0 ? '+' : '') + money(pl))}<br><small>${esc(cost ? fmtPct(pl / cost * 100) : '—')}</small></span>`}</td>
+    ${two && two.vT != null ? twoCell(two.vT - two.cT, two.cT, tlS, 'TL getiri') + twoCell(two.vU - two.cU, two.cU, usS, '$ getiri') : '<td class="num" data-l="TL getiri">—</td><td class="num" data-l="$ getiri">—</td>'}
     <td class="acts"><button class="icon-btn" data-edit="${h.id}" aria-label="${esc(h.sym)} düzenle">${ICON_EDIT}</button> <button class="icon-btn" data-del="${h.id}" aria-label="${esc(h.sym)} sil">${ICON_DEL}</button></td>
-  </tr>`).join('') : '<tr><td colspan="7" class="note">Portföyünüz boş. Yukarıdaki formdan ilk varlığınızı ekleyin.</td></tr>';
+  </tr>`).join('') : '<tr><td colspan="8" class="note">Portföyünüz boş. Yukarıdaki formdan ilk varlığınızı ekleyin.</td></tr>';
   $('#pfTotal').textContent = money(tv);
   { const v = pf.length && tv ? money(tv) : '', e = $('#pfBtnV'); if (e.textContent !== v) { const was = !e.textContent; e.textContent = v; if (was !== !v) fitHdr(); } }
-  $('#pfCost').textContent = money(tc);
-  const pl = tv - tc, plEl = $('#pfPL');
-  plEl.textContent = tc ? `${pl >= 0 ? '+' : ''}${money(pl)} (${fmtPct(pl / tc * 100)})` : '—';
-  plEl.className = pl >= 0 ? 'up' : 'down';
+  const useT = cur === 'TRY' && sT.c > 0, S = useT ? sT : sU, plv = S.v - S.c, plEl = $('#pfPL');
+  $('#pfCost').textContent = S.c ? (useT ? '₺' + F[2].format(S.c) : '$' + F[2].format(S.c)) : money(tc);
+  plEl.textContent = S.c ? `${(useT ? tlS : usS)(plv)} (${fmtPct(plv / S.c * 100)})` : '—';
+  plEl.className = plv >= 0 ? 'up' : 'down';
+  const pT = sT.c ? (sT.v / sT.c - 1) * 100 : null, pU = sU.c ? (sU.v / sU.c - 1) * 100 : null;
+  $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
   $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}"></i>${esc(r.h.sym)} %${esc(F[0].format(r.val / tv * 100))}</li>`).join('');
@@ -1569,8 +1583,28 @@ function syncKind() {
   if (key !== pfListK) { pfListK = key; $('#symList').innerHTML = opts.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join(''); }
 }
 form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
+// alış gününün dolar kuru: Borsa İstanbul geçmişindeki USDTRY kapanışı
+let fxHist = null;
+const fxAt = ds => {
+  if (!fxHist) fxHist = liveGet('bh/USDTRY.json', 36e5).then(j => { if (!j || !j.c || !j.c.length) return null; let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); } return { t, c: j.c }; }).catch(() => null);
+  return fxHist.then(H => {
+    const day = Math.floor(Date.parse(ds + 'T12:00:00Z') / 864e5);
+    if (!H || !isFinite(day)) return null;
+    if (day >= Math.floor(Date.now() / 864e5)) return usdtry || H.c[H.c.length - 1];
+    if (day < H.t[0]) return null;
+    let lo = 0, hi = H.t.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (H.t[m] <= day) lo = m; else hi = m - 1; }
+    return H.c[lo];
+  });
+};
+const todayIso = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
+$('#fDate').max = todayIso();
+$('#fDate').addEventListener('change', () => {
+  const ds = $('#fDate').value; if (!ds) return;
+  fxAt(ds).then(v => { if ($('#fDate').value !== ds) return; if (v) { $('#fFx').value = (+v).toFixed(4); $('#fMsg').textContent = ''; } else { $('#fFx').value = ''; $('#fMsg').textContent = 'Bu tarihin kuru bulunamadı; o günkü dolar kurunu elle yazın.'; } });
+});
 function resetForm() {
   editId = null; form.reset(); syncKind();
+  $('#fDate').value = todayIso(); $('#fFx').value = usdtry ? (+usdtry).toFixed(4) : '';
   $('#pfFormTitle').textContent = 'Varlık ekle'; $('#fSubmit').textContent = 'Portföye ekle'; $('#fCancel').hidden = true;
 }
 form.addEventListener('submit', e => {
@@ -1591,12 +1625,78 @@ form.addEventListener('submit', e => {
     if (!x) { $('#fMsg').textContent = k === 'fon' ? `${sym} borsada işlem gören fonlarda yok. TEFAS fonuysa güncel fiyatı elle girin (TEFAS’taki son fiyat).` : `${sym} Borsa İstanbul listesinde bulunamadı.`; return; }
     if ((x.t === 'E') !== (k === 'fon')) { $('#fMsg').textContent = k === 'fon' ? `${sym} bir fon değil; “BIST hissesi” seçin.` : `${sym} bir fon; “Fon” seçin.`; return; }
   }
-  const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null };
+  const fxIn = parseFloat($('#fFx').value), dIn = $('#fDate').value;
+  const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null, fx: fxIn > 0 ? fxIn : (usdtry || null), dt: /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : null };
   if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf.push(h);
   $('#fMsg').textContent = editId ? `${sym} güncellendi.` : `${sym} portföye eklendi.`;
   save(); resetForm(); refreshPrices(); renderPortfolio();
 });
 $('#fCancel').addEventListener('click', () => { resetForm(); $('#fMsg').textContent = ''; });
+if (!$('#fDate').value) { $('#fDate').value = todayIso(); }
+
+/* ---- portföy: son 12 ayın aylık değeri ve getirisi (TL ve $) ---- */
+const pfm = { sort: 'd', key: '', at: 0, rows: null, miss: [] };
+const MON_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const pfHist = h => {
+  if (h.kind === 'crypto') {
+    const k = 'CM:' + h.sym;
+    if (!bhCache[k]) bhCache[k] = binance(`/api/v3/klines?symbol=${h.sym}USDT&interval=1d&limit=400`).then(a => Array.isArray(a) && a.length ? { t: a.map(r => Math.floor(r[0] / 864e5)), c: a.map(r => +r[4]) } : null).catch(() => null);
+    return bhCache[k];
+  }
+  return loadBH(isTry(h) ? h.sym : 'W:' + h.sym).catch(() => null);
+};
+const atDay = (H, day) => { if (!H || !H.t || !H.t.length || day < H.t[0]) return null; let lo = 0, hi = H.t.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (H.t[m] <= day) lo = m; else hi = m - 1; } return H.c[lo]; };
+async function pfMonthly(force) {
+  const box = $('#pfMon'); if (!box) return;
+  const key = JSON.stringify(pf.map(h => [h.kind, h.sym, h.qty, h.cost, h.fx, h.dt])) + (usdtry ? 1 : 0);
+  if (!force && key === pfm.key && Date.now() - pfm.at < 6e4 && pfm.rows) { pfMonRender(); return; }
+  pfm.key = key; pfm.at = Date.now();
+  if (!pf.length) { box.innerHTML = '<p class="note">Portföyünüze varlık ekleyince aylık tablo burada çıkar.</p>'; return; }
+  if (!fxHist) fxAt(todayIso());
+  const FX = await fxHist, HS = await Promise.all(pf.map(pfHist));
+  const today = Math.floor((Date.now() + 3 * 36e5) / 864e5), now = new Date(today * 864e5);
+  // 13 ay sonu: 12 ayın başlangıcı ve sonları; son satır bu ay (canlı fiyat)
+  const ends = [];
+  for (let i = 12; i >= 0; i--) { const d = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i + 1, 0); ends.push(i === 0 ? today : Math.floor(d / 864e5)); }
+  const miss = new Set();
+  const valAt = (h, H, ei) => {
+    const day = ends[ei], live = ei === ends.length - 1;
+    const px = live ? priceOf(h) : atDay(H, day);
+    const fx = live ? usdtry : atDay(FX, day);
+    if (px == null || !fx) { miss.add(h.sym); return null; }
+    const vN = px * h.qty; return isTry(h) ? [vN, vN / fx] : [vN * fx, vN];
+  };
+  const active = (h, ei) => !h.dt || Math.floor(Date.parse(h.dt + 'T12:00:00Z') / 864e5) <= ends[ei];
+  const rows = [];
+  for (let ei = 1; ei < ends.length; ei++) {
+    let eT = 0, eU = 0, sT = 0, sU = 0, ok = 0;
+    pf.forEach((h, i) => {
+      if (!active(h, ei)) return;
+      const e = valAt(h, HS[i], ei); if (!e) return;
+      let st = active(h, ei - 1) ? valAt(h, HS[i], ei - 1) : null;
+      if (!st) { const fx0 = h.fx > 0 ? h.fx : (atDay(FX, ends[ei]) || usdtry), cN = h.cost * h.qty; st = isTry(h) ? [cN, cN / fx0] : [cN * fx0, cN]; }
+      eT += e[0]; eU += e[1]; sT += st[0]; sU += st[1]; ok++;
+    });
+    const d = new Date(ends[ei] * 864e5);
+    rows.push({ i: ei, ad: MON_TR[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + (ei === ends.length - 1 ? ' (bu ay)' : ''), vT: ok ? eT : null, vU: ok ? eU : null, rT: ok && sT ? (eT / sT - 1) * 100 : null, rU: ok && sU ? (eU / sU - 1) * 100 : null });
+  }
+  pfm.rows = rows; pfm.miss = [...miss]; pfMonRender();
+}
+function pfMonRender() {
+  const box = $('#pfMon'), R0 = pfm.rows; if (!box || !R0) return;
+  const R = R0.filter(r => r.vT != null);
+  if (!R.length) { box.innerHTML = '<p class="note">Aylık tablo için fiyat geçmişi bulunamadı.</p>'; return; }
+  const srt = pfm.sort === 't' ? R.slice().sort((a, b) => (b.rT ?? -1e9) - (a.rT ?? -1e9)) : pfm.sort === 'u' ? R.slice().sort((a, b) => (b.rU ?? -1e9) - (a.rU ?? -1e9)) : R.slice().reverse();
+  const mx = Math.max(...R.map(r => Math.max(Math.abs(r.rT || 0), Math.abs(r.rU || 0))), 1);
+  const cell = v => v == null ? '<td class="num">—</td>' : `<td class="num pfm-c"><span class="pfm-b ${v >= 0 ? 'p' : 'n'}" style="--w:${(Math.abs(v) / mx * 100).toFixed(0)}%"></span><b class="${v >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v))}</b></td>`;
+  const tT = R.reduce((a, r) => a * (1 + (r.rT || 0) / 100), 1), tU = R.reduce((a, r) => a * (1 + (r.rU || 0) / 100), 1);
+  const upT = R.filter(r => r.rT > 0).length, upU = R.filter(r => r.rU > 0).length;
+  box.innerHTML = `<div class="scroll"><table class="pf-table pfm-t"><thead><tr><th>Ay</th><th class="r">Değer (₺)</th><th class="r">Değer ($)</th><th class="r">TL %</th><th class="r">$ %</th></tr></thead><tbody>${srt.map(r => `<tr><td>${esc(r.ad)}</td><td class="num">₺${F[0].format(r.vT)}</td><td class="num">$${F[0].format(r.vU)}</td>${cell(r.rT)}${cell(r.rU)}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>${R.length} ay toplam</td><td class="num" colspan="2"><small>TL: ${upT}/${R.length} ay artı · $: ${upU}/${R.length} ay artı</small></td>${cell((tT - 1) * 100)}${cell((tU - 1) * 100)}</tr></tfoot></table></div>
+    <p class="note">Getiri, o ay alınan varlıklar için alış fiyatından hesaplanır; alış tarihi girilmeyen varlıklar 12 aydır elinizdeymiş gibi sayılır.${pfm.miss.length ? ` Fiyat geçmişi bulunamayanlar bazı aylarda hesaba katılmadı: ${esc(pfm.miss.slice(0, 6).join(', '))}.` : ''}</p>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('#pfMonS [data-ms]'); if (!b) return; pfm.sort = b.dataset.ms; $$('#pfMonS button').forEach(x => x.classList.toggle('on', x === b)); pfMonRender(); });
+setInterval(() => { const s0 = $('#portfoy'); if (s0 && s0.classList.contains('open')) pfMonthly(); }, 4000);
 
 /* portföy sekmeleri: yeni, yeniden adlandır, sil; tüm portföylerin özeti */
 function pfTabsRender() {
@@ -1646,6 +1746,7 @@ $('#pfRows').addEventListener('click', e => {
     editId = h.id;
     form.querySelector(`input[value=${h.kind}]`).checked = true; syncKind();
     $('#fSym').value = h.sym; $('#fQty').value = h.qty; $('#fCost').value = h.cost; $('#fPx').value = h.px ?? '';
+    $('#fDate').value = h.dt || ''; $('#fFx').value = h.fx > 0 ? h.fx : '';
     $('#pfFormTitle').textContent = h.sym + ' düzenle'; $('#fSubmit').textContent = 'Kaydet'; $('#fCancel').hidden = false;
     $('#fMsg').textContent = ''; form.scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#fQty').focus({ preventScroll: true });
   }
@@ -7369,9 +7470,10 @@ function uzRender() {
   grid.innerHTML = L.length ? L.map((x, i) => x.id
     ? `<article class="uz-c"><button type="button" class="uz-v" data-uv="${x.id}" aria-label="${esc(x.h)} videosunu oynat"><img src="https://i.ytimg.com/vi/${x.id}/mqdefault.jpg" alt="" loading="lazy"><i></i></button><div class="uz-m"><b>${esc(x.p)}</b><a href="https://www.youtube.com/watch?v=${x.id}" target="_blank" rel="noopener">${esc(x.h)}</a><small>${x.d ? agoTr(x.d) : ''} · Video</small></div></article>`
     : `<article class="uz-c uz-t"><div class="uz-m"><b>${esc(x.p)}</b><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.h)}</a><small>${x.d ? agoTr(x.d) : ''} · Yazı</small></div></article>`).join('')
-    : `<p class="note">${j ? 'Bu grupta henüz içerik yok; veriler saatte bir güncellenir.' : 'İçerikler yükleniyor…'}</p>`;
-  const fx = j && Array.isArray(j.fix) ? j.fix.filter(x => /^https:\/\//.test(x.u || '')) : [];
-  $('#uzFix').innerHTML = fx.length && uz.g !== 'tr' ? `<h3>Kalıcı kaynaklar</h3><div class="uz-fl">${fx.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.p)}</b><span>${esc(x.h)}</span></a>`).join('')}</div>` : '';
+    : `<p class="note">${j ? 'Son videolar ve yazılar ilk güncellemeyle burada görünecek (saatte bir). Şimdilik aşağıdaki kaynaklara göz atabilirsiniz.' : 'İçerikler yükleniyor…'}</p>`;
+  const UZ_FIX0 = [{ p: 'Warren Buffett', h: 'Berkshire Hathaway hissedar mektupları (1977’den bugüne)', u: 'https://www.berkshirehathaway.com/letters/letters.html' }, { p: 'Warren Buffett', h: 'Berkshire genel kurul videoları arşivi', u: 'https://buffett.cnbc.com/' }, { p: 'Howard Marks', h: 'Oaktree memoları: piyasa ve risk üzerine notlar', u: 'https://www.oaktreecapital.com/insights/memos' }, { p: 'Ray Dalio', h: 'Principles: makaleler ve analizler', u: 'https://www.principles.com/' }, { p: 'Cathie Wood', h: 'ARK Invest araştırma ve analizleri', u: 'https://www.ark-invest.com/research' }, { p: 'Mahfi Eğilmez', h: 'Kendime Yazılar: ekonomi blogu', u: 'https://www.mahfiegilmez.com/' }];
+  const fx = (j && Array.isArray(j.fix) && j.fix.length ? j.fix : UZ_FIX0).filter(x => /^https:\/\//.test(x.u || '') && (uz.g !== 'tr' || x.p === 'Mahfi Eğilmez'));
+  $('#uzFix').innerHTML = fx.length ? `<h3>Kalıcı kaynaklar</h3><div class="uz-fl">${fx.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.p)}</b><span>${esc(x.h)}</span></a>`).join('')}</div>` : '';
 }
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-uv]'); if (v) { v.outerHTML = `<div class="uz-v uz-on">${ytEmbed(`https://www.youtube-nocookie.com/embed/${v.dataset.uv}?autoplay=1&rel=0&hl=tr`, 'Video')}</div>`; return; }
