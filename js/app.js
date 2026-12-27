@@ -3411,13 +3411,31 @@ function gwSymOf(k) {
   const rev = Object.keys(CH_MAP).find(x => CH_MAP[x] === k); if (rev) return rev;
   return FX_TVS[s] || (FX_TV[s] || 'FX_IDC:') + s;
 }
+// listedeki mini grafik: BIST ve ABD için veri dosyasındaki son kapanışlar, kripto için Binance günlük mumları (son 14 gün)
+var gwSpC = new Map(), gwSpQ = new Set(), gwSpBusy = 0;
+function gwSpark(k, live) {
+  if (!k) return '';
+  const t = k.slice(0, 1), s = k.slice(2);
+  let a = null;
+  if (t === 'b' || t === 'f') a = mkt.bist && mkt.bist.sp && mkt.bist.sp[s];
+  else if (t === 'u') { if (!mkt.spark) loadSpark().then(() => gwList()); a = mkt.spark && mkt.spark[s]; }
+  else if (t === 'c') { a = gwSpC.get(s); if (a === undefined && !gwSpQ.has(s)) { gwSpQ.add(s); gwSpPump(); } }
+  return a && a.length > 1 ? `<span class="gw-sp">${sparkSvg(a, live)}</span>` : '<span class="gw-sp"></span>';
+}
+function gwSpPump() {
+  while (gwSpBusy < 3 && gwSpQ.size) {
+    const s = gwSpQ.values().next().value; gwSpQ.delete(s); gwSpBusy++;
+    binance(`/api/v3/klines?symbol=${s}USDT&interval=1d&limit=14`).then(k => { gwSpC.set(s, Array.isArray(k) ? k.map(r => +r[4]) : null); }, () => gwSpC.set(s, null))
+      .then(() => { gwSpBusy--; if (!gwSpQ.size) gwList(); gwSpPump(); });
+  }
+}
 function gwRow(sym, k, name, sub) {
   let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
   const on = k && favs.includes(k), cur = gwCur() === sym;
   const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '';
   const c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
   const ic = x && x.icon ? x.icon : `<span class="gw-ic">${esc(String(name).slice(0, 3))}</span>`;
-  return `<li data-sym="${esc(sym)}" class="${cur ? 'on' : ''}" tabindex="0">${ic}<span class="gw-n"><b>${esc(name)}</b><small>${esc(sub || (x && x.n) || '')}</small></span><span class="gw-p">${p}${c}</span>${k ? `<button type="button" class="gw-st${on ? ' on' : ''}" data-gk="${esc(k)}" aria-label="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${on ? '★' : '☆'}</button>` : ''}</li>`;
+  return `<li data-sym="${esc(sym)}" class="${cur ? 'on' : ''}" tabindex="0">${ic}<span class="gw-n"><b>${esc(name)}</b><small>${esc(sub || (x && x.n) || '')}</small></span>${gwSpark(k, x && x.p)}<span class="gw-p">${p}${c}</span>${k ? `<button type="button" class="gw-st${on ? ' on' : ''}" data-gk="${esc(k)}" aria-label="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}" title="${on ? 'Favorilerden çıkar' : 'Favorilere ekle'}">${on ? '★' : '☆'}</button>` : ''}</li>`;
 }
 function gwItems(mk) {
   const L = [];

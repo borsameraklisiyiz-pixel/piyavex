@@ -2842,3 +2842,4 @@ html[data-theme="dark"]{
 @media (max-width:980px){.bsk-g{grid-template-columns:repeat(2,1fr)}}@media (max-width:620px){.bsk-g{grid-template-columns:1fr}}
 .bsk-r .lg{width:22px!important;height:22px!important;min-width:0!important;font-size:7px!important;flex:none}.bsk-r .lg::before{font-size:7px}
 .lw-pat{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+.gw-sp{flex:none;width:54px;height:24px;display:flex;align-items:center}.gw-sp .spark{width:54px;height:24px}.gw-sp .mute{display:none}
