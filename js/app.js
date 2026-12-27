@@ -9055,7 +9055,8 @@ async function blRender() {
     st.t = ({ forex: 'fx', kripto: 'cry', etf: 'etf', fon: 'fund', us: 'usa' })[document.body.dataset.area] || 'idx';
     const pr = v => v == null || !isFinite(v) ? '—' : F[Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 1 ? 2 : 4].format(v);
     const pc = (v, plus) => v == null || !isFinite(v) ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v > 0 ? '+' : ''}${F[2].format(v)}${plus === false ? '' : '%'}</span>`;
-    const flag = c => c ? `<span class="mt-fl">${esc(c)}</span>` : '<span class="mt-fl mt-fl0"></span>';
+    // ülke kodu yerine bayrak (bölgesel gösterge harfleri; EU = Avrupa Birliği bayrağı)
+    const flag = c => /^[A-Z]{2}$/.test(c || '') ? `<span class="mt-fl mt-emo" title="${esc(c)}">${String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65))}</span>` : c ? `<span class="mt-fl">${esc(c)}</span>` : '<span class="mt-fl mt-fl0"></span>';
     // ortak satır: {k, ad, alt, ulke, p, c, ca, h, l, m1, yb, ch(grafik), go}
     function wRow(k) {
       const w = (mkt.bist && mkt.bist.wx || {})[k], f = (mkt.bist && mkt.bist.fx || {})[k], meta = W[k] || [k, '', ''];
