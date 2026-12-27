@@ -203,13 +203,11 @@ def youtube(out: Path):
 UZ = [
     # (kişi, grup, [YouTube tutamakları], RSS adresi)
     ('Mahfi Eğilmez', 'tr', [], 'https://www.mahfiegilmez.com/feeds/posts/default?alt=rss'),
-    ('Devrim Akyıl', 'tr', ['@DevrimAkyil', '@devrimakyil'], ''),
-    ('Emre Alkin', 'tr', ['@EmreAlkin', '@ProfDrEmreAlkin', '@emrealkin'], ''),
-    ('Murat Muratoğlu', 'tr', ['@MuratMuratoglu', '@muratmuratoglu'], ''),
     ('Selçuk Geçer', 'tr', ['@SelcukGecer', '@selcukgecer'], ''),
     ('İslam Memiş', 'tr', ['@islammemis', '@IslamMemis'], ''),
     ('Evren Devrim Zelyut', 'tr', ['@EvrenDevrimZelyut', '@evrendevrimzelyut'], ''),
-    ('Atilla Yeşilada', 'tr', ['@AtillaYesilada', '@atillayesilada'], ''),
+    ('Mert Başaran', 'tr', ['@MertBasaran', '@mertbasaran', '@MertBasaranTV'], ''),
+    ('Berk Dinçtürk', 'tr', ['@BerkDincturk', '@berkdincturk'], ''),
     ('Ray Dalio', 'w', ['@principlesbyraydalio', '@RayDalio'], ''),
     ('Cathie Wood (ARK Invest)', 'w', ['@ARKInvest2015', '@arkinvest'], ''),
     ('Howard Marks (Oaktree)', 'w', ['@OaktreeCapital', '@oaktreecapitalmanagement'], ''),
@@ -224,8 +222,8 @@ UZ_FIX = [
 ]
 
 
-UZ_KEY = {'Devrim Akyıl': 'akyil', 'Emre Alkin': 'alkin', 'Murat Muratoğlu': 'muratoglu', 'Selçuk Geçer': 'gecer', 'İslam Memiş': 'memis',
-          'Evren Devrim Zelyut': 'zelyut', 'Atilla Yeşilada': 'yesilada', 'Ray Dalio': 'dalio|principles', 'Cathie Wood (ARK Invest)': 'ark',
+UZ_KEY = {'Selçuk Geçer': 'gecer', 'İslam Memiş': 'memis', 'Mert Başaran': 'basaran', 'Berk Dinçtürk': 'dincturk',
+          'Evren Devrim Zelyut': 'zelyut', 'Ray Dalio': 'dalio|principles', 'Cathie Wood (ARK Invest)': 'ark',
           'Howard Marks (Oaktree)': 'oaktree', 'Bridgewater Associates': 'bridgewater'}
 
 
