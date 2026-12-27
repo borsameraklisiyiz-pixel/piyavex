@@ -7535,12 +7535,13 @@ async function fgtTefas() {
   const S = tf.sum, kMax = Object.values(S).reduce((a, x) => x && x[0] > a ? x[0] : a, ''), kMin = kMax ? mBack(kMax, 2) : '';
   // son 3 ayda rapor vermeyen (kapanmış ya da vadesi dolmuş) fonlar sıralamaya girmez
   const L = tf.j.f.filter(r => S[r[0]] && S[r[0]][2] && S[r[0]][0] >= kMin);
-  const months = new Set(); L.forEach(r => { const k = S[r[0]][0]; months.add(k); FGT_P.forEach(([, n], i) => { if ((S[r[0]][6] || [])[i]) months.add(n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n)); }); });
+  const months = new Set(); L.forEach(r => { const k = S[r[0]][0]; months.add(k); FGT_P.forEach(([, n], i) => { if ((S[r[0]][6] || [])[i] || (!Array.isArray(S[r[0]][6]) && (i === 0 || i === 3 || i === 4))) months.add(n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n)); }); });
   const FX = {}; await Promise.all([...months].map(async mk => { FX[mk] = await fxAt(mEnd(mk)).catch(() => null); }));
   return L.map(r => {
     const x = S[r[0]], k = x[0], p = x[2], tl = [], us = [];
     // eski özet (geçmiş fiyatlar henüz yoksa): yalnızca 1 ay, yılbaşı ve 1 yıl TL getirisi
-    if (!Array.isArray(x[6])) { FGT_P.forEach((_, i) => { tl.push(i === 0 ? x[3] : i === 3 ? x[4] : i === 4 ? x[5] : null); us.push(null); }); }
+    if (!Array.isArray(x[6])) { FGT_P.forEach(([, n], i) => { const r0 = i === 0 ? x[3] : i === 3 ? x[4] : i === 4 ? x[5] : null, hk = n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n);
+      tl.push(r0); us.push(r0 != null && FX[k] && FX[hk] ? ((1 + r0 / 100) * FX[hk] / FX[k] - 1) * 100 : null); }); }
     else FGT_P.forEach(([, n], i) => { const h = x[6][i], hk = n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n);
       tl.push(h ? (p / h - 1) * 100 : null); us.push(h && FX[k] && FX[hk] ? ((p / FX[k]) / (h / FX[hk]) - 1) * 100 : null); });
     const fd = tf.fd && tf.fd[r[0]], rk = fd && fd[3] != null && fd[3] !== '' && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null;
