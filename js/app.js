@@ -3568,6 +3568,22 @@ document.addEventListener('click', e => {
   if (e.target.closest('#gwIb')) { const off = $('#gw').classList.toggle('info-off'); $('#gwIb').setAttribute('aria-pressed', !off); try { localStorage.setItem('pvx.gwInfo', off ? '0' : '1'); } catch {} gwiRender(true); }
 });
 setInterval(() => gwiRender(), 1500);
+/* ---- Al/Sat: site emir iletmez; sembolün ilgili aracı kurum ya da borsa sayfasını yeni sekmede açar ---- */
+function gwTrade() {
+  const cs = String(gwCur() || ''), code = cs.replace(/^[A-Z_]+:/, '');
+  const cr = /^(BINANCE|OKX|BYBIT|COINBASE|BITSTAMP|CRYPTO)/.test(cs) || /USDT$/.test(code);
+  const base = code.replace(/USDT$|USD$/, '');
+  let L;
+  if (cr) L = [['OKX', `https://www.okx.com/tr/trade-spot/${base.toLowerCase()}-usdt`], ['Binance', `https://www.binance.com/tr/trade/${base}_USDT`], ['Bybit', `https://www.bybit.com/tr-TR/trade/spot/${base}/USDT`]];
+  else if (/^BIST:/.test(cs)) L = [['Midas', 'https://www.getmidas.com/'], ['İş Yatırım', 'https://www.isyatirim.com.tr/'], ['Garanti BBVA Yatırım', 'https://www.garantibbvayatirim.com.tr/'], ['Yapı Kredi Yatırım', 'https://www.ykyatirim.com.tr/']];
+  else L = [['Midas (ABD hisseleri)', 'https://www.getmidas.com/'], ['İş Yatırım', 'https://www.isyatirim.com.tr/'], ['Garanti BBVA Yatırım', 'https://www.garantibbvayatirim.com.tr/']];
+  $('#gwTrM').innerHTML = `<b>${esc(cr ? base : code)} al / sat</b><ul class="gw-trl">${L.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener nofollow">${esc(n)}<span>↗</span></a></li>`).join('')}</ul><p class="note">Sinanla Finans emir iletmez. Bağlantı ${cr ? 'borsanın bu coin sayfasını' : 'kurumun sitesini'} yeni sekmede açar; işlemi kendi hesabınızdan yaparsınız. Reklam değildir, yatırım tavsiyesi değildir.</p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#gwTrB'), m = $('#gwTrM'); if (!m) return;
+  if (b) { const open = m.hidden; if (open) gwTrade(); m.hidden = !open; b.setAttribute('aria-expanded', open); return; }
+  if (!e.target.closest('#gwTrM')) { m.hidden = true; const t = $('#gwTrB'); if (t) t.setAttribute('aria-expanded', 'false'); }
+});
 // alt durum çubuğu: piyasaların açık/kapalı durumu ve saat
 function gwStat() {
   const el = $('#gwStat'); if (!el) return;

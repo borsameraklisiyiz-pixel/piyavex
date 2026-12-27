@@ -2821,3 +2821,6 @@ html[data-theme="dark"]{
 .gwi-nw a{display:block;padding:9px 0;color:var(--ink);text-decoration:none}.gwi-nw a:hover b{color:#2962ff}
 .gwi-nw small{color:var(--mute);font-size:11.5px}.gwi-nw b{display:block;font-weight:600;line-height:1.4;margin-top:2px}
 @media (max-width:1180px){.gw-info{display:none}.gw-ib{display:none}}
+.gw-trd{gap:4px!important;padding:4px!important}.gw-trd b{padding:4px 12px;border-radius:7px;color:#fff;font-size:12.5px}.gw-trd .al{background:#16a34a}.gw-trd .sat{background:#e5484d}
+.gw-trm{min-width:240px}.gw-trl{list-style:none;margin:8px 0;padding:0}.gw-trl a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}.gw-trl a:hover{background:rgba(41,98,255,.12)}
+@media (max-width:1560px){.gw-act button em{display:none}.gw-act button{white-space:nowrap}}
