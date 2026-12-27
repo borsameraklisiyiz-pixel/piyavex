@@ -7471,6 +7471,113 @@ $('#ytBox').addEventListener('click', e => {
   if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' }); io.observe(el); } else go();
 }
 
+/* ======================= Fon ve ETF getiri tablosu ======================= */
+// TEFAS fonları: KAP aylık portföy raporlarındaki ay sonu birim pay fiyatları (fp/_sum.json). BYF ve ABD ETF'leri: günlük kapanışlar.
+// Dolar bazında getiri: her iki tarihteki USDTRY kuruyla dolara çevrilmiş fiyatların oranı.
+const FGT_P = [['1 Ay', 1], ['3 Ay', 3], ['6 Ay', 6], ['Yılbaşı', 'y'], ['1 Yıl', 12], ['3 Yıl', 36], ['5 Yıl', 60]];
+const fgt = { m: 'tefas', k: 'tl4', dir: -1, n: 50, v: 'r', rows: {}, busy: {} };
+// SPK risk değeri: yıllık oynaklığa göre 1-7 (ETF ve BYF için tahmini)
+const fgtRisk = v => v == null ? null : v < .005 ? 1 : v < .02 ? 2 : v < .05 ? 3 : v < .1 ? 4 : v < .15 ? 5 : v < .2 ? 6 : 7;
+const mEnd = mk => { const [y, m] = mk.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+const mBack = (mk, n) => { const [y, m] = mk.split('-').map(Number), t = y * 12 + m - 1 - n; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`; };
+async function fgtTefas() {
+  await tfInit().catch(() => null);
+  for (let i = 0; i < 40 && (!tf.j || !tf.sum || !tf.fd); i++) await new Promise(r => setTimeout(r, 250));
+  if (!tf.j || !tf.sum) return [];
+  const S = tf.sum, kMax = Object.values(S).reduce((a, x) => x && x[0] > a ? x[0] : a, ''), kMin = kMax ? mBack(kMax, 2) : '';
+  // son 3 ayda rapor vermeyen (kapanmış ya da vadesi dolmuş) fonlar sıralamaya girmez
+  const L = tf.j.f.filter(r => r[6] === 'Y' && S[r[0]] && S[r[0]][2] && S[r[0]][0] >= kMin);
+  const months = new Set(); L.forEach(r => { const k = S[r[0]][0]; months.add(k); FGT_P.forEach(([, n], i) => { if ((S[r[0]][6] || [])[i]) months.add(n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n)); }); });
+  const FX = {}; await Promise.all([...months].map(async mk => { FX[mk] = await fxAt(mEnd(mk)).catch(() => null); }));
+  return L.map(r => {
+    const x = S[r[0]], k = x[0], p = x[2], tl = [], us = [];
+    // eski özet (geçmiş fiyatlar henüz yoksa): yalnızca 1 ay, yılbaşı ve 1 yıl TL getirisi
+    if (!Array.isArray(x[6])) { FGT_P.forEach((_, i) => { tl.push(i === 0 ? x[3] : i === 3 ? x[4] : i === 4 ? x[5] : null); us.push(null); }); }
+    else FGT_P.forEach(([, n], i) => { const h = x[6][i], hk = n === 'y' ? `${+k.slice(0, 4) - 1}-12` : mBack(k, n);
+      tl.push(h ? (p / h - 1) * 100 : null); us.push(h && FX[k] && FX[hk] ? ((p / FX[k]) / (h / FX[hk]) - 1) * 100 : null); });
+    const fd = tf.fd && tf.fd[r[0]], rk = fd && fd[3] != null && fd[3] !== '' && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null;
+    return { c: r[0], n: String(r[1]).replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, ''), g: r[3] || '', rk, tx: fonTax(r)[0], tl, us, k, open: 'FON:' + r[0] };
+  });
+}
+async function fgtDaily(list, isTL) {
+  const out = [], tday = Math.floor(Date.now() / 864e5);
+  let i = 0;
+  const work = async () => { while (i < list.length) { const [sym, nm, key, tx, chart] = list[i++]; let b = null; try { b = await loadBH(key); } catch { b = null; }
+    if (!b || !b.t || b.t.length < 30) continue;
+    const t = b.t, c = b.c, last = t.length - 1, at = d => { let lo = 0, hi = last; if (t[0] > d) return null; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= d) lo = m; else hi = m - 1; } return lo; };
+    const y0 = new Date(t[last] * 864e5).getUTCFullYear(), D = [30, 91, 182, Math.floor(Date.UTC(y0 - 1, 11, 31) / 864e5), 365, 1096, 1827];
+    const idx = D.map((d, j) => { const tgt = j === 3 ? d : t[last] - d; const k = at(tgt); return k == null || (j !== 3 && tgt - t[k] > 10) ? null : k; });
+    const ds = k => new Date(t[k] * 864e5).toISOString().slice(0, 10), fl = await fxAt(t[last] >= tday - 1 ? todayIso() : ds(last)).catch(() => null);
+    const tl = [], us = [];
+    for (const k of idx) { if (k == null) { tl.push(null); us.push(null); continue; } const fh = await fxAt(ds(k)).catch(() => null), r0 = c[last] / c[k];
+      const rTL = isTL ? r0 : fh && fl ? r0 * fl / fh : null, rUS = isTL ? (fh && fl ? r0 * fh / fl : null) : r0;
+      tl.push(rTL == null ? null : (rTL - 1) * 100); us.push(rUS == null ? null : (rUS - 1) * 100); }
+    const rr = []; for (let j = Math.max(1, last - 252); j <= last; j++) if (c[j - 1]) rr.push(Math.log(c[j] / c[j - 1]));
+    const mu = rr.reduce((a, b) => a + b, 0) / (rr.length || 1), vol = rr.length > 50 ? Math.sqrt(rr.reduce((a, b) => a + (b - mu) * (b - mu), 0) / rr.length * 252) : null;
+    out.push({ c: sym, n: nm, g: '', rk: fgtRisk(vol), rkE: 1, tx, tl, us, open: chart }); } };
+  await Promise.all([work(), work(), work(), work(), work(), work()]);
+  return out;
+}
+async function fgtLoad(m) {
+  if (fgt.rows[m] || fgt.busy[m]) return fgt.rows[m];
+  fgt.busy[m] = 1;
+  try {
+    if (m === 'tefas') fgt.rows[m] = await fgtTefas();
+    else if (m === 'byf') { const L = (mkt.brows || []).filter(x => x.t === 'E').map(x => [x.s, (mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || x.s, x.s, /GOLD|ALTIN|SILVER|GUMUS|GÜMÜŞ|DOLLAR|DOLAR|USD|EURO/i.test(((mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || '')) ? '%17,5' : '%0', x.s]); fgt.rows[m] = await fgtDaily(L, true); }
+    else { await usReady.catch(() => null); const L = (us.data || []).filter(r => r[3] === 'E').slice(0, 80).map(r => [r[0], cleanCo(r[1]), 'W:' + r[0], 'Beyan', r[0]]); fgt.rows[m] = await fgtDaily(L, false); }
+  } finally { fgt.busy[m] = 0; }
+  return fgt.rows[m];
+}
+function fgtRender() {
+  const T = $('#fgtT'); if (!T) return;
+  const per = +fgt.k.slice(2), cur = fgt.k.slice(0, 2);
+  $('#fgtP').innerHTML = FGT_P.map(([t], i) => `<button type="button" data-fp="${i}" class="${fgt.k !== 'rk' && per === i ? 'on' : ''}">${t}</button>`).join('');
+  $$('#fgtC button').forEach(b => b.classList.toggle('on', b.dataset.c === cur)); $$('#fgtV button').forEach(b => b.classList.toggle('on', b.dataset.v === fgt.v));
+  $('#fgtD').textContent = fgt.dir < 0 ? '▼ En çok kazandıran' : '▲ En az kazandıran';
+  $('#fgtR').hidden = fgt.v !== 'r'; $('#fgtW').hidden = fgt.v !== 't';
+  const all = fgt.rows[fgt.m]; if (!all) { $('#fgtR').innerHTML = '<div class="fgt-sk">' + '<i></i>'.repeat(6) + '</div><p class="note">Getiriler hesaplanıyor…</p>'; T.innerHTML = ''; return; }
+  const sel = $('#fgtS'), gs = [...new Set(all.map(r => r.g).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+  sel.hidden = !gs.length; const sv = sel.value; sel.innerHTML = '<option value="">Tüm türler</option>' + gs.map(g => `<option${g === sv ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  const q = ($('#fgtQ').value || '').trim().toLocaleUpperCase('tr');
+  const val = r => { const [a, i] = [fgt.k.slice(0, 2), +fgt.k.slice(2)]; return fgt.k === 'rk' ? r.rk : (a === 'tl' ? r.tl : r.us)[i]; };
+  const L = all.filter(r => (!sel.value || r.g === sel.value) && (!q || r.c.includes(q) || r.n.toLocaleUpperCase('tr').includes(q)))
+    .sort((a, b) => { const x = val(a), y = val(b); if (x == null && y == null) return a.c.localeCompare(b.c); if (x == null) return 1; if (y == null) return -1; return fgt.dir * (x - y) || a.c.localeCompare(b.c); });
+  const th = (k, t) => `<th data-fk="${k}" class="${fgt.k === k ? 'on' : ''}">${t}${fgt.k === k ? (fgt.dir < 0 ? ' ▼' : ' ▲') : ''}</th>`;
+  const cell = v => v == null ? '<td class="mut">—</td>' : `<td class="${v >= 0 ? 'up' : 'down'}">${fmtPct(v)}</td>`;
+  const rkCell = r => r.rk == null ? '<td class="mut">—</td>' : `<td><span class="fgt-rk r${r.rk}" title="${r.rkE ? 'Tahmini (son 1 yıl oynaklığı)' : 'KAP risk değeri'}">${r.rk}/7${r.rkE ? '*' : ''}</span></td>`;
+  T.innerHTML = `<thead><tr class="fgt-g"><th colspan="4"></th><th colspan="7">TL getiri</th><th colspan="7" class="fgt-us">Dolar ($) getiri</th></tr><tr><th class="fgt-c">Kod</th><th>Ad</th>${th('rk', 'Risk')}<th>Stopaj</th>${FGT_P.map(([t], i) => th('tl' + i, t)).join('')}${FGT_P.map(([t], i) => th('us' + i, t)).join('')}</tr></thead><tbody>`
+    + (L.slice(0, fgt.n).map(r => `<tr data-fo="${esc(r.open)}"><td class="fgt-c"><b>${esc(r.c)}</b></td><td class="fgt-n" title="${esc(r.n)}">${esc(r.n)}</td>${rkCell(r)}<td>${esc(r.tx)}</td>${r.tl.map(cell).join('')}${r.us.map(cell).join('').replace(/<td class="/g, '<td class="fgt-u ')}</tr>`).join('') || '<tr><td colspan="18" class="note">Sonuç yok.</td></tr>') + '</tbody>';
+  // sıralama görünümü: sıra no, kod, risk göstergesi, seçili dönemin TL ve $ getirisi çubukla, altında tüm dönemler
+  if (fgt.v === 'r') {
+    const pi = fgt.k === 'rk' ? 4 : per, mx = Math.max(1, ...L.slice(0, fgt.n).map(r => Math.max(Math.abs(r.tl[pi] || 0), Math.abs(r.us[pi] || 0))));
+    const bar = (v, c) => v == null ? '<span class="fgt-v mut">—</span>' : `<span class="fgt-v ${v >= 0 ? 'up' : 'down'}"><b><small>${c === 'us' ? '$' : '₺'}</small> ${fmtPct(v)}</b><em class="${c}"><i style="width:${Math.min(100, Math.abs(v) / mx * 100).toFixed(1)}%"></i></em></span>`;
+    const meter = r => r.rk == null ? '<span class="fgt-m mut">Risk —</span>' : `<span class="fgt-m r${r.rk}" title="${r.rkE ? 'Tahmini risk (son 1 yıl oynaklığı)' : 'KAP risk değeri'}">${[1, 2, 3, 4, 5, 6, 7].map(k => `<i class="${k <= r.rk ? 'on' : ''}"></i>`).join('')}<b>${r.rk}/7${r.rkE ? '*' : ''}</b></span>`;
+    const mini = r => FGT_P.map(([t], i) => { const v = r.tl[i], u = r.us[i]; return `<span class="${i === pi ? 'on' : ''}"><small>${t}</small>${v == null ? '—' : `<b class="${v >= 0 ? 'up' : 'down'}">${fmtPct(v)}</b>`}${u == null ? '' : `<em class="${u >= 0 ? 'up' : 'down'}">$ ${fmtPct(u)}</em>`}</span>`; }).join('');
+    $('#fgtR').innerHTML = L.length ? L.slice(0, fgt.n).map((r, i) => `<div class="fgt-row" data-fo="${esc(r.open)}" tabindex="0" role="button"><span class="fgt-no">${i + 1}</span><span class="fgt-cd">${esc(r.c)}</span><span class="fgt-nm"><b>${esc(r.n)}</b><small>${esc(r.g || '')}${r.g ? ' · ' : ''}Stopaj ${esc(r.tx)}</small>${meter(r)}</span><span class="fgt-rt">${bar(r.tl[pi], 'tl')}${bar(r.us[pi], 'us')}</span><div class="fgt-mini">${mini(r)}</div></div>`).join('') : '<p class="note">Sonuç yok.</p>';
+  }
+  $('#fgtMore').hidden = L.length <= fgt.n;
+  const k0 = fgt.m === 'tefas' && all[0] ? all.reduce((a, r) => r.k > a ? r.k : a, '') : '';
+  $('#fgtN').textContent = (fgt.m === 'tefas' ? `${all.length} fon. Getiriler KAP aylık raporlarındaki ay sonu fiyatlarından hesaplanır (son rapor ayı: ${k0}). Emeklilik (BEFAS) fonları KAP’ta portföy raporu yayınlamadığı için listede yok. ` : fgt.m === 'byf' ? `${all.length} borsa fonu, günlük kapanışlarla. Stopaj fon adına göre tahminidir. ` : `${all.length} ETF, günlük kapanışlarla. Yurt dışı kazancı beyanname ile vergilendirilir. `) + 'Risk sütunundaki * işaretli değerler son 1 yıl oynaklığından tahmin edilmiştir. Geçmiş getiri gelecekteki getirinin göstergesi değildir; yatırım tavsiyesi değildir.';
+}
+async function fgtShow() { fgtRender(); const m = fgt.m; await fgtLoad(m).catch(e => console.error(e)); if (m === fgt.m) fgtRender(); }
+document.addEventListener('click', e => {
+  const m = e.target.closest('#fgtM [data-m]'); if (m) { fgt.m = m.dataset.m; fgt.n = 50; $('#fgtS').value = ''; $$('#fgtM button').forEach(b => b.classList.toggle('on', b === m)); fgtShow(); return; }
+  const fp = e.target.closest('#fgtP [data-fp]'); if (fp) { fgt.k = (fgt.k === 'rk' ? 'tl' : fgt.k.slice(0, 2)) + fp.dataset.fp; fgt.n = 50; fgtRender(); return; }
+  const fc = e.target.closest('#fgtC [data-c]'); if (fc) { fgt.k = fc.dataset.c + (fgt.k === 'rk' ? 4 : fgt.k.slice(2)); fgtRender(); return; }
+  if (e.target.closest('#fgtD')) { fgt.dir = -fgt.dir; fgtRender(); return; }
+  const fv = e.target.closest('#fgtV [data-v]'); if (fv) { fgt.v = fv.dataset.v; fgtRender(); return; }
+  const fr = e.target.closest('#fgtR [data-fo]'); if (fr) { openChart(fr.dataset.fo); return; }
+  const h = e.target.closest('#fgtT [data-fk]'); if (h) { const k = h.dataset.fk; fgt.dir = fgt.k === k ? -fgt.dir : -1; fgt.k = k; fgtRender(); return; }
+  if (e.target.closest('#fgtMore')) { fgt.n += 100; fgtRender(); return; }
+  const r = e.target.closest('#fgtT [data-fo]'); if (r) openChart(r.dataset.fo);
+});
+{
+  const el = $('#fon-getiri');
+  if (el) {
+    $('#fgtQ').addEventListener('input', () => { fgt.n = 50; fgtRender(); }); $('#fgtS').addEventListener('change', () => { fgt.n = 50; fgtRender(); });
+    if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); fgtShow(); } }, { rootMargin: '300px' }); io.observe(el); }
+  }
+}
 /* ======================= Radar: mum taraması ======================= */
 const RDR_S = { sq: ['Sıkışma', 'n'], br: ['Direnç kırdı', 'p'], bd: ['Destek kırdı', 'd'], tr: ['Dipte tuzak · dönüş', 'p'], vu: ['Hacim patlaması ▲', 'p'], vd: ['Hacim patlaması ▼', 'd'] };
 const rdr = { m: 'kr', t: '240', f: '', kr: {}, j: null, busy: false };

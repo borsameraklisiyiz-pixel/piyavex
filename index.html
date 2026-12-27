@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14dbb4ae">
+<link rel="stylesheet" href="css/style.css?v=e2a382ee">
 </head>
 <body>
 
@@ -68,7 +68,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-to="fon">Fonların Hisse Tercihleri</a><a href="#borsa" data-to="fon">Borsa Yatırım Fonları</a><a href="#bist-karsilastir" data-to="fon">Fon Karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-getiri" data-to="fon">Getiri Tablosu (TL ve $)</a><a href="#fon-hisse" data-to="fon">Fonların Hisse Tercihleri</a><a href="#borsa" data-to="fon">Borsa Yatırım Fonları</a><a href="#bist-karsilastir" data-to="fon">Fon Karşılaştır</a></div>
       </div>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Temettü <i aria-hidden="true">▾</i></button>
@@ -388,6 +388,27 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- FONLARIN HİSSE TERCİHLERİ -->
+<section class="band fgt" id="fon-getiri" data-area="fon etf">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Fon ve ETF Getiri Tablosu</h2>
+      <p>Bütün fonlar sırayla: dönemi seçin (1 ay – 5 yıl), TL ya da dolar bazında en çok veya en az kazandıranı görün. Her satırda TL ve $ getirisi yan yana.</p>
+    </div>
+    <div class="seg2" id="fgtM" role="tablist" aria-label="Liste"><button type="button" class="on" data-m="tefas">Yatırım fonları (TEFAS)</button><button type="button" data-m="byf">Borsa fonları (BYF)</button><button type="button" data-m="etf">ABD ETF’leri</button></div>
+    <div class="fgt-ctl">
+      <div class="fgt-per" id="fgtP" role="tablist" aria-label="Dönem"></div>
+      <div class="fgt-sw"><div class="seg2 sm" id="fgtC" aria-label="Para birimi"><button type="button" class="on" data-c="tl">₺ TL</button><button type="button" data-c="us">$ Dolar</button></div>
+      <button type="button" class="fgt-dir" id="fgtD" aria-label="Sıralama yönü">▼ En çok kazandıran</button>
+      <div class="seg2 sm" id="fgtV" aria-label="Görünüm"><button type="button" class="on" data-v="r">Sıralama</button><button type="button" data-v="t">Tablo</button></div></div>
+    </div>
+    <div class="fgt-bar"><input id="fgtQ" type="search" placeholder="Kod ya da ad ara" aria-label="Fon ara" autocomplete="off"><select id="fgtS" aria-label="Şemsiye"><option value="">Tüm türler</option></select></div>
+    <div class="fgt-rank" id="fgtR"><p class="note">Yükleniyor…</p></div>
+    <div class="tbl-wrap fgt-wrap" id="fgtW" hidden><table class="fgt-t" id="fgtT"></table></div>
+    <button type="button" class="btn ghost-d small" id="fgtMore" hidden>Daha fazla göster</button>
+    <p class="note" id="fgtN"></p>
+  </div>
+</section>
+
 <section class="band fh cz" id="fon-hisse" data-area="fon bist">
   <div class="wrap">
     <div class="sec-head">
@@ -1452,6 +1473,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d4af3f2f"></script>
+<script src="js/app.min.js?v=31a1d9c6"></script>
 </body>
 </html>

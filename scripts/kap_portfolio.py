@@ -653,7 +653,18 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
             continue
         k = max(raw)
         x = raw[k]
-        summ[c] = [k, x.get('v'), x.get('p'), x.get('r1'), x.get('ry'), x.get('r12')]
+        # getiri tablosu için geçmiş ay sonu fiyatları: 1, 3, 6 ay, yıl başı (önceki aralık), 1, 3, 5 yıl önce
+        y0, m0 = int(k[:4]), int(k[5:7])
+
+        def back(n):
+            t = y0 * 12 + m0 - 1 - n
+            return f'{t // 12}-{t % 12 + 1:02d}'
+
+        def px(mk):
+            v = (raw.get(mk) or {}).get('p')
+            return v if isinstance(v, (int, float)) and v > 0 else None
+        hist = [px(back(n)) for n in (1, 3, 6)] + [px(f'{y0 - 1}-12')] + [px(back(n)) for n in (12, 36, 60)]
+        summ[c] = [k, x.get('v'), x.get('p'), x.get('r1'), x.get('ry'), x.get('r12'), hist]
     (out / '_sum.json').write_text(json.dumps({'t': now_iso(), 'f': summ}, ensure_ascii=False, separators=(',', ':')))
     print(f'portföy raporu: {ok} işlendi, {err} hata, kalan {max(0, len(todo) - ok - err)}, özet {len(summ)} fon', file=sys.stderr)
     write_hold(out)
