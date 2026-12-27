@@ -339,7 +339,7 @@ $('#chQ').addEventListener('keydown', e => {
 $('#chSug').addEventListener('mousedown', e => { const li = e.target.closest('li[data-sym]'); if (li) { e.preventDefault(); chGo(li.dataset.sym); } });
 $('#chQ').addEventListener('blur', () => setTimeout(() => { $('#chSug').hidden = true; }, 150));
 { // ilk grafik: kayıtlı piyasa alanının ilk sekmesi
-  let a0 = null; try { a0 = localStorage.getItem('pvx-area'); } catch { /* yok */ }
+  const a0 = null;
   const c0 = { us: 'FOREXCOM:NSXUSD', etf: 'AMEX:SPY', fon: 'BIST:USDTRY', kripto: 'BINANCE:BTCUSDT' }[a0] || 'BIST:XU100';
   chart(c0); $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === c0));
 }
@@ -6703,7 +6703,7 @@ const AREA_LEAD = {
   kripto: 'Kripto paralar saniyesi saniyesine: fiyatlar, grafikler ve her alım-satımın canlı akışı.',
   forex: 'Forex: EUR/USD, GBP/USD, USD/JPY, Dolar/TL ve diğer pariteler; çapraz kurlar, ısı haritası ve grafikler.'
 };
-let area = (() => { let a = null; try { a = localStorage.getItem('pvx-area'); } catch { /* yok */ } return AREAS.includes(a) ? a : 'bist'; })();
+let area = 'bist'; // site her açılışta ana sayfadan başlar; kayıtlı alan kullanılmaz
 let tapeArea = '';
 const areaOf = el => (el.closest('[data-area]')?.dataset.area || '').split(/\s+/).filter(Boolean);
 const visibleIn = (el, a) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const d = n.dataset?.area; if (d && !d.split(/\s+/).includes(a)) return false; } return true; };

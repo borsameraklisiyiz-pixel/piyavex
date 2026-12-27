@@ -3075,3 +3075,7 @@ html[data-theme="dark"]{
 .f13-tbl td{white-space:nowrap}.f13-n{max-width:280px;overflow:hidden;text-overflow:ellipsis}
 .f13-pct{display:inline-flex;align-items:center;gap:6px}.f13-pct em{display:inline-block;width:40px;height:6px;border-radius:99px;background:#2962ff}
 .f13-st{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700}.f13-st.p{background:rgba(22,163,74,.13);color:var(--up)}.f13-st.d{background:rgba(229,72,77,.13);color:var(--down)}
+
+/* telefonda sayfa yana kaymasın */
+html,body{max-width:100%;overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
