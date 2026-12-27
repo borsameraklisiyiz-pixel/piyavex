@@ -3085,3 +3085,10 @@ html,body{max-width:100%;overflow-x:hidden}
 .b-co-w{width:100%;border-radius:12px;overflow:hidden}
 .b-co-w.f{height:760px}.b-co-w.p{height:520px}.b-co-w.t{height:460px}
 @media (max-width:600px){.b-co-w.f{height:820px}}
+
+/* hisse listesi görünüm sekmeleri her sekmede; telefonda tablo yana kaydırılabilir olduğunu belli etsin */
+@media (max-width:640px){
+  #bvViews{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #bvViews[hidden]{display:none}
+  #bvViews button{flex:0 0 auto}
+}

@@ -2689,6 +2689,13 @@ function bvCols() {
     return ['rank', 'name', 'px', ...extra, 'add'];
   }
   if (k === 'E') return bv.m === 'us' ? ['rank', 'name', 'px', 'per', 'aum', 'er', 'f1m', 'av', 'spark'] : ['rank', 'name', 'px', 'per', 'tv', 'vol', 'er', 'spark'];
+  // hisse listesi: seçili görünümün sütunları (Genel bakış varsayılan)
+  if (k === 'H' && bv.m !== 'kripto') {
+    const w = BV_VIEWS.find(x => x[0] === (bv.view || 'gen'));
+    const cols = (bv.view || 'gen') === 'gen' ? ['per', 'tv', 'vol', 'rv', 'cap', 'pe', 'eps', 'epsg', 'dy', 'sec', 'rec'] : bvViewCols(w);
+    const ex = cols.filter(c => c !== 'px' && c !== 'ch' && metHas(c)); ex.forEach(c => { if (c.startsWith('x_')) xNeed(c); });
+    return ['rank', 'name', 'px', ...ex, 'spark'];
+  }
   return ['rank', 'name', 'px', 'per', 'tv', 'vol', 'rv', 'cap', 'pe', 'sec', 'spark'];
 }
 // bu piyasada hiç verisi olmayan ölçüt gizlenir (ör. ABD'de EMA 8, BIST'te temettü süreklilik yılı)
@@ -2870,14 +2877,14 @@ function bvPreOn() {
 // tarama değişince sütunları da onunkine çevir (kullanıcı sütunla oynarsa onunki kalır)
 function preSync() {
   const on = bvPreOn(), id = on ? on[0] : null;
-  if (id !== bv.pre) { bv.pre = id; if (id) bv.pc = on[6] || null; }
+  if (id !== bv.pre) { bv.pre = id; if (id) bv.pc = bvViewPc() || on[6] || null; }
 }
 // verisi hiç gelmeyen ölçütlere dayalı taramalar gizlenir (ör. temettü süreklilik yılı)
 const preHas = p => { const rows = srcRows().filter(x => x.t === 'H'); return Object.keys(preF(p)).every(k => k === 'sec' || rows.some(x => bvVal(x, k) != null)); };
 const preLet = p => p[1].charAt(0).toLocaleUpperCase('tr');
 function bvPreset(id) {
   const p = BV_PRE.find(x => x[0] === id); if (!p) return;
-  bv.pre = id; bv.pc = p[6] || null;
+  bv.pre = id; bv.pc = bvViewPc() || p[6] || null;
   bv.f = Object.assign({ kind: 'H' }, preF(p)); if (p[3]) bv.cat = p[3]; bv.sort[skey()] = preS(p); bv.lim = 50; preClose(); renderBV();
   if (typeof p[5] === 'function' || (p[6] || []).some(c => c.startsWith('x_'))) xMeta().then(() => { if (bv.pre === id) { bv.sort[skey()] = preS(p); renderBV(); } });
 }
@@ -2975,11 +2982,14 @@ const BV_VIEWS = [
   ['q', 'Kalite skorları', ['x_piotroski_f_score_ttm', 'x_altman_z_score_ttm', 'roic', 'x_return_on_capital_employed', 'x_debt_to_asset', 'cr', 'qr']],
 ];
 bv.view = '';
+function bvViewPc() { const w = bv.view && bv.view !== 'gen' && BV_VIEWS.find(x => x[0] === bv.view); return w ? bvViewCols(w) : null; }
 function bvViewCols(v) { return v[2].filter(k => MET[k] && (!k.startsWith('x_') || xHas(k))); }
 function bvExtras(list) {
-  const on = bv.tab === 'S' && bv.f.kind === 'H' && bv.m !== 'kripto';
-  $('#bvViews').hidden = $('#bvChips').hidden = !on; if (!on) { $('#bvCharts').hidden = true; return; }
-  $('#bvViews').innerHTML = BV_VIEWS.map(v => `<button type="button" data-bvv="${v[0]}" class="${bv.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('');
+  // görünüm sekmeleri (Genel bakış, Değerleme, Temettü, Analist…) hisse listelerinin hepsinde; filtre çipleri ve grafikler tarayıcıda
+  const vOn = bv.f.kind === 'H' && bv.m !== 'kripto', on = vOn && bv.tab === 'S';
+  $('#bvViews').hidden = !vOn;
+  if (vOn) $('#bvViews').innerHTML = BV_VIEWS.map(v => `<button type="button" data-bvv="${v[0]}" class="${(bv.view || 'gen') === v[0] ? 'on' : ''}">${v[1]}</button>`).join('');
+  $('#bvChips').hidden = !on; if (!on) { $('#bvCharts').hidden = true; return; }
   const act = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v);
   const lab = (k, v) => { const m = MET[k.replace(/^cmp:/, '')]; let o = m && m.o; if (typeof o === 'function') o = o(bv.m); const hit = Array.isArray(o) && o.find(x => x[0] === v); return `${m ? m.l : k}: ${hit ? hit[1] : k === 'sec' ? v.split('|').map(x => SECTOR_TR[x] || x).join(', ') : v === 'xu' ? 'yukarı kesti' : v === 'xd' ? 'aşağı kesti' : String(v).replace(/1e\d+/g, '∞').replace(/(\d)-/, '$1 – ')}`; };
   $('#bvChips').innerHTML = `<span class="bvc-n"><b>${F[0].format(list.length)}</b> sonuç</span>${act.length ? `<span class="bvc-l">${act.length} filtre</span>` + act.map(([k, v]) => `<button type="button" class="bvc-x" data-bvx="${esc(k)}">${esc(lab(k, v))} <i>✕</i></button>`).join('') + '<button type="button" class="bvc-clr" data-bvx="*">Hepsini temizle</button>' : ''}<button type="button" class="bvc-ch${bv.charts ? ' on' : ''}" data-bvch="1">📊 Grafikler</button>`;
@@ -2999,7 +3009,7 @@ function bvChartsRender(list) {
 const fmtCapM = v => bv.m === 'bist' ? (v >= 1e6 ? F[2].format(v / 1e6) + ' tn ₺' : F[1].format(v / 1e3) + ' mr ₺') : fmtCap(v);
 document.addEventListener('click', e => {
   const v = e.target.closest('#bvViews [data-bvv]');
-  if (v) { const w = BV_VIEWS.find(x => x[0] === v.dataset.bvv); bv.view = w[0]; xMeta().then(() => { bv.pc = bvViewCols(w); renderBV(); }); bv.pc = bvViewCols(w); renderBV(); return; }
+  if (v) { const w = BV_VIEWS.find(x => x[0] === v.dataset.bvv); bv.view = w[0]; const pc = () => (w[0] === 'gen' ? null : bvViewCols(w)); xMeta().then(() => { bv.pc = pc(); renderBV(); }); bv.pc = pc(); renderBV(); return; }
   const x = e.target.closest('#bvChips [data-bvx]');
   if (x) { if (x.dataset.bvx === '*') bv.f = { kind: bv.f.kind }; else delete bv.f[x.dataset.bvx]; bv.pre = null; bv.lim = 50; renderBV(); return; }
   if (e.target.closest('#bvChips [data-bvch]')) { bv.charts = !bv.charts; renderBV(); }
