@@ -2846,3 +2846,4 @@ html[data-theme="dark"]{
 /* grafik üst yazısı: net yazı tipi, gölgesiz */
 .lw-leg,#tvChart .lw-leg,#bChart .lw-leg,.gw-pane .lw-leg{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;text-shadow:none!important;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;letter-spacing:0}
 .lw-leg b,.gw .lw-leg b{font-family:inherit!important;font-weight:600}
+.foot-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 0;font-size:13px}.foot-links a{color:inherit;opacity:.85;text-decoration:underline;text-underline-offset:3px}.foot-links a:hover{opacity:1}
