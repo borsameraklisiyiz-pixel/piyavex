@@ -451,15 +451,20 @@ binance('/api/v3/ticker/24hr').then(j => Array.isArray(j) && ingestBinance(j, fa
 
 async function coingecko(usePrices) {
   try {
-    const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=7d,30d,1y');
-    if (!r.ok) return;
-    const j = await r.json();
+    let j = [];
+    for (let pg = 1; pg <= 4; pg++) {
+      if (pg > 1) await new Promise(ok => setTimeout(ok, 2500));
+      let r = null; try { r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}&price_change_percentage=7d,30d,1y`); } catch { r = null; }
+      if (!r || !r.ok) { if (pg === 1) return; break; }
+      const part = await r.json(); if (!Array.isArray(part) || !part.length) break;
+      j = j.concat(part);
+    }
     const prevBTC = prices.BTC?.p, seen = new Set();
     j.forEach((c, i) => {
       const s = String(c.symbol || '').toUpperCase();
       if (!s || seen.has(s)) return;
       seen.add(s);
-      cgMeta[s] = { name: c.name, rank: c.market_cap_rank || i + 1, img: /^https:\/\//.test(c.image || '') ? c.image : '', cap: c.market_cap || null, p7: c.price_change_percentage_7d_in_currency ?? null, p30: c.price_change_percentage_30d_in_currency ?? null, p1y: c.price_change_percentage_1y_in_currency ?? null, athd: c.ath_change_percentage ?? null };
+      cgMeta[s] = { cp: c.current_price || null, cc: c.price_change_percentage_24h ?? null, cv: c.total_volume || null, ch: c.high_24h || null, cl: c.low_24h || null, name: c.name, rank: c.market_cap_rank || i + 1, img: /^https:\/\//.test(c.image || '') ? c.image : '', cap: c.market_cap || null, p7: c.price_change_percentage_7d_in_currency ?? null, p30: c.price_change_percentage_30d_in_currency ?? null, p1y: c.price_change_percentage_1y_in_currency ?? null, athd: c.ath_change_percentage ?? null };
       const cur = prices[s];
       if (usePrices && c.current_price && !(cur && cur.src !== 'CoinGecko' && Date.now() - cur.at < 60000)) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume, src: 'CoinGecko', at: Date.now() };
     });
@@ -2476,10 +2481,14 @@ let crC = null, crT = 0;
 function cRows() {
   if (crC && Date.now() - crT < 5000) return crC;
   const out = [];
-  for (const s of Object.keys(prices)) {
-    const r = rankOf(s); if (r > 500) continue;
-    const q = prices[s], g = cgMeta[s] || {};
-    if (!q || !q.p) continue;
+  const STB = new Set(['USDT', 'USDC', 'FDUSD', 'TUSD', 'DAI', 'USDP', 'BUSD', 'USDE', 'USDS', 'PYUSD', 'USD1', 'EUR', 'EURI', 'AEUR', 'TRY', 'BRL', 'USDD', 'RLUSD', 'GUSD', 'FRAX', 'LUSD', 'USDB', 'USDX', 'BFUSD', 'XUSD', 'USDF', 'USD0', 'SUSDE', 'SUSDS']);
+  const keys = new Set(Object.keys(prices)); for (const k in cgMeta) if (cgMeta[k].cp) keys.add(k);
+  for (const s of keys) {
+    if (STB.has(s) || /^(UP|DOWN|BULL|BEAR)$|(UP|DOWN)$/.test(s) && s.length > 4 && !cgMeta[s]) continue;
+    const r = rankOf(s), g = cgMeta[s] || {};
+    let q = prices[s];
+    if (!q || !q.p) { if (!g.cp) continue; q = { p: g.cp, c: g.cc || 0, q: g.cv, h: g.ch, l: g.cl }; }
+    if (r >= 1e6 && !(q.q > 2e4)) continue;
     out.push({ m: 'kripto', t: 'H', s, n: coinName(s), p: q.p, c: q.c, qv: q.q || null, cap: g.cap ? g.cap / 1e6 : null, crk: r < 1e6 ? r : null,
       p7: g.p7 ?? null, p30: g.p30 ?? null, p1y: g.p1y ?? null, athd: g.athd ?? null, hl: q.h && q.l ? (q.h / q.l - 1) * 100 : null });
   }
@@ -2487,34 +2496,39 @@ function cRows() {
 }
 /* ---- Coin sepetleri: tema bazlı eşit ağırlıklı gruplar ---- */
 const BSK = [
-  ['L1', 'Layer 1 liderleri', 'Kendi blokzinciri olan büyük ağlar', ['BTC', 'ETH', 'SOL', 'BNB', 'AVAX', 'SUI', 'ADA', 'TRX', 'TON']],
-  ['AI', 'Yapay zeka', 'Yapay zeka ve veri ağları', ['NEAR', 'FET', 'RENDER', 'TAO', 'ICP', 'GRT', 'WLD']],
-  ['DeFi', 'DeFi', 'Merkeziyetsiz borsa, borç verme ve türev protokolleri', ['UNI', 'AAVE', 'HYPE', 'INJ', 'LINK', 'PENDLE', 'ENA']],
-  ['MEME', 'Meme coinler', 'Topluluk ve mizah coinleri; çok oynak', ['DOGE', 'SHIB', 'PEPE', 'WIF', 'BONK', 'FLOKI', 'TRUMP']],
-  ['L2', 'Layer 2', 'Ethereum üzerinde hız ve ölçek ağları', ['ARB', 'OP', 'POL', 'STRK', 'IMX', 'MNT']],
-  ['RWA', 'Gerçek varlık ve altın', 'Tokenleştirilmiş altın ve gerçek dünya varlıkları', ['ONDO', 'PAXG', 'XAUT', 'OM']]
-];
-var bsk = { p: 'c' };
+  ['L1', 'Layer 1 liderleri', 'Kendi blokzinciri olan büyük ağlar', ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'ADA', 'TRX', 'AVAX', 'SUI', 'TON', 'DOT', 'NEAR', 'APT', 'ATOM', 'ALGO', 'HBAR', 'XLM', 'LTC', 'BCH', 'ETC', 'SEI', 'KAS', 'EGLD', 'XTZ', 'FTM', 'S']],
+  ['AI', 'Yapay zeka', 'Yapay zeka, veri ve hesaplama ağları', ['FET', 'RENDER', 'TAO', 'NEAR', 'ICP', 'GRT', 'WLD', 'VIRTUAL', 'AKT', 'ARKM', 'IO', 'AIOZ', 'OCEAN', 'AGIX', 'AI16Z', 'PHB', 'NMR', 'CTXC', 'GLM', 'THETA', 'KAITO', 'COOKIE']],
+  ['DeFi', 'DeFi', 'Merkeziyetsiz borsa, borç verme ve türev protokolleri', ['UNI', 'AAVE', 'LINK', 'HYPE', 'MKR', 'INJ', 'PENDLE', 'ENA', 'LDO', 'CRV', 'COMP', 'SNX', 'SUSHI', 'CAKE', 'DYDX', 'JUP', 'RUNE', '1INCH', 'GMX', 'RAY', 'MORPHO', 'ETHFI', 'JTO', 'AERO', 'BAL', 'YFI']],
+  ['MEME', 'Meme coinler', 'Topluluk ve mizah kökenli coinler', ['DOGE', 'SHIB', 'PEPE', 'WIF', 'BONK', 'FLOKI', 'TRUMP', 'FARTCOIN', 'POPCAT', 'BRETT', 'MEW', 'BOME', 'NEIRO', 'PNUT', 'TURBO', 'MOG', 'PENGU', 'SPX', 'DOGS', 'MEME', 'BABYDOGE', 'PEOPLE', '1000SATS', 'ACT', 'GOAT']],
+  ['L2', 'Layer 2 ve ölçekleme', 'Ethereum ve Bitcoin üzerinde çalışan hızlı ağlar', ['ARB', 'OP', 'POL', 'STRK', 'IMX', 'MNT', 'ZK', 'METIS', 'STX', 'BLAST', 'MANTA', 'SKL', 'LRC', 'CELO', 'ZRO', 'TAIKO', 'SCR', 'BOBA', 'CTSI']],
+  ['GAME', 'Oyun ve metaverse', 'Blokzincir oyunları ve sanal dünyalar', ['IMX', 'SAND', 'MANA', 'AXS', 'GALA', 'BEAM', 'APE', 'ILV', 'ENJ', 'PIXEL', 'YGG', 'RON', 'NOT', 'MAGIC', 'SUPER', 'PRIME', 'ALICE', 'GMT', 'BIGTIME', 'XAI', 'PORTAL']],
+  ['RWA', 'Gerçek varlık ve altın', 'Altın, tahvil ve gerçek varlıkları blokzincire taşıyan projeler', ['ONDO', 'PAXG', 'XAUT', 'OM', 'LINK', 'PLUME', 'CFG', 'POLYX', 'TRU', 'SYRUP', 'RSR', 'GFI', 'MPL', 'CPOOL', 'DUSK', 'LTO']],
+  ['INFRA', 'Altyapı, depolama ve oracle', 'Veri, depolama, oracle ve ağ altyapısı', ['LINK', 'FIL', 'AR', 'PYTH', 'BAND', 'API3', 'STORJ', 'HNT', 'IOTX', 'QNT', 'TRB', 'FLUX', 'ANKR', 'W', 'TIA', 'EIGEN', 'JASMY', 'IOTA', 'VET']],
+  ['CEX', 'Borsa tokenları', 'Kripto borsalarının kendi tokenları', ['BNB', 'OKB', 'CRO', 'LEO', 'KCS', 'GT', 'BGB', 'MX', 'HT', 'WOO']],
+  ['PRIV', 'Gizlilik coinleri', 'İşlemleri gizli tutmaya odaklanan ağlar', ['XMR', 'ZEC', 'DASH', 'ROSE', 'SCRT', 'ZEN', 'DCR', 'ARRR', 'BEAM', 'FIRO']] ];
+var bsk = { p: 'c', open: new Set() };
+const bskHas = s => (prices[s] && prices[s].p) || (cgMeta[s] && cgMeta[s].cp);
 function bskRender() {
   const box = $('#bskG'); if (!box) return;
-  const P = bsk.p, val = s => P === 'c' ? (prices[s] && prices[s].c) : (cgMeta[s] && cgMeta[s][P]);
+  const P = bsk.p, val = s => P === 'c' ? (prices[s] && prices[s].p ? prices[s].c : cgMeta[s] && cgMeta[s].cc) : (cgMeta[s] && cgMeta[s][P]);
   const html = BSK.map(([tag, name, sub, L]) => {
-    const C = L.filter(s => prices[s] && prices[s].p);
+    const C = L.filter(bskHas), op = bsk.open.has(tag), N = 10;
     if (C.length < 2) return '';
     const v = C.map(val).filter(x => x != null && isFinite(x)), avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     const srt = C.slice().sort((a, b) => (val(b) ?? -1e9) - (val(a) ?? -1e9)), mx = Math.max(...v.map(Math.abs), 1);
     const up = v.filter(x => x > 0).length;
     return `<div class="bsk-c ${avg == null ? '' : avg >= 0 ? 'up' : 'dn'}">
       <div class="bsk-h"><span class="bsk-t">${tag}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bsk-a">${avg == null ? '—' : pctSpan(avg)}</span></div>
-      <div class="bsk-l">${srt.map(s => { const x = val(s); return `<button type="button" class="bsk-r" data-bsk="${s}">${logo(s, true, 'sm')}<b>${esc(s)}</b><i style="--w:${x == null ? 0 : (Math.abs(x) / mx * 50).toFixed(1)}%" class="${x >= 0 ? 'p' : 'n'}"></i>${x == null ? '<span class="mute">—</span>' : pctSpan(x)}</button>`; }).join('')}</div>
+      <div class="bsk-l">${(op ? srt : srt.slice(0, N)).map(s => { const x = val(s); return `<button type="button" class="bsk-r" data-bsk="${s}">${logo(s, true, 'sm')}<b>${esc(s)}</b><i style="--w:${x == null ? 0 : (Math.abs(x) / mx * 50).toFixed(1)}%" class="${x >= 0 ? 'p' : 'n'}"></i>${x == null ? '<span class="mute">—</span>' : pctSpan(x)}</button>`; }).join('')}${srt.length > N ? `<button type="button" class="bsk-more" data-bskmore="${tag}">${op ? 'Daha az göster' : `Tümünü göster (${srt.length} coin)`}</button>` : ''}</div>
       <div class="bsk-f"><small>${up}/${v.length} coin artıda</small><button type="button" class="bsk-fav" data-bskfav="${tag}">☆ Favorilere ekle</button></div></div>`;
   }).join('');
   box.innerHTML = html || '<p class="note">Coin verileri yükleniyor…</p>';
 }
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-bsk]'); if (r) { openChart('BINANCE:' + r.dataset.bsk + 'USDT'); return; }
+  const mo = e.target.closest('[data-bskmore]'); if (mo) { const t = mo.dataset.bskmore; bsk.open.has(t) ? bsk.open.delete(t) : bsk.open.add(t); bskRender(); return; }
   const f = e.target.closest('[data-bskfav]');
-  if (f) { const g = BSK.find(b => b[0] === f.dataset.bskfav); g[3].filter(s => prices[s]).forEach(s => { if (!favs.includes('c:' + s)) favToggle('c:' + s); }); f.textContent = '★ Favorilere eklendi'; return; }
+  if (f) { const g = BSK.find(b => b[0] === f.dataset.bskfav); g[3].filter(bskHas).forEach(s => { if (!favs.includes('c:' + s)) favToggle('c:' + s); }); f.textContent = '★ Favorilere eklendi'; return; }
   const b = e.target.closest('#bskPer [data-p]'); if (b) { bsk.p = b.dataset.p; $$('#bskPer button').forEach(x => x.classList.toggle('on', x === b)); bskRender(); }
 });
 setInterval(() => { const sec = $('#coin-sepetleri'); if (sec && sec.offsetParent !== null) bskRender(); }, 5000);
@@ -6769,6 +6783,7 @@ const AREA_TXT = {
     bist: 'Borsa İstanbul hisseleri, endeksleri ve borsa yatırım fonları: fiyat, değişim, işlem hacmi, piyasa değeri, getiriler, F/K, PD/DD ve diğer temel göstergeler.',
     us: 'ABD hisseleri: fiyat, değişim, işlem hacmi, piyasa değeri, getiriler, F/K ve diğer temel göstergeler.',
     etf: 'ABD’de işlem gören ETF’ler: fiyat, değişim, işlem hacmi, fon büyüklüğü, gider oranı, para girişleri ve getiriler. Satıra tıklayın, ETF’in içindeki şirketler açılsın.',
+    kripto: 'Kripto paralar: canlı fiyat, 24 saatlik değişim, işlem hacmi, piyasa değeri ve 7 gün, 30 gün, 1 yıllık getiriler. Satıra tıklayın, grafiği açılsın.',
     fon: 'Borsa İstanbul’da işlem gören borsa yatırım fonları (BYF): fiyat, değişim, işlem hacmi, fon büyüklüğü, gider oranı ve getiriler. Banka fonları (TEFAS) için tablodaki kutuyu kullanın.'
   }
 };
