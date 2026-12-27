@@ -2993,3 +2993,22 @@ html[data-theme="dark"]{
 .tfu-p i{font-style:normal;font-size:9px}.tfu-p.up{color:var(--up)}.tfu-p.down{color:var(--down)}
 .tf-table .tfu-g th{position:static}
 @media (max-width:640px){.tf-table .tf-n{max-width:150px;font-size:13px}}
+
+/* tarayıcı görünüm sekmeleri, filtre etiketleri, grafikler */
+.bv-views{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line,#e5e7eb);margin:10px 0 0;scrollbar-width:none}
+.bv-views::-webkit-scrollbar{display:none}
+.bv-views button{border:0;background:none;padding:10px 14px;font:600 13.5px Inter,system-ui,sans-serif;color:var(--mute,#6b7280);white-space:nowrap;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.bv-views button:hover{color:var(--ink)}.bv-views button.on{color:var(--ink);border-bottom-color:var(--acc,#2962ff)}
+.bv-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.bvc-n{font:500 14px Inter,system-ui,sans-serif;color:var(--mute,#6b7280);margin-right:6px}.bvc-n b{font-size:20px;color:var(--ink);font-weight:800;margin-right:3px}
+.bvc-l{font-size:12.5px;color:var(--mute,#6b7280)}
+.bvc-x,.bvc-clr,.bvc-ch{border:1px solid var(--line,#e2e5ea);background:var(--card,#fff);color:var(--ink);border-radius:9px;padding:5px 10px;font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.bvc-x i{font-style:normal;opacity:.55;margin-left:3px}.bvc-clr{border-style:dashed;color:var(--mute,#6b7280)}
+.bvc-ch{margin-left:auto;font-weight:600}.bvc-ch.on{background:var(--ink);color:var(--card,#fff);border-color:var(--ink)}
+.bv-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:0 0 12px}
+.bvg{border:1px solid var(--line,#e7e9ee);border-radius:14px;padding:12px 14px;background:var(--card,#fff)}
+.bvg h4{margin:0 0 8px;font:700 13px Inter,system-ui,sans-serif}
+.bvg-r{display:grid;grid-template-columns:minmax(0,108px) 1fr auto;gap:8px;align-items:center;font:500 12px Inter,system-ui,sans-serif;margin:5px 0}
+.bvg-r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute,#6b7280)}
+.bvg-r em{height:8px;border-radius:99px;background:var(--bg2,#f1f3f6);overflow:hidden}.bvg-r em i{display:block;height:100%;border-radius:99px;background:var(--acc,#2962ff)}
+.bvg-r b{font-variant-numeric:tabular-nums;font-weight:700;min-width:28px;text-align:right}

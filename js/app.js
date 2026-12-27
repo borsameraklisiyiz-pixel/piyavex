@@ -963,7 +963,7 @@ const paintMarket = () => {
 paintMarket(); setInterval(paintMarket, 30000);
 
 /* ---------- tüm ABD hisseleri ve ETF'ler ---------- */
-const SECTOR_TR = { Technology: 'Teknoloji', 'Health Care': 'Sağlık', Finance: 'Finans', 'Consumer Discretionary': 'Tüketici ürünleri', Industrials: 'Sanayi', Energy: 'Enerji', 'Real Estate': 'Gayrimenkul', Utilities: 'Kamu hizmetleri', 'Basic Materials': 'Temel malzemeler', Telecommunications: 'Telekom', 'Consumer Staples': 'Temel tüketim', Miscellaneous: 'Diğer' };
+const SECTOR_TR = { Technology: 'Teknoloji', 'Health Care': 'Sağlık', Finance: 'Finans', 'Consumer Discretionary': 'Tüketici ürünleri', Industrials: 'Sanayi', Energy: 'Enerji', 'Real Estate': 'Gayrimenkul', Utilities: 'Kamu hizmetleri', 'Basic Materials': 'Temel malzemeler', Telecommunications: 'Telekom', 'Consumer Staples': 'Temel tüketim', Miscellaneous: 'Diğer', 'Process Industries': 'Proses sanayi', 'Producer Manufacturing': 'İmalat', 'Consumer Non-Durables': 'Dayanıksız tüketim', 'Non-Energy Minerals': 'Madencilik ve metal', 'Consumer Services': 'Tüketici hizmetleri', 'Consumer Durables': 'Dayanıklı tüketim', 'Electronic Technology': 'Elektronik teknoloji', 'Technology Services': 'Teknoloji hizmetleri', 'Health Technology': 'Sağlık teknolojisi', 'Health Services': 'Sağlık hizmetleri', 'Retail Trade': 'Perakende', Transportation: 'Ulaştırma', 'Energy Minerals': 'Enerji', 'Distribution Services': 'Dağıtım', 'Industrial Services': 'Sanayi hizmetleri', 'Commercial Services': 'Ticari hizmetler', Communications: 'İletişim' };
 const POP_ETF = ['SPY', 'QQQ', 'VOO', 'IVV', 'VTI', 'TQQQ', 'SQQQ', 'SOXL', 'SMH', 'IWM', 'DIA', 'SCHD', 'JEPI', 'JEPQ', 'XLK', 'XLF', 'XLE', 'VUG', 'VGT', 'ARKK', 'GLD', 'SLV', 'TLT', 'HYG', 'EEM', 'VEA', 'VWO', 'IBIT', 'FBTC', 'ETHA', 'BITO', 'GBTC', 'SOXX', 'KWEB', 'UVXY'];
 const us = { data: [], bySym: new Map(), type: '', sector: '', limit: 30, sel: null };
 const tvSym = r => (r[2] && r[2] !== 'CBOE' ? r[2] + ':' : '') + r[0];
@@ -2960,6 +2960,50 @@ function renderTabs() {
   $$('#bvPer button').forEach(b => b.classList.toggle('on', b.dataset.p === bv.per));
   $('#bvPerBox').hidden = bv.tab === 'X';
 }
+/* tarayıcı: tek dokunuşla sütun görünümleri, etkin filtre etiketleri, sonuç grafikleri */
+const BV_VIEWS = [
+  ['gen', 'Genel bakış', ['cap', 'pe', 'dy', 'vol', 'rv', 'sec', 'x_country']],
+  ['deg', 'Değerleme', ['pe', 'x_price_earnings_forward_fy', 'peg', 'pb', 'ps', 'x_price_sales_forward_fy', 'pfcf', 'evebitda', 'cap']],
+  ['fin', 'Finansal', ['rev', 'revg', 'ni', 'nig', 'eps', 'epsg', 'ebitda', 'fcf', 'assets', 'debt', 'ndebt']],
+  ['kar', 'Kârlılık', ['gm', 'om', 'nm', 'ptm', 'fcfm', 'roe', 'roa', 'roic', 'x_ebitda_margin_ttm']],
+  ['sah', 'Sahiplik', ['x_total_shares_outstanding', 'x_float_shares_outstanding', 'float', 'x_number_of_shareholders', 'emp', 'cap']],
+  ['per', 'Performans', ['per', 'p1y', 'x_perf_10y', 'h52d', 'l52d', 'vola', 'beta']],
+  ['tek', 'Teknik', ['rsi', 'ta', 'd50', 'd200', 'x_macd_macd', 'x_adx', 'x_atrp', 'x_stoch_k', 'x_cci20', 'rv']],
+  ['ev', 'FD ölçümleri', ['x_enterprise_value_current', 'evebitda', 'x_enterprise_value_to_revenue_ttm', 'x_enterprise_value_to_ebit_ttm', 'nde', 'de']],
+  ['tem', 'Temettü', ['dy', 'dps', 'payout', 'dgy', 'dpy', 'dpsg']],
+  ['an', 'Analist', ['rec', 'tgt', 'up', 'x_price_target_high', 'x_price_target_low', 'x_earnings_release_next_date']],
+  ['q', 'Kalite skorları', ['x_piotroski_f_score_ttm', 'x_altman_z_score_ttm', 'roic', 'x_return_on_capital_employed', 'x_debt_to_asset', 'cr', 'qr']],
+];
+bv.view = '';
+function bvViewCols(v) { return v[2].filter(k => MET[k] && (!k.startsWith('x_') || xHas(k))); }
+function bvExtras(list) {
+  const on = bv.tab === 'S' && bv.f.kind === 'H' && bv.m !== 'kripto';
+  $('#bvViews').hidden = $('#bvChips').hidden = !on; if (!on) { $('#bvCharts').hidden = true; return; }
+  $('#bvViews').innerHTML = BV_VIEWS.map(v => `<button type="button" data-bvv="${v[0]}" class="${bv.view === v[0] ? 'on' : ''}">${v[1]}</button>`).join('');
+  const act = Object.entries(bv.f).filter(([k, v]) => k !== 'kind' && v);
+  const lab = (k, v) => { const m = MET[k.replace(/^cmp:/, '')]; let o = m && m.o; if (typeof o === 'function') o = o(bv.m); const hit = Array.isArray(o) && o.find(x => x[0] === v); return `${m ? m.l : k}: ${hit ? hit[1] : k === 'sec' ? v.split('|').map(x => SECTOR_TR[x] || x).join(', ') : v === 'xu' ? 'yukarı kesti' : v === 'xd' ? 'aşağı kesti' : String(v).replace(/1e\d+/g, '∞').replace(/(\d)-/, '$1 – ')}`; };
+  $('#bvChips').innerHTML = `<span class="bvc-n"><b>${F[0].format(list.length)}</b> sonuç</span>${act.length ? `<span class="bvc-l">${act.length} filtre</span>` + act.map(([k, v]) => `<button type="button" class="bvc-x" data-bvx="${esc(k)}">${esc(lab(k, v))} <i>✕</i></button>`).join('') + '<button type="button" class="bvc-clr" data-bvx="*">Hepsini temizle</button>' : ''}<button type="button" class="bvc-ch${bv.charts ? ' on' : ''}" data-bvch="1">📊 Grafikler</button>`;
+  $('#bvCharts').hidden = !bv.charts; if (bv.charts) bvChartsRender(list);
+}
+function bvChartsRender(list) {
+  const bars = (title, rows, fmt) => { const mx = Math.max(1, ...rows.map(r => r[1])); return `<div class="bvg"><h4>${title}</h4>${rows.map(r => `<div class="bvg-r"><span>${esc(r[0])}</span><em><i style="width:${(r[1] / mx * 100).toFixed(1)}%;${r[2] ? 'background:' + r[2] : ''}"></i></em><b>${fmt ? fmt(r[1]) : F[0].format(r[1])}</b></div>`).join('')}</div>`; };
+  const sec = {}; list.forEach(x => { if (x.sec) sec[x.sec] = (sec[x.sec] || 0) + 1; });
+  const secR = Object.entries(sec).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => [SECTOR_TR[k] || k, n]);
+  const bucket = (k, B) => { const c = B.map(b => [b[0], 0, b[3]]); list.forEach(x => { const v = bvVal(x, k); if (v == null || !isFinite(v)) return; const i = B.findIndex(b => v >= b[1] && v < b[2]); if (i >= 0) c[i][1]++; }); return c; };
+  const pe = bucket('pe', [['Zararda', -1e18, 0, '#e5484d'], ['0–10', 0, 10, '#16a34a'], ['10–15', 10, 15, '#22c55e'], ['15–20', 15, 20, '#84cc16'], ['20–30', 20, 30, '#f59e0b'], ['30–50', 30, 50, '#f97316'], ['50+', 50, 1e18, '#ef4444']]);
+  const ch = bucket('ch', [['−%5 altı', -1e9, -5, '#dc2626'], ['−%5 / −%2', -5, -2, '#ef4444'], ['−%2 / 0', -2, 0, '#fca5a5'], ['0 / +%2', 0, 2, '#86efac'], ['+%2 / +%5', 2, 5, '#22c55e'], ['+%5 üstü', 5, 1e9, '#15803d']]);
+  const capT = {}; list.forEach(x => { if (x.sec && x.cap) capT[x.sec] = (capT[x.sec] || 0) + x.cap; });
+  const capR = Object.entries(capT).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => [SECTOR_TR[k] || k, v]);
+  $('#bvCharts').innerHTML = bars('Sektöre göre şirket sayısı', secR) + bars('F/K dağılımı', pe) + bars('Bugünkü değişim dağılımı', ch) + (capR.length ? bars('Sektöre göre piyasa değeri', capR, fmtCapM) : '');
+}
+const fmtCapM = v => bv.m === 'bist' ? (v >= 1e6 ? F[2].format(v / 1e6) + ' tn ₺' : F[1].format(v / 1e3) + ' mr ₺') : fmtCap(v);
+document.addEventListener('click', e => {
+  const v = e.target.closest('#bvViews [data-bvv]');
+  if (v) { const w = BV_VIEWS.find(x => x[0] === v.dataset.bvv); bv.view = w[0]; xMeta().then(() => { bv.pc = bvViewCols(w); renderBV(); }); bv.pc = bvViewCols(w); renderBV(); return; }
+  const x = e.target.closest('#bvChips [data-bvx]');
+  if (x) { if (x.dataset.bvx === '*') bv.f = { kind: bv.f.kind }; else delete bv.f[x.dataset.bvx]; bv.pre = null; bv.lim = 50; renderBV(); return; }
+  if (e.target.closest('#bvChips [data-bvch]')) { bv.charts = !bv.charts; renderBV(); }
+});
 function renderBV() {
   renderTabs(); bvThRender();
   $('#scrBar').hidden = bv.tab !== 'S';
@@ -2978,6 +3022,7 @@ function renderBV() {
     `<tr><td colspan="${cols.length}" class="note">Bu filtrelere uyan ${noun} yok.</td></tr>`;
   $('#bvMore').hidden = list.length <= bv.lim;
   $('#bvCount').textContent = `${F[0].format(list.length)} ${noun}`;
+  try { bvExtras(list); } catch (e) { console.error(e); }
   if (bv.tab === 'S' && !$('#colSheet').hidden) colRender();
 }
 function bvMeta() {
