@@ -7339,6 +7339,8 @@ const HUB = [
   ['fon-hisse', '🧺', 'Fonların hisse tercihleri', 'Fonların en çok tuttuğu, aldığı ve sattığı hisseler'],
   ['ekonomik-takvim', '📅', 'Ekonomik takvim', 'Faiz kararları, enflasyon ve önemli veriler'],
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
+  ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
+  ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
   ['kredi', '🏦', 'Kredi hesaplama', 'Aylık taksit, toplam geri ödeme, KKDF ve BSMV dahil ödeme planı'],
@@ -7621,6 +7623,81 @@ document.addEventListener('click', e => {
   if (el) {
     $('#fgtQ').addEventListener('input', () => { fgt.n = 50; fgtRender(); }); $('#fgtS').addEventListener('change', () => { fgt.n = 50; fgtRender(); });
     if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); fgtShow(); } }, { rootMargin: '300px' }); io.observe(el); }
+  }
+}
+/* ======================= Sektörler, endüstriler, rotasyon ======================= */
+const SEK_P = [['G', 'Günlük'], ['1H', '1 hafta'], ['1A', '1 ay'], ['3A', '3 ay'], ['6A', '6 ay'], ['YB', 'Yılbaşı'], ['1Y', '1 yıl']];
+const sek = { m: 'us', v: 's', p: '1A', open: '' };
+const sekRows = () => ((sek.m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.cap > 0);
+const sekCap = v => sek.m === 'bist' ? (v >= 1e6 ? F[2].format(v / 1e6) + ' tn ₺' : F[1].format(v / 1e3) + ' mr ₺') : fmtCap(v);
+function sekGroups(key, p) {
+  const G = {};
+  sekRows().forEach(x => { const g = key(x); if (!g) return; const r = rowPer(x, p); const o = G[g] || (G[g] = { g, n: 0, cap: 0, w: 0, ws: 0, up: 0, k: 0, L: [] }); o.n++; o.cap += x.cap; o.L.push(x); if (r != null && isFinite(r)) { o.w += x.cap; o.ws += x.cap * r; o.k++; if (r > 0) o.up++; } });
+  return Object.values(G).map(o => ({ ...o, r: o.w ? o.ws / o.w : null, br: o.k ? o.up / o.k * 100 : null }));
+}
+let sekInd = {};
+function sekRender() {
+  const box = $('#sekL'); if (!box) return;
+  $('#sekP').hidden = sek.v === 'r';
+  $('#sekP').innerHTML = SEK_P.map(([k, t]) => `<button type="button" data-sp="${k}" class="${sek.p === k ? 'on' : ''}">${t}</button>`).join('');
+  if (!sekRows().length) { box.innerHTML = '<p class="note">Piyasa verisi yükleniyor…</p>'; return; }
+  if (sek.v === 'r') return sekRot(box);
+  const key = sek.v === 's' ? (x => secTr(x)) : (x => (sekInd[sek.m] || {})[x.s]);
+  if (sek.v === 'i' && !sekInd[sek.m]) { box.innerHTML = '<p class="note">Endüstri listesi yükleniyor…</p>'; liveGet(`x/${sek.m}/x_industry.json`, 36e5).then(j => { sekInd[sek.m] = j || {}; sekRender(); }).catch(() => { sekInd[sek.m] = {}; sekRender(); }); return; }
+  const L = sekGroups(key, sek.p).filter(o => o.n >= (sek.v === 'i' ? 2 : 1)).sort((a, b) => (b.r ?? -1e9) - (a.r ?? -1e9)), mx = Math.max(1, ...L.map(o => Math.abs(o.r || 0)));
+  box.innerHTML = L.length ? `<div class="sek-l">${L.map((o, i) => { const top = o.L.slice().sort((a, b) => b.cap - a.cap).slice(0, 6); const op = sek.open === o.g;
+    return `<div class="sek-r${op ? ' op' : ''}"><button type="button" class="sek-h" data-sg="${esc(o.g)}"><span class="sek-no">${i + 1}</span><span class="sek-n"><b>${esc(o.g)}</b><small>${o.n} şirket · ${sekCap(o.cap)}</small></span><span class="sek-b"><em><i class="${(o.r || 0) >= 0 ? 'up' : 'down'}" style="width:${(Math.abs(o.r || 0) / mx * 50).toFixed(1)}%;${(o.r || 0) >= 0 ? 'left:50%' : 'right:50%'}"></i></em></span><span class="sek-v ${(o.r || 0) >= 0 ? 'up' : 'down'}">${o.r == null ? '—' : fmtPct(o.r)}</span><span class="sek-br" title="Bu dönemde yükselen hisse oranı">${o.br == null ? '' : `<i style="width:${o.br.toFixed(0)}%"></i><small>%${F[0].format(o.br)} yükselen</small>`}</span></button>${op ? `<div class="sek-top5">${top.map(x => { const r = rowPer(x, sek.p); return `<button type="button" data-sch="${esc(sek.m === 'bist' ? 'BIST:' + x.s : x.s)}"><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n || ''))}</small><span class="${(r || 0) >= 0 ? 'up' : 'down'}">${r == null ? '—' : fmtPct(r)}</span></button>`; }).join('')}</div>` : ''}</div>`; }).join('')}</div>` : '<p class="note">Bu piyasada sektör bilgisi yok.</p>';
+}
+function sekRot(box) {
+  const a = sekGroups(x => secTr(x), '3A'), b = sekGroups(x => secTr(x), '1A'), mk = arr => { let w = 0, s2 = 0; arr.forEach(o => { if (o.r != null) { w += o.w; s2 += o.ws; } }); return w ? s2 / w : 0; };
+  const m3 = mk(a), m1 = mk(b), P = a.filter(o => o.r != null && o.n >= 3).map(o => { const y = b.find(z => z.g === o.g); return { g: o.g, x: o.r - m3, y: y && y.r != null ? y.r - m1 : 0, cap: o.cap }; });
+  if (!P.length) { box.innerHTML = '<p class="note">Rotasyon için 1 ve 3 aylık getiri verisi henüz yok.</p>'; return; }
+  const W = 640, H = 440, pad = 40, mx = Math.max(2, ...P.map(p => Math.abs(p.x))) * 1.15, my = Math.max(2, ...P.map(p => Math.abs(p.y))) * 1.15, cmax = Math.max(...P.map(p => p.cap));
+  const X = v => W / 2 + v / mx * (W / 2 - pad), Y = v => H / 2 - v / my * (H / 2 - pad);
+  const Q = [['Lider', W - pad - 6, pad + 14, 'end', '#16a34a'], ['Zayıflayan', W - pad - 6, H - pad - 6, 'end', '#d97706'], ['Geride', pad + 6, H - pad - 6, 'start', '#e5484d'], ['Toparlanan', pad + 6, pad + 14, 'start', '#2962ff']];
+  const col = p => p.x >= 0 ? (p.y >= 0 ? '#16a34a' : '#d97706') : (p.y >= 0 ? '#2962ff' : '#e5484d');
+  box.innerHTML = `<div class="sek-rot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sektör rotasyon haritası"><rect x="${W / 2}" y="${pad}" width="${W / 2 - pad}" height="${H / 2 - pad}" fill="rgba(22,163,74,.06)"/><rect x="${W / 2}" y="${H / 2}" width="${W / 2 - pad}" height="${H / 2 - pad}" fill="rgba(217,119,6,.06)"/><rect x="${pad}" y="${H / 2}" width="${W / 2 - pad}" height="${H / 2 - pad}" fill="rgba(229,72,77,.06)"/><rect x="${pad}" y="${pad}" width="${W / 2 - pad}" height="${H / 2 - pad}" fill="rgba(41,98,255,.06)"/>
+    <line x1="${pad}" x2="${W - pad}" y1="${H / 2}" y2="${H / 2}" stroke="currentColor" opacity=".25"/><line y1="${pad}" y2="${H - pad}" x1="${W / 2}" x2="${W / 2}" stroke="currentColor" opacity=".25"/>
+    ${Q.map(q => `<text x="${q[1]}" y="${q[2]}" text-anchor="${q[3]}" fill="${q[4]}" font-size="13" font-weight="800">${q[0]}</text>`).join('')}
+    <text x="${W - pad}" y="${H / 2 - 6}" text-anchor="end" font-size="10" opacity=".55">3 ay: ortalamadan güçlü →</text><text x="${W / 2 + 6}" y="${pad - 8}" font-size="10" opacity=".55">↑ 1 ay: ivme</text>
+    ${P.map(p => { const r = 5 + 13 * Math.sqrt(p.cap / cmax); return `<g><circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${r.toFixed(1)}" fill="${col(p)}" fill-opacity=".75" stroke="#fff" stroke-width="1.5"><title>${esc(p.g)}: 3 ay ${fmtPct(p.x)} · 1 ay ${fmtPct(p.y)} (piyasaya göre)</title></circle><text x="${X(p.x).toFixed(1)}" y="${(Y(p.y) - r - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600">${esc(p.g.length > 18 ? p.g.slice(0, 17) + '…' : p.g)}</text></g>`; }).join('')}</svg>
+    <div class="sek-q">${Q.map(q => `<div><b style="color:${q[4]}">${q[0]}</b><span>${P.filter(p => col(p) === q[4]).map(p => esc(p.g)).join(', ') || '—'}</span></div>`).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('#sekM [data-m]'); if (m) { sek.m = m.dataset.m; sek.open = ''; $$('#sekM button').forEach(b => b.classList.toggle('on', b === m)); sekRender(); return; }
+  const v = e.target.closest('#sekV [data-v]'); if (v) { sek.v = v.dataset.v; sek.open = ''; $$('#sekV button').forEach(b => b.classList.toggle('on', b === v)); sekRender(); return; }
+  const p = e.target.closest('#sekP [data-sp]'); if (p) { sek.p = p.dataset.sp; sekRender(); return; }
+  const g = e.target.closest('#sekL [data-sg]'); if (g) { sek.open = sek.open === g.dataset.sg ? '' : g.dataset.sg; sekRender(); return; }
+  const c = e.target.closest('#sekL [data-sch]'); if (c) openChart(c.dataset.sch);
+});
+{
+  const el = $('#sektorler');
+  if (el && window.IntersectionObserver) { let tm = null; const io = new IntersectionObserver(es => { if (!es.some(x => x.isIntersecting)) return; try { bvStart(); } catch (er) { /* yok */ } sekRender(); if (!tm) tm = setInterval(() => { if (!sekRows().length || el.classList.contains('open')) sekRender(); }, 3000); }, { rootMargin: '300px' }); io.observe(el); }
+}
+/* ======================= Notlarım (yalnızca bu cihazda) ======================= */
+const notGet = () => store.get('pvx.notes', []) || [];
+function notPx(sym) {
+  const s = sym.replace(/^(BIST:|BINANCE:)/, '').replace(/USDT$/, '');
+  const b = mkt.bist && mkt.bist.q && mkt.bist.q[s]; if (b) return [b[0], '₺', 'BIST:' + s];
+  const u = (mkt.rows || []).find(x => x.s === s); if (u) return [u.p, '$', s];
+  if (prices[s] && prices[s].p) return [prices[s].p, '$', 'BINANCE:' + s + 'USDT'];
+  return [null, '', s];
+}
+function notRender() {
+  const box = $('#notL'); if (!box) return;
+  const q = ($('#notQ').value || '').toLocaleUpperCase('tr'), L = notGet().filter(n => !q || n.s.includes(q) || n.t.toLocaleUpperCase('tr').includes(q));
+  box.innerHTML = L.length ? L.map(n => { const [p, c, ch] = notPx(n.s), d = p && n.p ? (p / n.p - 1) * 100 : null;
+    return `<div class="not-r"><div class="not-h"><button type="button" class="not-s" data-nch="${esc(ch)}">${esc(n.s)}</button><small>${new Date(n.d).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}${n.p ? ` · o gün ${fmtPx(n.p)} ${n.c || ''}` : ''}</small>${d == null ? '' : `<span class="chg ${d >= 0 ? 'up' : 'down'}">${fmtPct(d)} o günden bu yana</span>`}<button type="button" class="not-x" data-nx="${n.id}" aria-label="Notu sil">✕</button></div><p>${esc(n.t).replace(/\n/g, '<br>')}</p></div>`; }).join('') : `<p class="note">${notGet().length ? 'Aramaya uyan not yok.' : 'Henüz not yok. İlk notunuzu yukarıdan ekleyin.'}</p>`;
+}
+{
+  const f = $('#notF');
+  if (f) {
+    f.addEventListener('submit', e => { e.preventDefault(); const s = $('#notS').value.trim().toLocaleUpperCase('tr').replace(/\s+/g, ''), t = $('#notT').value.trim(); if (!s || !t) return; const [p, c] = notPx(s);
+      const L = notGet(); L.unshift({ id: Date.now().toString(36), s, t, d: Date.now(), p, c }); store.set('pvx.notes', L.slice(0, 500)); $('#notT').value = ''; notRender(); });
+    $('#notQ').addEventListener('input', notRender);
+    $('#notL').addEventListener('click', e => { const x = e.target.closest('[data-nx]'); if (x) { if (confirm('Bu not silinsin mi?')) { store.set('pvx.notes', notGet().filter(n => n.id !== x.dataset.nx)); notRender(); } return; } const c = e.target.closest('[data-nch]'); if (c) openChart(c.dataset.nch); });
+    $('#notS').addEventListener('focus', () => { const L = [...(mkt.brows || []).filter(x => x.t === 'H').map(x => x.s), ...(mkt.rows || []).slice(0, 800).map(x => x.s), ...Object.keys(prices).slice(0, 300)]; $('#symList2').innerHTML = [...new Set(L)].map(x => `<option value="${esc(x)}">`).join(''); }, { once: true });
+    if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) notRender(); }); io.observe($('#notlar')); }
   }
 }
 /* ======================= Radar: mum taraması ======================= */

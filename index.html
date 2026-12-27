@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=c14d7b52">
+<link rel="stylesheet" href="css/style.css?v=c7aa8ba5">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#radar">Radar: canlı mum taraması</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#notlar">Notlarım</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -432,6 +432,31 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Ana sayfa sade kalsın diye diğer bölümleri buraya topladık. Bir karta basın, bölüm hemen altında açılsın; yeniden basınca kapanır.</p>
     </div>
     <div class="hub-grid" id="hubGrid"></div>
+  </div>
+</section>
+
+<section class="band sek cz" id="sektorler" data-area="bist us">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Sektörler, Endüstriler ve Sektör Rotasyonu</h2>
+      <p>Hangi sektöre para giriyor, hangisi zayıflıyor? Piyasa değeriyle ağırlıklı getiriler, yükselen hisse oranı ve sektörlerin dört bölgeli rotasyon haritası.</p>
+    </div>
+    <div class="sek-top">
+      <div class="seg2" id="sekM"><button type="button" class="on" data-m="us">ABD</button><button type="button" data-m="bist">Borsa İstanbul</button></div>
+      <div class="seg2" id="sekV"><button type="button" class="on" data-v="s">Sektörler</button><button type="button" data-v="i">Endüstriler</button><button type="button" data-v="r">Rotasyon</button></div>
+    </div>
+    <div class="fgt-per" id="sekP"></div>
+    <div id="sekL"><p class="note">Yükleniyor…</p></div>
+    <p class="note">Getiriler piyasa değeriyle ağırlıklıdır (büyük şirketin etkisi büyük). Rotasyon haritası: yatay eksen 3 aylık, dikey eksen 1 aylık getirinin piyasa ortalamasından farkı. Yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
+<section class="band not cz" id="notlar">
+  <div class="wrap">
+    <div class="sec-head"><h2>Notlarım</h2><p>Hisse, fon, coin… her sembol için kendi notunuzu tutun. Not aldığınız günün fiyatı kaydedilir, o günden bu yana değişim görünür. Notlar yalnızca bu cihazda saklanır.</p></div>
+    <form class="not-f" id="notF" autocomplete="off"><input id="notS" list="symList2" placeholder="Sembol: THYAO, AAPL, BTC…" required maxlength="20" aria-label="Sembol"><datalist id="symList2"></datalist><textarea id="notT" placeholder="Notunuz: neden aldım, hedef, stop, takip edeceğim haber…" required maxlength="2000" rows="2" aria-label="Not"></textarea><button type="submit" class="btn">Kaydet</button></form>
+    <input id="notQ" type="search" class="not-q" placeholder="Notlarda ara" aria-label="Notlarda ara">
+    <div id="notL"></div>
   </div>
 </section>
 
@@ -1456,6 +1481,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=1e6717ce"></script>
+<script src="js/app.min.js?v=ec6e4dc2"></script>
 </body>
 </html>
