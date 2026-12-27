@@ -154,8 +154,8 @@ def load_keys_file():
 def make_exchange(cfg):
     load_keys_file()
     name = cfg['borsa'].lower()
-    if name not in ('okx', 'bybit'):
-        sys.exit('Ayarlarda "borsa" okx ya da bybit olmalı.')
+    if name not in ('okx', 'bybit', 'binance'):
+        sys.exit('Ayarlarda "borsa" okx, bybit ya da binance olmalı.')
     pre = name.upper()
     key, secret = os.environ.get(f'{pre}_API_KEY', ''), os.environ.get(f'{pre}_API_SECRET', '')
     params = {'enableRateLimit': True, 'options': {'defaultType': 'spot'}}

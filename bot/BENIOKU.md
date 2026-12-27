@@ -1,4 +1,4 @@
-# AlphaTrend alım satım botu (OKX / Bybit)
+# AlphaTrend alım satım botu (OKX / Bybit / Binance)
 
 Bot, seçtiğin kripto paritelerinde **AlphaTrend** göstergesine bakar:
 - **AL** sinyalinde alır.
@@ -36,7 +36,7 @@ Sinyal, sitedeki AlphaTrend ile aynı formülle ve yalnızca **kapanmış mumlar
 
 | Ayar | Anlamı | Örnek |
 |---|---|---|
-| `borsa` | `okx` ya da `bybit` | `"okx"` |
+| `borsa` | `okx`, `bybit` ya da `binance` | `"okx"` |
 | `pariteler` | İzlenecek pariteler | `["BTC/USDT", "ETH/USDT"]` |
 | `periyot` | Mum süresi: `1h`, `4h`, `1d` | `"4h"` |
 | `carpan`, `periyot_uzunlugu` | AlphaTrend ayarları. Yatay piyasada çarpanı 1,2–2'ye çıkar, erken sinyal için 0,8–0,9 yap. | `1`, `14` |
