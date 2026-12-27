@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=03d81331">
+<link rel="stylesheet" href="css/style.css?v=14dbb4ae">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#radar">Radar: canlı mum taraması</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -431,6 +431,23 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Ana sayfa sade kalsın diye diğer bölümleri buraya topladık. Bir karta basın, bölüm hemen altında açılsın; yeniden basınca kapanır.</p>
     </div>
     <div class="hub-grid" id="hubGrid"></div>
+  </div>
+</section>
+
+<section class="band rdr cz" id="radar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Radar: Canlı Mum Taraması</h2>
+      <p>Sıkışan, direnci kıran, desteği kıran, dipte tuzak kurup dönen ve hacmi patlayan varlıklar. Satıra basın, grafiği açılsın.</p>
+    </div>
+    <div class="seg2 rdr-m" id="rdrM" role="tablist" aria-label="Piyasa"><button type="button" class="on" data-m="kr">Kripto</button><button type="button" data-m="bist">Türkiye hisseleri</button><button type="button" data-m="us">Amerikan hisseleri</button><button type="button" data-m="em">Emtia ve endeks</button></div>
+    <div class="rdr-bar">
+      <div class="seg2" id="rdrT" role="tablist" aria-label="Mum periyodu"><button type="button" data-t="15">15 dk</button><button type="button" data-t="60">1 saat</button><button type="button" class="on" data-t="240">4 saat</button><button type="button" data-t="D">Günlük</button></div>
+      <button type="button" class="btn ghost-d small" id="rdrR" aria-label="Yenile">↻ Yenile</button>
+    </div>
+    <div class="rdr-f" id="rdrF"></div>
+    <div id="rdrL"><p class="note">Taranıyor…</p></div>
+    <p class="note" id="rdrN">Eğitim ve analiz amaçlıdır, yatırım tavsiyesi değildir. Sinyaller son mumdan hesaplanır, mum kapanmadan değişebilir.</p>
   </div>
 </section>
 
@@ -1435,6 +1452,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d804ade1"></script>
+<script src="js/app.min.js?v=1eb3b0fa"></script>
 </body>
 </html>

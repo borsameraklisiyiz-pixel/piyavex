@@ -66,6 +66,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python3 -I scripts/news_feed.py --out live
+      - name: Radar (mum taraması)
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          MODE: ${{ inputs.mode }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHED" = "21 * * * *" ] || [ "$MODE" = "news" ]; then echo "atlandı"; exit 0; fi
+          mkdir -p gi_prev
+          if git fetch -q --depth 1 origin gi; then git archive FETCH_HEAD | tar -x -C gi_prev; fi
+          python3 -I scripts/radar.py --gi gi_prev --live live --us-list data/us.json --out live --max-age 25
       - name: live dalına yükle
         env:
           TOKEN: ${{ github.token }}

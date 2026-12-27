@@ -7282,6 +7282,7 @@ const HUB = [
   ['fon-hisse', '🧺', 'Fonların hisse tercihleri', 'Fonların en çok tuttuğu, aldığı ve sattığı hisseler'],
   ['ekonomik-takvim', '📅', 'Ekonomik takvim', 'Faiz kararları, enflasyon ve önemli veriler'],
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
+  ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
   ['kredi', '🏦', 'Kredi hesaplama', 'Aylık taksit, toplam geri ödeme, KKDF ve BSMV dahil ödeme planı'],
   ['emeklilik', '🌅', 'Emeklilik hesaplama', 'BES ve birikim: emeklilikte ne kadar paranız olur'],
@@ -7458,6 +7459,75 @@ $('#ytBox').addEventListener('click', e => {
   if (window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: '600px' }); io.observe(el); } else go();
 }
 
+/* ======================= Radar: mum taraması ======================= */
+const RDR_S = { sq: ['Sıkışma', 'n'], br: ['Direnç kırdı', 'p'], bd: ['Destek kırdı', 'd'], tr: ['Dipte tuzak · dönüş', 'p'], vu: ['Hacim patlaması ▲', 'p'], vd: ['Hacim patlaması ▼', 'd'] };
+const rdr = { m: 'kr', t: '240', f: '', kr: {}, j: null, busy: false };
+// sinyaller (scripts/radar.py ile aynı kurallar): son 20 mumun tepesi/dibi, Bollinger genişliği, hacim katı
+function rdrSig(o, h, l, c, v) {
+  const n = c.length; if (n < 30) return null;
+  const i = n - 1, L = 20, hh = Math.max(...h.slice(i - L, i)), ll = Math.min(...l.slice(i - L, i)), sig = [];
+  const bw = [];
+  for (let k = Math.max(L, n - 120); k < n; k++) { const w = c.slice(k - L + 1, k + 1), m = w.reduce((a, b) => a + b, 0) / L, sd = Math.sqrt(w.reduce((a, b) => a + (b - m) * (b - m), 0) / L); bw.push(m ? 4 * sd / m : 0); }
+  if (bw.length >= 40 && bw[bw.length - 1] <= bw.slice().sort((a, b) => a - b)[Math.max(0, Math.floor(bw.length / 10) - 1)]) sig.push('sq');
+  if (c[i] > hh && c[i] > o[i]) sig.push('br'); else if (c[i] < ll && c[i] < o[i]) sig.push('bd'); else if (l[i] < ll && c[i] > ll && c[i] > o[i]) sig.push('tr');
+  const vv = v.slice(i - L, i).filter(x => x); let vx = null;
+  if (v[i] && vv.length >= 10) { const av = vv.reduce((a, b) => a + b, 0) / vv.length; vx = av ? v[i] / av : null; if (vx >= 3) sig.push(c[i] >= o[i] ? 'vu' : 'vd'); }
+  if (!sig.length) return null;
+  return [c[i], (c[i] / (c[i - 1] || c[i]) - 1) * 100, sig, vx];
+}
+const RDR_BN = { 15: '15m', 60: '1h', 240: '4h', D: '1d' }, RDR_OK = { 15: '15m', 60: '1H', 240: '4H', D: '1Dutc' };
+async function rdrKline(s, t) {
+  try { const a = await binance(`/api/v3/klines?symbol=${s}USDT&interval=${RDR_BN[t]}&limit=150`); if (Array.isArray(a) && a.length > 30) return a.map(r => [+r[1], +r[2], +r[3], +r[4], +r[7]]); } catch { /* Binance yok */ }
+  try { const r = await fetchT(`https://www.okx.com/api/v5/market/candles?instId=${s}-USDT&bar=${RDR_OK[t]}&limit=150`, 8000); const j = await r.json(); if (j && Array.isArray(j.data) && j.data.length > 30) return j.data.slice().reverse().map(x => [+x[1], +x[2], +x[3], +x[4], +x[7]]); } catch { /* OKX yok */ }
+  return null;
+}
+async function rdrCrypto(t, force) {
+  const c0 = rdr.kr[t]; if (!force && c0 && Date.now() - c0.at < 12e4) return c0.rows;
+  const STB = /^(USDT|USDC|FDUSD|TUSD|DAI|USDP|BUSD|USDE|EUR|TRY|USD1|PYUSD|XUSD|BFUSD)$/;
+  const L = Object.keys(prices).filter(x => !STB.test(x) && prices[x].q).sort((a, b) => (prices[b].q || 0) - (prices[a].q || 0)).slice(0, 80);
+  const rows = []; let k = 0, ok = 0;
+  const work = async () => { while (k < L.length) { const s = L[k++]; const b = await rdrKline(s, t); if (!b) continue; ok++; const r = rdrSig(b.map(x => x[0]), b.map(x => x[1]), b.map(x => x[2]), b.map(x => x[3]), b.map(x => x[4])); if (r) rows.push([s, 'BINANCE:' + s + 'USDT', coinName(s), ...r]); } };
+  await Promise.all([work(), work(), work(), work(), work(), work()]);
+  rdr.kr[t] = { at: Date.now(), rows, n: L.length, ok };
+  return rows;
+}
+async function rdrLoad(force) {
+  const box = $('#rdrL'); if (!box || rdr.busy) return;
+  rdr.busy = true; const m = rdr.m, t = rdr.t;
+  if (!(m === 'kr' && rdr.kr[t] && !force)) box.innerHTML = '<p class="note">Piyasa mumları taranıyor…</p>';
+  try {
+    let rows = [], meta = '';
+    if (m === 'kr') { rows = await rdrCrypto(t, force); const c = rdr.kr[t]; meta = `${c.ok}/${c.n} coin tarandı · canlı`; if (!c.ok) meta = 'Kripto mum verisine ulaşılamadı (Binance ve OKX).'; }
+    else {
+      if (!rdr.j || force || Date.now() - rdr.j.at > 3e5) { const j = await liveGet('radar.json', 3e5); rdr.j = { at: Date.now(), d: j }; }
+      const d = rdr.j.d; rows = d && d.m && d.m[m] ? d.m[m][t] || [] : [];
+      meta = d && d.t ? `Son tarama: ${agoTr(Date.parse(d.t) / 1000)}${m === 'bist' ? ' · ≥15 dk gecikmeli' : ''}` : 'Tarama verisi henüz yok; veri işi yarım saatte bir günceller.';
+    }
+    if (m !== rdr.m || t !== rdr.t) return;
+    rdr.rows = rows; rdr.meta = meta; rdrRender();
+  } finally { rdr.busy = false; if (m !== rdr.m || t !== rdr.t) rdrLoad(); }
+}
+function rdrRender() {
+  const rows = rdr.rows || [], cnt = {}; rows.forEach(r => r[5].forEach(g => { const k = g === 'vd' ? 'vu' : g; cnt[k] = (cnt[k] || 0) + 1; }));
+  const F0 = [['', 'Tümü', rows.length], ['br', 'Direnç kırdı'], ['tr', 'Dipte tuzak'], ['sq', 'Sıkışma'], ['vu', 'Hacim patlaması'], ['bd', 'Destek kırdı']];
+  $('#rdrF').innerHTML = F0.map(([k, n, c]) => `<button type="button" class="${rdr.f === k ? 'on' : ''}" data-rf="${k}">${n} <b>${c ?? cnt[k] ?? 0}</b></button>`).join('');
+  const L = rows.filter(r => !rdr.f || r[5].includes(rdr.f) || (rdr.f === 'vu' && r[5].includes('vd')))
+    .sort((a, b) => b[5].length - a[5].length || Math.abs(b[4]) - Math.abs(a[4])).slice(0, 80);
+  const lg = r => rdr.m === 'kr' ? logo(r[0], true, 'sm') : rdr.m === 'bist' ? bLogo(r[0], mkt.bist && mkt.bist.n && mkt.bist.n[r[0]] && mkt.bist.n[r[0]][2], 'sm') : rdr.m === 'us' ? logo(r[0], false, 'sm') : `<span class="gw-ic">${esc(r[0].slice(0, 3))}</span>`;
+  $('#rdrL').innerHTML = (L.length ? `<div class="rdr-l">${L.map(r => `<button type="button" class="rdr-r" data-rch="${esc(r[1])}">${lg(r)}<span class="rdr-n"><b>${esc(r[0])}</b><small>${r[2] && r[2] !== r[0] ? esc(cleanCo(r[2])) : ''}</small></span><span class="rdr-g">${r[5].map(g => `<i class="${RDR_S[g][1]}">${RDR_S[g][0]}</i>`).join('')}${r[6] >= 1.5 ? `<em>Hacim ${F[1].format(r[6])}x</em>` : ''}</span><span class="rdr-p">${fmtPx(r[3])}<span class="chg ${r[4] >= 0 ? 'up' : 'down'}">${fmtPct(r[4])}</span></span></button>`).join('')}</div>`
+    : `<p class="note">${rows.length ? 'Bu filtrede sinyal yok.' : 'Bu periyotta şu an sinyal veren varlık yok.'}</p>`) + `<p class="rdr-meta">${esc(rdr.meta || '')}</p>`;
+}
+document.addEventListener('click', e => {
+  const m = e.target.closest('#rdrM [data-m]'); if (m) { rdr.m = m.dataset.m; rdr.f = ''; $$('#rdrM button').forEach(b => b.classList.toggle('on', b === m)); rdrLoad(); return; }
+  const t = e.target.closest('#rdrT [data-t]'); if (t) { rdr.t = t.dataset.t; $$('#rdrT button').forEach(b => b.classList.toggle('on', b === t)); rdrLoad(); return; }
+  const f = e.target.closest('#rdrF [data-rf]'); if (f) { rdr.f = f.dataset.rf; rdrRender(); return; }
+  if (e.target.closest('#rdrR')) { rdrLoad(true); return; }
+  const r = e.target.closest('[data-rch]'); if (r) openChart(r.dataset.rch);
+});
+{
+  const el = $('#radar');
+  if (el && window.IntersectionObserver) { let tm = null; const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { rdrLoad(); if (!tm) tm = setInterval(() => { if (el.classList.contains('open')) rdrLoad(); }, 6e4); } }, { rootMargin: '300px' }); io.observe(el); }
+}
 /* ======================= Ünlülerin analizleri (live/uz.json) ======================= */
 const uz = { j: null, g: '', p: '' };
 function uzRender() {
