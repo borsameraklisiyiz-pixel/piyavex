@@ -1057,7 +1057,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  if (r[3] !== 'E') setTimeout(() => usIdxTag(r[0]), 0);
+  if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); }, 0); else $('#dRat').hidden = true;
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
@@ -3291,6 +3291,32 @@ function retTable(rows) {
     `<tr class="${i ? '' : 'me'}"><th><span class="asset">${r.icon || ''}<span><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></span></th>${r.v.map(v => `<td>${pctSpan(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+/* değerleme oranları kartı (TradingView tarayıcı verisi; Borsa İstanbul ve ABD) */
+const RT_DEF = [
+  ['pe', 'F/K', 'Fiyat / hisse başı kâr (son 12 ay)', 'x'], ['pb', 'PD/DD', 'Piyasa değeri / defter değeri', 'x'],
+  ['evebitda', 'FD/FAVÖK', 'Firma değeri / FAVÖK (son 12 ay)', 'x'], ['ps', 'F/Satışlar', 'Piyasa değeri / satışlar', 'x'],
+  ['cap', 'Piyasa değeri', '', 'm'], ['ndebt', 'Net borç', 'Toplam borç − nakit; eksi ise net nakit', 'm'],
+  ['float', 'Halka açıklık', 'Fiili dolaşımdaki pay oranı', '%'], ['dy', 'Temettü verimi', 'Son 12 ay', '%'],
+  ['roe', 'Özsermaye kârlılığı', 'ROE', '%'], ['nm', 'Net kâr marjı', '', '%'], ['de', 'Borç / özsermaye', '', 'x'], ['beta', 'Beta (1 yıl)', 'Piyasaya göre oynaklık', 'x'],
+];
+async function rtHtml(m, s) {
+  await loadFund(m).catch(() => null);
+  const x = { m, s, t: 'H' }, cur = m === 'bist' ? '₺' : '$';
+  const row = (m === 'bist' ? mkt.brows : mkt.rows || [])?.find?.(r => r.s === s);
+  const it = RT_DEF.map(([k, l, h, f]) => {
+    let v = k === 'cap' ? (row?.cap != null ? row.cap * 1e6 : null) : fundOf(x, k);
+    if (v == null || !isFinite(v)) return '';
+    const t = f === 'm' ? (Math.abs(v) >= 1e12 ? (v / 1e12).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' tn' : fmtBig(v)) + ' ' + cur : f === '%' ? '%' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+    const cls = k === 'ndebt' ? (v > 0 ? 'down-t' : 'up-t') : '';
+    return `<div title="${esc(h)}"><span>${l}</span><b class="${cls}">${esc(t)}</b></div>`;
+  }).filter(Boolean);
+  return it.length ? `<h4 class="kp-h">Değerleme ve oranlar</h4><div class="rt-g">${it.join('')}</div>` : '';
+}
+async function usRat(sym) {
+  const el = $('#dRat'); if (!el) return; el.hidden = true;
+  const h = await rtHtml('us', sym); if (us.sel !== sym) return;
+  el.innerHTML = h; el.hidden = !h;
+}
 /* ---- şirket künyesi: KAP ortaklık yapısı, dahil olduğu endeksler (kp dalı) ---- */
 let kpP = null;
 const kpLoad = () => kpP || (kpP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/kp/profile.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -3310,15 +3336,15 @@ async function bOrtShow(x) {
   const P = $('#bOrt'); if (!P) return;
   P.hidden = x.t !== 'H'; if (P.hidden) return;
   const B = $('#bOrtB'); B.innerHTML = '<p class="note">Yükleniyor…</p>';
-  const j = await kpLoad(); if (bSym !== x.s) return;
+  const [j, rt] = await Promise.all([kpLoad(), rtHtml('bist', x.s)]); if (bSym !== x.s) return;
   const d = j?.b?.[x.s];
-  if (!d) { B.innerHTML = '<p class="note">Bu şirketin künye bilgisi henüz yok.</p>'; return; }
+  if (!d) { B.innerHTML = rt + '<p class="note">Bu şirketin ortaklık ve künye bilgisi henüz yok.</p>'; return; }
   const o = (d.o || []).slice().sort((a, b) => /^Diğer/.test(a[0]) - /^Diğer/.test(b[0]) || b[1] - a[1]);
   const main = ['BIST 30', 'BIST 50', 'BIST 100', 'BIST 500', 'BIST TÜM'];
   const e = (d.e || []).slice().sort((a, b) => { const i = main.indexOf(a), k = main.indexOf(b); return (i < 0 ? 99 : i) - (k < 0 ? 99 : k) || a.localeCompare(b, 'tr'); });
   const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
   const web = d.web ? d.web.split(/\s*\/\s*|\s+/).filter(w => /\./.test(w)).slice(0, 2).map(w => `<a href="${esc(/^https?:/.test(w) ? w : 'https://' + w)}" target="_blank" rel="noopener nofollow">${esc(w.replace(/^https?:\/\//, ''))}</a>`).join(' · ') : '';
-  B.innerHTML = `${o.length ? `<div class="kp-ort">${kpPie(o)}<table class="kp-tb"><thead><tr><th>Ortak</th><th class="r">Pay (%)</th></tr></thead><tbody>${o.map((r, i) =>
+  B.innerHTML = rt + `${o.length ? `<h4 class="kp-h">Ortaklık yapısı</h4><div class="kp-ort">${kpPie(o)}<table class="kp-tb"><thead><tr><th>Ortak</th><th class="r">Pay (%)</th></tr></thead><tbody>${o.map((r, i) =>
     `<tr><td><i style="background:${KP_COL[i % KP_COL.length]}"></i>${esc(/^Diğer/.test(r[0]) ? 'Diğer (halka açık dahil)' : kpTitle(r[0]))}</td><td class="r num">${r[1].toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${e.length ? `<h4 class="kp-h">Dahil olduğu endeksler <small>${e.length}</small></h4><div class="kp-chips">${e.map(t => `<span class="${main.includes(t) ? 'm' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
     <h4 class="kp-h">Şirket künyesi</h4><dl class="kp-dl">${row('Sektör', esc(kpTitle(d.sek || '')))}${row('Pazar', esc(kpTitle(d.paz || '')))}${row('Faaliyet konusu', esc(d.fk ? d.fk.charAt(0) + d.fk.slice(1).toLocaleLowerCase('tr') : ''))}${row('Kuruluş (tescil)', esc((d.kur || '').replace(/\//g, '.')))}${row('Ödenmiş sermaye', d.ser ? esc(fmtBig(d.ser)) + ' ₺' : '')}${row('Bağımsız denetim', esc(kpTitle(d.bdk || '')))}${row('Merkez adresi', esc(kpTitle(d.adr || '')))}${row('İnternet adresi', web)}</dl>`;
