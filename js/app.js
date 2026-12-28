@@ -3947,7 +3947,7 @@ function gwOpen(sym) {
   const g = $('#gw'), c = $('#tvChart'); if (!g || !c) return;
   if (g.hidden) {
     gw.home = c.parentElement; gw.next = c.nextSibling;
-    gw.thm = document.documentElement.dataset.theme || ''; document.documentElement.dataset.theme = 'dark';
+    gw.thm = document.documentElement.dataset.theme || '';
     g.hidden = false; document.body.classList.add('noscroll'); gwBuild(c); gwStat();
     try { if (localStorage.getItem('pvx.gwInfo') === '0') g.classList.add('info-off'); } catch {}
     bvStart(); loadBist().then(gwList); usReady.then(gwList); tfInit().then(gwList).catch(() => {});
