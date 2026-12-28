@@ -1057,6 +1057,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
+  if (r[3] !== 'E') setTimeout(() => usIdxTag(r[0]), 0);
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
@@ -3290,6 +3291,43 @@ function retTable(rows) {
     `<tr class="${i ? '' : 'me'}"><th><span class="asset">${r.icon || ''}<span><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></span></th>${r.v.map(v => `<td>${pctSpan(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
+/* ---- şirket künyesi: KAP ortaklık yapısı, dahil olduğu endeksler (kp dalı) ---- */
+let kpP = null;
+const kpLoad = () => kpP || (kpP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/kp/profile.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
+const KP_COL = ['#1f4fd1', '#0f8a5f', '#e07a1f', '#c62f3b', '#7c4dcc', '#0b9bb5', '#b58b00', '#d14f9b', '#5b6b82'];
+const kpTitle = t => String(t).toLocaleLowerCase('tr').replace(/(^|[\s(/.-])(\S)/g, (m, a, b) => a + b.toLocaleUpperCase('tr')).replace(/\bA\.ş\./gi, 'A.Ş.').replace(/(^|\s)Aş\.?(?=\s|$)/g, '$1A.Ş.').replace(/\bVe\b/g, 've');
+function kpPie(o) {
+  let a = -Math.PI / 2; const R = 80, r0 = 46, c = 90;
+  const pt = (ang, rr) => `${(c + rr * Math.cos(ang)).toFixed(2)} ${(c + rr * Math.sin(ang)).toFixed(2)}`;
+  const tot = o.reduce((t, x) => t + x[1], 0) || 100;
+  return `<svg viewBox="0 0 180 180" class="kp-pie" role="img" aria-label="Ortaklık yapısı grafiği">${o.map((x, i) => {
+    const f = Math.min(x[1] / tot, 0.9999), b = a + f * 2 * Math.PI, L = f > 0.5 ? 1 : 0;
+    const d = `M${pt(a, R)}A${R} ${R} 0 ${L} 1 ${pt(b, R)}L${pt(b, r0)}A${r0} ${r0} 0 ${L} 0 ${pt(a, r0)}Z`; a = b;
+    return `<path d="${d}" fill="${KP_COL[i % KP_COL.length]}"><title>${esc(kpTitle(x[0]))}: %${x[1].toLocaleString('tr-TR')}</title></path>`;
+  }).join('')}<text x="90" y="86" text-anchor="middle" class="kp-c1">${o.length - (o.some(x => /^Diğer/.test(x[0])) ? 1 : 0)}</text><text x="90" y="104" text-anchor="middle" class="kp-c2">büyük ortak</text></svg>`;
+}
+async function bOrtShow(x) {
+  const P = $('#bOrt'); if (!P) return;
+  P.hidden = x.t !== 'H'; if (P.hidden) return;
+  const B = $('#bOrtB'); B.innerHTML = '<p class="note">Yükleniyor…</p>';
+  const j = await kpLoad(); if (bSym !== x.s) return;
+  const d = j?.b?.[x.s];
+  if (!d) { B.innerHTML = '<p class="note">Bu şirketin künye bilgisi henüz yok.</p>'; return; }
+  const o = (d.o || []).slice().sort((a, b) => /^Diğer/.test(a[0]) - /^Diğer/.test(b[0]) || b[1] - a[1]);
+  const main = ['BIST 30', 'BIST 50', 'BIST 100', 'BIST 500', 'BIST TÜM'];
+  const e = (d.e || []).slice().sort((a, b) => { const i = main.indexOf(a), k = main.indexOf(b); return (i < 0 ? 99 : i) - (k < 0 ? 99 : k) || a.localeCompare(b, 'tr'); });
+  const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  const web = d.web ? d.web.split(/\s*\/\s*|\s+/).filter(w => /\./.test(w)).slice(0, 2).map(w => `<a href="${esc(/^https?:/.test(w) ? w : 'https://' + w)}" target="_blank" rel="noopener nofollow">${esc(w.replace(/^https?:\/\//, ''))}</a>`).join(' · ') : '';
+  B.innerHTML = `${o.length ? `<div class="kp-ort">${kpPie(o)}<table class="kp-tb"><thead><tr><th>Ortak</th><th class="r">Pay (%)</th></tr></thead><tbody>${o.map((r, i) =>
+    `<tr><td><i style="background:${KP_COL[i % KP_COL.length]}"></i>${esc(/^Diğer/.test(r[0]) ? 'Diğer (halka açık dahil)' : kpTitle(r[0]))}</td><td class="r num">${r[1].toLocaleString('tr-TR', { minimumFractionDigits: 2 })}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${e.length ? `<h4 class="kp-h">Dahil olduğu endeksler <small>${e.length}</small></h4><div class="kp-chips">${e.map(t => `<span class="${main.includes(t) ? 'm' : ''}">${esc(t)}</span>`).join('')}</div>` : ''}
+    <h4 class="kp-h">Şirket künyesi</h4><dl class="kp-dl">${row('Sektör', esc(kpTitle(d.sek || '')))}${row('Pazar', esc(kpTitle(d.paz || '')))}${row('Faaliyet konusu', esc(d.fk ? d.fk.charAt(0) + d.fk.slice(1).toLocaleLowerCase('tr') : ''))}${row('Kuruluş (tescil)', esc((d.kur || '').replace(/\//g, '.')))}${row('Ödenmiş sermaye', d.ser ? esc(fmtBig(d.ser)) + ' ₺' : '')}${row('Bağımsız denetim', esc(kpTitle(d.bdk || '')))}${row('Merkez adresi', esc(kpTitle(d.adr || '')))}${row('İnternet adresi', web)}</dl>`;
+}
+/* ABD hissesi: S&P 500 üyeliği */
+async function usIdxTag(sym) {
+  const j = await kpLoad(), L = j?.u?.[sym]; const el = $('#dName'); if (!el || us.sel !== sym || !L) return;
+  el.insertAdjacentHTML('beforeend', L.map(t => ` <span class="kp-us">${esc(t)}</span>`).join(''));
+}
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
 let bSym = '';
@@ -3519,7 +3557,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x); kapStock(x);
-  bCoShow(x); bStory(x);
+  bOrtShow(x); bCoShow(x); bStory(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;

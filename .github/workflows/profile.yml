@@ -1,0 +1,27 @@
+name: Şirket künyesi (KAP ortaklık, endeks)
+on:
+  schedule:
+    - cron: '43 3 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/profile.yml', 'scripts/kap_profile.py']
+permissions:
+  contents: write
+concurrency: { group: kap-profile, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/kap_profile.py /tmp/out
+      - name: Yayınla (kp dalı)
+        run: |
+          cd /tmp/out
+          test -s profile.json
+          git init -q -b kp && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add profile.json && git commit -qm "şirket künyesi"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kp

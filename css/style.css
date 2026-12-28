@@ -3270,3 +3270,20 @@ html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10
 .don-l button{border:1px solid var(--line);background:var(--soft);color:var(--bord);font-weight:600;font-size:12.5px;padding:4px 10px;border-radius:8px;cursor:pointer}
 
 .sv-sub{display:block;font-size:11px;font-weight:500;color:var(--mute);margin-top:1px;white-space:nowrap}.sv-sub.up-t{color:var(--up)}.sv-sub.down-t{color:var(--down)}.sv-vol{white-space:nowrap;font-size:13px}
+
+/* ortaklık yapısı */
+.kp-ort{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:center;margin:4px 0 10px}
+@media (max-width:640px){.kp-ort{grid-template-columns:1fr}.kp-pie{max-width:200px;margin:0 auto}}
+.kp-pie{width:100%;height:auto}.kp-pie path{stroke:var(--card);stroke-width:1.5}
+.kp-c1{font-size:26px;font-weight:800;fill:var(--ink)}.kp-c2{font-size:11px;fill:var(--mute)}
+.kp-tb{width:100%;border-collapse:collapse;font-size:14px}.kp-tb th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:8px 10px;background:var(--soft)}
+.kp-tb td{padding:9px 10px;border-bottom:1px solid var(--line)}.kp-tb .r{text-align:right}
+.kp-tb i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:9px;vertical-align:-1px}
+.kp-h{font-size:15px;margin:16px 0 8px}.kp-h small{color:var(--mute);font-weight:600;margin-left:4px}
+.kp-chips{display:flex;flex-wrap:wrap;gap:6px}.kp-chips span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.kp-chips span.m{background:var(--rose2);border-color:var(--rose);color:var(--bord);font-weight:700}
+.kp-dl{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kp-dl div{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}.kp-dl div:last-child{border-bottom:0}
+.kp-dl dt{color:var(--mute)}.kp-dl dd{margin:0}
+@media (max-width:640px){.kp-dl div{grid-template-columns:1fr;gap:2px}}
+.kp-us{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--rose2);color:var(--bord);margin-left:4px}
