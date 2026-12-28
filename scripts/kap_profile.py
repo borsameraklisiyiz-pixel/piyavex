@@ -111,7 +111,13 @@ def main():
     only = set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None
     mem = members()
     print('KAP şirket:', len(mem), file=sys.stderr)
-    todo = [(c, o) for c, (o, _) in mem.items() if not only or c in only]
+    old = {}
+    if not only:
+        try:
+            old = json.loads(get('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/kp/profile.json') or '{}').get('b', {})
+        except Exception:  # noqa: BLE001
+            old = {}
+    todo = sorted([(c, o) for c, (o, _) in mem.items() if not only or c in only], key=lambda t: t[0] in old)
     b = {}
     with cf.ThreadPoolExecutor(3) as ex:
         for f in cf.as_completed([ex.submit(profile, c, o) for c, o in todo]):
@@ -119,6 +125,10 @@ def main():
             if d:
                 b[c] = d
     print('Künye alınan:', len(b), '/', len(todo), file=sys.stderr)
+    for c, d in old.items():
+        if c not in b and c in mem:
+            b[c] = d
+    print('Eskilerle birlikte:', len(b), file=sys.stderr)
     if not only and len(b) < 300:
         sys.exit('Çok az şirket alındı, yayınlanmadı')
     u = us_index() if not only else {}
