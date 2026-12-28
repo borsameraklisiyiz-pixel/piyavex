@@ -7448,6 +7448,7 @@ setTimeout(refreshPrices, 0);
 const SIDE_MQ = matchMedia('(min-width:1200px)');
 const SIDE_IC = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18M7 6V4h10v2"/>',
   star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
   bars: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
@@ -7469,7 +7470,7 @@ function sideNav() {
   const nv = $('#nav'); if (!nv) return;
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
-    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a>');
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
