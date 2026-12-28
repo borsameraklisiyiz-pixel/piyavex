@@ -3231,17 +3231,13 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 .dt-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.dt-hd>div{flex:1;min-width:0}
 .dt-sym{font-size:24px;letter-spacing:-.02em}.dt-tag{font-size:12px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--bord) 10%,transparent);color:var(--bord);font-weight:600}
 
-/* ---- Tema: buz mavisi geçişli zemin (gündüz), gece laciverti (gece) ---- */
+/* ---- Tema: tamamen beyaz (gündüz), gece laciverti (gece) ---- */
 :root{
-  --bord:#24506e;--bord2:#2f6a8f;--bord-d:#173a52;--rose:#c4dbe6;--rose2:#e3eef3;
-  --bg:#dce9ef;--card:#ffffff;--soft:#eef4f7;--ink:#11222e;--mute:#566a77;--line:#d6e3ea;
-  --up:#0f8a5f;--down:#c62f3b;--upbg:#e3f3ea;--downbg:#fbe8ea;--accent:#24506e;--sand:#e8c690;
+  --bord:#1f4fd1;--bord2:#2a5be0;--bord-d:#173a9c;--rose:#c9d6f5;--rose2:#eef2fc;
+  --bg:#ffffff;--card:#ffffff;--soft:#f6f7f9;--ink:#111318;--mute:#6b7280;--line:#eaecf0;
+  --up:#0f8a5f;--down:#c62f3b;--upbg:#e7f6ef;--downbg:#fdecee;--accent:#1f4fd1;
 }
-html:not([data-theme="dark"]) body{background:linear-gradient(180deg,#a8c3d1 0%,#c3d9e3 28%,#d7e6ed 60%,#e6eff3 100%) fixed}
-html:not([data-theme="dark"]) .hero,html:not([data-theme="dark"]) .band,html:not([data-theme="dark"]) .band:nth-of-type(even){background:transparent}
-html:not([data-theme="dark"]) .top{background:color-mix(in srgb,#b4cbd7 78%,transparent);border-bottom:2px solid var(--sand)}
-html:not([data-theme="dark"]) .panel,html:not([data-theme="dark"]) .mv-card{background:rgba(255,255,255,.92)}
-html:not([data-theme="dark"]) body.side-on .nav{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html:not([data-theme="dark"]) .hero{background:#fff}
 html[data-theme="dark"]{
   --bord:#3d6fd6;--bord2:#8fb0f5;--bord-d:#b9cdf7;--rose:#8fb0f5;--rose2:#14213a;
   --bg:#0a1120;--card:#101a2e;--soft:#142039;--ink:#e6edf7;--mute:#8b9bb4;--line:#1e2c45;
