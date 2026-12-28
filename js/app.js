@@ -7634,7 +7634,8 @@ document.addEventListener('pvx:area', hubRender);
   const get = (k, up) => fetch(`${CA}/${up ? 'hit' : 'get'}/sinanlafinans-pvx/${k}`).then(r => r.status === 404 ? { value: 0 } : r.ok ? r.json() : null).then(d => d && typeof d.value === 'number' ? d.value : null).catch(() => null);
   const show = (v, u) => {
     const el = $('#footStat'); if (!el || v == null) return;
-    el.innerHTML = `👁 Sitemiz <b>${v.toLocaleString('tr-TR')}</b> kez görüntülendi${u != null ? ` · <b>${u.toLocaleString('tr-TR')}</b> farklı ziyaretçi` : ''} <small>(yalnızca sizin tarayıcınızda görünür)</small>`; el.hidden = false;
+    el.innerHTML = `👁 Sitemiz <b>${v.toLocaleString('tr-TR')}</b> kez görüntülendi${u != null ? ` · <b>${u.toLocaleString('tr-TR')}</b> farklı ziyaretçi` : ''}<span id="footUsr"></span> <small>(yalnızca sizin tarayıcınızda görünür)</small>`; el.hidden = false;
+    fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/st/users.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).then(j => { const e = $('#footUsr'); if (e && j && typeof j.n === 'number') e.innerHTML = ` · <b>${j.n.toLocaleString('tr-TR')}</b> kayıtlı üye`; }).catch(() => {});
   };
   const live = location.protocol === 'https:' && !/localhost|127\.0\.0\.1/.test(location.hostname);
   const counted = sessionStorage.getItem('pvx.cnt');
