@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=028fe39a">
+<link rel="stylesheet" href="css/style.css?v=07812402">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -195,7 +195,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- PİYASA NABZI: korku-açgözlülük ve günlük dağılım (ana sayfa) -->
-<section class="band nb" id="nabiz" data-area="bist us etf fon">
+<section class="band nb" id="nabiz" data-area="bist us etf">
   <div class="wrap">
     <div class="nb-in">
       <div class="nb-c">
@@ -425,7 +425,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
-<section class="band grf" id="grafik">
+<section class="band grf" id="gunun-grafikleri">
   <div class="wrap">
     <div class="sec-head grf-head">
       <h2>Grafik</h2>
@@ -497,7 +497,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <p class="note">Kurallar gün içi oynamalara değil, birkaç haftalık eğilime bakar; liste günde bir değişir. Örnek kullanım: yeşile dönünce gir, fiyat 50 günlük ortalamanın altında kapanırsa çık. Sadece işlem hacmi yeterli hisseler taranır. Bu bir sinyal listesidir, yatırım tavsiyesi değildir; giriş yapmadan önce kendi stop seviyenizi belirleyin.</p>
   </div>
 </section>
-<section class="band cz" id="detay">
+<section class="band cz" id="detay" data-area="bist">
   <div class="wrap">
     <div class="sec-head">
       <h2>Detaylı hisse analizi</h2>
@@ -509,7 +509,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p class="note">Son 1 yılın günlük fiyatlarından otomatik hesaplanır. Destek bölgesi, fiyatın birbirine yakın diplerinden bulunur. Geçmişte olan, gelecekte de olacak demek değildir; yatırım tavsiyesi değildir.</p></div>
   </div>
 </section>
-<section class="band pt cz" id="formasyonlar">
+<section class="band pt cz" id="formasyonlar" data-area="bist">
   <div class="wrap">
     <div class="sec-head">
       <h2>Mum ve Formasyon Rehberi</h2>
@@ -759,9 +759,9 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   <div class="wrap">
     <div class="sec-head"><h2>Tarayıcılar</h2><p>Hisse, coin ve ETF'leri filtreleyin; yeni listelenenleri bulun.</p></div>
     <div class="scn-g">
-      <button type="button" class="scn-c" data-scan="hisse"><b>Hisse tarayıcı</b><span>Borsa İstanbul ve ABD'deki tüm hisseler: fiyat, getiri, F/K, temettü, teknik filtreler</span><em>Borsa İstanbul</em><em data-scan2="us">ABD</em></button>
-      <button type="button" class="scn-c" data-scan="coin"><b>Coin tarayıcı</b><span>Yüzlerce kripto para: piyasa değeri, hacim, getiriler; yeni listelenen coinler</span><em>Tüm coinler</em><em data-scan2="newc">Yeni coinler</em></button>
-      <button type="button" class="scn-c" data-scan="etf"><b>ETF tarayıcı</b><span>ABD ETF'leri ve Borsa İstanbul BYF'leri: tema, gider oranı, büyüklük; yeni kurulan ETF'ler</span><em>Tüm ETF'ler</em><em data-scan2="newe">Yeni ETF'ler</em></button>
+      <button type="button" class="scn-c" data-scan="hisse" data-area="bist us"><b>Hisse tarayıcı</b><span>Borsa İstanbul ve ABD'deki tüm hisseler: fiyat, getiri, F/K, temettü, teknik filtreler</span><em>Borsa İstanbul</em><em data-scan2="us">ABD</em></button>
+      <button type="button" class="scn-c" data-scan="coin" data-area="kripto"><b>Coin tarayıcı</b><span>Yüzlerce kripto para: piyasa değeri, hacim, getiriler; yeni listelenen coinler</span><em>Tüm coinler</em><em data-scan2="newc">Yeni coinler</em></button>
+      <button type="button" class="scn-c" data-scan="etf" data-area="etf fon"><b>ETF tarayıcı</b><span>ABD ETF'leri ve Borsa İstanbul BYF'leri: tema, gider oranı, büyüklük; yeni kurulan ETF'ler</span><em>Tüm ETF'ler</em><em data-scan2="newe">Yeni ETF'ler</em></button>
     </div>
   </div>
 </section>
@@ -1709,7 +1709,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=80385c0a"></script>
+<script src="js/app.min.js?v=ef100a13"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

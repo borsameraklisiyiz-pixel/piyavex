@@ -4,6 +4,8 @@
 'use strict';
 /* yalnız site sahibine görünen bölümler (yeşil ışık): #sayac ile işaretlenen tarayıcı */
 try { if (location.hash === '#sayac' || localStorage.getItem('pvx.owner')) document.documentElement.classList.add('own'); } catch (_) { /* yok */ }
+// site her açılışta ana sayfadan, en üstten başlar: önceki bölüm ya da grafik ekranı geri gelmez
+try { history.scrollRestoration = 'manual'; if (location.hash && !/^#(sayac|destek)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0); } catch (_) { /* yok */ }
 const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 // fiyat alarmları durumu (aşağıdaki "fiyat alarmları" bölümü kullanır; favoriler erken çizildiği için burada)
 const ALM_KEY = 'pvx-alarms';
@@ -3492,7 +3494,7 @@ function grfShow(i) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-gd]'); if (b) return grfShow(grf.i + +b.dataset.gd); const d = e.target.closest('[data-gi]'); if (d) grfShow(+d.dataset.gi); });
 $('#grfCard')?.addEventListener('keydown', e => { if (e.key === 'ArrowRight') grfShow(grf.i + 1); if (e.key === 'ArrowLeft') grfShow(grf.i - 1); });
 { const C = $('#grfCard'); let sx = null; C?.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); C?.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) grfShow(grf.i + (dx < 0 ? 1 : -1)); sx = null; });
-  const k = $('#grafik'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); setTimeout(() => { io.disconnect(); grfBuild(); }, 7000); } else setTimeout(grfBuild, 5000); }
+  const k = $('#gunun-grafikleri'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); setTimeout(() => { io.disconnect(); grfBuild(); }, 7000); } else setTimeout(grfBuild, 5000); }
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
 let bSym = '';
@@ -3891,6 +3893,8 @@ function renderMovers() {
   if (be.length < 4) T.splice(T.findIndex(t => t[0] === 'e'), 1);
   if (!mvT) mvT = { bist: 'b', fon: 't', us: 'u', etf: 'f', kripto: 'c' }[area] || 'b';
   if (!T.some(t => t[0] === mvT)) mvT = 't';
+  { const AT = { bist: ['b'], fon: ['t', 'e'], us: ['u'], etf: ['f'], kripto: ['c'] }[area];
+    if (document.body.dataset.home !== '1' && AT) { for (let i = T.length - 1; i >= 0; i--) if (!AT.includes(T[i][0])) T.splice(i, 1); if (!AT.includes(mvT) || !T.some(t => t[0] === mvT)) mvT = (T[0] || [])[0]; } }
   $('#mvTabs').innerHTML = T.map(t => `<button type="button" role="tab" data-t="${t[0]}" class="${t[0] === mvT ? 'on' : ''}" aria-selected="${t[0] === mvT}">${t[1]}</button>`).join('');
   const cur = T.find(t => t[0] === mvT) || T[0];
   const kind = cur[0] === 'e' ? 't' : cur[0] === 'f' ? 'u' : cur[0], fund = kind === 't';
@@ -3907,6 +3911,7 @@ function renderMovers() {
   $('#mvGrid').addEventListener('click', e => { const li = e.target.closest('tr[data-s]'); if (li) go(li); });
   $('#mvGrid').addEventListener('keydown', e => { const li = e.target.closest('tr[data-s]'); if (li && e.key === 'Enter') go(li); });
   $('#mvTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; mvT = b.dataset.t; renderMovers(); });
+  document.addEventListener('pvx:area', () => { mvT = ''; try { renderMovers(); } catch { /* yok */ } });
   document.addEventListener('pvx:area', () => { mvT = null; renderMovers(); });
   const start = () => { bvStart(); tfInit().then(renderMovers); renderMovers(); };
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '700px 0px' }).observe($('#yukselen-dusen'));
@@ -7202,8 +7207,14 @@ function setArea(a, opts = {}) {
   document.dispatchEvent(new Event('pvx:area'));
 }
 $('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) { document.body.dataset.home = ''; setArea(b.dataset.a); setHome(false); } });
+function nbLock() {
+  if (document.body.dataset.home === '1') return;
+  const m = /^(us|etf)$/.test(area) ? 'us' : 'bist';
+  for (const id of ['nbM', 'nbBlM', 'nbIsM']) { const b = document.querySelector('#' + id + ' [data-m="' + m + '"]'); if (b && !b.classList.contains('on')) b.click(); }
+}
+document.addEventListener('pvx:area', () => { setTimeout(nbLock, 0); try { hubRender(); } catch { /* yok */ } });
 /* Ana sayfa: hiçbir piyasa seçili değil; yalnız genel bölümler görünür, gerisi kendi piyasasında */
-const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'grafik', 'araclar', 'haberler', 'iletisim']);
+const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yukselen-dusen', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
 const HOME_LEAD = 'Borsa İstanbul, ABD borsaları, fonlar, döviz, altın ve kripto tek yerde. Yukarıdan bir piyasa seçin; o piyasaya ait her şey orada açılır.';
 function setHome(on) {
   const was = document.body.dataset.home === '1';
@@ -7833,7 +7844,8 @@ const HUB = [
 ];
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
-  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (id !== 'yesil' || document.documentElement.classList.contains('own')); })
+  const hmH = document.body.dataset.home === '1';
+  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && (id !== 'yesil' || document.documentElement.classList.contains('own')); })
     .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
 }
 function czOpen(id, quiet) {
