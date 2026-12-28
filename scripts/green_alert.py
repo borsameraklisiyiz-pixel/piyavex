@@ -267,9 +267,14 @@ def main():
     lastp = {}
     sa = (os.environ.get('YS_ALL') or '').strip()
     send_all = {'b', 'u', 'c'} if sa in ('1', 'true') else set(x for x in sa.split(',') if x in ('b', 'u', 'c'))
-    b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
-    lv, pf, fu = get(RAW + 'live.json'), get(RAW + 'pf.json'), get(RAW + 'fund.json')
-    now = {'b': green(b, f), 'u': green_us(lv, pf, fu), 'c': green_cr()}
+    MKS = [x for x in (os.environ.get('YS_MK') or 'b,u,c').split(',') if x in ('b', 'u', 'c')]  # bu çalışmada bakılacak pazarlar
+    b = f = lv = pf = fu = None
+    if 'b' in MKS:
+        b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
+    if 'u' in MKS:
+        lv, pf, fu = get(RAW + 'live.json'), get(RAW + 'pf.json'), get(RAW + 'fund.json')
+    now = {'b': green(b, f) if b else None, 'u': green_us(lv, pf, fu) if lv else None, 'c': green_cr() if 'c' in MKS else None}
+    now = {m: v for m, v in now.items() if v is not None}
     print('Yeşil sayıları:', {k: len(v) for k, v in now.items()})  # depo herkese açık: adlar kayda yazılmaz
     cur_px = {'b': lambda s: (b['q'].get(s) or [None])[0], 'u': lambda s: (lv['q'].get(s) or [None])[0], 'c': lambda s: now['c'].get(s, {}).get('p')}
     s50_of = {'b': lambda s: fcol(f)(s, 's50'), 'u': lambda s: fcol(fu)(s, 's50'), 'c': lambda s: now['c'].get(s, {}).get('s50')}
@@ -279,6 +284,8 @@ def main():
     # takip: stop / hedef
     ex = []
     for key, t in list(track.items()):
+        if key.split(':', 1)[0] not in MKS:
+            continue
         m, s = key.split(':', 1); cur = MK[m][1]
         p = cur_px[m](s)
         if p is None:
@@ -309,7 +316,7 @@ def main():
             v = s50_of[m](s)
             if v and v > t['stop'] and v < p:
                 t['stop'] = v
-    for m in ('b', 'u', 'c'):
+    for m in MKS:
         prev = [] if m in send_all else pg.get(m)
         if prev is None:  # bu pazar ilk kez: yalnız kaydet
             continue
@@ -336,8 +343,11 @@ def main():
     if ex:
         msgs.append('\n\n'.join(ex))
     # ---- karne: açık ve kapanan sinyallerin sonucu ----
-    if track or closed:
-        op = sorted(((k, t, (t.get('last', t['e']) / t['e'] - 1) * 100) for k, t in track.items()), key=lambda z: -z[2])
+    closed_all = closed
+    closed = [c for c in closed_all if c['k'].split(':', 1)[0] in MKS]
+    mtrack = {k: t for k, t in track.items() if k.split(':', 1)[0] in MKS}
+    if mtrack or closed:
+        op = sorted(((k, t, (t.get('last', t['e']) / t['e'] - 1) * 100) for k, t in mtrack.items()), key=lambda z: -z[2])
         win = [c for c in closed if c['r'] > 0]
         allr = [c['r'] for c in closed] + [z[2] for z in op]
         lines = ['📊 <b>Algoritma karnesi</b>', '']
@@ -370,7 +380,7 @@ def main():
     for mtxt in msgs:
         send(mtxt)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
-                                               'gm': {m: sorted(v) for m, v in now.items()}, 'tr2': track, 'cl': closed[-500:]}))
+                                               'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:]}))
     if csv:
         send_doc('algoritma_karnesi_' + today + '.pdf', csv, '\n'.join(kar))
 
