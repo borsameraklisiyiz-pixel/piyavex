@@ -4375,7 +4375,7 @@ $('#almForm').addEventListener('submit', e => {
       // iOS: Safari ve Chrome’da ana ekrana ekleme var; uygulama içi tarayıcıda yok → Safari’de aç
       const chr = /CriOS/.test(ua), oth = /FxiOS|EdgiOS|OPiOS/.test(ua), saf = !chr && !oth && /Safari\//.test(ua) && /Version\//.test(ua);
       const iab = !saf && !chr && !oth;
-      $('#instSaf').hidden = saf; $('#instChr').hidden = chr || iab;
+      $('#instChr').hidden = chr || iab;
       $('#instChrOl').hidden = !chr; $('#instSafOl').hidden = chr; $('#instIab').hidden = !iab;
       if (iab) $('#instSafOl').before($('#instIab'));
     }
