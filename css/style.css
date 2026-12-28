@@ -3323,3 +3323,16 @@ html:not(.own) #yesil,html:not(.own) a[href="#yesil"],html:not(.own) #bYes{displ
 .ys-bt-g i{font-style:normal;font-weight:700}.ys-bt-g i.up{color:var(--up,#0f8a5f)}
 .ys-full{min-width:980px}.ys-full th{font-size:.78em;color:var(--mut,#6b7280);font-weight:600;padding:6px 8px;white-space:nowrap}.ys-full td{padding:7px 8px;white-space:nowrap}.ys-full tbody tr{cursor:pointer}.ys-full tbody tr:hover{background:var(--hov,rgba(0,0,0,.03))}
 #ysA{overflow-x:auto}
+
+.grf-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.grf-nav{display:flex;align-items:center;gap:8px}
+.grf-b{width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);font-size:22px;line-height:1;cursor:pointer;color:inherit}
+.grf-b:hover{border-color:#2563eb;color:#2563eb}
+.grf-card{border:1px solid var(--line,#e5e7eb);border-radius:16px;background:var(--card,#fff);padding:18px 20px 14px;outline:none;min-height:300px;border-top:4px solid #2563eb}
+.grf-in h3{margin:0 0 2px;font-size:1.18em;line-height:1.3}.grf-sub{margin:0 0 8px;color:var(--mut,#6b7280);font-size:.88em}
+.grf-svg{width:100%;height:auto;display:block}.grf-gl{stroke:var(--line,#e5e7eb);stroke-width:1}.grf-ax{font-size:11px;fill:var(--mut,#6b7280)}.grf-lv{font-size:12.5px;font-weight:700}
+.grf-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85em;margin:2px 0 4px}.grf-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.grf-src{margin:8px 0 0;font-size:.75em;color:var(--mut,#6b7280);border-top:1px solid var(--line,#e5e7eb);padding-top:7px}
+.grf-bars{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px}.grf-br{display:grid;grid-template-columns:minmax(90px,30%) 1fr 70px;align-items:center;gap:10px;font-size:.9em}
+.grf-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grf-bt{height:14px;background:var(--hov,rgba(0,0,0,.04));border-radius:7px;overflow:hidden}
+.grf-bt i{display:block;height:100%;border-radius:7px;background:#2563eb}.grf-bt i.n{background:#e5533d}.grf-br b{text-align:right}
+.grf-dots{display:flex;justify-content:center;gap:7px;margin-top:10px}.grf-dots button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line,#d1d5db);padding:0;cursor:pointer}.grf-dots button.on{background:#2563eb;width:22px;border-radius:4px}

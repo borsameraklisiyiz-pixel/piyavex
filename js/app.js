@@ -3407,6 +3407,65 @@ async function bYesShow(x) {
   P.hidden = false;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-ysgo]')) { document.body.classList.remove('noscroll'); const S = document.getElementById('bSheet'); if (S) S.hidden = true; } });
+/* ---- Grafik: kendi verimizden günlük bilgi grafikleri (kaydırmalı) ---- */
+const grf = { i: 0, slides: [], busy: false };
+const grfH = s => liveGet('bh/' + s + '.json', 36e5).then(j => { if (!j || !j.c) return null; let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); } return { t, c: j.c }; }).catch(() => null);
+const grfNum = (v, dg) => v == null || !isFinite(v) ? '—' : v.toLocaleString('tr-TR', { minimumFractionDigits: dg, maximumFractionDigits: dg });
+const grfPct = v => (v >= 0 ? '%+' : '%') + grfNum(v, 1).replace('-', '−');
+const GRF_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+function grfLine(S, o) {
+  const W = 680, H = 320, L = 52, R = 70, T = 16, B = 34, all = S.flatMap(x => x.v), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08 || 1;
+  const y0 = lo - pad, y1 = hi + pad, n = S[0].v.length, X = i => L + i / (n - 1) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let g = '';
+  for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="grf-gl"/><text x="${L - 8}" y="${y + 4}" class="grf-ax" text-anchor="end">${o.fy(v)}</text>`; }
+  let lm = -1; S[0].t.forEach((d, i) => { const dt = new Date(d * 864e5), m = dt.getUTCMonth(); if (m !== lm && i > 5 && i < n - 8 && m % 2 === 0) g += `<text x="${X(i)}" y="${H - 10}" class="grf-ax" text-anchor="middle">${GRF_AY[m]}${m === 0 ? ' ' + String(dt.getUTCFullYear()).slice(2) : ''}</text>`; lm = m; });
+  const ln = S.map(x => { const d = x.v.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(''), lv = x.v[n - 1];
+    return `<path d="${d}" fill="none" stroke="${x.col}" stroke-width="2.4" stroke-linejoin="round"/><circle cx="${X(n - 1)}" cy="${Y(lv)}" r="4.5" fill="${x.col}" stroke="var(--bg,#fff)" stroke-width="2"/><text x="${X(n - 1) + 9}" y="${Y(lv) + 4}" class="grf-lv" fill="${x.col}">${o.fl(lv)}</text>`; }).join('');
+  const leg = S.length > 1 ? `<div class="grf-leg">${S.map(x => `<span><i style="background:${x.col}"></i>${esc(x.n)}</span>`).join('')}</div>` : '';
+  return leg + `<svg viewBox="0 0 ${W} ${H}" class="grf-svg" role="img">${g}${ln}</svg>`;
+}
+function grfBars(I) {
+  const mx = Math.max(...I.map(x => Math.abs(x.v))) || 1;
+  return `<div class="grf-bars">${I.map(x => `<div class="grf-br"><span class="grf-bl">${esc(x.l)}</span><span class="grf-bt"><i class="${x.v >= 0 ? 'p' : 'n'}" style="width:${Math.max(2, Math.abs(x.v) / mx * 100)}%"></i></span><b class="${x.v >= 0 ? 'up-t' : 'down-t'}">${grfPct(x.v)}</b></div>`).join('')}</div>`;
+}
+const grfYr = (h, days = 365) => { if (!h) return null; const n = h.t.length, t0 = h.t[n - 1] - days; let i = h.t.findIndex(d => d >= t0); if (i < 0) i = 0; return { t: h.t.slice(i), c: h.c.slice(i) }; };
+const grfAlign = (a, b) => { const m = new Map(b.t.map((d, i) => [d, b.c[i]])); const t = [], x = [], y = []; let last = null; a.t.forEach((d, i) => { const v = m.get(d) ?? last; if (v != null) { t.push(d); x.push(a.c[i]); y.push(v); last = v; } }); return { t, x, y }; };
+async function grfBuild() {
+  if (grf.busy || grf.slides.length) return; grf.busy = true;
+  const BL = '#2563eb', OR = '#e5533d', SRC = 'Kaynak: Borsa İstanbul verileri, Sinanla Finans hesaplaması';
+  const [xu, usd, xau, xb] = await Promise.all(['XU100', 'USDTRY', 'XAUTRY', 'XBANK'].map(grfH));
+  const S = [];
+  const a = grfYr(xu), u = grfYr(usd);
+  if (a && u) { const z = grfAlign(a, u), tl = z.x.map(v => v / z.x[0] * 100), dl = z.x.map((v, i) => v / z.y[i] / (z.x[0] / z.y[0]) * 100);
+    S.push({ h: `BIST 100 son bir yılda TL'de ${grfPct(tl[tl.length - 1] - 100)}, dolarda ${grfPct(dl[dl.length - 1] - 100)}`, s: 'Bir yıl önce = 100', b: grfLine([{ n: 'TL bazında', col: BL, v: tl, t: z.t }, { n: 'Dolar bazında', col: OR, v: dl, t: z.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) }), src: SRC }); }
+  if (u) S.push({ h: `Dolar/TL bir yılda ${grfPct((u.c[u.c.length - 1] / u.c[0] - 1) * 100)}`, s: 'Dolar/TL kuru, günlük kapanış', b: grfLine([{ n: 'USD/TRY', col: BL, v: u.c, t: u.t }], { fy: v => grfNum(v, 1), fl: v => grfNum(v, 2) + ' ₺' }), src: SRC });
+  const g = grfYr(xau); if (g) { const gr = g.c.map(v => v / 31.1035);
+    S.push({ h: `Gram altın bir yılda ${grfPct((gr[gr.length - 1] / gr[0] - 1) * 100)}`, s: 'Gram altın (TL), ons fiyatı ve kurdan hesaplanır', b: grfLine([{ n: 'Gram altın', col: '#d4a017', v: gr, t: g.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) + ' ₺' }), src: SRC }); }
+  const b = grfYr(xb); if (a && b) { const z = grfAlign(b, a), bk = z.x.map(v => v / z.x[0] * 100), xi = z.y.map(v => v / z.y[0] * 100);
+    S.push({ h: `Bankalar BIST 100'ün ${bk[bk.length - 1] >= xi[xi.length - 1] ? 'önünde' : 'gerisinde'}`, s: 'Son bir yıl, bir yıl önce = 100', b: grfLine([{ n: 'Banka endeksi (XBANK)', col: OR, v: bk, t: z.t }, { n: 'BIST 100', col: BL, v: xi, t: z.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) }), src: SRC }); }
+  await loadBist().catch(() => null);
+  const rows = (mkt.brows || []).filter(x => x.t === 'H' && (x.tv || 0) >= 2e7);
+  if (rows.length) {
+    const by = {}; rows.forEach(x => { const v = rowPer(x, '1A'), k = secTr(x); if (v != null && k) (by[k] = by[k] || []).push(v); });
+    const sec = Object.entries(by).filter(([, v]) => v.length >= 3).map(([l, v]) => ({ l, v: v.reduce((s, x) => s + x, 0) / v.length })).sort((p, q) => q.v - p.v);
+    if (sec.length >= 4) S.push({ h: `Son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki hisselerin ortalama 1 aylık getirisi (işlem hacmi yeterli hisseler)', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: SRC });
+    const yb = rows.map(x => ({ l: x.s, v: rowPer(x, 'YB') })).filter(x => x.v != null).sort((p, q) => q.v - p.v);
+    if (yb.length >= 10) S.push({ h: `Yılbaşından bu yana en çok yükselen hisse: ${yb[0].l} (${grfPct(yb[0].v)})`, s: 'Borsa İstanbul, ilk 10', b: grfBars(yb.slice(0, 10)), src: SRC });
+  }
+  grf.slides = S; grf.busy = false; grfShow(0);
+}
+function grfShow(i) {
+  const C = $('#grfCard'), n = grf.slides.length; if (!C) return;
+  if (!n) { C.innerHTML = '<p class="note">Grafik verisi alınamadı.</p>'; return; }
+  grf.i = (i + n) % n; const x = grf.slides[grf.i];
+  C.innerHTML = `<div class="grf-in"><h3>${esc(x.h)}</h3><p class="grf-sub">${esc(x.s)}</p>${x.b}<p class="grf-src">${esc(x.src)}</p></div>`;
+  $('#grfN').textContent = `${grf.i + 1} / ${n}`;
+  $('#grfDots').innerHTML = grf.slides.map((_, k) => `<button type="button" data-gi="${k}" class="${k === grf.i ? 'on' : ''}" aria-label="${k + 1}. grafik"></button>`).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-gd]'); if (b) return grfShow(grf.i + +b.dataset.gd); const d = e.target.closest('[data-gi]'); if (d) grfShow(+d.dataset.gi); });
+$('#grfCard')?.addEventListener('keydown', e => { if (e.key === 'ArrowRight') grfShow(grf.i + 1); if (e.key === 'ArrowLeft') grfShow(grf.i - 1); });
+{ const C = $('#grfCard'); let sx = null; C?.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); C?.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) grfShow(grf.i + (dx < 0 ? 1 : -1)); sx = null; });
+  const k = $('#grafik'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); } else setTimeout(grfBuild, 5000); }
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
 let bSym = '';
