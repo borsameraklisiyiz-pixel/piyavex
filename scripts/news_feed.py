@@ -35,6 +35,13 @@ FEEDS = [
     ('Koin Bülteni', 'https://koinbulteni.com/feed', 'k'),
     ('BTCHaber', 'https://www.btchaber.com/feed/', 'k'),
     ('CoinTürk', 'https://coin-turk.com/feed', 'k'),
+    # dünya basını: Türkçe yayın yapan uluslararası kurumlar ('w') ve İngilizce kaynaklar ('e'); yalnız başlık ve bağlantı
+    ('BBC Türkçe', 'https://feeds.bbci.co.uk/turkce/rss.xml', 'w'),
+    ('DW Türkçe', 'https://rss.dw.com/rdf/rss-tur-all', 'w'),
+    ('BBC News', 'https://feeds.bbci.co.uk/news/business/rss.xml', 'e'),
+    ('BBC News', 'https://feeds.bbci.co.uk/news/world/rss.xml', 'e'),
+    ('The Guardian', 'https://www.theguardian.com/uk/business/rss', 'e'),
+    ('CNBC', 'https://www.cnbc.com/id/100003114/device/rss/rss.html', 'e'),
 ]
 
 KW = {
@@ -145,7 +152,11 @@ def news(out: Path):
                 a.append('kripto')
             if kind == 'h' and 'us' not in a:
                 a.append('us')
-            if kind != 'k':
+            if kind == 'w':
+                a.append('w')
+            elif kind == 'e':
+                a = ['e']
+            elif kind != 'k':
                 a.append('g')
             if img.startswith('//'):
                 img = 'https:' + img

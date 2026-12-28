@@ -7988,7 +7988,7 @@ function agoTr(d) {
   const g = Math.floor(h / 24); return g === 1 ? 'dün' : g + ' gün önce';
 }
 // hızlı konular: başlıkta geçen anahtar kelimelere göre
-const NEWS_TP = [['ABD', /\bABD\b|Amerika|Wall Street|Nasdaq|S&P|Dow Jones|Beyaz Saray|Washington|\bFed\b/i], ['Trump', /trump/i], ['Avrupa', /Avrupa|\bAB\b|Almanya|Fransa|İngiltere|\bECB\b/i], ['Çin', /Çin\b|Pekin|Şi Cinping/i], ['Rusya ve Ukrayna', /Rusya|Putin|Ukrayna|Kremlin|Zelenski/i], ['Orta Doğu', /İsrail|İran|Gazze|Suriye|Orta Doğu|Körfez/i], ['Fonlar', /\bfon(lar|u|ları|larında|unda)?\b|portföy|BES\b|emeklilik fon/i], ['SPK', /\bSPK\b|sermaye piyasası kurulu/i], ['Faiz', /faiz/i], ['Merkez Bankası', /merkez bankası|TCMB|\bFed\b|ECB|politika faizi/i],
+const NEWS_TP = [['Dünya basını', x => x.a.includes('w')], ['İngilizce kaynaklar', x => x.a.includes('e')], ['ABD', /\bABD\b|Amerika|Wall Street|Nasdaq|S&P|Dow Jones|Beyaz Saray|Washington|\bFed\b/i], ['Trump', /trump/i], ['Avrupa', /Avrupa|\bAB\b|Almanya|Fransa|İngiltere|\bECB\b/i], ['Çin', /Çin\b|Pekin|Şi Cinping/i], ['Rusya ve Ukrayna', /Rusya|Putin|Ukrayna|Kremlin|Zelenski/i], ['Orta Doğu', /İsrail|İran|Gazze|Suriye|Orta Doğu|Körfez/i], ['Fonlar', /\bfon(lar|u|ları|larında|unda)?\b|portföy|BES\b|emeklilik fon/i], ['SPK', /\bSPK\b|sermaye piyasası kurulu/i], ['Faiz', /faiz/i], ['Merkez Bankası', /merkez bankası|TCMB|\bFed\b|ECB|politika faizi/i],
   ['Enflasyon', /enflasyon|TÜFE|ÜFE\b/i], ['Dolar', /dolar|kur\b|döviz/i], ['Altın', /altın|gümüş/i], ['Petrol', /petrol|brent|akaryakıt|benzin|motorin|doğalgaz|doğal gaz/i],
   ['Borsa', /borsa|BIST|hisse/i], ['Halka arz', /halka arz/i], ['Temettü', /temettü|kâr payı|kar payı/i], ['Kripto', /kripto|bitcoin|BTC\b|ethereum/i],
   ['Konut', /konut|kira\b|gayrimenkul|emlak/i], ['Otomotiv', /otomobil|otomotiv|araç satış/i], ['Çip', /çip|yarı iletken|nvidia/i], ['Beyaz eşya', /beyaz eşya/i], ['Asgari ücret', /asgari ücret/i], ['Emekli', /emekli/i]];
@@ -7998,9 +7998,9 @@ function renderNews() {
   const j = nws.j;
   if (!j) { box.innerHTML = `<p class="note">${nws.err ? 'Haberler şu an alınamadı. Biraz sonra tekrar deneyin.' : 'Haberler yükleniyor…'}</p>`; $('#newsMore').hidden = true; return; }
   const a = document.body.dataset.area || 'bist', hm = document.body.dataset.home === '1';
-  let L = hm ? j.items.slice() : j.items.filter(NEWS_PICK[a] || NEWS_PICK.bist);
+  let L = hm ? j.items.filter(x => !x.a.includes('e')) : j.items.filter(NEWS_PICK[a] || NEWS_PICK.bist);
   if (L.length < 8) { const have = new Set(L.map(x => x.u)); L = L.concat(j.items.filter(x => x.a.includes('g') && !have.has(x.u))); }
-  const tps = NEWS_TP.map(([n, re]) => [n, j.items.filter(x => re.test(x.h))]).filter(([, v]) => v.length >= 2);
+  const tps = NEWS_TP.map(([n, re]) => [n, j.items.filter(x => typeof re === 'function' ? re(x) : !x.a.includes('e') && re.test(x.h))]).filter(([, v]) => v.length >= 2);
   if (nws.tp && !tps.some(([n]) => n === nws.tp)) nws.tp = '';
   $('#newsTp').innerHTML = tps.length ? `<span class="nw-tpl">Hızlı konular</span>` + [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
   const T = $('#newsTtl'); if (!nws.tp && !nws.tt) T.textContent = hm ? 'Piyasa gündemi' : NEWS_CFG[a][0]; if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
