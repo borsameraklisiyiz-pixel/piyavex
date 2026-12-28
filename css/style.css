@@ -3231,16 +3231,20 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 .dt-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.dt-hd>div{flex:1;min-width:0}
 .dt-sym{font-size:24px;letter-spacing:-.02em}.dt-tag{font-size:12px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--bord) 10%,transparent);color:var(--bord);font-weight:600}
 
-/* ---- Tema: Lacivert (gündüz) ve gece lacivert (gece) ---- */
+/* ---- Tema: buz mavisi geçişli zemin (gündüz), gece laciverti (gece) ---- */
 :root{
-  --bord:#0c2d62;--bord2:#163f86;--bord-d:#081d40;--rose:#c9d6ee;--rose2:#eaeff8;
-  --bg:#f6f7fa;--card:#ffffff;--soft:#eef1f6;--ink:#0d1b2e;--mute:#5b6678;--line:#e1e6ee;
-  --up:#0f8a5f;--down:#c62f3b;--upbg:#e5f4ec;--downbg:#fbe9eb;--accent:#0c2d62;
+  --bord:#24506e;--bord2:#2f6a8f;--bord-d:#173a52;--rose:#c4dbe6;--rose2:#e3eef3;
+  --bg:#dce9ef;--card:#ffffff;--soft:#eef4f7;--ink:#11222e;--mute:#566a77;--line:#d6e3ea;
+  --up:#0f8a5f;--down:#c62f3b;--upbg:#e3f3ea;--downbg:#fbe8ea;--accent:#24506e;--sand:#e8c690;
 }
+html:not([data-theme="dark"]) body{background:linear-gradient(180deg,#a8c3d1 0%,#c3d9e3 28%,#d7e6ed 60%,#e6eff3 100%) fixed}
+html:not([data-theme="dark"]) .hero,html:not([data-theme="dark"]) .band,html:not([data-theme="dark"]) .band:nth-of-type(even){background:transparent}
+html:not([data-theme="dark"]) .top{background:color-mix(in srgb,#b4cbd7 78%,transparent);border-bottom:2px solid var(--sand)}
+html:not([data-theme="dark"]) .panel,html:not([data-theme="dark"]) .mv-card{background:rgba(255,255,255,.92)}
+html:not([data-theme="dark"]) body.side-on .nav{background:rgba(255,255,255,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 html[data-theme="dark"]{
   --bord:#3d6fd6;--bord2:#8fb0f5;--bord-d:#b9cdf7;--rose:#8fb0f5;--rose2:#14213a;
   --bg:#0a1120;--card:#101a2e;--soft:#142039;--ink:#e6edf7;--mute:#8b9bb4;--line:#1e2c45;
   --up:#22c55e;--down:#f43f5e;--upbg:rgba(34,197,94,.14);--downbg:rgba(244,63,94,.14);--accent:#8fb0f5;
 }
-.hero,html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10%,color-mix(in srgb,var(--bord) 13%,transparent),transparent 60%),var(--bg)}
-html[data-theme="dark"] .logo b{color:var(--bord2)}
+html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10%,color-mix(in srgb,var(--bord) 13%,transparent),transparent 60%),var(--bg)}
