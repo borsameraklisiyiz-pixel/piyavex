@@ -3350,4 +3350,4 @@ details.tp>summary{cursor:pointer;list-style:none}details.tp>summary::-webkit-de
 body[data-home="1"] section.band:not(#ana-sayfa):not(#piyasalar):not(#nabiz):not(#yukselen-dusen):not(#gunun-grafikleri):not(#araclar):not(#haberler):not(#iletisim):not(.cz.open){display:none!important}
 body[data-home="1"] #piyasalar>.wrap>.sec-head,body[data-home="1"] #piyasalar .mk-grid,body[data-home="1"] #nabiz .nb-blc{display:none!important}
 /* piyasa sekmelerinde yalnız o piyasaya ait bölümler: genel grafikler ve karışık tablo ana sayfada kalır */
-body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
+body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
