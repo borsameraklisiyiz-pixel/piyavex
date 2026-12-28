@@ -3457,11 +3457,29 @@ async function grfBuild() {
   if (rows.length) {
     const by = {}; rows.forEach(x => { const v = rowPer(x, '1A'), k = secTr(x); if (v != null && k) (by[k] = by[k] || []).push(v); });
     const sec = Object.entries(by).filter(([, v]) => v.length >= 3).map(([l, v]) => ({ l, v: v.reduce((s, x) => s + x, 0) / v.length })).sort((p, q) => q.v - p.v);
-    if (sec.length >= 4) S.push({ h: `Son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki hisselerin ortalama 1 aylık getirisi (işlem hacmi yeterli hisseler)', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: SRC });
+    if (sec.length >= 4) S.push({ h: `Borsa İstanbul'da son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki hisselerin ortalama 1 aylık getirisi (işlem hacmi yeterli hisseler)', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: SRC });
     const yb = rows.map(x => ({ l: x.s, v: rowPer(x, 'YB') })).filter(x => x.v != null).sort((p, q) => q.v - p.v);
     if (yb.length >= 10) S.push({ h: `Yılbaşından bu yana en çok yükselen hisse: ${yb[0].l} (${grfPct(yb[0].v)})`, s: 'Borsa İstanbul, ilk 10', b: grfBars(yb.slice(0, 10)), src: SRC });
   }
-  grf.slides = S; grf.busy = false; grfShow(0);
+  grf.slides = S; grfShow(0);
+  const tmo = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(r, ms))]);
+  // ABD sektörleri (piyasa değeri 10 milyar $ üstü hisseler)
+  try {
+    await tmo(Promise.all([usReady, loadFund('us'), mkt.live || typeof loadLive !== 'function' ? null : loadLive()].map(p => Promise.resolve(p).catch(() => null))), 20000);
+    if (typeof mkRows === 'function') mkRows();
+    const U = (mkt.rows || []).filter(x => x.t === 'H' && (x.cap || 0) >= 1e4), by = {};
+    U.forEach(x => { const v = rowPer(x, '1A'), k = secTr(x); if (v != null && k) (by[k] = by[k] || []).push(v); });
+    const sec = Object.entries(by).filter(([, v]) => v.length >= 3).map(([l, v]) => ({ l, v: v.reduce((a, b) => a + b, 0) / v.length })).sort((p, q) => q.v - p.v);
+    if (sec.length >= 4) S.push({ h: `ABD'de son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki büyük hisselerin (piyasa değeri 10 milyar $ üstü) ortalama 1 aylık getirisi', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: 'Kaynak: ABD borsaları, Sinanla Finans hesaplaması' });
+  } catch { /* ABD verisi yok */ }
+  // kripto: en büyük 50 coinin 30 günlük getirisi
+  for (let i = 0; i < 10 && typeof cRows === 'function' && !cRows().some(x => x.p30 != null); i++) await new Promise(r => setTimeout(r, 800));
+  try {
+    const C = cRows().filter(x => x.crk && x.crk <= 50 && x.p30 != null).sort((p, q) => q.p30 - p.p30);
+    if (C.length >= 10) { const avg = C.reduce((a, x) => a + x.p30, 0) / C.length;
+      S.push({ h: `Kriptoda son 30 günün en çok yükseleni: ${C[0].n || C[0].s} (${grfPct(C[0].p30)})`, s: `En büyük ${C.length} coin, ortalama getiri ${grfPct(avg)}. En iyi 5 ve en kötü 3`, b: grfBars(C.slice(0, 5).concat(C.slice(-3)).map(x => ({ l: x.s + (x.n && x.n !== x.s ? ' · ' + x.n : ''), v: x.p30 }))), src: 'Kaynak: kripto borsası verileri, Sinanla Finans hesaplaması' }); }
+  } catch { /* kripto verisi yok */ }
+  grf.busy = false; grfShow(grf.i);
 }
 function grfShow(i) {
   const C = $('#grfCard'), n = grf.slides.length; if (!C) return;
@@ -3474,7 +3492,7 @@ function grfShow(i) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-gd]'); if (b) return grfShow(grf.i + +b.dataset.gd); const d = e.target.closest('[data-gi]'); if (d) grfShow(+d.dataset.gi); });
 $('#grfCard')?.addEventListener('keydown', e => { if (e.key === 'ArrowRight') grfShow(grf.i + 1); if (e.key === 'ArrowLeft') grfShow(grf.i - 1); });
 { const C = $('#grfCard'); let sx = null; C?.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true }); C?.addEventListener('touchend', e => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) grfShow(grf.i + (dx < 0 ? 1 : -1)); sx = null; });
-  const k = $('#grafik'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); } else setTimeout(grfBuild, 5000); }
+  const k = $('#grafik'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); setTimeout(() => { io.disconnect(); grfBuild(); }, 7000); } else setTimeout(grfBuild, 5000); }
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
 let bSym = '';

@@ -3332,10 +3332,11 @@ html:not(.own) #yesil,html:not(.own) a[href="#yesil"],html:not(.own) #bYes{displ
 .grf-svg{width:100%;height:auto;display:block}.grf-gl{stroke:var(--line,#e5e7eb);stroke-width:1}.grf-ax{font-size:11px;fill:var(--mut,#6b7280)}.grf-lv{font-size:12.5px;font-weight:700}
 .grf-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:.85em;margin:2px 0 4px}.grf-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .grf-src{margin:8px 0 0;font-size:.75em;color:var(--mut,#6b7280);border-top:1px solid var(--line,#e5e7eb);padding-top:7px}
-.grf-bars{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px}.grf-br{display:grid;grid-template-columns:minmax(90px,30%) 1fr 70px;align-items:center;gap:10px;font-size:.9em}
-.grf-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grf-bt{height:14px;background:var(--hov,rgba(0,0,0,.04));border-radius:7px;overflow:hidden}
+.grf-bars{display:flex;flex-direction:column;gap:9px;margin:10px 0 4px}.grf-br{display:grid;grid-template-columns:minmax(120px,34%) 1fr 70px;align-items:center;gap:10px;font-size:.9em}
+.grf-bl{line-height:1.2;overflow-wrap:anywhere}.grf-bt{height:14px;background:var(--hov,rgba(0,0,0,.04));border-radius:7px;overflow:hidden}
 .grf-bt i{display:block;height:100%;border-radius:7px;background:#2563eb}.grf-bt i.n{background:#e5533d}.grf-br b{text-align:right}
 .grf-dots{display:flex;justify-content:center;gap:7px;margin-top:10px}.grf-dots button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line,#d1d5db);padding:0;cursor:pointer}.grf-dots button.on{background:#2563eb;width:22px;border-radius:4px}
 
 .grf-note{margin:10px 0 2px;padding:10px 14px;border-radius:12px;background:var(--hov,rgba(124,58,237,.05));font-size:.86em;line-height:1.5}.grf-note ul{margin:6px 0;padding-left:18px}.grf-note li{margin:3px 0}.grf-note small{color:var(--mut,#6b7280)}
 .gw-ic.gw-au{background:linear-gradient(135deg,#f5d36b,#c9971c);color:#5a3d00;font-weight:700}
+@media (max-width:600px){.grf-br{grid-template-columns:42% 1fr 62px;gap:8px;font-size:.84em}.grf-card{padding:14px 14px 10px}}
