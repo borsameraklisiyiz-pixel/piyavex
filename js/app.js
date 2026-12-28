@@ -7210,7 +7210,7 @@ function setHome(on) {
   document.body.dataset.home = on ? '1' : '';
   $$('#areaSw button').forEach(b => { const x = !on && b.dataset.a === area; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); });
   if ($('#heroLead')) $('#heroLead').textContent = on ? HOME_LEAD : AREA_LEAD[area];
-  if (was !== on) { try { hubRender(); } catch { /* yok */ } document.dispatchEvent(new Event('pvx:area')); }
+  if (was !== on) { try { hubRender(); } catch { /* yok */ } try { renderNews(); } catch { /* yok */ } document.dispatchEvent(new Event('pvx:area')); }
 }
 const homeHides = t => { if (document.body.dataset.home !== '1' || !t) return false; const sc = t.closest('section.band'); if (!sc || sc.classList.contains('cz')) return false; return !HOME_SEC.has(sc.id) || !!t.closest('#piyasalar .mk-grid, #piyasalar .sec-head, #nabiz .nb-blc'); };
 document.addEventListener('click', e => {
@@ -7988,7 +7988,7 @@ function agoTr(d) {
   const g = Math.floor(h / 24); return g === 1 ? 'dün' : g + ' gün önce';
 }
 // hızlı konular: başlıkta geçen anahtar kelimelere göre
-const NEWS_TP = [['Fonlar', /\bfon(lar|u|ları|larında|unda)?\b|portföy|BES\b|emeklilik fon/i], ['SPK', /\bSPK\b|sermaye piyasası kurulu/i], ['Faiz', /faiz/i], ['Merkez Bankası', /merkez bankası|TCMB|\bFed\b|ECB|politika faizi/i],
+const NEWS_TP = [['ABD', /\bABD\b|Amerika|Wall Street|Nasdaq|S&P|Dow Jones|Beyaz Saray|Washington|\bFed\b/i], ['Trump', /trump/i], ['Avrupa', /Avrupa|\bAB\b|Almanya|Fransa|İngiltere|\bECB\b/i], ['Çin', /Çin\b|Pekin|Şi Cinping/i], ['Rusya ve Ukrayna', /Rusya|Putin|Ukrayna|Kremlin|Zelenski/i], ['Orta Doğu', /İsrail|İran|Gazze|Suriye|Orta Doğu|Körfez/i], ['Fonlar', /\bfon(lar|u|ları|larında|unda)?\b|portföy|BES\b|emeklilik fon/i], ['SPK', /\bSPK\b|sermaye piyasası kurulu/i], ['Faiz', /faiz/i], ['Merkez Bankası', /merkez bankası|TCMB|\bFed\b|ECB|politika faizi/i],
   ['Enflasyon', /enflasyon|TÜFE|ÜFE\b/i], ['Dolar', /dolar|kur\b|döviz/i], ['Altın', /altın|gümüş/i], ['Petrol', /petrol|brent|akaryakıt|benzin|motorin|doğalgaz|doğal gaz/i],
   ['Borsa', /borsa|BIST|hisse/i], ['Halka arz', /halka arz/i], ['Temettü', /temettü|kâr payı|kar payı/i], ['Kripto', /kripto|bitcoin|BTC\b|ethereum/i],
   ['Konut', /konut|kira\b|gayrimenkul|emlak/i], ['Otomotiv', /otomobil|otomotiv|araç satış/i], ['Çip', /çip|yarı iletken|nvidia/i], ['Beyaz eşya', /beyaz eşya/i], ['Asgari ücret', /asgari ücret/i], ['Emekli', /emekli/i]];
@@ -7997,13 +7997,13 @@ function renderNews() {
   const box = $('#newsGrid'); if (!box) return;
   const j = nws.j;
   if (!j) { box.innerHTML = `<p class="note">${nws.err ? 'Haberler şu an alınamadı. Biraz sonra tekrar deneyin.' : 'Haberler yükleniyor…'}</p>`; $('#newsMore').hidden = true; return; }
-  const a = document.body.dataset.area || 'bist';
-  let L = j.items.filter(NEWS_PICK[a] || NEWS_PICK.bist);
+  const a = document.body.dataset.area || 'bist', hm = document.body.dataset.home === '1';
+  let L = hm ? j.items.slice() : j.items.filter(NEWS_PICK[a] || NEWS_PICK.bist);
   if (L.length < 8) { const have = new Set(L.map(x => x.u)); L = L.concat(j.items.filter(x => x.a.includes('g') && !have.has(x.u))); }
   const tps = NEWS_TP.map(([n, re]) => [n, j.items.filter(x => re.test(x.h))]).filter(([, v]) => v.length >= 2);
   if (nws.tp && !tps.some(([n]) => n === nws.tp)) nws.tp = '';
   $('#newsTp').innerHTML = tps.length ? `<span class="nw-tpl">Hızlı konular</span>` + [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
-  const T = $('#newsTtl'); if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
+  const T = $('#newsTtl'); if (!nws.tp && !nws.tt) T.textContent = hm ? 'Piyasa gündemi' : NEWS_CFG[a][0]; if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
   const fi = L.findIndex(x => x.i); const feat = fi >= 0 ? L[fi] : L[0];
   const rest = L.filter(x => x !== feat);
   const side = rest.slice(0, 4), list = rest.slice(4, 4 + nws.n);
