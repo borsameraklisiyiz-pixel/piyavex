@@ -2260,6 +2260,7 @@ async function loadLive() {
   if (j?.q) { mkt.live = j; mkRows(); document.dispatchEvent(new Event('pvx:live')); }
   return j;
 }
+setTimeout(() => { const hq = (new URLSearchParams(location.search).get('h') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (hq) loadBist().then(() => setTimeout(() => openBist(hq), 300)).catch(() => {}); }, 0); // doğrudan hisse linki: ?h=KCHOL
 async function loadBist() {
   const j = await liveGet('bist.json', 6e4);
   if (j?.q) { mkt.bist = j; mkBRows(); document.dispatchEvent(new Event('pvx:bist')); }
