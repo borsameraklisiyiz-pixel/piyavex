@@ -3158,3 +3158,4 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 .bv-cur{margin-left:8px}.bv-per{flex-wrap:wrap;row-gap:8px}
 @media (min-width:1200px){body.side-on .nav>a.side-sep{margin-top:10px;position:relative}body.side-on .nav>a.side-sep::before{content:"";position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}}
 @media (min-width:1200px){body.side-on #pfBtn{display:none!important}}
+#favBtn{display:none!important}

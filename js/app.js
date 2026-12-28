@@ -4189,7 +4189,7 @@ function favOpen(on) {
 }
 $('#favBtn').addEventListener('click', () => favOpen(!document.body.classList.contains('fav-on')));
 $('#favClose').addEventListener('click', () => favOpen(false));
-(() => { let o = null; try { o = localStorage.getItem('pvx-fav-open'); } catch { /* yok */ } if (o === '1' || (o == null && innerWidth >= 1500)) favOpen(true); })();
+(() => { let o = null; try { o = localStorage.getItem('pvx-fav-open'); } catch { /* yok */ } void o; })(); // sağ alttaki favori paneli kaldırıldı: favoriler grafikteki listede ve izleme listelerinde
 setInterval(() => { if (document.body.classList.contains('fav-on') && document.visibilityState === 'visible') renderFav(); }, 10000);
 
 /* ======================= GİRİŞ VE HESABA KAYITLI FAVORİLER (Firebase) ======================= */
