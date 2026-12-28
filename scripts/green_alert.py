@@ -360,6 +360,8 @@ def main():
             closed.append({'k': key, 'e': t['e'], 'd': t['d'], 'x': p, 'xd': today, 'r': round(ch, 2), 'w': why})
             del track[key]
         if m == 'x':  # kısa vade: %4 stop, EMA10 altında kapanış ya da 7 gün
+            if not 0.5 < p / t['e'] < 2:  # birim değişti (eski QQQ kaydı → NDX puanı): kaydı sessizce bırak
+                del track[key]; continue
             e10 = xs.get(s, {}).get('e10')
             if p < t['stop']:
                 ex.append(f"🛑 <b>{XN.get(s, s)} STOP</b> · kapanış {px(p, cur)} (girişten %{fmt(ch)})"); close('stop')
