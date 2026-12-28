@@ -229,7 +229,7 @@ def sma_last(c, n=200):
     return sum(c[-n:]) / n if len(c) >= n else None
 
 
-XL = [('XAUUSD', 'Altın ons (XAU/USD)', 'w', 'GOLD'), ('XAGUSD', 'Gümüş ons (XAG/USD)', 'w', 'SILVER'), ('NASDAQ', 'Nasdaq 100 (QQQ)', 'u', 'QQQ'),
+XL = [('XAUUSD', 'Altın ons (XAU/USD)', 'w', 'GOLD'), ('XAGUSD', 'Gümüş ons (XAG/USD)', 'w', 'SILVER'), ('NASDAQ', 'Nasdaq 100 endeksi (NDX)', 'n', 'NDX'),
       ('BTC', 'Bitcoin', 'c', 'BTCUSDT'), ('ETH', 'Ethereum', 'c', 'ETHUSDT')]
 
 
@@ -251,8 +251,10 @@ def green_x():
                 except Exception:  # noqa: BLE001
                     pass
                 n1, n3, nh = 22, 64, 252
-            elif src == 'u':
-                c = get(RAW + 'uh/' + sym + '.json')['d']['c']; h = c; n1, n3, nh = 22, 64, 252
+            elif src == 'n':  # Nasdaq 100 endeksi: günlük şekil QQQ geçmişinden, seviye canlı NDX puanına ölçeklenir
+                c = get(RAW + 'uh/QQQ.json')['d']['c']
+                lp = float(get(RAW + 'bist.json')['fx'][sym][0])
+                c = [v * lp / c[-1] for v in c]; h = c; n1, n3, nh = 22, 64, 252
             else:
                 k = [x for x in get(BN + 'klines?symbol=' + sym + '&interval=1d&limit=400') if x[6] < time.time() * 1000]
                 c = [float(x[4]) for x in k]; h = [float(x[2]) for x in k]; n1, n3, nh = 31, 91, 365
@@ -282,7 +284,7 @@ def fmt(v):
 
 
 MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$'), 'x': ('⭐ Altın · Gümüş · Nasdaq · BTC · ETH', '$')}
-XTV = {'XAUUSD': 'OANDA-XAUUSD', 'XAGUSD': 'OANDA-XAGUSD', 'NASDAQ': 'NASDAQ-QQQ', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
+XTV = {'XAUUSD': 'OANDA-XAUUSD', 'XAGUSD': 'OANDA-XAGUSD', 'NASDAQ': 'NASDAQ-NDX', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
 
 
 def px(v, cur):
