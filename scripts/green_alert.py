@@ -116,6 +116,21 @@ def green_cr(top=60):
     return out
 
 
+def send_doc(name, data, caption=''):
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
+    if not tok or not chat:
+        return
+    bd = '----pvx' + str(int(time.time()))
+    parts = []
+    for k, v in (('chat_id', chat), ('caption', caption), ('parse_mode', 'HTML')):
+        parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="document"; filename="{name}"\r\nContent-Type: text/csv\r\n\r\n'.encode() + data + b'\r\n')
+    parts.append(f'--{bd}--\r\n'.encode())
+    req = urllib.request.Request('https://api.telegram.org/bot' + tok + '/sendDocument', data=b''.join(parts),
+                                 headers={'Content-Type': 'multipart/form-data; boundary=' + bd})
+    urllib.request.urlopen(req, timeout=60).read()
+
+
 def send(text):
     tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
     if not tok or not chat:
@@ -169,6 +184,8 @@ def main():
     st = json.loads(prev_p.read_text()) if prev_p.exists() else {}
     pg = st.get('gm') or ({'b': st['g']} if 'g' in st else {})  # pazar başına önceki yeşil liste
     track = st.get('tr2') or {('b:' + k): v for k, v in (st.get('tr') or {}).items()}
+    closed = st.get('cl', [])  # kapanan sinyaller: karne için
+    lastp = {}
     sa = (os.environ.get('YS_ALL') or '').strip()
     send_all = {'b', 'u', 'c'} if sa in ('1', 'true') else set(x for x in sa.split(',') if x in ('b', 'u', 'c'))
     b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
@@ -194,10 +211,18 @@ def main():
             else:
                 continue
         ch = (p / t['e'] - 1) * 100
+        lastp[key] = p; t['last'] = p; t['mx'] = max(t.get('mx', ch), ch)
+        age = (time.mktime(time.strptime(today, '%Y-%m-%d')) - time.mktime(time.strptime(t['d'], '%Y-%m-%d'))) / 86400
+        def close(why):
+            closed.append({'k': key, 'e': t['e'], 'd': t['d'], 'x': p, 'xd': today, 'r': round(ch, 2), 'w': why})
+            del track[key]
+        if age >= 42 and p >= t['stop'] and p < t['t2']:
+            ex.append(f"⌛ <b>{s}</b> ({MK[m][0]}) 6 hafta doldu · {px(p, cur)} (girişten %{fmt(ch)}). Karnede kapatıldı."); close('süre')
+            continue
         if p < t['stop']:
-            ex.append(f"🛑 <b>{s} STOP</b> ({MK[m][0]}) · kapanış {px(p, cur)}, stop {px(t['stop'], cur)} (girişten %{fmt(ch)})"); del track[key]
+            ex.append(f"🛑 <b>{s} STOP</b> ({MK[m][0]}) · kapanış {px(p, cur)}, stop {px(t['stop'], cur)} (girişten %{fmt(ch)})"); close('stop')
         elif p >= t['t2']:
-            ex.append(f"🎯 <b>{s} Hedef 2</b> ({MK[m][0]}) · {px(p, cur)} (%{fmt(ch)}). Kâr almayı düşünebilirsiniz."); del track[key]
+            ex.append(f"🎯 <b>{s} Hedef 2</b> ({MK[m][0]}) · {px(p, cur)} (%{fmt(ch)}). Kâr almayı düşünebilirsiniz."); close('hedef 2')
         elif not t.get('h1') and p >= t['t1']:
             ex.append(f"🎯 <b>{s} Hedef 1</b> ({MK[m][0]}) · {px(p, cur)} (%{fmt(ch)}). Stopu giriş fiyatına ({px(t['e'], cur)}) çekebilirsiniz.")
             t['h1'] = 1; t['stop'] = max(t['stop'], t['e'])
@@ -231,10 +256,49 @@ def main():
             msgs.append(chunk.strip())
     if ex:
         msgs.append('\n\n'.join(ex))
+    # ---- karne: açık ve kapanan sinyallerin sonucu ----
+    if track or closed:
+        op = sorted(((k, t, (t.get('last', t['e']) / t['e'] - 1) * 100) for k, t in track.items()), key=lambda z: -z[2])
+        win = [c for c in closed if c['r'] > 0]
+        allr = [c['r'] for c in closed] + [z[2] for z in op]
+        lines = ['📊 <b>Algoritma karnesi</b>', '']
+        if closed:
+            lines.append(f"Kapanan: {len(closed)} işlem · kazanan {len(win)} (%{fmt(len(win) / len(closed) * 100)}) · ort. %{fmt(sum(c['r'] for c in closed) / len(closed))}")
+        if op:
+            pos = sum(1 for z in op if z[2] > 0.05); neg = sum(1 for z in op if z[2] < -0.05)
+            lines.append(f"Açık: {len(op)} sinyal · artıda {pos}, ekside {neg} · ort. %{fmt(sum(z[2] for z in op) / len(op))}")
+        if allr:
+            lines.append(f"Tümü: ort. %{fmt(sum(allr) / len(allr))}")
+        for mk in ('b', 'u', 'c'):
+            L = [z for z in op if z[0].startswith(mk + ':')]
+            if not L:
+                continue
+            lines += ['', f'<b>{MK[mk][0]}</b>']
+            for k, t, r in L[:12]:
+                lines.append(f"{'🟢' if r > 0.05 else '🔴' if r < -0.05 else '⚪'} {k.split(':', 1)[1]} %{fmt(r)} <i>({t['d'][5:]})</i>")
+            if len(L) > 12:
+                lines.append(f"… ve {len(L) - 12} sinyal daha (ekteki listede)")
+        rec = [c for c in closed if c['xd'] == today]
+        if rec:
+            lines += ['', '<b>Bugün kapananlar</b>'] + [f"{'✅' if c['r'] > 0 else '❌'} {c['k'].split(':', 1)[1]} %{fmt(c['r'])} ({c['w']})" for c in rec]
+        msgs.append('\n'.join(lines))
+        # tam liste: CSV dosyası (Excel'de açılır)
+        rows = ['Pazar;Kod;Sinyal günü;Giriş;Son/Çıkış;Getiri %;En yüksek %;Durum;Stop;Hedef 1;Hedef 2']
+        for k, t, r in op:
+            m, sy = k.split(':', 1)
+            rows.append(f"{MK[m][0][2:].strip()};{sy};{t['d']};{t['e']};{t.get('last', t['e'])};{r:.2f};{t.get('mx', 0):.2f};açık;{t['stop']:.4f};{t['t1']:.4f};{t['t2']:.4f}".replace('.', ','))
+        for c in closed:
+            m, sy = c['k'].split(':', 1)
+            rows.append(f"{MK[m][0][2:].strip()};{sy};{c['d']};{c['e']};{c['x']};{c['r']:.2f};;{c['w']} ({c['xd']});;;".replace('.', ','))
+        csv = ('\ufeff' + '\n'.join(rows)).encode('utf-8')
+    else:
+        csv = None
     for mtxt in msgs:
         send(mtxt)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
-                                               'gm': {m: sorted(v) for m, v in now.items()}, 'tr2': track}))
+                                               'gm': {m: sorted(v) for m, v in now.items()}, 'tr2': track, 'cl': closed[-500:]}))
+    if csv:
+        send_doc('algoritma_karnesi_' + today + '.csv', csv, 'Tüm sinyaller: giriş, son fiyat, getiri, durum')
 
 
 if __name__ == '__main__':
