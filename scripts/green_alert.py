@@ -53,6 +53,9 @@ def main():
     prev = json.loads(prev_p.read_text()).get('g', []) if prev_p.exists() else None
     now = green(get(RAW + 'bist.json'), get(RAW + 'bist_fund.json'))
     print('Yeşil hisse sayısı:', len(now))  # depo herkese açık: hisse adları kayda yazılmaz
+    if os.environ.get('YS_TEST') == '1':
+        top = sorted(now, key=lambda k: -now[k]['m1'])
+        send('✅ <b>Sinanla Finans bildirimi kuruldu.</b>\nHafta içi her akşam 18:47 civarı, yeşil ışığa yeni dönen hisseler buraya gelecek.\n\nŞu an tüm ışıkları yeşil: ' + str(len(now)) + (' hisse\n' + ', '.join(top[:30]) if now else ''))
     if prev is not None:
         new = [s for s in now if s not in prev]
         gone = [s for s in prev if s not in now]
