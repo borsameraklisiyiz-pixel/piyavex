@@ -9389,23 +9389,23 @@ async function blRender() {
   if (B) {
     // [anahtar, Türkçe ad, ülke, grafik sembolü]
     const W = {
-      SPX: ['S&P 500', 'US', 'FOREXCOM:SPXUSD'], NDX: ['Nasdaq 100', 'US', 'FOREXCOM:NSXUSD'], DJI: ['Dow Jones', 'US', 'FOREXCOM:DJI'], IXIC: ['Nasdaq Bileşik', 'US', ''],
+      SPX: ['S&P 500', 'US', 'FOREXCOM:SPXUSD'], NDX: ['Nasdaq 100', 'US', 'FOREXCOM:NSXUSD'], DJI: ['Dow Jones', 'US', 'FOREXCOM:DJI'], IXIC: ['Nasdaq Bileşik', 'US', 'NASDAQ:IXIC'],
       RUT: ['Russell 2000', 'US', 'FOREXCOM:US2000'], VIX: ['S&P 500 VIX (korku endeksi)', 'US', 'CAPITALCOM:VIX'], DXY: ['Dolar endeksi', 'US', 'CAPITALCOM:DXY'],
       DAX: ['DAX (Almanya)', 'DE', 'XETR:DAX'], UKX: ['FTSE 100 (İngiltere)', 'GB', 'OANDA:UK100GBP'], PX1: ['CAC 40 (Fransa)', 'FR', 'EURONEXT:PX1'], SX5E: ['Euro Stoxx 50', 'EU', 'OANDA:EU50EUR'],
       IBC: ['IBEX 35 (İspanya)', 'ES', 'BME:IBC'], SMI: ['SMI (İsviçre)', 'CH', 'SIX:SMI'],
-      NI225: ['Nikkei 225 (Japonya)', 'JP', 'OANDA:JP225USD'], HSI: ['Hang Seng (Hong Kong)', 'HK', 'OANDA:HK33HKD'], '000001': ['Şanghay Bileşik (Çin)', 'CN', 'SSE:000001'], KOSPI: ['KOSPI (G. Kore)', 'KR', ''],
-      SENSEX: ['Sensex (Hindistan)', 'IN', 'BSE:SENSEX'], XJO: ['ASX 200 (Avustralya)', 'AU', 'OANDA:AU200AUD'], TAIEX: ['TAIEX (Tayvan)', 'TW', ''],
-      TASI: ['Tadawul (S. Arabistan)', 'SA', ''], DFMGI: ['Dubai Genel', 'AE', ''], FADGI: ['Abu Dabi Genel', 'AE', ''], TA35: ['TA-35 (İsrail)', 'IL', 'TASE:TA35'],
-      GNRI: ['QE Genel (Katar)', 'QA', ''], EGX30: ['EGX 30 (Mısır)', 'EG', 'EGX:EGX30'], J203: ['JSE Tüm Hisseler (G. Afrika)', 'ZA', ''],
+      NI225: ['Nikkei 225 (Japonya)', 'JP', 'OANDA:JP225USD'], HSI: ['Hang Seng (Hong Kong)', 'HK', 'OANDA:HK33HKD'], '000001': ['Şanghay Bileşik (Çin)', 'CN', 'SSE:000001'], KOSPI: ['KOSPI (G. Kore)', 'KR', 'KRX:KOSPI'],
+      SENSEX: ['Sensex (Hindistan)', 'IN', 'BSE:SENSEX'], XJO: ['ASX 200 (Avustralya)', 'AU', 'OANDA:AU200AUD'], TAIEX: ['TAIEX (Tayvan)', 'TW', 'TWSE:TAIEX'],
+      TASI: ['Tadawul (S. Arabistan)', 'SA', 'TADAWUL:TASI'], DFMGI: ['Dubai Genel', 'AE', 'DFM:DFMGI'], FADGI: ['Abu Dabi Genel', 'AE', 'ADX:FADGI'], TA35: ['TA-35 (İsrail)', 'IL', 'TASE:TA35'],
+      GNRI: ['QE Genel (Katar)', 'QA', 'QSE:GNRI'], EGX30: ['EGX 30 (Mısır)', 'EG', 'EGX:EGX30'], J203: ['JSE Tüm Hisseler (G. Afrika)', 'ZA', 'JSE:J203'],
       GOLD: ['Altın (ons, $)', '', 'OANDA:XAUUSD'], SILVER: ['Gümüş (ons, $)', '', 'OANDA:XAGUSD'], XAUTRYG: ['Gram altın (₺)', 'TR', 'FX_IDC:XAUTRYG'], XAGTRYG: ['Gram gümüş (₺)', 'TR', 'FX_IDC:XAGTRYG'],
       PLATINUM: ['Platin (ons, $)', '', 'TVC:PLATINUM'], PALLADIUM: ['Paladyum (ons, $)', '', 'TVC:PALLADIUM'], UKOIL: ['Brent petrol ($)', '', 'OANDA:BCOUSD'], USOIL: ['WTI petrol ($)', '', 'OANDA:WTICOUSD'],
       'NG1!': ['Doğal gaz (vadeli)', '', 'OANDA:NATGASUSD'], 'HG1!': ['Bakır (vadeli)', '', 'OANDA:XCUUSD'], 'ZW1!': ['Buğday (vadeli)', '', 'OANDA:WHEATUSD'], 'KC1!': ['Kahve (vadeli)', '', 'PEPPERSTONE:COFFEE'],
       USDTRY: ['Dolar/TL', 'US', 'FX_IDC:USDTRY'], EURTRY: ['Euro/TL', 'EU', 'FX_IDC:EURTRY'], GBPTRY: ['Sterlin/TL', 'GB', 'FX_IDC:GBPTRY'], CHFTRY: ['İsviçre frangı/TL', 'CH', 'FX_IDC:CHFTRY'],
-      JPYTRY: ['Japon yeni/TL', 'JP', 'FX_IDC:JPYTRY'], SARTRY: ['Suudi riyali/TL', 'SA', ''], AEDTRY: ['BAE dirhemi/TL', 'AE', 'FX_IDC:AEDTRY'], CNYTRY: ['Çin yuanı/TL', 'CN', 'FX_IDC:CNYTRY'],
-      RUBTRY: ['Rus rublesi/TL', 'RU', ''], EURUSD: ['Euro/Dolar', 'EU', 'FX:EURUSD'], GBPUSD: ['Sterlin/Dolar', 'GB', 'FX:GBPUSD'], USDJPY: ['Dolar/Japon yeni', 'JP', 'FX:USDJPY'],
+      JPYTRY: ['Japon yeni/TL', 'JP', 'FX_IDC:JPYTRY'], SARTRY: ['Suudi riyali/TL', 'SA', 'FX_IDC:SARTRY'], AEDTRY: ['BAE dirhemi/TL', 'AE', 'FX_IDC:AEDTRY'], CNYTRY: ['Çin yuanı/TL', 'CN', 'FX_IDC:CNYTRY'],
+      RUBTRY: ['Rus rublesi/TL', 'RU', 'FX_IDC:RUBTRY'], EURUSD: ['Euro/Dolar', 'EU', 'FX:EURUSD'], GBPUSD: ['Sterlin/Dolar', 'GB', 'FX:GBPUSD'], USDJPY: ['Dolar/Japon yeni', 'JP', 'FX:USDJPY'],
       USDCHF: ['Dolar/İsviçre frangı', 'CH', 'FX:USDCHF'], AUDUSD: ['Avustralya doları/Dolar', 'AU', 'FX:AUDUSD'], USDCAD: ['Dolar/Kanada doları', 'CA', 'FX:USDCAD'],
-      US03M: ['ABD 3 aylık faiz %', 'US', ''], TR01Y: ['Türkiye 1 yıllık faiz %', 'TR', ''], TR05Y: ['Türkiye 5 yıllık faiz %', 'TR', ''], TR30Y: ['Türkiye 30 yıllık faiz %', 'TR', ''], US01Y: ['ABD 1 yıllık faiz %', 'US', ''], US05Y: ['ABD 5 yıllık faiz %', 'US', ''], TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', ''], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', ''], US02Y: ['ABD 2 yıllık faiz %', 'US', ''], US10Y: ['ABD 10 yıllık faiz %', 'US', ''],
-      US30Y: ['ABD 30 yıllık faiz %', 'US', ''], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', ''], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', ''], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', '']
+      US03M: ['ABD 3 aylık faiz %', 'US', 'TVC:US03M'], TR01Y: ['Türkiye 1 yıllık faiz %', 'TR', 'TVC:TR01Y'], TR05Y: ['Türkiye 5 yıllık faiz %', 'TR', 'TVC:TR05Y'], TR30Y: ['Türkiye 30 yıllık faiz %', 'TR', 'TVC:TR30Y'], US01Y: ['ABD 1 yıllık faiz %', 'US', 'TVC:US01Y'], US05Y: ['ABD 5 yıllık faiz %', 'US', 'TVC:US05Y'], TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', 'TVC:TR02Y'], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', 'TVC:TR10Y'], US02Y: ['ABD 2 yıllık faiz %', 'US', 'TVC:US02Y'], US10Y: ['ABD 10 yıllık faiz %', 'US', 'TVC:US10Y'],
+      US30Y: ['ABD 30 yıllık faiz %', 'US', 'TVC:US30Y'], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', 'TVC:DE10Y'], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', 'TVC:GB10Y'], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', 'TVC:JP10Y']
     };
     const TABS = [
       ['idx', 'Endeksler', [['one', 'Öne çıkanlar'], ['tr', 'Türkiye'], ['us', 'Amerika'], ['eu', 'Avrupa'], ['as', 'Asya/Pasifik'], ['me', 'Orta Doğu ve Afrika']]],
@@ -9488,7 +9488,7 @@ async function blRender() {
     B.addEventListener('click', e => {
       const tr = e.target.closest('tr'); if (!tr) return;
       if (tr.dataset.go) { const [m, s] = tr.dataset.go.split(':'); if (m === 'b') openBist(s); else openSym(s); return; }
-      if (tr.dataset.ch) openChart(tr.dataset.ch);
+      if (tr.dataset.ch) gwOpen(tr.dataset.ch);
     });
     B.addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('tr')?.click(); });
     const ensure = async () => {
