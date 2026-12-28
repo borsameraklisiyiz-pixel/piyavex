@@ -2,6 +2,8 @@
    Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
 {
 'use strict';
+/* yalnız site sahibine görünen bölümler (yeşil ışık): #sayac ile işaretlenen tarayıcı */
+try { if (location.hash === '#sayac' || localStorage.getItem('pvx.owner')) document.documentElement.classList.add('own'); } catch (_) { /* yok */ }
 const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 // fiyat alarmları durumu (aşağıdaki "fiyat alarmları" bölümü kullanır; favoriler erken çizildiği için burada)
 const ALM_KEY = 'pvx-alarms';
@@ -3356,14 +3358,14 @@ async function usIdxTag(sym) {
 }
 /* ---- yeşil ışık algoritması: 8 teknik koşulun hepsi sağlanınca ---- */
 const YS_RULES = [
-  ['Fiyat > 20G ort.', 'Fiyat 20 günlük üstel ortalamanın üstünde', (x, f) => f('ema20') == null ? null : x.p > f('ema20')],
-  ['Kısa trend ↑', '20 günlük ortalama 50 günlüğün üstünde', (x, f) => f('ema20') == null || f('ema50') == null ? null : f('ema20') > f('ema50')],
-  ['Uzun trend ↑', 'Fiyat 200 günlük ortalamanın üstünde', (x, f) => f('s200') == null ? null : x.p > f('s200')],
-  ['Momentum', '5 günlük ortalama 10 günlüğün üstünde', (x, f) => f('ema5') == null || f('ema10') == null ? null : f('ema5') > f('ema10')],
+  ['Fiyat > 50G ort.', 'Fiyat 50 günlük ortalamanın üstünde (orta vade trend)', (x, f) => f('s50') == null ? null : x.p > f('s50')],
+  ['Fiyat > 200G ort.', 'Fiyat 200 günlük ortalamanın üstünde (uzun vade trend)', (x, f) => f('s200') == null ? null : x.p > f('s200')],
+  ['50G > 200G', '50 günlük ortalama 200 günlüğün üstünde (altın kesişim bölgesi)', (x, f) => f('s50') == null || f('s200') == null ? null : f('s50') > f('s200')],
+  ['20G > 50G', '20 günlük ortalama 50 günlüğün üstünde (haftalık momentum)', (x, f) => f('ema20') == null || f('ema50') == null ? null : f('ema20') > f('ema50')],
+  ['1 ay artıda', 'Son 1 ayın getirisi pozitif', x => { const v = rowPer(x, '1A'); return v == null ? null : v > 0; }],
+  ['3 ay artıda', 'Son 3 ayın getirisi pozitif', x => { const v = rowPer(x, '3A'); return v == null ? null : v > 0; }],
   ['RSI 50–70', 'RSI güçlü bölgede ama aşırı alımda değil', (x, f) => f('rsi') == null ? null : f('rsi') >= 50 && f('rsi') <= 70],
-  ['Teknik özet: Al', 'Osilatör ve ortalamaların genel özeti al yönünde', (x, f) => f('ta') == null ? null : f('ta') > 0.1],
-  ['Hacim ↑', 'Günlük hacim son günlerin ortalamasının üstünde', x => x.rv == null ? null : x.rv >= 1],
-  ['Bugün artıda', 'Günlük değişim pozitif', x => x.c == null ? null : x.c > 0],
+  ['Zirveye yakın', '52 haftalık zirvenin en fazla %15 altında', (x, f) => f('h52') == null ? null : x.p >= f('h52') * 0.85],
 ];
 function ysEval(x) {
   const f = k => { const v = fundOf(x, k); return v == null || !isFinite(v) ? null : v; };
@@ -3402,7 +3404,7 @@ async function bYesShow(x) {
   const all = e.ok === YS_RULES.length;
   $('#bYesB').innerHTML = `<div class="ys-big ${all ? 'g' : e.ok >= 6 ? 'y' : 'r'}"><b>${e.ok} / ${YS_RULES.length}</b><span>${all ? 'Tüm ışıklar yeşil' : e.ok === 7 ? 'Bir ışık kaldı' : 'Koşullar tamamlanmadı'}</span></div>
     <ul class="ys-list">${YS_RULES.map((z, i) => `<li class="${e.r[i] === true ? 'g' : e.r[i] === false ? 'r' : ''}"><i></i><b>${esc(z[0])}</b><small>${esc(z[1])}</small></li>`).join('')}</ul>
-    <p class="note">Günlük veriden hesaplanır. Yatırım tavsiyesi değildir. <a href="#yesil" data-ysgo>Tüm yeşil ışıklı hisseler →</a></p>`;
+    <p class="note">Birkaç hafta ile 1 ay tutmaya göre kurallar. Yatırım tavsiyesi değildir. <a href="#yesil" data-ysgo>Tüm yeşil ışıklı hisseler →</a></p>`;
   P.hidden = false;
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-ysgo]')) { document.body.classList.remove('noscroll'); const S = document.getElementById('bSheet'); if (S) S.hidden = true; } });
@@ -7715,7 +7717,7 @@ const HUB = [
 ];
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
-  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area); })
+  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (id !== 'yesil' || document.documentElement.classList.contains('own')); })
     .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
 }
 function czOpen(id, quiet) {
