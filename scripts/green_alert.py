@@ -40,7 +40,7 @@ def green(b, f):
 
 
 def send(text):
-    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT')
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
     if not tok or not chat:
         print('Telegram ayarı yok; mesaj gönderilmedi.')
         return
