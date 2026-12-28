@@ -293,7 +293,7 @@ def link(m, s):
 
 def entry_msg(s, d, m='b'):
     L = levels(d); cur = MK[m][1]
-    return (f"🟢 <b>{s}</b> · {px(d['p'], cur)}\n"
+    return (f"🟢 <b>AL · {s}</b> · {px(d['p'], cur)}\n"
             f"Alım: en fazla {px(L['lim'], cur)} (limit emir)\n"
             f"🛑 Çıkış: kapanış {px(L['stop'], cur)} altına inerse (risk %{fmt(L['risk'])}{' ⚠️ yüksek, küçük pozisyon' if L['risk'] > 15 else ''})\n"
             f"⏳ Hedef yok: trend sürdükçe tut, en fazla 3 ay\n"
@@ -375,7 +375,7 @@ def main():
         for s in new[:15]:
             d = now[m][s]; L = levels(d)
             if m == 'x':
-                body += [f"🟢 <b>{d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
+                body += [f"🟢 <b>AL · {d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
                 track[m + ':' + s] = {'e': d['p'], 'stop': d['p'] * 0.96, 'd': today}
                 continue
             body += [entry_msg(s, d, m), '']
@@ -402,7 +402,7 @@ def main():
             tk = 'x:' + key
             if tk in track:
                 t = track[tk]
-                L.append(f"🟢 <b>{v['name']}</b> {px(v['p'], '$')} · elde · girişten %{fmt((v['p'] / t['e'] - 1) * 100)} · stop {px(t['stop'], '$')}, 10G ort. {px(v['e10'], '$')}")
+                L.append(f"🟢 <b>{v['name']}</b> {px(v['p'], '$')} · {'<b>AL</b> (en fazla ' + px(t['e'] * 1.01, '$') + ')' if v['p'] <= t['e'] * 1.01 else 'elde tut, yeni alım yok'} · girişten %{fmt((v['p'] / t['e'] - 1) * 100)} · stop {px(t['stop'], '$')}, 10G ort. {px(v['e10'], '$')}")
             elif not v['up']:
                 L.append(f"⚪ <b>{v['name']}</b> {px(v['p'], '$')} · trend aşağı (50G ort. altında) · bekle")
             else:
