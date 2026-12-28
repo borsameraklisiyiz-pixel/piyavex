@@ -3295,3 +3295,22 @@ html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10
 .rt-grid{margin:10px 0}.rt-grid .kp-h{margin-top:4px}
 
 .foot-thx{margin:14px 0 0;font-size:13.5px}.foot-thx a{color:#c9d6f5;text-decoration:none;border-bottom:1px dotted rgba(201,214,245,.5)}.foot-thx a:hover{color:#fff}
+
+/* yeşil ışık */
+.ys-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.ys-leg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.ys-leg span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.ys-leg b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--bord);color:#fff;font-size:10.5px;margin-right:6px}
+.ys-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:900px){.ys-cols{grid-template-columns:1fr}}
+.ys-cols h3 small{color:var(--mute);font-weight:600;margin-left:4px}
+.ys-tb{width:100%;border-collapse:collapse}.ys-tb td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}.ys-tb tr{cursor:pointer}.ys-tb tr:hover{background:var(--soft)}
+.ys-tb .r{text-align:right}.ys-tb small{display:block;font-size:11.5px}
+.ys-d{display:inline-flex;gap:3px}.ys-d i{width:9px;height:9px;border-radius:50%;background:var(--line)}.ys-d i.g{background:#16a34a}.ys-d i.r{background:#dc2626}
+.ys-miss{color:var(--mute)}
+.ys-big{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;margin-bottom:10px}
+.ys-big b{font-size:22px}.ys-big span{font-weight:700}
+.ys-big.g{background:#e7f6ef;color:#0f6b4a}.ys-big.y{background:#fff6dc;color:#8a6100}.ys-big.r{background:var(--soft);color:var(--ink)}
+html[data-theme="dark"] .ys-big.g{background:#0f2e22;color:#7ee0b0}html[data-theme="dark"] .ys-big.y{background:#2e2610;color:#f2c14e}
+.ys-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}@media (max-width:640px){.ys-list{grid-template-columns:1fr}}
+.ys-list li{display:grid;grid-template-columns:14px 1fr;column-gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.ys-list i{grid-row:span 2;width:12px;height:12px;border-radius:50%;background:var(--line);margin-top:3px}.ys-list li.g i{background:#16a34a}.ys-list li.r i{background:#dc2626}
+.ys-list b{font-size:13.5px}.ys-list small{font-size:11.5px;color:var(--mute)}

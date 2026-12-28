@@ -3354,6 +3354,58 @@ async function usIdxTag(sym) {
   const j = await kpLoad(), L = j?.u?.[sym]; const el = $('#dName'); if (!el || us.sel !== sym || !L) return;
   el.insertAdjacentHTML('beforeend', L.map(t => ` <span class="kp-us">${esc(t)}</span>`).join(''));
 }
+/* ---- yeşil ışık algoritması: 8 teknik koşulun hepsi sağlanınca ---- */
+const YS_RULES = [
+  ['Fiyat > 20G ort.', 'Fiyat 20 günlük üstel ortalamanın üstünde', (x, f) => f('ema20') == null ? null : x.p > f('ema20')],
+  ['Kısa trend ↑', '20 günlük ortalama 50 günlüğün üstünde', (x, f) => f('ema20') == null || f('ema50') == null ? null : f('ema20') > f('ema50')],
+  ['Uzun trend ↑', 'Fiyat 200 günlük ortalamanın üstünde', (x, f) => f('s200') == null ? null : x.p > f('s200')],
+  ['Momentum', '5 günlük ortalama 10 günlüğün üstünde', (x, f) => f('ema5') == null || f('ema10') == null ? null : f('ema5') > f('ema10')],
+  ['RSI 50–70', 'RSI güçlü bölgede ama aşırı alımda değil', (x, f) => f('rsi') == null ? null : f('rsi') >= 50 && f('rsi') <= 70],
+  ['Teknik özet: Al', 'Osilatör ve ortalamaların genel özeti al yönünde', (x, f) => f('ta') == null ? null : f('ta') > 0.1],
+  ['Hacim ↑', 'Günlük hacim son günlerin ortalamasının üstünde', x => x.rv == null ? null : x.rv >= 1],
+  ['Bugün artıda', 'Günlük değişim pozitif', x => x.c == null ? null : x.c > 0],
+];
+function ysEval(x) {
+  const f = k => { const v = fundOf(x, k); return v == null || !isFinite(v) ? null : v; };
+  const r = YS_RULES.map(z => z[2](x, f)), ok = r.filter(v => v === true).length, known = r.filter(v => v != null).length;
+  return { r, ok, known };
+}
+const ysDots = r => `<span class="ys-d">${r.map((v, i) => `<i class="${v === true ? 'g' : v === false ? 'r' : ''}" title="${esc(YS_RULES[i][0])}: ${v === true ? 'yeşil' : v === false ? 'kırmızı' : 'veri yok'}"></i>`).join('')}</span>`;
+const ys = { m: 'bist' };
+async function ysRender() {
+  const A = $('#ysA'); if (!A) return;
+  const m = ys.m; $$('#ysM button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('#ysLeg').innerHTML = YS_RULES.map((z, i) => `<span title="${esc(z[1])}"><b>${i + 1}</b>${esc(z[0])}</span>`).join('');
+  await Promise.all([loadFund(m).catch(() => null), m === 'bist' ? loadBist() : loadLive()].map(p => Promise.resolve(p).catch(() => null)));
+  if (ys.m !== m) return;
+  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.p != null && (x.tv || 0) >= (m === 'bist' ? 5e6 : 1e7));
+  if (!rows.length) { A.innerHTML = '<p class="note">Veriler yükleniyor…</p>'; setTimeout(ysRender, 3000); return; }
+  const ev = rows.map(x => Object.assign({ x }, ysEval(x))).filter(e => e.known >= 7);
+  const g = ev.filter(e => e.ok === 8).sort((a, b) => (b.x.tv || 0) - (a.x.tv || 0));
+  const y = ev.filter(e => e.ok === 7).sort((a, b) => (b.x.tv || 0) - (a.x.tv || 0));
+  const cur = m === 'bist' ? '₺' : '$';
+  const list = L => L.length ? `<table class="ys-tb"><tbody>${L.slice(0, 40).map(e => { const x = e.x, miss = e.r.findIndex(v => v === false);
+    return `<tr data-ys="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 24)}</small></span></span></td><td class="r num">${fmtPx(x.p)} ${cur}<small class="${x.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.c)}</small></td><td class="r">${ysDots(e.r)}${miss >= 0 ? `<small class="ys-miss">Eksik: ${esc(YS_RULES[miss][0])}</small>` : ''}</td></tr>`; }).join('')}</tbody></table>${L.length > 40 ? `<p class="note">İşlem hacmine göre ilk 40 gösteriliyor (toplam ${L.length}).</p>` : ''}` : '<p class="note">Şu an bu listede hisse yok.</p>';
+  A.innerHTML = list(g); $('#ysB').innerHTML = list(y);
+  $('#ysN1').textContent = g.length; $('#ysN2').textContent = y.length;
+  $('#ysMeta').textContent = `${rows.length.toLocaleString('tr-TR')} hisse tarandı`;
+}
+$('#ysM')?.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; ys.m = b.dataset.m; ysRender(); });
+document.addEventListener('click', e => { const t = e.target.closest('tr[data-ys]'); if (!t) return; ys.m === 'bist' ? openBist(t.dataset.ys) : openSym(t.dataset.ys); });
+{ const k = $('#yesil'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); bvStart(); ysRender(); } }, { rootMargin: '800px 0px' }); io.observe(k); } else setTimeout(() => { bvStart(); ysRender(); }, 4000); }
+async function bYesShow(x) {
+  const P = $('#bYes'); if (!P) return; P.hidden = true;
+  if (x.t !== 'H') return;
+  await loadFund('bist').catch(() => null); if (bSym !== x.s) return;
+  const row = mkt.brows?.find(r => r.s === x.s) || x, e = ysEval(row);
+  if (e.known < 5) return;
+  const all = e.ok === YS_RULES.length;
+  $('#bYesB').innerHTML = `<div class="ys-big ${all ? 'g' : e.ok >= 6 ? 'y' : 'r'}"><b>${e.ok} / ${YS_RULES.length}</b><span>${all ? 'Tüm ışıklar yeşil' : e.ok === 7 ? 'Bir ışık kaldı' : 'Koşullar tamamlanmadı'}</span></div>
+    <ul class="ys-list">${YS_RULES.map((z, i) => `<li class="${e.r[i] === true ? 'g' : e.r[i] === false ? 'r' : ''}"><i></i><b>${esc(z[0])}</b><small>${esc(z[1])}</small></li>`).join('')}</ul>
+    <p class="note">Günlük veriden hesaplanır. Yatırım tavsiyesi değildir. <a href="#yesil" data-ysgo>Tüm yeşil ışıklı hisseler →</a></p>`;
+  P.hidden = false;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-ysgo]')) { document.body.classList.remove('noscroll'); const S = document.getElementById('bSheet'); if (S) S.hidden = true; } });
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
 let bSym = '';
@@ -3583,7 +3635,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x); kapStock(x);
-  bOrtShow(x); bCoShow(x); bStory(x);
+  bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
@@ -7650,6 +7702,7 @@ const HUB = [
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
+  ['yesil', '🟢', 'Yeşil ışık algoritması', '8 teknik koşulun hepsi yeşil olan hisseler'],
   ['detay', '🔬', 'Detaylı hisse analizi', 'Kod yazın: destek bölgesi, her gelişte ne oldu, RSI ve MACD'],
   ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
   ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
@@ -7760,7 +7813,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#yesil" class="side-only" data-side="chart">Yeşil ışık</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;

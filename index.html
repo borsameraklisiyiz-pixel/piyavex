@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=aa2e8f69">
+<link rel="stylesheet" href="css/style.css?v=0dbc7e02">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -65,7 +65,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#detay">Detaylı hisse analizi</a><a href="#radar">Radar: canlı mum taraması</a><a href="#formasyonlar">Mum ve formasyon rehberi</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#yesil">Yeşil ışık algoritması</a><a href="#detay">Detaylı hisse analizi</a><a href="#radar">Radar: canlı mum taraması</a><a href="#formasyonlar">Mum ve formasyon rehberi</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -466,6 +466,19 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band" id="yesil">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Yeşil ışık algoritması</h2>
+      <p>Her hisse için 8 teknik koşul kontrol edilir. Hepsi yeşil yandığında hisse "Tüm ışıklar yeşil" listesine düşer; 7'si yeşil olanlar "Bir ışık kaldı" listesinde bekler. Satıra tıklayın, hisse sayfası açılsın.</p>
+    </div>
+    <div class="ys-top"><div class="seg2" id="ysM" role="tablist"><button type="button" data-m="bist" class="on">Borsa İstanbul</button><button type="button" data-m="us">ABD</button></div><span class="note" id="ysMeta"></span></div>
+    <div class="ys-leg" id="ysLeg"></div>
+    <div class="ys-cols"><div class="panel"><h3>🟢 Tüm ışıklar yeşil <small id="ysN1"></small></h3><div id="ysA"><p class="note">Yükleniyor…</p></div></div>
+      <div class="panel"><h3>🟡 Bir ışık kaldı <small id="ysN2"></small></h3><div id="ysB"></div></div></div>
+    <p class="note">Koşullar günlük kapanış verisinden hesaplanır (ortalamalar, RSI ve teknik özet TradingView tarayıcısından); fiyat ve hacim gecikmelidir. Sadece işlem hacmi yeterli hisseler taranır. Bu bir sinyal listesidir, yatırım tavsiyesi değildir; giriş yapmadan önce kendi stop seviyenizi belirleyin.</p>
+  </div>
+</section>
 <section class="band cz" id="detay">
   <div class="wrap">
     <div class="sec-head">
@@ -1352,6 +1365,10 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="tv-box det-chart" id="bChart"></div>
         <p class="note">Getiriler fiyat değişimidir (temettü hariç). Altın ve döviz satırları TL bazındadır. Veriler gecikmelidir.</p>
       </div>
+      <div class="panel b-panel" id="bYes" hidden>
+        <h3>Yeşil ışık</h3>
+        <div id="bYesB"></div>
+      </div>
       <div class="panel b-panel" id="bSt" hidden>
         <h3>Teknik hikâye</h3>
         <div id="bStB"></div>
@@ -1557,7 +1574,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=e8e7b829"></script>
+<script src="js/app.min.js?v=9fa25419"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
