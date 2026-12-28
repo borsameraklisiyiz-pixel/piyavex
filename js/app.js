@@ -3650,15 +3650,17 @@ function gwItems(mk) {
   } else if (mk === 'bist') {
     const B = mkt.brows || [];
     B.filter(x => x.t === 'X' && ['XU100', 'XU030', 'XBANK', 'XUSIN'].includes(x.s)).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
-    B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 60).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
+    B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
+    B.filter(x => x.t === 'X' && !['XU100', 'XU030', 'XBANK', 'XUSIN'].includes(x.s)).sort((a, b) => a.s.localeCompare(b.s)).forEach(x => L.push(['BIST:' + x.s, favKey(x), x.s, cleanCo(x.n)]));
   } else if (mk === 'us' || mk === 'etf') {
     const ty = mk === 'us' ? 'H' : 'E';
-    (mkt.rows || []).filter(x => x.t === ty).sort((a, b) => ty === 'H' ? (b.cap || 0) - (a.cap || 0) : (b.aum || 0) - (a.aum || 0)).slice(0, 60).forEach(x => L.push([x.s, 'u:' + x.s, x.s, cleanCo(x.n)]));
+    (mkt.rows || []).filter(x => x.t === ty).sort((a, b) => ty === 'H' ? (b.cap || 0) - (a.cap || 0) : (b.aum || 0) - (a.aum || 0)).forEach(x => L.push([x.s, 'u:' + x.s, x.s, cleanCo(x.n)]));
   } else if (mk === 'fon') {
-    if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && !r[5] && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).slice(0, 60).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
+    if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
     else tfInit().then(() => gwList()).catch(() => {});
   } else if (mk === 'forex') GW_FXG.forEach(([g, G]) => { L.push(['#', g]); G.forEach(([sym, n, sub]) => L.push([sym, chKey(sym), n, sub])); });
-  else if (mk === 'kripto') Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 60).forEach(s => L.push([`BINANCE:${s}USDT`, 'c:' + s, s, coinName(s)]));
+  else if (mk === 'kripto') Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).forEach(s => L.push([`BINANCE:${s}USDT`, 'c:' + s, s, coinName(s)]));
+  gwItems.n = L.length;
   return L;
 }
 function gwList() {
@@ -3672,10 +3674,11 @@ function gwList() {
     const r = chSugFind(q, 30).map(c => gwRow(c[1], chKey(c[1]), c[2], `${c[3]} · ${c[4]}`));
     h = fx.concat(r).join('') || `<li class="gw-none">${(mkt.brows || []).length ? 'Bulunamadı.' : 'Liste yükleniyor…'}</li>`;
   } else {
-    const L = gwItems(gw.mk);
+    const L0 = gwItems(gw.mk), L = L0.slice(0, gw.lim || 150);
     h = L.map(x => x[0] === '#' ? `<li class="gw-gh">${esc(x[1])}</li>` : gwRow(...x)).join('') || `<li class="gw-none">${gw.mk === 'fav' ? 'Favori listeniz boş. Aramadan ya da listelerden ☆ ile ekleyin.' : 'Liste yükleniyor…'}</li>`;
   }
   const st = box.scrollTop; box.innerHTML = `<ul>${h}</ul>`; box.scrollTop = st;
+  gw.more = !q && gwItems.n > (gw.lim || 150);
 }
 function gwHead() {
   const cs = gwCur(), k = chKey(cs); let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
@@ -3979,7 +3982,9 @@ $('#gwClose').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
 document.querySelector('[data-gwhome]').addEventListener('click', () => { gwClose(); scrollTo(0, 0); });
 $('#gwLb').addEventListener('click', () => $('#gw').classList.toggle('side-on'));
 $('#gwSClose').addEventListener('click', () => $('#gw').classList.remove('side-on'));
-$('#gwMk').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; gw.mk = b.dataset.m; $('#gwQ').value = ''; $('#gwList').scrollTop = 0; gwList(); });
+$('#gwMk').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; gw.mk = b.dataset.m; gw.lim = 150; $('#gwQ').value = ''; $('#gwList').scrollTop = 0; gwList(); });
+// liste aşağı kaydırıldıkça devamı yüklenir (her sekmede tüm semboller)
+$('#gwList').addEventListener('scroll', e => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight > el.scrollHeight - 400 && gwItems.n > (gw.lim || 150)) { gw.lim = (gw.lim || 150) + 200; gwList(); } }, { passive: true });
 $('#gwQ').addEventListener('input', () => { $('#gwList').scrollTop = 0; gwList(); });
 $('#gwQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const li = $('#gwList li[data-sym]'); if (li) { e.preventDefault(); gwGo(li.dataset.sym); } } });
 $('#gw').addEventListener('click', e => {
