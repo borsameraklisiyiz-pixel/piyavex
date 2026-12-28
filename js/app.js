@@ -9759,11 +9759,11 @@ async function blRender() {
       GNRI: ['QE Genel (Katar)', 'QA', 'QSE:GNRI'], EGX30: ['EGX 30 (Mısır)', 'EG', 'EGX:EGX30'], J203: ['JSE Tüm Hisseler (G. Afrika)', 'ZA', 'JSE:J203'],
       GOLD: ['Altın (ons, $)', '', 'OANDA:XAUUSD'], SILVER: ['Gümüş (ons, $)', '', 'OANDA:XAGUSD'], XAUTRYG: ['Gram altın (₺)', 'TR', 'FX_IDC:XAUTRYG'], XAGTRYG: ['Gram gümüş (₺)', 'TR', 'FX_IDC:XAGTRYG'],
       PLATINUM: ['Platin (ons, $)', '', 'TVC:PLATINUM'], PALLADIUM: ['Paladyum (ons, $)', '', 'TVC:PALLADIUM'], UKOIL: ['Brent petrol ($)', '', 'OANDA:BCOUSD'], USOIL: ['WTI petrol ($)', '', 'OANDA:WTICOUSD'],
-      'NG1!': ['Doğal gaz (vadeli)', '', 'OANDA:NATGASUSD'], 'HG1!': ['Bakır (vadeli)', '', 'OANDA:XCUUSD'], 'ZW1!': ['Buğday (vadeli)', '', 'OANDA:WHEATUSD'], 'KC1!': ['Kahve (vadeli)', '', 'PEPPERSTONE:COFFEE'],
+      'NG1!': ['Doğal gaz (vadeli)', '', 'OANDA:NATGASUSD'], 'HG1!': ['Bakır (vadeli)', '', 'OANDA:XCUUSD'], 'ZW1!': ['Buğday (vadeli)', '', 'OANDA:WHEATUSD'], 'KC1!': ['Kahve (vadeli)', '', 'PEPPERSTONE:COFFEE'], 'CT1!': ['Pamuk (vadeli)', '', 'ICEUS:CT1!'], 'CC1!': ['Kakao (vadeli)', '', 'ICEUS:CC1!'], 'SB1!': ['Şeker (vadeli)', '', 'ICEUS:SB1!'], 'ZC1!': ['Mısır (vadeli)', '', 'CBOT:ZC1!'], 'ZS1!': ['Soya fasulyesi (vadeli)', '', 'CBOT:ZS1!'],
       USDTRY: ['Dolar/TL', 'US', 'FX_IDC:USDTRY'], EURTRY: ['Euro/TL', 'EU', 'FX_IDC:EURTRY'], GBPTRY: ['Sterlin/TL', 'GB', 'FX_IDC:GBPTRY'], CHFTRY: ['İsviçre frangı/TL', 'CH', 'FX_IDC:CHFTRY'],
       JPYTRY: ['Japon yeni/TL', 'JP', 'FX_IDC:JPYTRY'], SARTRY: ['Suudi riyali/TL', 'SA', 'FX_IDC:SARTRY'], AEDTRY: ['BAE dirhemi/TL', 'AE', 'FX_IDC:AEDTRY'], CNYTRY: ['Çin yuanı/TL', 'CN', 'FX_IDC:CNYTRY'],
       RUBTRY: ['Rus rublesi/TL', 'RU', 'FX_IDC:RUBTRY'], EURUSD: ['Euro/Dolar', 'EU', 'FX:EURUSD'], GBPUSD: ['Sterlin/Dolar', 'GB', 'FX:GBPUSD'], USDJPY: ['Dolar/Japon yeni', 'JP', 'FX:USDJPY'],
-      USDCHF: ['Dolar/İsviçre frangı', 'CH', 'FX:USDCHF'], AUDUSD: ['Avustralya doları/Dolar', 'AU', 'FX:AUDUSD'], USDCAD: ['Dolar/Kanada doları', 'CA', 'FX:USDCAD'],
+      USDCHF: ['Dolar/İsviçre frangı', 'CH', 'FX:USDCHF'], AUDUSD: ['Avustralya doları/Dolar', 'AU', 'FX:AUDUSD'], USDCAD: ['Dolar/Kanada doları', 'CA', 'FX:USDCAD'], USDMXN: ['Dolar/Meksika pesosu', 'MX', 'FX_IDC:USDMXN'], USDCZK: ['Dolar/Çek korunası', 'CZ', 'FX_IDC:USDCZK'], USDPLN: ['Dolar/Polonya zlotisi', 'PL', 'FX_IDC:USDPLN'], USDHUF: ['Dolar/Macar forinti', 'HU', 'FX_IDC:USDHUF'], USDRUB: ['Dolar/Rus rublesi', 'RU', 'FX_IDC:USDRUB'], USDZAR: ['Dolar/G. Afrika randı', 'ZA', 'FX_IDC:USDZAR'], USDBRL: ['Dolar/Brezilya reali', 'BR', 'FX_IDC:USDBRL'], USDINR: ['Dolar/Hindistan rupisi', 'IN', 'FX_IDC:USDINR'], USDCNH: ['Dolar/Çin yuanı', 'CN', 'FX_IDC:USDCNH'],
       US03M: ['ABD 3 aylık faiz %', 'US', 'TVC:US03M'], TR01Y: ['Türkiye 1 yıllık faiz %', 'TR', 'TVC:TR01Y'], TR05Y: ['Türkiye 5 yıllık faiz %', 'TR', 'TVC:TR05Y'], TR30Y: ['Türkiye 30 yıllık faiz %', 'TR', 'TVC:TR30Y'], US01Y: ['ABD 1 yıllık faiz %', 'US', 'TVC:US01Y'], US05Y: ['ABD 5 yıllık faiz %', 'US', 'TVC:US05Y'], TR02Y: ['Türkiye 2 yıllık faiz %', 'TR', 'TVC:TR02Y'], TR10Y: ['Türkiye 10 yıllık faiz %', 'TR', 'TVC:TR10Y'], US02Y: ['ABD 2 yıllık faiz %', 'US', 'TVC:US02Y'], US10Y: ['ABD 10 yıllık faiz %', 'US', 'TVC:US10Y'],
       US30Y: ['ABD 30 yıllık faiz %', 'US', 'TVC:US30Y'], DE10Y: ['Almanya 10 yıllık faiz %', 'DE', 'TVC:DE10Y'], GB10Y: ['İngiltere 10 yıllık faiz %', 'GB', 'TVC:GB10Y'], JP10Y: ['Japonya 10 yıllık faiz %', 'JP', 'TVC:JP10Y']
     };
@@ -9771,17 +9771,18 @@ async function blRender() {
       ['idx', 'Endeksler', [['one', 'Öne çıkanlar'], ['tr', 'Türkiye'], ['us', 'Amerika'], ['eu', 'Avrupa'], ['as', 'Asya/Pasifik'], ['me', 'Orta Doğu ve Afrika']]],
       ['stk', 'Hisseler', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
       ['usa', 'ABD hisseleri', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
-      ['cmd', 'Emtia', null], ['fx', 'Dövizler', [['try', 'TL karşısında'], ['maj', 'Dünya pariteleri']]], ['etf', 'ETF’ler', null],
-      ['bond', 'Tahviller', null], ['fund', 'Fonlar', null], ['cry', 'Kripto paralar', null]
+      ['cmd', 'Emtia', null], ['fx', 'Dövizler', [['try', 'TL karşısında'], ['maj', 'Dünya pariteleri'], ['em', 'Gelişen piyasa kurları']]], ['etf', 'ETF’ler', null],
+      ['bond', 'Tahviller', [['tr', 'Yerli tahvil (Türkiye)'], ['for', 'Yabancı tahvil (ABD)']]], ['fund', 'Fonlar', null], ['cry', 'Kripto paralar', null]
     ];
     const LIST = {
       'idx.one': ['b:XU100', 'b:XU030', 'b:XU050', 'DJI', 'SPX', 'IXIC', 'NDX', 'RUT', 'VIX', 'DAX', 'UKX', 'NI225'],
       'idx.us': ['SPX', 'NDX', 'DJI', 'IXIC', 'RUT', 'VIX', 'DXY'], 'idx.eu': ['DAX', 'UKX', 'PX1', 'SX5E', 'IBC', 'SMI'],
       'idx.as': ['NI225', 'HSI', '000001', 'KOSPI', 'SENSEX', 'XJO', 'TAIEX'], 'idx.me': ['TASI', 'DFMGI', 'FADGI', 'TA35', 'GNRI', 'EGX30', 'J203'],
-      cmd: ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'KC1!'],
+      cmd: ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'ZC1!', 'ZS1!', 'KC1!', 'CC1!', 'SB1!', 'CT1!'],
       'fx.try': ['USDTRY', 'EURTRY', 'GBPTRY', 'CHFTRY', 'JPYTRY', 'SARTRY', 'AEDTRY', 'CNYTRY', 'RUBTRY'],
       'fx.maj': ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'DXY'],
-      bond: ['US03M', 'US05Y', 'US10Y', 'US30Y']
+      'fx.em': ['USDMXN', 'USDBRL', 'USDZAR', 'USDPLN', 'USDHUF', 'USDCZK', 'USDRUB', 'USDINR', 'USDCNH'],
+      'bond.tr': ['TR02Y', 'TR05Y', 'TR10Y'], 'bond.for': ['US03M', 'US05Y', 'US10Y', 'US30Y']
     };
     const st = { t: '', c: {} };
     st.t = ({ forex: 'fx', kripto: 'cry', etf: 'etf', fon: 'fund', us: 'usa' })[document.body.dataset.area] || 'idx';

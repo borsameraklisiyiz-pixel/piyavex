@@ -142,9 +142,10 @@ WORLD = [
                 'KRX:KOSPI', 'BSE:SENSEX', 'ASX:XJO', 'TWSE:TAIEX', 'TADAWUL:TASI', 'DFM:DFMGI', 'ADX:FADGI', 'TASE:TA35',
                 'QSE:GNRI', 'EGX:EGX30', 'JSE:J203']),
     ('cfd', ['TVC:PLATINUM', 'TVC:PALLADIUM']),
-    ('futures', ['COMEX:HG1!', 'NYMEX:NG1!', 'CBOT:ZW1!', 'ICEUS:KC1!']),
+    ('futures', ['COMEX:HG1!', 'NYMEX:NG1!', 'CBOT:ZW1!', 'ICEUS:KC1!', 'ICEUS:CT1!', 'ICEUS:CC1!', 'ICEUS:SB1!', 'CBOT:ZC1!', 'CBOT:ZS1!']),
     ('forex', ['FX:GBPUSD', 'FX:USDJPY', 'FX:USDCHF', 'FX:AUDUSD', 'FX:USDCAD', 'FX_IDC:CHFTRY', 'FX_IDC:JPYTRY', 'FX_IDC:SARTRY',
-               'FX_IDC:AEDTRY', 'FX_IDC:CNYTRY', 'FX_IDC:RUBTRY']),
+               'FX_IDC:AEDTRY', 'FX_IDC:CNYTRY', 'FX_IDC:RUBTRY',
+               'FX_IDC:USDMXN', 'FX_IDC:USDCZK', 'FX_IDC:USDPLN', 'FX_IDC:USDHUF', 'FX_IDC:USDRUB', 'FX_IDC:USDZAR', 'FX_IDC:USDBRL', 'FX_IDC:USDINR', 'FX_IDC:USDCNH']),
 ]
 # ülke pazarı yedeği: 'global' bir sembolü vermezse
 WORLD_MKT = {'XETR': 'germany', 'TVC': 'cfd', 'EURONEXT': 'france', 'BME': 'spain', 'SIX': 'switzerland', 'SSE': 'china',
@@ -392,7 +393,7 @@ def tv_bist(out, now):
                     print('tablo', mk, 'alınamadı:', e, file=sys.stderr)
     # Türkiye gösterge tahvil faizleri (2 ve 10 yıllık): tarayıcının tahvil pazarı, olmazsa cfd
     for mk in ('bond', 'cfd'):
-        need = [t for t in ('TVC:TR02Y', 'TVC:TR10Y') if t.split(':')[1] not in wx]
+        need = [t for t in ('TVC:TR02Y', 'TVC:TR05Y', 'TVC:TR10Y') if t.split(':')[1] not in wx]
         if not need:
             break
         try:
@@ -401,7 +402,7 @@ def tv_bist(out, now):
                     wx[d['name']] = wx_row(d)
         except Exception as e:  # noqa: BLE001
             print('TR faiz', mk, 'alınamadı:', e, file=sys.stderr)
-    print('TR faiz:', [k for k in ('TR02Y', 'TR10Y') if k in wx], file=sys.stderr)
+    print('TR faiz:', [k for k in ('TR02Y', 'TR05Y', 'TR10Y') if k in wx], file=sys.stderr)
     us_yields(wx)
     print('piyasa tablosu:', len(wx), 'sembol', file=sys.stderr)
     # gram altın / gümüş gelmezse: ons fiyatı × dolar/TL ÷ 31,1035 (getiriler de iki getirinin bileşimi)
