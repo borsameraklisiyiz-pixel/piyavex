@@ -3321,3 +3321,5 @@ html:not(.own) #yesil,html:not(.own) a[href="#yesil"],html:not(.own) #bYes{displ
 .ys-bt-g>div{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
 .ys-bt-g small{color:var(--mut,#6b7280);margin-bottom:4px}.ys-bt-g span{display:flex;justify-content:space-between;gap:8px;font-size:.92em}
 .ys-bt-g i{font-style:normal;font-weight:700}.ys-bt-g i.up{color:var(--up,#0f8a5f)}
+.ys-full{min-width:980px}.ys-full th{font-size:.78em;color:var(--mut,#6b7280);font-weight:600;padding:6px 8px;white-space:nowrap}.ys-full td{padding:7px 8px;white-space:nowrap}.ys-full tbody tr{cursor:pointer}.ys-full tbody tr:hover{background:var(--hov,rgba(0,0,0,.03))}
+#ysA{overflow-x:auto}

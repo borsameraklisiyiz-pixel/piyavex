@@ -3380,16 +3380,15 @@ async function ysRender() {
   $('#ysLeg').innerHTML = YS_RULES.map((z, i) => `<span title="${esc(z[1])}"><b>${i + 1}</b>${esc(z[0])}</span>`).join('');
   await Promise.all([loadFund(m).catch(() => null), m === 'bist' ? loadBist() : loadLive()].map(p => Promise.resolve(p).catch(() => null)));
   if (ys.m !== m) return;
-  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.p != null && (x.tv || 0) >= (m === 'bist' ? 5e7 : 5e7));
+  // Telegram bildirimiyle aynı evren: BIST'te günlük işlem ≥ 50 mn TL; ABD'de piyasa değeri ≥ 10 mr $, işlem ≥ 50 mn $
+  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.p != null && (m === 'bist' ? (x.tv || 0) >= 5e7 : (x.cap || 0) >= 1e4 && x.p * (x.vol || 0) >= 5e7));
   if (!rows.length) { A.innerHTML = '<p class="note">Veriler yükleniyor…</p>'; setTimeout(ysRender, 3000); return; }
-  const ev = rows.map(x => Object.assign({ x }, ysEval(x))).filter(e => e.known >= 7);
-  const g = ev.filter(e => e.ok === 8).sort((a, b) => (b.x.tv || 0) - (a.x.tv || 0));
-  const y = ev.filter(e => e.ok === 7).sort((a, b) => (b.x.tv || 0) - (a.x.tv || 0));
-  const cur = m === 'bist' ? '₺' : '$';
-  const list = L => L.length ? `<table class="ys-tb"><tbody>${L.slice(0, 40).map(e => { const x = e.x, miss = e.r.findIndex(v => v === false);
-    return `<tr data-ys="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 24)}</small></span></span></td><td class="r num">${fmtPx(x.p)} ${cur}<small class="${x.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.c)}</small></td><td class="r">${ysDots(e.r)}${miss >= 0 ? `<small class="ys-miss">Eksik: ${esc(YS_RULES[miss][0])}</small>` : ''}</td></tr>`; }).join('')}</tbody></table>${L.length > 40 ? `<p class="note">İşlem hacmine göre ilk 40 gösteriliyor (toplam ${L.length}).</p>` : ''}` : '<p class="note">Şu an bu listede hisse yok.</p>';
-  A.innerHTML = list(g); $('#ysB').innerHTML = list(y);
-  $('#ysN1').textContent = g.length; $('#ysN2').textContent = y.length;
+  const g = rows.map(x => Object.assign({ x }, ysEval(x))).filter(e => e.ok === 8).sort((a, b) => (rowPer(b.x, '1A') || 0) - (rowPer(a.x, '1A') || 0));
+  const cur = m === 'bist' ? '₺' : '$', F = (x, k) => fundOf(x, k), pc = v => v == null ? '—' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span>`;
+  const px = v => v == null ? '—' : fmtPx(v);
+  A.innerHTML = g.length ? `<table class="ys-tb ys-full"><thead><tr><th>Hisse</th><th class="r">Fiyat</th><th class="r">50G ort.</th><th class="r">200G ort.</th><th class="r">20G / 50G EMA</th><th class="r">1 ay</th><th class="r">3 ay</th><th class="r">RSI</th><th class="r">Zirveye uzaklık</th><th class="r">Çıkış çizgisi</th><th class="r">Risk</th></tr></thead><tbody>${g.map(e => { const x = e.x, s50 = F(x, 's50'), h52 = F(x, 'h52'), ex = s50 == null ? null : s50 * 0.98, rk = ex == null ? null : (x.p - ex) / x.p * 100;
+    return `<tr data-ys="${esc(x.s)}" tabindex="0"><td><span class="asset">${rowLogo(x)}<span><b>${esc(x.s)}</b><small>${esc(cleanCo(x.n)).slice(0, 22)}</small></span></span></td><td class="r num">${fmtPx(x.p)} ${cur}<small class="${x.c >= 0 ? 'up-t' : 'down-t'}">${fmtPct(x.c)}</small></td><td class="r num">${px(s50)}</td><td class="r num">${px(F(x, 's200'))}</td><td class="r num">${px(F(x, 'ema20'))} / ${px(F(x, 'ema50'))}</td><td class="r num">${pc(rowPer(x, '1A'))}</td><td class="r num">${pc(rowPer(x, '3A'))}</td><td class="r num">${F(x, 'rsi') == null ? '—' : F(x, 'rsi').toFixed(1).replace('.', ',')}</td><td class="r num">${h52 ? fmtPct((x.p / h52 - 1) * 100) : '—'}</td><td class="r num"><b>${px(ex)}</b></td><td class="r num${rk > 15 ? ' down-t' : ''}">${rk == null ? '—' : '%' + rk.toFixed(1).replace('.', ',')}</td></tr>`; }).join('')}</tbody></table>` : '<p class="note">Bugün tüm ışıkları yeşil olan hisse yok.</p>';
+  $('#ysN1').textContent = g.length;
   $('#ysMeta').textContent = `${rows.length.toLocaleString('tr-TR')} hisse tarandı`;
 }
 $('#ysM')?.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; ys.m = b.dataset.m; ysRender(); });
