@@ -104,6 +104,7 @@ def green_cr(top=60):
             k = get(BN + 'klines?symbol=' + sym + '&interval=1d&limit=400')
         except Exception:  # noqa: BLE001
             continue
+        k = [x for x in k if x[6] < time.time() * 1000]  # yalnız kapanmış günlük mumlar (Binance günü 03:00 TSİ'de kapanır)
         c = [float(x[4]) for x in k]; h = [float(x[2]) for x in k]
         if len(c) < 220:
             continue
