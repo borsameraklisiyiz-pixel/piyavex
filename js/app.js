@@ -7967,6 +7967,11 @@ function agoTr(d) {
   const h = Math.floor(m / 60); if (h < 24) return h + ' sa önce';
   const g = Math.floor(h / 24); return g === 1 ? 'dün' : g + ' gün önce';
 }
+// hızlı konular: başlıkta geçen anahtar kelimelere göre
+const NEWS_TP = [['Fonlar', /\bfon(lar|u|ları|larında|unda)?\b|portföy|BES\b|emeklilik fon/i], ['SPK', /\bSPK\b|sermaye piyasası kurulu/i], ['Faiz', /faiz/i], ['Merkez Bankası', /merkez bankası|TCMB|\bFed\b|ECB|politika faizi/i],
+  ['Enflasyon', /enflasyon|TÜFE|ÜFE\b/i], ['Dolar', /dolar|kur\b|döviz/i], ['Altın', /altın|gümüş/i], ['Petrol', /petrol|brent|akaryakıt|benzin|motorin|doğalgaz|doğal gaz/i],
+  ['Borsa', /borsa|BIST|hisse/i], ['Halka arz', /halka arz/i], ['Temettü', /temettü|kâr payı|kar payı/i], ['Kripto', /kripto|bitcoin|BTC\b|ethereum/i],
+  ['Konut', /konut|kira\b|gayrimenkul|emlak/i], ['Otomotiv', /otomobil|otomotiv|araç satış/i], ['Çip', /çip|yarı iletken|nvidia/i], ['Beyaz eşya', /beyaz eşya/i], ['Asgari ücret', /asgari ücret/i], ['Emekli', /emekli/i]];
 function renderNews() {
   if (!nws) return;
   const box = $('#newsGrid'); if (!box) return;
@@ -7975,6 +7980,10 @@ function renderNews() {
   const a = document.body.dataset.area || 'bist';
   let L = j.items.filter(NEWS_PICK[a] || NEWS_PICK.bist);
   if (L.length < 8) { const have = new Set(L.map(x => x.u)); L = L.concat(j.items.filter(x => x.a.includes('g') && !have.has(x.u))); }
+  const tps = NEWS_TP.map(([n, re]) => [n, j.items.filter(x => re.test(x.h))]).filter(([, v]) => v.length >= 2);
+  if (nws.tp && !tps.some(([n]) => n === nws.tp)) nws.tp = '';
+  $('#newsTp').innerHTML = tps.length ? `<span class="nw-tpl">Hızlı konular</span>` + [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
+  const T = $('#newsTtl'); if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
   const fi = L.findIndex(x => x.i); const feat = fi >= 0 ? L[fi] : L[0];
   const rest = L.filter(x => x !== feat);
   const side = rest.slice(0, 4), list = rest.slice(4, 4 + nws.n);
@@ -7993,6 +8002,7 @@ document.addEventListener('error', e => {
   const t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.nw-img')) { const p = t.parentNode; t.remove(); p.innerHTML = '<span class="nw-ph">•</span>'; }
 }, true);
 $('#newsMore').addEventListener('click', () => { nws.n += 15; renderNews(); });
+$('#newsTp').addEventListener('click', e => { const b = e.target.closest('[data-ntp]'); if (!b) return; nws.tp = b.dataset.ntp; nws.n = 15; renderNews(); });
 nws = { j: null, n: 15, err: false };
 function loadNews() {
   liveGet('news.json', 3e5).then(j => {
