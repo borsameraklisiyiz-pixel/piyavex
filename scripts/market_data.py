@@ -390,6 +390,18 @@ def tv_bist(out, now):
                             wx[d['name']] = wx_row(d)
                 except Exception as e:  # noqa: BLE001
                     print('tablo', mk, 'alınamadı:', e, file=sys.stderr)
+    # Türkiye gösterge tahvil faizleri (2 ve 10 yıllık): tarayıcının tahvil pazarı, olmazsa cfd
+    for mk in ('bond', 'cfd'):
+        need = [t for t in ('TVC:TR02Y', 'TVC:TR10Y') if t.split(':')[1] not in wx]
+        if not need:
+            break
+        try:
+            for _, d in tv_scan(mk, {'columns': WX_COLS, 'symbols': {'tickers': need}}):
+                if d.get('close'):
+                    wx[d['name']] = wx_row(d)
+        except Exception as e:  # noqa: BLE001
+            print('TR faiz', mk, 'alınamadı:', e, file=sys.stderr)
+    print('TR faiz:', [k for k in ('TR02Y', 'TR10Y') if k in wx], file=sys.stderr)
     us_yields(wx)
     print('piyasa tablosu:', len(wx), 'sembol', file=sys.stderr)
     # gram altın / gümüş gelmezse: ons fiyatı × dolar/TL ÷ 31,1035 (getiriler de iki getirinin bileşimi)

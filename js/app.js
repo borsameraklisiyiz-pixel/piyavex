@@ -6370,6 +6370,7 @@ function renderTapeBist() {
   const it = ar === 'fon' ? [] : [['XU100', 'BIST 100'], ['XU030', 'BIST 30']].filter(([s]) => q[s]).map(([s, n]) => [s, n, q[s][0], q[s][1], 'i']);
   if (full) {
     for (const [s, n] of [['USDTRY', 'Dolar/TL'], ['EURTRY', 'Euro/TL'], ['XAUTRYG', 'Gram altın']]) { const v = bd.fx?.[s]; if (v) it.push([s, n, v[0], v[1], 'x']); }
+    { const v = bd.wx?.TR02Y; if (v && v[0] != null) it.push(['TR02Y', 'Faiz (2 yıl)', v[0], v[1] ?? 0, 'r']); }
     mkt.brows.filter(x => x.t === (ar === 'fon' ? 'E' : 'H') && x.tv && x.c != null).sort((a, b) => b.tv - a.tv).slice(0, 30).forEach(x => it.push([x.s, x.s, x.p, x.c, 'h']));
   }
   const key = ar + ':' + it.map(x => x[0]).join(',');
@@ -6385,7 +6386,7 @@ function renderTapeBist() {
 $('#tapeBist').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   const s = b.dataset.s, k = b.dataset.k;
-  if (k === 'h') openBist(s); else openChart('BIST:' + (s === 'XAUTRYG' ? 'XAUTRY' : s));
+  if (k === 'h') openBist(s); else if (k === 'r') openChart('TVC:' + s); else openChart('BIST:' + (s === 'XAUTRYG' ? 'XAUTRY' : s));
 });
 document.addEventListener('pvx:bist', renderTapeBist);
 setTimeout(() => { loadBist(); setInterval(() => { if (document.visibilityState === 'visible' && !bvStarted) loadBist(); }, 300000); }, 800);
