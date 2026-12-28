@@ -3336,3 +3336,5 @@ html:not(.own) #yesil,html:not(.own) a[href="#yesil"],html:not(.own) #bYes{displ
 .grf-bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grf-bt{height:14px;background:var(--hov,rgba(0,0,0,.04));border-radius:7px;overflow:hidden}
 .grf-bt i{display:block;height:100%;border-radius:7px;background:#2563eb}.grf-bt i.n{background:#e5533d}.grf-br b{text-align:right}
 .grf-dots{display:flex;justify-content:center;gap:7px;margin-top:10px}.grf-dots button{width:8px;height:8px;border-radius:50%;border:0;background:var(--line,#d1d5db);padding:0;cursor:pointer}.grf-dots button.on{background:#2563eb;width:22px;border-radius:4px}
+
+.grf-note{margin:10px 0 2px;padding:10px 14px;border-radius:12px;background:var(--hov,rgba(124,58,237,.05));font-size:.86em;line-height:1.5}.grf-note ul{margin:6px 0;padding-left:18px}.grf-note li{margin:3px 0}.grf-note small{color:var(--mut,#6b7280)}

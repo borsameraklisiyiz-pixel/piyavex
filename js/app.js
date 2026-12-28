@@ -3445,7 +3445,13 @@ async function grfBuild() {
   const b = grfYr(xb); if (a && b) { const z = grfAlign(b, a), bk = z.x.map(v => v / z.x[0] * 100), xi = z.y.map(v => v / z.y[0] * 100);
     S.push({ h: `Bankalar BIST 100'ün ${bk[bk.length - 1] >= xi[xi.length - 1] ? 'önünde' : 'gerisinde'}`, s: 'Son bir yıl, bir yıl önce = 100', b: grfLine([{ n: 'Banka endeksi (XBANK)', col: OR, v: bk, t: z.t }, { n: 'BIST 100', col: BL, v: xi, t: z.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) }), src: SRC }); }
   const v1 = grfYr(vx); if (v1 && v1.c.length > 20) { const lv = v1.c[v1.c.length - 1], dur = lv < 15 ? 'sakin' : lv < 20 ? 'normal' : lv < 30 ? 'tedirgin' : 'korku yüksek';
-    S.push({ h: `VIX korku endeksi ${grfNum(lv, 1)}: piyasa ${dur}`, s: 'ABD hisse piyasasında beklenen oynaklık. 20 üstü tedirginlik, 30 üstü yüksek korku', b: grfLine([{ n: 'VIX', col: '#7c3aed', v: v1.c, t: v1.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 1) }), src: 'Kaynak: CBOE VIX verisi, Sinanla Finans' }); }
+    S.push({ h: `VIX korku endeksi ${grfNum(lv, 1)}: piyasa ${dur}`, s: 'ABD hisse piyasasında beklenen oynaklık. 20 üstü tedirginlik, 30 üstü yüksek korku', b: grfLine([{ n: 'VIX', col: '#7c3aed', v: v1.c, t: v1.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 1) }), note: `<div class="grf-note"><b>VIX nasıl okunur?</b><ul>
+<li><b>15'in altı, sakin:</b> yatırımcı rahat, hisseler genelde yükseliş eğiliminde. Çok düşük VIX aşırı rehavet demektir; ani düşüşlere hazırlıklı olmak gerekir.</li>
+<li><b>15–20, normal:</b> olağan piyasa. Belirgin bir korku yok.</li>
+<li><b>20–30, tedirgin:</b> belirsizlik artmış; dalgalanma büyür, hisseler sert inip çıkabilir. Pozisyonları küçültmek, stop kullanmak önem kazanır.</li>
+<li><b>30'un üstü, yüksek korku:</b> panik satışları görülür (2020 salgını, 2008 krizi gibi). Tarihsel olarak çok yüksek VIX çoğu zaman dibe yakın dönemlere denk gelmiştir, ama dibin ne zaman geldiği bilinemez.</li>
+<li><b>VIX yükselirse:</b> genelde ABD borsası düşer, dolar ve altın gibi güvenli limanlara talep artar; gelişen piyasalar (BIST dahil) çoğu zaman olumsuz etkilenir.</li>
+<li><b>VIX düşerse:</b> risk iştahı artar; hisseler ve gelişen piyasalar genelde olumlu etkilenir.</li></ul><small>VIX, S&P 500 opsiyonlarından hesaplanan, önümüzdeki 30 gün için beklenen yıllık oynaklıktır. Yatırım tavsiyesi değildir.</small></div>`, src: 'Kaynak: CBOE VIX verisi, Sinanla Finans' }); }
   await loadBist().catch(() => null);
   const rows = (mkt.brows || []).filter(x => x.t === 'H' && (x.tv || 0) >= 2e7);
   if (rows.length) {
@@ -3461,7 +3467,7 @@ function grfShow(i) {
   const C = $('#grfCard'), n = grf.slides.length; if (!C) return;
   if (!n) { C.innerHTML = '<p class="note">Grafik verisi alınamadı.</p>'; return; }
   grf.i = (i + n) % n; const x = grf.slides[grf.i];
-  C.innerHTML = `<div class="grf-in"><h3>${esc(x.h)}</h3><p class="grf-sub">${esc(x.s)}</p>${x.b}<p class="grf-src">${esc(x.src)}</p></div>`;
+  C.innerHTML = `<div class="grf-in"><h3>${esc(x.h)}</h3><p class="grf-sub">${esc(x.s)}</p>${x.b}${x.note || ''}<p class="grf-src">${esc(x.src)}</p></div>`;
   $('#grfN').textContent = `${grf.i + 1} / ${n}`;
   $('#grfDots').innerHTML = grf.slides.map((_, k) => `<button type="button" data-gi="${k}" class="${k === grf.i ? 'on' : ''}" aria-label="${k + 1}. grafik"></button>`).join('');
 }
@@ -9775,14 +9781,14 @@ async function blRender() {
       ['idx', 'Endeksler', [['one', 'Öne çıkanlar'], ['tr', 'Türkiye'], ['us', 'Amerika'], ['eu', 'Avrupa'], ['as', 'Asya/Pasifik'], ['me', 'Orta Doğu ve Afrika']]],
       ['stk', 'Hisseler', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
       ['usa', 'ABD hisseleri', [['lead', 'Öncü hisseler'], ['act', 'En aktif'], ['up', 'En çok yükselenler'], ['dn', 'En çok düşenler'], ['hi', '52 hafta zirvesi'], ['lo', '52 hafta dibi']]],
-      ['cmd', 'Emtia', null], ['fx', 'Dövizler', [['try', 'TL karşısında'], ['maj', 'Dünya pariteleri'], ['em', 'Gelişen piyasa kurları']]], ['etf', 'ETF’ler', null],
+      ['cmd', 'Emtia', [['all', 'Tüm emtialar'], ['gold', 'Altın çeşitleri']]], ['fx', 'Dövizler', [['try', 'TL karşısında'], ['maj', 'Dünya pariteleri'], ['em', 'Gelişen piyasa kurları']]], ['etf', 'ETF’ler', null],
       ['bond', 'Tahviller', [['tr', 'Yerli tahvil (Türkiye)'], ['for', 'Yabancı tahvil (ABD)']]], ['fund', 'Fonlar', null], ['cry', 'Kripto paralar', null]
     ];
     const LIST = {
       'idx.one': ['b:XU100', 'b:XU030', 'b:XU050', 'DJI', 'SPX', 'IXIC', 'NDX', 'RUT', 'VIX', 'DAX', 'UKX', 'NI225'],
       'idx.us': ['SPX', 'NDX', 'DJI', 'IXIC', 'RUT', 'VIX', 'DXY'], 'idx.eu': ['DAX', 'UKX', 'PX1', 'SX5E', 'IBC', 'SMI'],
       'idx.as': ['NI225', 'HSI', '000001', 'KOSPI', 'SENSEX', 'XJO', 'TAIEX'], 'idx.me': ['TASI', 'DFMGI', 'FADGI', 'TA35', 'GNRI', 'EGX30', 'J203'],
-      cmd: ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'ZC1!', 'ZS1!', 'KC1!', 'CC1!', 'SB1!', 'CT1!'],
+      'cmd.all': ['GOLD', 'SILVER', 'XAUTRYG', 'XAGTRYG', 'PLATINUM', 'PALLADIUM', 'UKOIL', 'USOIL', 'NG1!', 'HG1!', 'ZW1!', 'ZC1!', 'ZS1!', 'KC1!', 'CC1!', 'SB1!', 'CT1!'],
       'fx.try': ['USDTRY', 'EURTRY', 'GBPTRY', 'CHFTRY', 'JPYTRY', 'SARTRY', 'AEDTRY', 'CNYTRY', 'RUBTRY'],
       'fx.maj': ['EURUSD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD', 'DXY'],
       'fx.em': ['USDMXN', 'USDBRL', 'USDZAR', 'USDPLN', 'USDHUF', 'USDCZK', 'USDRUB', 'USDINR', 'USDCNH'],
@@ -9823,6 +9829,15 @@ async function blRender() {
         else if (c === 'hi') L = U.map(x => [x, d52(x, 'h52')]).filter(a => a[1] != null && a[1] >= -2).sort((a, b) => b[1] - a[1] || (b[0].tv || 0) - (a[0].tv || 0)).map(a => a[0]);
         else L = U.map(x => [x, d52(x, 'l52')]).filter(a => a[1] != null && a[1] <= 2).sort((a, b) => a[1] - b[1] || (b[0].tv || 0) - (a[0].tv || 0)).map(a => a[0]);
         return L.slice(0, 25).map(x => bRow(x, us1 ? 'US' : 'TR'));
+      }
+      if (key === 'cmd.gold') {
+        const f = (mkt.bist && mkt.bist.fx || {}).XAUTRYG; if (!f) return [];
+        const ix = mkt.bist.periods || [], m1 = f[2 + ix.indexOf('1A')] ?? null, ALT = 'Hesaplanan, işçilik hariç';
+        // has altın gram karşılığı: ağırlık (g) × ayar
+        return [['Gram altın (24 ayar)', 1, 'Gram fiyatı'], ['Has altın (gram)', 0.995, ALT], ['22 ayar bilezik (gram)', 0.916, ALT], ['18 ayar (gram)', 0.75, ALT], ['14 ayar (gram)', 0.585, ALT],
+          ['Çeyrek altın', 1.754 * 0.916, ALT], ['Yarım altın', 3.508 * 0.916, ALT], ['Tam altın', 7.016 * 0.916, ALT], ['Cumhuriyet altını', 7.216 * 0.916, ALT], ['Ata altın', 7.216 * 0.916, ALT],
+          ['Gremse altın', 2.5 * 7.016 * 0.916, ALT], ['İkibuçuk altın', 2.5 * 7.216 * 0.916, ALT], ['Beşli altın', 5 * 7.216 * 0.916, ALT], ['Ons altın (₺)', 31.1035, 'Ons fiyatı TL']]
+          .map(([ad, k, alt]) => { const p = f[0] * k; return { ad, alt, ulke: 'TR', p, c: f[1], ca: p - p / (1 + f[1] / 100), h: null, l: null, m1, yb: null, ch: 'FX_IDC:XAUTRYG' }; });
       }
       if (key === 'etf') return ur.filter(x => x.t === 'E' && (x.aum || x.cap)).sort((a, b) => (b.aum || b.cap || 0) - (a.aum || a.cap || 0)).slice(0, 25).map(x => bRow(x, 'US'));
       if (key === 'fund') return br.filter(x => x.t === 'E' && x.tv).sort((a, b) => b.tv - a.tv).slice(0, 25).map(x => bRow(x, 'TR'));
