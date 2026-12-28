@@ -7695,7 +7695,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -10331,3 +10331,15 @@ $('#fhMore').addEventListener('click', () => { fh.lim += 50; fhRender(); });
 }
 
 
+
+/* bağış penceresi */
+document.addEventListener('click', e => {
+  const M = document.getElementById('donM'); if (!M) return;
+  if (e.target.closest('[data-don]')) { e.preventDefault(); M.hidden = false; return; }
+  if (e.target.closest('[data-donx]') || e.target === M) { M.hidden = true; return; }
+  const c = e.target.closest('[data-cp]');
+  if (c && M.contains(c)) { const t = c.dataset.cp, done = () => { const o = c.textContent; c.textContent = 'Kopyalandı ✓'; setTimeout(() => { c.textContent = o; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(done).catch(() => {}); else { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch (_) {} x.remove(); } }
+});
+document.addEventListener('keydown', e => { const M = document.getElementById('donM'); if (e.key === 'Escape' && M && !M.hidden) M.hidden = true; });
+if (location.hash === '#destek') setTimeout(() => { const M = document.getElementById('donM'); if (M) M.hidden = false; }, 800);

@@ -3254,3 +3254,17 @@ html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10
 .foot-stat{color:#8fa3c4}.foot-stat b{color:#fff}
 .quotes{background:#0f1d36;border-top:1px solid #1c2a44}
 .quotes,.quotes *{color:#e6ecf5}
+
+/* bağış */
+.foot-don{margin:16px 0 0}
+.don-btn{border:1px solid #f2c14e;background:rgba(242,193,78,.12);color:#ffd77a;font-weight:700;font-size:14.5px;padding:9px 16px;border-radius:999px;cursor:pointer}
+.don-btn:hover{background:rgba(242,193,78,.22)}
+.don-m{position:fixed;inset:0;z-index:900;background:rgba(5,10,20,.55);display:grid;place-items:center;padding:16px}
+.don-box{position:relative;width:min(480px,100%);background:var(--card);color:var(--ink);border-radius:16px;padding:22px 22px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.don-box h3{font-size:20px;margin:0 28px 8px 0}.don-box p{margin:0 0 12px;line-height:1.5}
+.don-x{position:absolute;top:10px;right:12px;width:34px;height:34px;border:0;background:var(--soft);color:var(--ink);border-radius:50%;font-size:20px;cursor:pointer}
+.don-l{margin:0 0 6px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.don-l div{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}.don-l div:last-child{border-bottom:0}
+.don-l dt{color:var(--mute);font-size:13px}.don-l dd{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.don-iban{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.don-l button{border:1px solid var(--line);background:var(--soft);color:var(--bord);font-weight:600;font-size:12.5px;padding:4px 10px;border-radius:8px;cursor:pointer}
