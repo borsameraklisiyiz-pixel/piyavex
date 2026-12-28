@@ -2658,8 +2658,21 @@ function cmpOk(x, k) {
   const a = maD(x, m[1]), b = maD(x, m[3]); if (a == null || b == null) return false;
   return m[2] === '>' ? a < b : a > b;
 }
+/* Borsa İstanbul getirileri dolar bazında: (1 + TL getirisi) / (1 + dolar/TL değişimi) − 1 */
+const bvUsd = () => bv.cur === '$' && bv.m === 'bist';
+function usdPer(r, k) {
+  if (r == null) return r;
+  const f = mkt.bist && mkt.bist.fx && mkt.bist.fx.USDTRY, P = mkt.bist && mkt.bist.periods || [];
+  if (!f) return null;
+  const i = k === 'G' ? 1 : P.indexOf(k) < 0 ? -1 : 2 + P.indexOf(k), fx = i < 0 ? null : f[i];
+  return fx == null ? null : ((1 + r / 100) / (1 + fx / 100) - 1) * 100;
+}
 function bvVal(x, k) {
   if (k.startsWith('x_')) return xVal(x, k);
+  if (bvUsd() && x.m === 'bist' && (k === 'per' || k.startsWith('p:') || k === 'ch' || k === 'p1y')) {
+    const pk = k === 'per' ? bv.per : k === 'ch' ? 'G' : k === 'p1y' ? '1Y' : k.slice(2);
+    return usdPer(pk === 'G' ? x.c : rowPer(x, pk), pk);
+  }
   if (k === 'per') return rowPer(x, bv.per);
   if (k.startsWith('p:')) return rowPer(x, k.slice(2));
   if (k === 'ch') return x.c;
@@ -2735,10 +2748,11 @@ function colHead(c) {
   if (c === 'px') return { h: 'Fiyat (%)', k: 'c', r: 1 };
   if (c === 'spark') return { h: '7 gün', cls: 'hide-s' };
   if (c === 'add') return { h: '', cls: 'col-add' };
-  if (c.startsWith('p:')) return { h: PER_TR[c.slice(2)], k: c, r: 1 };
+  const usd = bvUsd() && (c === 'per' || c === 'ch' || c === 'p1y' || c.startsWith('p:')) ? ' ($)' : '';
+  if (c.startsWith('p:')) return { h: PER_TR[c.slice(2)] + usd, k: c, r: 1 };
   if (c === 'sec') return { h: 'Sektör', k: 'sec', cls: 'hide-s' };
   const d = MET[c] || { l: c };
-  return { h: d.h ? d.h() : d.l, k: c, r: 1, title: d.t };
+  return { h: (d.h ? d.h() : d.l) + usd, k: c, r: 1, title: d.t };
 }
 function bvCell(c, x, i) {
   switch (c) {
@@ -2966,6 +2980,7 @@ function renderTabs() {
   $('#bvTabs').innerHTML = TABS[bv.m].filter(([t]) => !at || at.includes(t)).map(([t, l]) => `<button type="button" data-t="${t}" class="${t === bv.tab ? 'on' : ''}">${l}</button>`).join('');
   $$('#bvPer button').forEach(b => b.classList.toggle('on', b.dataset.p === bv.per));
   $('#bvPerBox').hidden = bv.tab === 'X';
+  { const cb = $('#bvCur'); if (cb) { cb.hidden = bv.m !== 'bist'; $$('#bvCur button').forEach(b => b.classList.toggle('on', b.dataset.cur === (bv.cur || 'TL'))); } }
 }
 /* tarayıcı: tek dokunuşla sütun görünümleri, etkin filtre etiketleri, sonuç grafikleri */
 const BV_VIEWS = [
@@ -3075,6 +3090,13 @@ $('#bvHead').addEventListener('click', e => {
 });
 $('#bvSearch').addEventListener('input', e => { bv.q = e.target.value; bv.lim = 50; renderBV(); });
 $('#bvTh').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (!b) return; bv.th = bv.th === b.dataset.th ? '' : b.dataset.th; bv.lim = 50; renderBV(); });
+$('#bvCur').addEventListener('click', e => {
+  const b = e.target.closest('button[data-cur]'); if (!b) return;
+  bv.cur = b.dataset.cur; try { localStorage.setItem('pvx.bvcur', bv.cur); } catch { /* özel mod */ }
+  for (const k in metHasC) delete metHasC[k];
+  renderBV();
+});
+try { bv.cur = localStorage.getItem('pvx.bvcur') || 'TL'; } catch { bv.cur = 'TL'; }
 $('#bvPer').addEventListener('click', e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   bv.per = b.dataset.p; renderBV();

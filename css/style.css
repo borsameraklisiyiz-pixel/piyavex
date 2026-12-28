@@ -3155,3 +3155,4 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 }
 @media (min-width:1200px){body.side-on .nav-dd.open .nav-mega{display:flex!important;flex-direction:column;grid-template-columns:none!important;gap:6px}body.side-on .nav-mega>div{width:100%}}
 @media (min-width:1200px){body.side-on .nav-dd.open .nav-mega{flex-direction:column!important;min-width:0!important}}
+.bv-cur{margin-left:8px}.bv-per{flex-wrap:wrap;row-gap:8px}

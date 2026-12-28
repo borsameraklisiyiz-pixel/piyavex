@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=f3fba971">
+<link rel="stylesheet" href="css/style.css?v=4ca6c7eb">
 </head>
 <body>
 
@@ -610,7 +610,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <input id="bvSearch" type="search" placeholder="Ara: AAPL, Nvidia, SPY…" autocomplete="off" aria-label="Tabloda ara">
         <div class="bv-per" id="bvPerBox"><span>Getiri</span><div class="seg2 per-seg" id="bvPer" role="group" aria-label="Getiri dönemi">
           <button type="button" data-p="G">Günlük</button><button type="button" data-p="1H">Haftalık</button><button type="button" data-p="1A" class="on">1 Ay</button><button type="button" data-p="3A">3 Ay</button><button type="button" data-p="6A">6 Ay</button><button type="button" data-p="1Y">1 Yıl</button><button type="button" data-p="5Y">5 Yıl</button>
-        </div></div>
+        </div><div class="seg2 per-seg bv-cur" id="bvCur" role="group" aria-label="Getiri para birimi" title="Getirileri TL ya da dolar bazında göster" hidden><button type="button" data-cur="TL" class="on">₺ TL</button><button type="button" data-cur="$">$ Dolar</button></div></div>
       </div>
       <div class="chips sm bv-quick" id="bvQuick" role="group" aria-label="Hızlı sıralama"></div>
       <div class="scr-bar" id="scrBar" hidden>
@@ -1519,6 +1519,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=a3c8f539"></script>
+<script src="js/app.min.js?v=6918bf91"></script>
 </body>
 </html>
