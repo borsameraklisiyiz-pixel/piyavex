@@ -313,6 +313,14 @@ def entry_msg(s, d, m='b'):
 
 
 def main():
+    if os.environ.get('YS_DEMO') == '1':  # örnek mesajlar (gerçek sinyal değil)
+        send("🧪 <b>ÖRNEK MESAJ</b> (gerçek sinyal değildir)\n\n"
+             "🛑 <b>THYAO ÇIKIŞ</b> (🇹🇷 Borsa İstanbul) · kapanış 372,00 ₺, çizgi 375,00 ₺ (girişten %9,41)\n\n"
+             "Ne yapmalı: ertesi gün açılışta sat. Trend bozuldu; fiyat 50 günlük ortalamanın %2 altında kapandı.")
+        send("🧪 <b>ÖRNEK MESAJ</b> (gerçek sinyal değildir)\n\n"
+             "⌛ <b>THYAO</b> (🇹🇷 Borsa İstanbul) 3 ay doldu · 410,00 ₺ (girişten %20,59). Satıp kârı/zararı kapatın.\n\n"
+             "🔻 <b>Altın ons (XAU/USD) SAT</b> · kapanış 3.580,00 $, 10 günlük ortalamanın altında (girişten %1,20)")
+        return
     prev_p, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     st = json.loads(prev_p.read_text()) if prev_p.exists() else {}
     pg = st.get('gm') or ({'b': st['g']} if 'g' in st else {})  # pazar başına önceki yeşil liste
