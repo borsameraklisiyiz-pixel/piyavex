@@ -443,6 +443,20 @@ IY_HIST = 'https://www.isyatirim.com.tr/_layouts/15/IsYatirim.Website/Common/Cha
 IY_HDR = {'User-Agent': UA, 'Accept': 'application/json, text/plain, */*', 'X-Requested-With': 'XMLHttpRequest',
           'Referer': 'https://www.isyatirim.com.tr/tr-tr/analiz/hisse/Sayfalar/default.aspx'}
 BH_EXTRA = ['USDTRY', 'EURTRY', 'XAUTRY']
+YH_FX = {'USDTRY': 'TRY=X', 'EURTRY': 'EURTRY=X'}
+
+
+def extra_ohlc(sym):
+    """Döviz ve altın için günlük mum verisi. Ons altın (TL) = ons altın ($) × dolar/TL; aynı günün değerleri çarpılır,
+    sonra İş Yatırım kapanışına ölçeklenir (fitiller yaklaşık, gövdeler kapanışla tutarlı)."""
+    if sym in YH_FX:
+        return yahoo_ohlc(YH_FX[sym], raw=True)
+    if sym == 'XAUTRY':
+        g, u = yahoo_ohlc('GC=F', raw=True), yahoo_ohlc('TRY=X', raw=True)
+        if not g or not u:
+            return None
+        return {t: (g[t][0] * u[t][0], g[t][1] * u[t][1], g[t][2] * u[t][2], g[t][3] * u[t][3], 0) for t in g if t in u}
+    return None
 
 
 def iy_history(sym, years=5):
@@ -472,12 +486,12 @@ YH_CHART = 'https://query1.finance.yahoo.com/v8/finance/chart/'
 YH_STATE = {'off': 0}
 
 
-def yahoo_ohlc(sym):
+def yahoo_ohlc(sym, raw=False):
     """Yahoo Finance'ten tüm geçmiş günlük açılış / en yüksek / en düşük / kapanış: {gün: (o, h, l, c)}.
     Yahoo sürekli reddederse (çok sayıda 429) geri kalan semboller için denemeyi bırakır."""
     if YH_STATE['off'] >= 12:
         return None
-    url = YH_CHART + urllib.parse.quote(sym + '.IS') + '?period1=0&period2=' + str(int(time.time())) + '&interval=1d&includePrePost=false'
+    url = YH_CHART + urllib.parse.quote(sym if raw else sym + '.IS') + '?period1=0&period2=' + str(int(time.time())) + '&interval=1d&includePrePost=false'
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=30) as r:  # tam tarayıcı kimliğine 429 veriyor
@@ -534,7 +548,7 @@ def bist_history(out):
             rows = iy_history(sym)  # uzun aralık reddedilirse son 5 yıl
         if not rows or len(rows) < 2:
             return sym, None
-        y = yahoo_ohlc(sym) if sym not in BH_EXTRA else None
+        y = yahoo_ohlc(sym) if sym not in BH_EXTRA else extra_ohlc(sym)
         if y:
             # İş Yatırım son ~5 yılı verir; daha eski günler Yahoo'dan, ilk ortak günde aynı fiyata ölçeklenerek eklenir
             d_first = rows[0][0]
@@ -545,7 +559,7 @@ def bist_history(out):
                 rows = [(t, g6(y[t][3] * k0)) for t in older] + list(rows)
         days = [r[0] for r in rows]
         data = {'d0': days[0], 'dd': [b - a for a, b in zip(days, days[1:])], 'c': [r[1] for r in rows]}
-        if sym not in BH_EXTRA:
+        if True:
             if y:
                 # mumlar İş Yatırım kapanışına göre ölçeklenir (bölünme/bedelsiz farkları tutarlı olsun)
                 o_, h_, l_, v_, hit = [], [], [], [], 0

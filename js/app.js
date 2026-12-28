@@ -5312,7 +5312,7 @@ async function lwDraw(box) {
   $$('.lw-rng [data-r]', box).forEach(b => b.classList.toggle('on', b.dataset.r === st.rng));
   { const I = st.ind || [], n = I.filter(k => !bcIsMA(k)).length, m = I.filter(bcIsMA).length, el = $('.bc-indn', box), em = $('.bc-man', box); if (el) el.textContent = n ? ` (${n})` : ''; if (em) em.textContent = m ? ` (${m})` : ''; }
   const cmp = cmpS.map((s, i) => ({ s, b: cmpB[i], col: BC_COL[(i + 1) % BC_COL.length] })).filter(x => x.b);
-  const pct = cmp.length > 0, ohlc = bars.ohlc !== false, mode = pct ? 'cizgi' : (!ohlc && LW_OHLC.has(st.mode) ? 'alan' : st.mode);
+  const pct = cmp.length > 0, ohlc = bars.ohlc !== false, noOhlc = !ohlc || bars.syn && !bars.fund, mode = pct ? 'cizgi' : (noOhlc && LW_OHLC.has(st.mode) ? 'alan' : st.mode);
   const C = lwColors(box), intra = lwIntra(st.iv);
   // göstergeler (karşılaştırmada kapalı): mevcut hesaplayıcıyla, mum dizisi üzerinden
   const ind = pct ? null : bcInd(st, { t: bars.map((_, i) => i), c: bars.map(b => b.close), o: bars.map(b => b.open), h: bars.map(b => b.high), l: bars.map(b => b.low), v: bars.map(b => b.vol || 0) }, i => i, bars.map((_, i) => i));
@@ -5321,6 +5321,7 @@ async function lwDraw(box) {
   box.style.height = nP ? (baseH + nP * LW_PH) + 'px' : '';
   // grafik bir kez kurulur; periyot/tür değişince seriler yenilenir
   let L = box._lw;
+  const vKey = [st.sym, st.iv, st.rng, st.cur, cmpS.join(','), bars.length].join('|'), keepR = L && L.vKey === vKey ? L.chart.timeScale().getVisibleLogicalRange() : null;
   const opts = {
     autoSize: true,
     layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 12, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: true, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
@@ -5424,7 +5425,9 @@ async function lwDraw(box) {
   L.main = main; L.vol = vol; L.bars = bars; L.disp = disp; L.cser = cser; L.ovS = ovS; L.paneS = paneS; L.pct = pct; L.mode = mode;
   // görünen aralık
   const ts = ch.timeScale(), n = bars.length, r = st.rng && LW_RNG.find(x => x[0] === st.rng);
-  if (r) {
+  L.vKey = vKey;
+  if (keepR) ts.setVisibleLogicalRange(keepR);
+  else if (r) {
     const lastT = bars[n - 1].time;
     let from;
     if (r[2] === -1) from = bars[0].time;
