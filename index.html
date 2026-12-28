@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ab8e6f5a">
+<link rel="stylesheet" href="css/style.css?v=82ed6953">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#formasyonlar">Mum ve formasyon rehberi</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -461,6 +461,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="f13-g" id="f13G"><p class="note">Yükleniyor…</p></div>
     <div class="f13-d" id="f13D" hidden></div>
     <p class="note">13F raporu, ABD’de 100 milyon dolardan fazla hisse yöneten kurumların her çeyrek sonunda verdiği zorunlu bildirimdir; çeyrek bitiminden en geç 45 gün sonra yayımlanır, yani anlık değildir. Yalnızca ABD borsalarındaki hisseler ve ETF’ler yer alır; açığa satış, nakit ve opsiyonlar dahil değildir. Siyasetçiler (ör. ABD Başkanı) 13F vermez; onların varlık bildirimleri yılda bir kez ve tutar aralığı olarak yayımlanır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
+<section class="band pt cz" id="formasyonlar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Mum ve Formasyon Rehberi</h2>
+      <p>Grafikte gördüğünüz Doji, Çekiç, Yutan boğa, İkili tepe… ne anlama gelir, nasıl hareket edilir? Her formasyonun altında <b>Borsa İstanbul’da sonra ne olduğu</b> var: son 10 yılda bütün hisselerde aynı kuralla bulunan her örnekten 5, 10 ve 20 işlem günü sonraki gerçek getiriler.</p>
+    </div>
+    <div class="seg2" id="ptG" role="group" aria-label="Formasyon türü"><button type="button" data-g="" class="on">Tümü</button><button type="button" data-g="t">Tek mum</button><button type="button" data-g="c">İki-üç mum</button><button type="button" data-g="f">Grafik formasyonları</button></div>
+    <div class="pt-grid" id="ptGrid"></div>
+    <p class="note" id="ptNote">Kaynaklar: Steve Nison, <i>Japanese Candlestick Charting Techniques</i>; John J. Murphy, <i>Technical Analysis of the Financial Markets</i>; Thomas N. Bulkowski, <i>Encyclopedia of Chart Patterns</i>. İstatistikler sitenin kendi hesabıdır (günlük kapanışlar, temettü ve bölünme düzeltmesi veri kaynağına bağlıdır). Geçmiş sonuçlar geleceği garanti etmez; yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
@@ -1518,6 +1530,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=3e8b08d9"></script>
+<script src="js/app.min.js?v=e75407ab"></script>
 </body>
 </html>

@@ -7396,6 +7396,7 @@ const HUB = [
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
+  ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
   ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
@@ -7823,6 +7824,149 @@ document.addEventListener('click', e => {
   if (e.target.closest('#f13D [data-f13x]')) { f13.open = ''; $('#f13D').hidden = true; f13Render(); }
 });
 { const el = $('#buyuk-yatirimcilar'); if (el && window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); f13Load(); } }, { rootMargin: '300px' }); io.observe(el); } }
+/* ======================= Mum ve formasyon rehberi =======================
+   Şemalar sitenin kendi çizimidir. Mum: [açılış, kapanış, en yüksek, en düşük] (0-100); hl = vurgulanan son mum sayısı;
+   af = formasyondan sonraki tipik yön (kesik çizgi). Grafik formasyonları: nokta dizisi + boyun çizgisi. */
+const PT = [
+  { n: 'Doji', g: 't', d: 0, c: [[82, 74, 84, 72], [74, 66, 76, 64], [66, 58, 68, 56], [57, 57, 65, 49]], hl: 1, af: 0,
+    m: 'Açılış ve kapanış neredeyse aynı fiyatta. Gün içinde alıcılar da satıcılar da fiyatı bir yöne taşıyamadı: piyasa kararsız.',
+    a: 'Tek başına al ya da sat sinyali değildir. Uzun bir yükseliş ya da düşüşün sonunda çıkarsa trendin yorulduğuna dair uyarıdır. Ertesi gün dojinin en yükseğinin üstünde kapanış yükselişe, en düşüğünün altında kapanış düşüşe doğru onay sayılır.' },
+  { n: 'Çekiç', g: 't', d: 1, c: [[80, 72, 82, 70], [72, 63, 74, 61], [63, 55, 65, 53], [50, 54, 55, 30]], hl: 1, af: 1,
+    m: 'Düşüşten sonra çıkan, küçük gövdeli ve alt fitili gövdesinin en az iki katı olan mum. Satıcılar fiyatı aşağı bastırdı ama alıcılar günü yukarıda kapattı.',
+    a: 'Onay için ertesi günün çekicin kapanışının üstünde kapanmasını bekleyin. Zarar kesme (stop) genelde çekicin en düşük fiyatının biraz altına konur.' },
+  { n: 'Ters çekiç', g: 't', d: 1, c: [[80, 72, 82, 70], [72, 63, 74, 61], [63, 55, 65, 53], [49, 52, 72, 48]], hl: 1, af: 1,
+    m: 'Düşüşten sonra çıkan, uzun üst fitilli küçük gövdeli mum. Alıcılar ilk kez fiyatı yukarı itmeyi denedi; gün sonunda tutunamasalar da satış baskısı zayıflıyor olabilir.',
+    a: 'Çekiçten daha zayıf bir işarettir; mutlaka ertesi gün güçlü bir yükselişle onay beklenir. Stop: ters çekicin en düşüğünün altı.' },
+  { n: 'Asılı adam', g: 't', d: -1, c: [[30, 38, 40, 28], [38, 46, 48, 36], [46, 54, 56, 44], [62, 64, 65, 44]], hl: 1, af: -1,
+    m: 'Çekiçle aynı şekil ama yükselişten sonra çıkar. Gün içinde sert satış geldi; alıcılar toparladı ama satıcıların ortaya çıktığını gösterir.',
+    a: 'Uyarıdır, satış sinyali için ertesi günün asılı adamın gövdesinin altında kapanması beklenir. Elinde hisse olan stopunu yaklaştırabilir.' },
+  { n: 'Kayan yıldız', g: 't', d: -1, c: [[30, 38, 40, 28], [38, 46, 48, 36], [46, 54, 56, 44], [60, 57, 80, 56]], hl: 1, af: -1,
+    m: 'Yükselişten sonra çıkan, uzun üst fitilli ve gövdesi altta kalan mum. Fiyat yukarı gitti ama satıcılar günün sonunda geri bastırdı.',
+    a: 'Ertesi gün düşüşle onaylanırsa kâr satışı ya da stop yükseltmek için işarettir. Açığa satış yapanlar stopu mumun en yükseğinin üstüne koyar.' },
+  { n: 'Yutan boğa', g: 'c', d: 1, c: [[78, 70, 80, 68], [70, 62, 72, 60], [62, 55, 63, 53], [53, 66, 67, 52]], hl: 2, af: 1,
+    m: 'Düşüşte kırmızı bir mumun ardından, onun gövdesini tamamen saran büyük yeşil mum. Alıcılar kontrolü bir günde geri aldı.',
+    a: 'Güçlü dönüş mumlarındandır; yine de ertesi günün yükselişini görmek daha güvenlidir. Stop: iki mumun en düşük fiyatının altı. Hacimle gelirse daha anlamlıdır.' },
+  { n: 'Yutan ayı', g: 'c', d: -1, c: [[30, 38, 40, 28], [38, 45, 47, 37], [45, 51, 53, 44], [53, 41, 54, 40]], hl: 2, af: -1,
+    m: 'Yükselişte yeşil bir mumun ardından, onun gövdesini tamamen saran büyük kırmızı mum. Satıcılar alıcıları bir günde geri püskürttü.',
+    a: 'Kâr realizasyonu ya da stop yükseltme işaretidir. Açığa satış yapan stopu iki mumun en yükseğinin üstüne koyar.' },
+  { n: 'Boğa harami', g: 'c', d: 1, c: [[80, 72, 82, 70], [72, 64, 74, 62], [64, 44, 65, 43], [49, 54, 56, 48]], hl: 2, af: 1,
+    m: '“Harami” Japoncada hamile demek: büyük kırmızı mumun gövdesinin içinde küçük bir mum. Düşüşün hızı kesiliyor.',
+    a: 'Zayıf bir dönüş işaretidir; ancak ertesi gün büyük mumun gövdesinin üstüne çıkılırsa dikkate alınır. Stop: büyük mumun en düşüğünün altı.' },
+  { n: 'Ayı harami', g: 'c', d: -1, c: [[30, 38, 40, 28], [38, 46, 48, 36], [46, 66, 67, 45], [61, 56, 62, 54]], hl: 2, af: -1,
+    m: 'Büyük yeşil mumun gövdesinin içinde küçük bir mum. Yükselişin ivmesi kayboluyor.',
+    a: 'Yükselişte temkinli olma işaretidir; büyük mumun gövdesinin altına inilirse satış baskısı artar.' },
+  { n: 'Sabah yıldızı', g: 'c', d: 1, c: [[82, 74, 84, 72], [74, 54, 75, 53], [50, 48, 52, 45], [50, 66, 67, 49]], hl: 3, af: 1,
+    m: 'Üç mumluk dip formasyonu: büyük kırmızı mum, küçük gövdeli kararsız mum (“yıldız”), sonra ilk mumun yarısından yukarıda kapanan yeşil mum.',
+    a: 'Mum formasyonları içinde en güvenilir sayılanlardandır. Stop: yıldızın en düşüğünün altı.' },
+  { n: 'Akşam yıldızı', g: 'c', d: -1, c: [[30, 38, 40, 28], [38, 58, 59, 37], [62, 64, 67, 60], [60, 44, 61, 43]], hl: 3, af: -1,
+    m: 'Üç mumluk tepe formasyonu: büyük yeşil mum, küçük gövdeli yıldız, sonra ilk mumun yarısının altında kapanan kırmızı mum.',
+    a: 'Yükselişin bittiğine dair güçlü uyarıdır. Stop: yıldızın en yükseğinin üstü.' },
+  { n: 'Üç beyaz asker', g: 'c', d: 1, c: [[60, 52, 62, 50], [52, 44, 54, 42], [42, 51, 52, 41], [49, 59, 60, 48], [57, 68, 69, 56]], hl: 3, af: 1,
+    m: 'Art arda, her biri bir öncekinin gövdesi içinde açılıp daha yukarıda kapanan üç güçlü yeşil mum. Alıcılar istikrarlı biçimde kontrolde.',
+    a: 'Trend dönüşü ya da güçlenmesi işaretidir; ama fiyat kısa sürede çok yükseldiği için geri çekilme beklemek mantıklı olabilir.' },
+  { n: 'Üç kara karga', g: 'c', d: -1, c: [[40, 48, 50, 38], [48, 56, 58, 46], [58, 49, 59, 48], [51, 41, 52, 40], [43, 32, 44, 31]], hl: 3, af: -1,
+    m: 'Art arda, her biri bir öncekinin gövdesi içinde açılıp daha aşağıda kapanan üç güçlü kırmızı mum. Satıcılar ağır basıyor.',
+    a: 'Elde hisse varsa riski azaltma işaretidir. Çok satılmış bölgede çıkarsa tepki yükselişleri de görülebilir.' },
+  { n: 'İkili dip (W)', g: 'f', d: 1, f: [[0, 82], [18, 42], [34, 64], [50, 42], [66, 64]], nk: 64, af: 1,
+    m: 'Fiyat aynı seviyeye iki kez iner ve iki kez tepki alır; “W” harfine benzer. Aradaki tepe boyun çizgisidir.',
+    a: 'Formasyon, fiyat boyun çizgisinin üstünde kapanınca tamamlanır. Klasik hedef: boyun + (boyun − dip) kadar yukarısı. Stop: ikinci dibin altı.' },
+  { n: 'İkili tepe (M)', g: 'f', d: -1, f: [[0, 30], [18, 70], [34, 48], [50, 70], [66, 48]], nk: 48, af: -1,
+    m: 'Fiyat aynı seviyeyi iki kez dener ve geçemez; “M” harfine benzer. Aradaki dip boyun çizgisidir.',
+    a: 'Boyun çizgisinin altında kapanış formasyonu tamamlar. Klasik hedef: boyun − (tepe − boyun). Elde hisse varsa stop boyunun altına çekilir.' },
+  { n: 'TOBO', g: 'f', d: 1, f: [[0, 86], [12, 54], [24, 66], [38, 30], [52, 66], [64, 54], [76, 66]], nk: 66, af: 1, ns: 1,
+    m: 'Ters omuz-baş-omuz: üç dip, ortadaki (baş) en derin. Uzun düşüşlerin sonunda görülen dönüş formasyonu.',
+    a: 'Boyun çizgisinin yukarı kırılması beklenir. Hedef: baş ile boyun arasındaki mesafe kadar boyunun üstü. Stop: sağ omzun altı.' },
+  { n: 'OBO', g: 'f', d: -1, f: [[0, 26], [12, 58], [24, 46], [38, 82], [52, 46], [64, 58], [76, 46]], nk: 46, af: -1, ns: 1,
+    m: 'Omuz-baş-omuz: üç tepe, ortadaki (baş) en yüksek. Yükselişin bittiğine işaret eden klasik tepe formasyonu.',
+    a: 'Boyun çizgisinin aşağı kırılması formasyonu tamamlar. Hedef: baş ile boyun arasındaki mesafe kadar boyunun altı. Stop: sağ omzun üstü.' },
+];
+const PT_ST = { G: '' };
+function ptSvg(x) {
+  const W = 240, Hh = 120, y = v => (110 - v).toFixed(1), up = 'var(--up,#16a34a)', dn = 'var(--down,#dc2626)', mu = 'var(--mute,#9ca3af)';
+  let h = '', lx = 0, ly = 0;
+  if (x.c) {
+    const n = x.c.length, step = 28, x0 = 22;
+    x.c.forEach(([o, c, hi, lo], i) => {
+      const cx = x0 + i * step, on = i >= n - x.hl, col = c > o ? up : c < o ? dn : 'var(--ink,#111)';
+      const top = Math.max(o, c), bot = Math.min(o, c);
+      h += `<g opacity="${on ? 1 : 0.6}"><line x1="${cx}" x2="${cx}" y1="${y(hi)}" y2="${y(lo)}" stroke="${col}" stroke-width="1.6"/><rect x="${cx - 7}" y="${y(top)}" width="14" height="${Math.max(1.6, top - bot).toFixed(1)}" rx="1.5" fill="${col}"/></g>`;
+      lx = cx; ly = c;
+    });
+    if (x.hl) { const a = x0 + (n - x.hl) * step - 12, b = lx + 12; h += `<rect x="${a}" y="6" width="${b - a}" height="108" rx="8" fill="none" stroke="var(--accent,#2962ff)" stroke-dasharray="3 3" opacity=".55"/>`; }
+  } else {
+    const pts = x.f.map(([px, v]) => [14 + px * 1.9, v]);
+    h += `<line x1="8" x2="${14 + 76 * 1.9 + 10}" y1="${y(x.nk)}" y2="${y(x.nk)}" stroke="${mu}" stroke-dasharray="4 3"/><text x="${14 + 76 * 1.9 + 12}" y="${(+y(x.nk) + 3).toFixed(1)}" font-size="9" fill="${mu}">boyun</text>`;
+    h += `<polyline points="${pts.map(([a, v]) => a + ',' + y(v)).join(' ')}" fill="none" stroke="var(--ink,#111)" stroke-width="2.2" stroke-linejoin="round"/>`;
+    [lx, ly] = pts[pts.length - 1];
+  }
+  // formasyondan sonra tipik yön
+  if (x.af) {
+    const tx = Math.min(W - 10, lx + 70), tv = Math.max(8, Math.min(104, ly + x.af * 34)), col = x.af > 0 ? up : dn;
+    h += `<path d="M${lx},${y(ly)} L${tx},${y(tv)}" stroke="${col}" stroke-width="2.2" stroke-dasharray="5 4" fill="none"/><path d="M${tx},${y(tv)} l${-9},${x.af > 0 ? 2 : -2} l${4},${x.af > 0 ? 7 : -7}z" fill="${col}"/>`;
+  } else {
+    h += `<path d="M${lx + 6},${y(ly)} l50,-26" stroke="${mu}" stroke-width="1.8" stroke-dasharray="4 4"/><path d="M${lx + 6},${y(ly)} l50,26" stroke="${mu}" stroke-width="1.8" stroke-dasharray="4 4"/><text x="${lx + 60}" y="${y(ly)}" font-size="16" font-weight="700" fill="${mu}" dominant-baseline="middle">?</text>`;
+  }
+  return `<svg class="pt-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(x.n)} şeması">${h}</svg>`;
+}
+const ptPct = v => v == null ? '—' : (v > 0 ? '+' : '') + v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + '%';
+function ptStats(x, S) {
+  const p = S && S.p && S.p[x.n];
+  if (!p) return x.ns ? '<div class="pt-st"><b>BIST’te sonra ne olmuş?</b><p class="mute">Bu formasyon için otomatik istatistik tutulmuyor (çizimi yoruma açık).</p></div>' : '<div class="pt-st"><p class="mute">İstatistikler hazırlanıyor…</p></div>';
+  const B = S.base || {}, rows = ['5', '10', '20'].map(h => {
+    const a = p.s[h], b = B[h]; if (!a) return '';
+    const good = x.d > 0 ? a.up : x.d < 0 ? 100 - a.up : a.up;
+    const bg = b ? (x.d < 0 ? 100 - b.up : b.up) : null;
+    return `<tr><td>${h} gün</td><td class="num"><span class="${a.m >= 0 ? 'up-t' : 'down-t'}">${ptPct(a.m)}</span></td><td class="num">%${good.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}</td><td class="num mute">${b ? ptPct(b.m) + ' · %' + bg.toFixed(0) : '—'}</td></tr>`;
+  }).join('');
+  const a10 = p.s['10'], b10 = B['10'];
+  let v = '';
+  if (a10 && b10) {
+    const df = a10.m - b10.m, sg = x.d >= 0 ? df : -df;
+    v = x.d === 0 ? 'Doji sonrası getiri normal günlerden pek farklı değil: yön vermez, ertesi mumun onayını bekleyin.'
+      : sg >= 0.4 ? `Normal günlere göre ${x.d > 0 ? 'daha iyi' : 'daha zayıf'} gitmiş (10 günde ${ptPct(df)} fark): beklenen yönde bir eğilim var, ama tek başına yeterli değil.`
+      : sg <= -0.4 ? 'Beklenenin tersine, normal günlerden farkı ters yönde: BIST’te bu mum tek başına güvenilir olmamış.'
+      : 'Normal günlerden farkı küçük: tek başına işlem sebebi değil, onay ve destek/direnç ile birlikte değerlendirin.';
+  }
+  const lab = x.d > 0 ? 'Yükselen' : x.d < 0 ? 'Düşen' : 'Yükselen';
+  return `<div class="pt-st"><b>Borsa İstanbul’da sonra ne olmuş?</b><small>${S.years} yıl · ${S.stocks} hisse · ${p.n.toLocaleString('tr-TR')} örnek</small>
+    <table><thead><tr><th></th><th class="num">Ort. getiri</th><th class="num">${lab}</th><th class="num">Normal gün</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="pt-v">${v}</p>${p.ex && p.ex.length ? `<button type="button" class="btn ghost-d small" data-ptex="${esc(x.n)}">Gerçek örnekleri göster</button><div class="pt-ex" data-ptexb="${esc(x.n)}"></div>` : ''}</div>`;
+}
+async function ptExamples(name, box) {
+  const S = await ptLoad(), p = S && S.p && S.p[name]; if (!p) return;
+  box.innerHTML = '<p class="mute">Yükleniyor…</p>';
+  const out = await Promise.all(p.ex.map(async ([sym, day, r10]) => {
+    const h = await loadBH(sym).catch(() => null); if (!h || !h.o) return '';
+    const i = h.t.indexOf(day); if (i < 0) return '';
+    const a = Math.max(0, i - 25), b = Math.min(h.c.length - 1, i + 12), ix = []; for (let k = a; k <= b; k++) ix.push(k);
+    const hi = Math.max(...ix.map(k => h.h[k])), lo = Math.min(...ix.map(k => h.l[k])), W = 240, Hh = 110, sx = (W - 16) / ix.length, y = v => (8 + (hi - v) / (hi - lo || 1) * (Hh - 16)).toFixed(1);
+    let g = '';
+    ix.forEach((k, j) => { const cx = 8 + j * sx + sx / 2, o = h.o[k], c = h.c[k], col = c >= o ? 'var(--up,#16a34a)' : 'var(--down,#dc2626)', on = k === i;
+      g += `<g opacity="${k > i ? 0.95 : on ? 1 : 0.55}"><line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${y(h.h[k])}" y2="${y(h.l[k])}" stroke="${col}"/><rect x="${(cx - sx * 0.32).toFixed(1)}" y="${y(Math.max(o, c))}" width="${(sx * 0.64).toFixed(1)}" height="${Math.max(1, Math.abs(+y(o) - +y(c))).toFixed(1)}" fill="${col}"/></g>`;
+      if (on) g += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="2" y2="${Hh - 2}" stroke="var(--accent,#2962ff)" stroke-dasharray="3 3"/>`; });
+    const dt = new Date(day * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `<button type="button" class="pt-exc" data-ptsym="${esc(sym)}" title="${esc(sym)} grafiğini aç"><span><b>${esc(sym)}</b><small>${dt}</small><em class="${r10 >= 0 ? 'up-t' : 'down-t'}">10 gün sonra ${ptPct(r10)}</em></span><svg viewBox="0 0 ${W} ${Hh}" aria-hidden="true">${g}</svg></button>`;
+  }));
+  box.innerHTML = out.join('') || '<p class="mute">Örnek grafikleri şu an yüklenemedi.</p>';
+}
+const ptLoad = () => memo('ptst', () => liveGet('pattern_stats.json', 36e5).catch(() => null));
+async function ptRender() {
+  const g = $('#ptGrid'); if (!g) return;
+  const S = await ptLoad();
+  $$('#ptG button').forEach(b => b.classList.toggle('on', b.dataset.g === PT_ST.G));
+  g.innerHTML = PT.filter(x => !PT_ST.G || x.g === PT_ST.G).map(x => `<article class="pt-card" id="pt-${esc(x.n.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ]/g, ''))}">
+    <header><h3>${esc(x.n)}</h3><span class="pt-tag ${x.d > 0 ? 'up' : x.d < 0 ? 'dn' : ''}">${x.d > 0 ? 'Yükseliş işareti' : x.d < 0 ? 'Düşüş işareti' : 'Kararsızlık'}</span></header>
+    ${ptSvg(x)}
+    <p><b>Ne anlama gelir?</b> ${esc(x.m)}</p>
+    <p><b>Nasıl hareket edilir?</b> ${esc(x.a)}</p>
+    ${ptStats(x, S)}</article>`).join('');
+}
+$('#ptG').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; PT_ST.G = b.dataset.g; ptRender(); });
+$('#ptGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-ptex]'); if (b) { const box = $(`[data-ptexb="${CSS.escape(b.dataset.ptex)}"]`); b.remove(); ptExamples(b.dataset.ptex, box); return; }
+  const c = e.target.closest('[data-ptsym]'); if (c) openChart('BIST:' + c.dataset.ptsym);
+});
+{ const el = $('#formasyonlar'); if (el && window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); ptRender(); } }, { rootMargin: '300px' }); io.observe(el); } else ptRender(); }
 /* ======================= İzleme listeleri (birden çok liste; "Favoriler" ana listesi favori panelidir) ======================= */
 const WL_KEY = 'pvx.wl';
 const WL_DEF = [

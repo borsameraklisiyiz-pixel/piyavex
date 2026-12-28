@@ -77,6 +77,16 @@ jobs:
           mkdir -p gi_prev
           if git fetch -q --depth 1 origin gi; then git archive FETCH_HEAD | tar -x -C gi_prev; fi
           python3 -I scripts/radar.py --gi gi_prev --live live --us-list data/us.json --out live --max-age 25
+      - name: Formasyon istatistikleri (BIST'te mum ve formasyonlardan sonra ne olmuş)
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          MODE: ${{ inputs.mode }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          if [ "$MODE" = "bisthist" ] || [ "$SCHED" = "7 16 * * 1-5" ] || [ ! -f live/pattern_stats.json ]; then
+            python3 -I scripts/pattern_stats.py --live live --out live
+          else echo "atlandı"; fi
       - name: live dalına yükle
         env:
           TOKEN: ${{ github.token }}

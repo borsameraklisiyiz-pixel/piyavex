@@ -3159,3 +3159,28 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 @media (min-width:1200px){body.side-on .nav>a.side-sep{margin-top:10px;position:relative}body.side-on .nav>a.side-sep::before{content:"";position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--line)}}
 @media (min-width:1200px){body.side-on #pfBtn{display:none!important}}
 #favBtn{display:none!important}
+
+/* mum ve formasyon rehberi */
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;margin-top:16px}
+.pt-card{background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pt-card header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pt-card h3{font-size:18px;margin:0}
+.pt-card p{margin:0;font-size:14px;line-height:1.55}
+.pt-tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(107,114,128,.12);color:var(--mute,#6b7280);white-space:nowrap}
+.pt-tag.up{background:rgba(22,163,74,.12);color:#15803d}.pt-tag.dn{background:rgba(220,38,38,.12);color:#b91c1c}
+.pt-svg{width:100%;height:auto;background:var(--bg,#f8fafc);border-radius:12px}
+.pt-st{border-top:1px solid var(--line,#e5e7eb);padding-top:10px;margin-top:4px}
+.pt-st small{display:block;color:var(--mute,#6b7280);font-size:12px;margin:2px 0 6px}
+.pt-st table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.pt-st th{font-size:11.5px;color:var(--mute,#6b7280);font-weight:600;text-align:left;padding:4px}
+.pt-st td{padding:5px 4px;border-top:1px solid var(--line,#eef0f3)}
+.pt-st .num{text-align:right}
+.pt-v{font-size:13px!important;color:var(--mute,#4b5563);margin-top:8px!important}
+.pt-st .btn{margin-top:8px}
+.pt-ex{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pt-ex:empty{display:none}
+.pt-exc{border:1px solid var(--line,#e5e7eb);background:var(--bg,#f8fafc);border-radius:10px;padding:6px;cursor:pointer;text-align:left;color:inherit;font:inherit}
+.pt-exc span{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;font-size:12px}
+.pt-exc small{color:var(--mute,#6b7280)}.pt-exc em{font-style:normal;font-weight:700;width:100%}
+.pt-exc svg{width:100%;height:auto;display:block;margin-top:4px}
+#ptG{margin-top:4px}
