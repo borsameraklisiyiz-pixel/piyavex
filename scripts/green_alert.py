@@ -73,6 +73,8 @@ def main():
     prev_p, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     st = json.loads(prev_p.read_text()) if prev_p.exists() else None
     prev = st.get('g', []) if st else None
+    if os.environ.get('YS_ALL') == '1':
+        prev = []  # elle: şu an yeşil olanların hepsini sinyal olarak gönder
     track = (st or {}).get('tr', {})  # sinyal verilmiş hisseler: {kod: {stop, t1, t2, gün, giriş}}
     b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
     now = green(b, f)
