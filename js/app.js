@@ -3434,6 +3434,7 @@ async function grfBuild() {
   if (grf.busy || grf.slides.length) return; grf.busy = true;
   const BL = '#2563eb', OR = '#e5533d', SRC = 'Kaynak: Borsa İstanbul verileri, Sinanla Finans hesaplaması';
   const [xu, usd, xau, xb] = await Promise.all(['XU100', 'USDTRY', 'XAUTRY', 'XBANK'].map(grfH));
+  const vx = await fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/wh/CAPITALCOM_VIX.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.c) return null; let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); } return { t, c: j.c }; }).catch(() => null);
   const S = [];
   const a = grfYr(xu), u = grfYr(usd);
   if (a && u) { const z = grfAlign(a, u), tl = z.x.map(v => v / z.x[0] * 100), dl = z.x.map((v, i) => v / z.y[i] / (z.x[0] / z.y[0]) * 100);
@@ -3443,6 +3444,8 @@ async function grfBuild() {
     S.push({ h: `Gram altın bir yılda ${grfPct((gr[gr.length - 1] / gr[0] - 1) * 100)}`, s: 'Gram altın (TL), ons fiyatı ve kurdan hesaplanır', b: grfLine([{ n: 'Gram altın', col: '#d4a017', v: gr, t: g.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) + ' ₺' }), src: SRC }); }
   const b = grfYr(xb); if (a && b) { const z = grfAlign(b, a), bk = z.x.map(v => v / z.x[0] * 100), xi = z.y.map(v => v / z.y[0] * 100);
     S.push({ h: `Bankalar BIST 100'ün ${bk[bk.length - 1] >= xi[xi.length - 1] ? 'önünde' : 'gerisinde'}`, s: 'Son bir yıl, bir yıl önce = 100', b: grfLine([{ n: 'Banka endeksi (XBANK)', col: OR, v: bk, t: z.t }, { n: 'BIST 100', col: BL, v: xi, t: z.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 0) }), src: SRC }); }
+  const v1 = grfYr(vx); if (v1 && v1.c.length > 20) { const lv = v1.c[v1.c.length - 1], dur = lv < 15 ? 'sakin' : lv < 20 ? 'normal' : lv < 30 ? 'tedirgin' : 'korku yüksek';
+    S.push({ h: `VIX korku endeksi ${grfNum(lv, 1)}: piyasa ${dur}`, s: 'ABD hisse piyasasında beklenen oynaklık. 20 üstü tedirginlik, 30 üstü yüksek korku', b: grfLine([{ n: 'VIX', col: '#7c3aed', v: v1.c, t: v1.t }], { fy: v => grfNum(v, 0), fl: v => grfNum(v, 1) }), src: 'Kaynak: CBOE VIX verisi, Sinanla Finans' }); }
   await loadBist().catch(() => null);
   const rows = (mkt.brows || []).filter(x => x.t === 'H' && (x.tv || 0) >= 2e7);
   if (rows.length) {
@@ -6371,6 +6374,7 @@ function renderTapeBist() {
   if (full) {
     for (const [s, n] of [['USDTRY', 'Dolar/TL'], ['EURTRY', 'Euro/TL'], ['XAUTRYG', 'Gram altın']]) { const v = bd.fx?.[s]; if (v) it.push([s, n, v[0], v[1], 'x']); }
     { const v = bd.wx?.TR02Y; if (v && v[0] != null) it.push(['TR02Y', 'Faiz (2 yıl)', v[0], v[1] ?? 0, 'r']); }
+    { const v = bd.fx?.VIX; if (v && v[0] != null) it.push(['VIX', 'VIX (korku)', v[0], v[1] ?? 0, 'v']); }
     mkt.brows.filter(x => x.t === (ar === 'fon' ? 'E' : 'H') && x.tv && x.c != null).sort((a, b) => b.tv - a.tv).slice(0, 30).forEach(x => it.push([x.s, x.s, x.p, x.c, 'h']));
   }
   const key = ar + ':' + it.map(x => x[0]).join(',');
@@ -6386,7 +6390,7 @@ function renderTapeBist() {
 $('#tapeBist').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b) return;
   const s = b.dataset.s, k = b.dataset.k;
-  if (k === 'h') openBist(s); else if (k === 'r') openChart('TVC:' + s); else openChart('BIST:' + (s === 'XAUTRYG' ? 'XAUTRY' : s));
+  if (k === 'h') openBist(s); else if (k === 'r') openChart('TVC:' + s); else if (k === 'v') openChart('CAPITALCOM:VIX'); else openChart('BIST:' + (s === 'XAUTRYG' ? 'XAUTRY' : s));
 });
 document.addEventListener('pvx:bist', renderTapeBist);
 setTimeout(() => { loadBist(); setInterval(() => { if (document.visibilityState === 'visible' && !bvStarted) loadBist(); }, 300000); }, 800);
