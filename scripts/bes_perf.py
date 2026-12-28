@@ -59,22 +59,25 @@ def text(b):
     import pdfplumber
     out = []
     with pdfplumber.open(io.BytesIO(b)) as pdf:
-        for p in pdf.pages[:12]:
+        for p in pdf.pages[:30]:
             out.append(p.extract_text(layout=True) or '')
     return '\n'.join(out)
 
 
 def parse(t, y):
-    """(getiri, ölçüt, tam_yıl) ya da None"""
+    """(getiri, ölçüt, tam_yıl) ya da None. Raporların biçimi kurucuya göre değişir:
+    "Fon 02 Ocak 2025 - 31 Aralık 2025 döneminde net 51,91% getiri" ya da "Fon 1.01.2025 - 31.12.2025 döneminde net %28,83 oranında"."""
     ret = bench = None
     full = 1
-    m = re.search(r'Fon\s+(\d{1,2})\s+(\w+)\s+(\d{4})\s*-\s*(\d{1,2})\s+(\w+)\s+(\d{4})\s+döneminde\s+net\s+(%\s*)?(-?[\d.]+,\d+)\s*%?', t)
+    N = r'%?\s*(-?[\d.]+,\d+)\s*%?'
+    m = re.search(r'(\d{1,2})[.\s/]+([0-9]{1,2}|[A-Za-zÇĞİÖŞÜçğıöşü]+)[.\s/]+(\d{4})\s*-\s*\S+(?:\s+\S+){0,2}?\s+döneminde\s+net\s+' + N, t)
     if m:
-        ret = num(m.group(8))
-        ay0 = AY.get(m.group(2).lower().replace('i̇', 'i'), 0)
+        ret = num(m.group(4))
+        mo = m.group(2)
+        ay0 = int(mo) if mo.isdigit() else AY.get(mo.lower().replace('i̇', 'i'), AY.get(mo.capitalize().lower(), 0))
         if int(m.group(3)) != y or ay0 > 1 or int(m.group(1)) > 7:
             full = 0
-    row = re.search(rf'^\s*{y}\s+(-?[\d.]+,\d+)\s+(-?[\d.]+,\d+)', t, re.M)
+    row = re.search(rf'^\s*{y}\s+{N}\s+{N}', t, re.M)
     if row:
         if ret is None:
             ret = num(row.group(1))
@@ -99,6 +102,8 @@ def main():
     if st.get('y') != y:
         st = {'y': y, 'f': {}, 'idx': {}, 'bad': {}}
     st.setdefault('bad', {})
+    if st.get('v') != 2:   # okuyucu değişti: okunamayanları yeniden dene
+        st['bad'], st['v'] = {}, 2
     t0 = time.time()
     found = {}
     try:
