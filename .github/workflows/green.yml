@@ -1,0 +1,26 @@
+name: Yeşil ışık bildirimi
+on:
+  schedule:
+    - cron: '47 15 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: green-alert, cancel-in-progress: false }
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Önceki liste
+        uses: actions/cache/restore@v4
+        with: { path: /tmp/ys, key: 'ys-state-${{ github.run_id }}', restore-keys: 'ys-state-' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Kontrol et ve gönder
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: python scripts/green_alert.py /tmp/ys/state.json /tmp/ys
+      - name: Listeyi sakla
+        uses: actions/cache/save@v4
+        with: { path: /tmp/ys, key: 'ys-state-${{ github.run_id }}' }
