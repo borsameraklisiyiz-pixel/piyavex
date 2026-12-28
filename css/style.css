@@ -3351,4 +3351,5 @@ body[data-home="1"] section.band:not(#ana-sayfa):not(#piyasalar):not(#nabiz):not
 body[data-home="1"] #piyasalar>.wrap>.sec-head,body[data-home="1"] #piyasalar .mk-grid,body[data-home="1"] #nabiz .nb-blc{display:none!important}
 /* piyasa sekmelerinde yalnız o piyasaya ait bölümler: genel grafikler ve karışık tablo ana sayfada kalır */
 body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
-body:not([data-home="1"]) #yesil{display:none!important}
+body:not([data-home="1"]):not([data-area="bist"]):not([data-area="us"]) #yesil,body:not([data-home="1"]) #ysM{display:none!important}
+body[data-area="bist"]:not([data-home="1"]) [data-ysm="us"],body[data-area="us"]:not([data-home="1"]) [data-ysm="bist"]{display:none!important}

@@ -7210,7 +7210,7 @@ $('#areaSw').addEventListener('click', e => { const b = e.target.closest('button
 function nbLock() {
   if (document.body.dataset.home === '1') return;
   const m = /^(us|etf)$/.test(area) ? 'us' : 'bist';
-  for (const id of ['nbM', 'nbBlM', 'nbIsM']) { const b = document.querySelector('#' + id + ' [data-m="' + m + '"]'); if (b && !b.classList.contains('on')) b.click(); }
+  for (const id of ['nbM', 'nbBlM', 'nbIsM', 'ysM']) { const b = document.querySelector('#' + id + ' [data-m="' + m + '"]'); if (b && !b.classList.contains('on')) b.click(); }
 }
 function mvPos() {
   const m = document.getElementById('yukselen-dusen'); if (!m) return;
