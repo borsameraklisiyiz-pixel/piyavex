@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       test: { description: 'Test mesajı gönder', type: boolean, default: false }
-      mk: { description: 'Pazarlar (b,u,c)', type: string, default: 'b,u,c' }
+      mk: { description: 'Pazarlar (b,u,c,x)', type: string, default: 'b,u,c,x' }
       all: { description: 'Şu an yeşil olanların hepsini gönder (b=BIST, u=ABD, c=kripto; örn. u,c)', type: string, default: '' }
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           YS_TEST: ${{ inputs.test && '1' || '0' }}
           YS_ALL: ${{ inputs.all }}
-          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c' || 'b') || inputs.mk }}
+          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c,x' || 'b') || inputs.mk }}
         run: python scripts/green_alert.py /tmp/ys/state.json /tmp/ys
       - name: Listeyi sakla
         uses: actions/cache/save@v4

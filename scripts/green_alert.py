@@ -178,7 +178,7 @@ def karne_pdf(op, closed, today):
                 pdf.cell(wd, 6.4, str(v), border='B', fill=True, align='L' if j == 0 else 'C')
             pdf.ln()
         pdf.ln(3)
-    for mk in ('b', 'u', 'c'):
+    for mk in ('b', 'u', 'c', 'x'):
         L = [z for z in op if z[0].startswith(mk + ':')]
         if not L:
             continue
@@ -187,7 +187,7 @@ def karne_pdf(op, closed, today):
         table(MK[mk][0][2:].strip() + ' · açık sinyaller', ['Kod', 'Sinyal', 'Giriş', 'Son', 'Getiri', 'En yüksek', 'Çıkış çizgisi', 'Gün'],
               [24, 22, 24, 24, 20, 22, 32, 18], rows, 4)
     if closed:
-        rows = [[c['k'].split(':', 1)[1], {'b': 'BIST', 'u': 'ABD', 'c': 'Kripto'}[c['k'][0]], c['d'], c['xd'], px(c['e'], MK[c['k'][0]][1]), px(c['x'], MK[c['k'][0]][1]), f"%{fmt(c['r'])}", c['w']] for c in reversed(closed[-200:])]
+        rows = [[c['k'].split(':', 1)[1], {'b': 'BIST', 'u': 'ABD', 'c': 'Kripto', 'x': 'Özel'}[c['k'][0]], c['d'], c['xd'], px(c['e'], MK[c['k'][0]][1]), px(c['x'], MK[c['k'][0]][1]), f"%{fmt(c['r'])}", c['w']] for c in reversed(closed[-200:])]
         table('Kapanan işlemler', ['Kod', 'Pazar', 'Sinyal', 'Çıkış', 'Giriş', 'Çıkış fiyatı', 'Getiri', 'Neden'], [22, 22, 22, 22, 24, 26, 20, 28], rows, 6)
     pdf.set_font(fam, '', 7.5); pdf.set_text_color(*MUT)
     pdf.multi_cell(0, 4, 'Kurallar: fiyat 50 ve 200 günlük ortalamanın üstünde, 50G > 200G, 20G > 50G, 1 ve 3 ay artıda, RSI 50–70, 52 hafta zirvesine %15 yakın. '
@@ -229,6 +229,35 @@ def sma_last(c, n=200):
     return sum(c[-n:]) / n if len(c) >= n else None
 
 
+XL = [('ALTIN', 'Altın (GLD fonu)', 'u', 'GLD'), ('GUMUS', 'Gümüş (SLV fonu)', 'u', 'SLV'), ('NASDAQ', 'Nasdaq 100 (QQQ)', 'u', 'QQQ'),
+      ('BTC', 'Bitcoin', 'c', 'BTCUSDT'), ('ETH', 'Ethereum', 'c', 'ETHUSDT')]
+
+
+XN = {k: n for k, n, *_ in XL}
+
+
+def green_x():
+    """Özel liste: altın, gümüş, Nasdaq, BTC, ETH. Aynı 8 kural; durumları her gün raporlanır."""
+    st = {}
+    for key, name, src, sym in XL:
+        try:
+            if src == 'u':
+                c = get(RAW + 'uh/' + sym + '.json')['d']['c']; h = c; n1, n3, nh = 22, 64, 252
+            else:
+                k = [x for x in get(BN + 'klines?symbol=' + sym + '&interval=1d&limit=400') if x[6] < time.time() * 1000]
+                c = [float(x[4]) for x in k]; h = [float(x[2]) for x in k]; n1, n3, nh = 31, 91, 365
+        except Exception as e:  # noqa: BLE001
+            print('Özel liste verisi alınamadı:', key, type(e).__name__); continue
+        if len(c) < 220:
+            continue
+        # kısa vade (1 hafta): fiyat 50G ortalamanın üstünde ve bugün 10 günün en yüksek kapanışını ilk kez yaptı
+        p = c[-1]; s50, e10 = sma(c, 50), ema(c, 10); hi10 = max(c[-10:])
+        brk = p >= hi10 and c[-2] < max(c[-11:-1])
+        st[key] = {'p': p, 'm1': (p / c[-n1] - 1) * 100, 'rsi': round(rsi14(c), 1), 's50': s50, 'e10': e10, 'up': p > s50,
+                   'g': p > s50 and brk, 'gap': (p / hi10 - 1) * 100, 'name': name, 'sym': sym, 'src': src}
+    return st
+
+
 def cr_s50(sym):
     try:
         k = [x for x in get(BN + 'klines?symbol=' + sym + 'USDT&interval=1d&limit=60') if x[6] < time.time() * 1000]
@@ -242,7 +271,8 @@ def fmt(v):
     return f"{v:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
 
 
-MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$')}
+MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$'), 'x': ('⭐ Altın · Gümüş · Nasdaq · BTC · ETH', '$')}
+XTV = {'ALTIN': 'AMEX-GLD', 'GUMUS': 'AMEX-SLV', 'NASDAQ': 'NASDAQ-QQQ', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
 
 
 def px(v, cur):
@@ -257,7 +287,8 @@ def px(v, cur):
 
 def link(m, s):
     return {'b': 'https://sinanlafinans.web.app/?h=' + s, 'u': 'https://sinanlafinans.web.app/?d=' + s,
-            'c': 'https://www.tradingview.com/symbols/' + s + 'USDT/?exchange=BINANCE'}[m]
+            'c': 'https://www.tradingview.com/symbols/' + s + 'USDT/?exchange=BINANCE',
+            'x': 'https://www.tradingview.com/symbols/' + XTV.get(s, s) + '/'}[m]
 
 
 def entry_msg(s, d, m='b'):
@@ -277,18 +308,21 @@ def main():
     closed = st.get('cl', [])  # kapanan sinyaller: karne için
     lastp = {}
     sa = (os.environ.get('YS_ALL') or '').strip()
-    send_all = {'b', 'u', 'c'} if sa in ('1', 'true') else set(x for x in sa.split(',') if x in ('b', 'u', 'c'))
-    MKS = [x for x in (os.environ.get('YS_MK') or 'b,u,c').split(',') if x in ('b', 'u', 'c')]  # bu çalışmada bakılacak pazarlar
+    send_all = {'b', 'u', 'c', 'x'} if sa in ('1', 'true') else set(x for x in sa.split(',') if x in ('b', 'u', 'c', 'x'))
+    MKS = [x for x in (os.environ.get('YS_MK') or 'b,u,c,x').split(',') if x in ('b', 'u', 'c', 'x')]  # bu çalışmada bakılacak pazarlar
     b = f = lv = pf = fu = None
     if 'b' in MKS:
         b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
     if 'u' in MKS:
         lv, pf, fu = get(RAW + 'live.json'), get(RAW + 'pf.json'), get(RAW + 'fund.json')
     now = {'b': green(b, f) if b else None, 'u': green_us(lv, pf, fu) if lv else None, 'c': green_cr() if 'c' in MKS else None}
+    xs = green_x() if 'x' in MKS else {}
+    if 'x' in MKS:
+        now['x'] = {k: v for k, v in xs.items() if v['g']}
     now = {m: v for m, v in now.items() if v is not None}
     print('Yeşil sayıları:', {k: len(v) for k, v in now.items()})  # depo herkese açık: adlar kayda yazılmaz
-    cur_px = {'b': lambda s: (b['q'].get(s) or [None])[0], 'u': lambda s: (lv['q'].get(s) or [None])[0], 'c': lambda s: now['c'].get(s, {}).get('p')}
-    s50_of = {'b': lambda s: fcol(f)(s, 's50'), 'u': lambda s: fcol(fu)(s, 's50'), 'c': lambda s: now['c'].get(s, {}).get('s50') or cr_s50(s)[1]}
+    cur_px = {'b': lambda s: (b['q'].get(s) or [None])[0], 'u': lambda s: (lv['q'].get(s) or [None])[0], 'c': lambda s: now['c'].get(s, {}).get('p'), 'x': lambda s: xs.get(s, {}).get('p')}
+    s50_of = {'b': lambda s: fcol(f)(s, 's50'), 'u': lambda s: fcol(fu)(s, 's50'), 'c': lambda s: now['c'].get(s, {}).get('s50') or cr_s50(s)[1], 'x': lambda s: xs.get(s, {}).get('s50')}
     today = time.strftime('%Y-%m-%d'); msgs = []
     if os.environ.get('YS_TEST') == '1':
         msgs.append('✅ <b>Sinanla Finans bildirimi kuruldu.</b>\nYeşil ışığa yeni dönenler (Borsa İstanbul, ABD, kripto) giriş ve çıkış seviyesiyle buraya gelecek.\n\nŞu an yeşil: ' + ', '.join(f"{MK[m][0]} {len(v)}" for m, v in now.items()))
@@ -313,6 +347,15 @@ def main():
         def close(why):
             closed.append({'k': key, 'e': t['e'], 'd': t['d'], 'x': p, 'xd': today, 'r': round(ch, 2), 'w': why})
             del track[key]
+        if m == 'x':  # kısa vade: %4 stop, EMA10 altında kapanış ya da 7 gün
+            e10 = xs.get(s, {}).get('e10')
+            if p < t['stop']:
+                ex.append(f"🛑 <b>{XN.get(s, s)} STOP</b> · kapanış {px(p, cur)} (girişten %{fmt(ch)})"); close('stop')
+            elif e10 and p < e10:
+                ex.append(f"🔻 <b>{XN.get(s, s)} SAT</b> · kapanış {px(p, cur)}, 10 günlük ortalamanın altında (girişten %{fmt(ch)})"); close('çıkış')
+            elif age >= 7:
+                ex.append(f"⌛ <b>{XN.get(s, s)} SAT</b> · 1 hafta doldu · {px(p, cur)} (girişten %{fmt(ch)})"); close('süre')
+            continue
         v = s50_of[m](s)
         if v:
             t['stop'] = v * 0.98  # çıkış çizgisi her gün 50 günlük ortalamaya göre güncellenir
@@ -328,9 +371,13 @@ def main():
         if not new:
             continue
         new.sort(key=lambda k: -(now[m][k]['m1'] or 0))
-        body = [f'🟢 <b>Yeşil ışık · {MK[m][0]}</b> ({len(new)} sinyal)', '']
+        body = [f"🟢 <b>{'Kısa vade (1 hafta) · ' if m == 'x' else 'Yeşil ışık · '}{MK[m][0]}</b> ({len(new)} sinyal)", '']
         for s in new[:15]:
             d = now[m][s]; L = levels(d)
+            if m == 'x':
+                body += [f"🟢 <b>{d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
+                track[m + ':' + s] = {'e': d['p'], 'stop': d['p'] * 0.96, 'd': today}
+                continue
             body += [entry_msg(s, d, m), '']
             track[m + ':' + s] = {'e': d['p'], 'stop': L['stop'], 'd': today}
         if len(new) > 15:
@@ -346,6 +393,22 @@ def main():
             msgs.append(chunk.strip())
     if ex:
         msgs.append('\n\n'.join(ex))
+    if xs:
+        L = ['⭐ <b>Kısa vade (1 hafta): altın, gümüş, Nasdaq, BTC, ETH</b>', '']
+        for key, *_ in XL:
+            v = xs.get(key)
+            if not v:
+                continue
+            tk = 'x:' + key
+            if tk in track:
+                t = track[tk]
+                L.append(f"🟢 <b>{v['name']}</b> {px(v['p'], '$')} · elde · girişten %{fmt((v['p'] / t['e'] - 1) * 100)} · stop {px(t['stop'], '$')}, 10G ort. {px(v['e10'], '$')}")
+            elif not v['up']:
+                L.append(f"⚪ <b>{v['name']}</b> {px(v['p'], '$')} · trend aşağı (50G ort. altında) · bekle")
+            else:
+                L.append(f"🟡 <b>{v['name']}</b> {px(v['p'], '$')} · trend yukarı · " + ('10 günlük zirvede, yeni kırılım bekleniyor' if v['gap'] > -0.05 else f"10 günlük zirveye %{fmt(-v['gap'])} uzak · kırarsa al"))
+        L += ['', 'Al: fiyat 50G ortalamanın üstündeyken 10 günün en yüksek kapanışını yapınca. Sat: 10G ortalamanın altında kapanış, %4 stop ya da 1 hafta.']
+        msgs.append('\n'.join(L))
     # ---- karne: açık ve kapanan sinyallerin sonucu ----
     closed_all = closed
     closed = [c for c in closed_all if c['k'].split(':', 1)[0] in MKS]
@@ -362,7 +425,7 @@ def main():
             lines.append(f"Açık: {len(op)} sinyal · artıda {pos}, ekside {neg} · ort. %{fmt(sum(z[2] for z in op) / len(op))}")
         if allr:
             lines.append(f"Tümü: ort. %{fmt(sum(allr) / len(allr))}")
-        for mk in ('b', 'u', 'c'):
+        for mk in ('b', 'u', 'c', 'x'):
             L = [z for z in op if z[0].startswith(mk + ':')]
             if not L:
                 continue
