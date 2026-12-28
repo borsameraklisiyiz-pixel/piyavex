@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=92c1cdd2">
+<link rel="stylesheet" href="css/style.css?v=8ff2ab60">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -314,10 +314,10 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <p class="note">En büyük 100 hisse, sektörlere göre. Kutunun büyüklüğü seçtiğiniz ölçüye, rengi günlük değişime göre (koyu yeşil +%5 ve üstü, koyu kırmızı −%5 ve altı). Kutuya tıklayın, hissenin sayfası açılsın.</p>
       </div>
     </div>
-    <div class="tp" id="sablon">
-      <div class="mt-h"><h3>Grafik şablonları</h3><small class="mute">Hazır bir kurulumla açın, sonra göstergeleri dilediğiniz gibi değiştirin.</small></div>
+    <details class="tp" id="sablon">
+      <summary class="mt-h"><h3>Grafik şablonları</h3><small class="mute">Hazır kurulumlar: RSI, MACD, Bollinger… Açmak için tıklayın.</small></summary>
       <div class="tp-g" id="tpG"></div>
-    </div>
+    </details>
     <div class="mt" id="tablo">
       <div class="mt-h"><h3>Piyasa tablosu</h3><small class="mute" id="mtT"></small></div>
       <div class="mt-tabs" id="mtTabs" role="tablist"></div>
@@ -562,6 +562,123 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="rdr-f" id="rdrF"></div>
     <div id="rdrL"><p class="note">Taranıyor…</p></div>
     <p class="note" id="rdrN">Eğitim ve analiz amaçlıdır, yatırım tavsiyesi değildir. Sinyaller son mumdan hesaplanır, mum kapanmadan değişebilir.</p>
+  </div>
+</section>
+
+<section class="band og cz" id="ogren">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Finansal Okuryazarlık</h2>
+      <p>Paranızı anlamak için gereken temel bilgiler, sade bir dille. Hiç bilginiz yoksa yukarıdan aşağı okuyun. Başlığa tıklayınca konu açılır. Burada yazanlar genel bilgidir, yatırım tavsiyesi değildir.</p>
+    </div>
+    <div class="og-is">
+      <div class="og-c ok"><h3>Finansal okuryazarlık nedir?</h3><ul>
+        <li>Gelirinizi, giderinizi ve borcunuzu bilerek yönetmek</li>
+        <li>Enflasyonun paranızı nasıl erittiğini anlamak</li>
+        <li>Faizi, riski ve getiriyi karşılaştırabilmek</li>
+        <li>Bir ürünü almadan önce "masrafı ne, riski ne, param ne zaman çıkar?" diye sorabilmek</li>
+        <li>Dolandırıcılığı tanıyıp uzak durabilmek</li></ul></div>
+      <div class="og-c no"><h3>Ne değildir?</h3><ul>
+        <li>Hızlı ve kolay zengin olmanın yolu değildir</li>
+        <li>Borsada her gün al-sat yapmak değildir</li>
+        <li>Piyasanın yarın ne yapacağını bilmek değildir; bunu kimse bilemez</li>
+        <li>Birinin "kesin kazandırır" dediği hisseyi almak değildir</li>
+        <li>Matematik dehası olmak gerektirmez; dört işlem yeter</li></ul></div>
+    </div>
+    <div class="og-grid">
+      <details class="og-d"><summary><span>💰</span><b>1. Temel kavramlar</b><small>Enflasyon, reel getiri, bileşik getiri, risk</small></summary><div>
+        <p><b>Enflasyon:</b> fiyatların genel olarak artmasıdır. Enflasyon %40 ise bugün 100 liraya aldığınız sepet bir yıl sonra yaklaşık 140 lira olur. Yani elinizde duran para her yıl değer kaybeder.</p>
+        <p><b>Nominal ve reel getiri:</b> Paranız bir yılda %30 arttı ama enflasyon %40 olduysa, aslında %7 civarında fakirleşmişsinizdir. Önemli olan enflasyonun üstünde kazanmaktır. Yaklaşık hesap: (1 + getiri) ÷ (1 + enflasyon) − 1.</p>
+        <p><b>Bileşik getiri:</b> Kazancın da kazanç getirmesidir. Yılda %10 kazanan 100 lira, 10 yılda 110 değil yaklaşık 259 lira olur. <b>72 kuralı:</b> 72'yi yıllık getiriye bölün, paranızın kaç yılda ikiye katlanacağını bulursunuz (%12 ile yaklaşık 6 yıl).</p>
+        <p><b>Risk ve getiri:</b> Yüksek getiri vaat eden her şey daha yüksek risk taşır. "Risksiz yüksek getiri" diye bir şey yoktur.</p>
+        <p><b>Çeşitlendirme:</b> Bütün parayı tek bir hisseye, tek bir coine ya da tek bir varlığa koymamak. Bir şey kötü giderse diğerleri dengeler.</p>
+        <p><b>Likidite:</b> Bir varlığı ne kadar hızlı ve kayıpsız nakde çevirebildiğinizdir. Mevduat likittir, arsa değildir.</p></div></details>
+      <details class="og-d"><summary><span>📒</span><b>2. Bütçe, birikim ve borç</b><small>Önce bunlar: yatırımdan önce gelir</small></summary><div>
+        <p><b>Bütçe:</b> Bir ay boyunca harcamalarınızı yazın. Çoğu insan parasının nereye gittiğini bilmez. Basit bir kural: gelirin yaklaşık yarısı zorunlu giderlere, bir kısmı isteğe bağlı harcamalara, en az onda biri birikime.</p>
+        <p><b>Acil durum fonu:</b> Yatırımdan önce 3–6 aylık zorunlu giderinizi kolayca çekebileceğiniz bir yerde tutun. İş kaybı ya da hastalıkta yatırımlarınızı zararına satmak zorunda kalmazsınız.</p>
+        <p><b>Kredi kartı:</b> Asgari ödeme yaparsanız kalan borca yüksek faiz işler ve borç hızla büyür. Kartı kullanıyorsanız borcun tamamını her ay ödeyin.</p>
+        <p><b>Kredi:</b> Faiz oranının yanında vergileri (KKDF, BSMV), dosya masrafını ve sigortayı da hesaba katın; karşılaştırırken "toplam geri ödeme"ye bakın. Sitedeki Kredi hesaplama aracını kullanabilirsiniz.</p>
+        <p><b>Kredi notu:</b> Bankaların size ne kadar güvendiğini gösterir. Ödemeleri geciktirmek notu düşürür, sonraki kredileri pahalılaştırır.</p>
+        <p><b>Sıra:</b> 1) Yüksek faizli borcu kapat, 2) acil durum fonu biriktir, 3) sonra yatırım yap.</p></div></details>
+      <details class="og-d"><summary><span>📈</span><b>3. Faiz</b><small>Mevduat, politika faizi, tahvil ve bono</small></summary><div>
+        <p><b>Faiz:</b> Paranın kirasıdır. Bankaya para yatırırsanız banka size faiz öder; kredi alırsanız siz bankaya ödersiniz.</p>
+        <p><b>Politika faizi:</b> Merkez Bankası'nın belirlediği temel faizdir. Arttığında krediler ve mevduat faizleri genelde yükselir, harcama yavaşlar, enflasyonun düşmesi hedeflenir. Düştüğünde tersi olur.</p>
+        <p><b>Mevduat:</b> Bankada vadeli hesap. Getiri belli, risk düşüktür. Faizden stopaj vergisi kesilir. Türkiye'de mevduat belli bir tutara kadar TMSF güvencesindedir; güncel limiti TMSF'nin sitesinden kontrol edin.</p>
+        <p><b>Tahvil ve bono:</b> Devletin ya da şirketlerin borçlanma senetleridir. Onlara borç verirsiniz, karşılığında faiz (kupon) alırsınız. Bir yıldan kısa olanlara bono, uzun olanlara tahvil denir. Eurobond, dövizle çıkarılan tahvildir.</p>
+        <p><b>Faiz ile fiyat ters yönlüdür:</b> Piyasada faizler yükselirse eski, düşük faizli tahvillerin fiyatı düşer. Faiz düşerse fiyatları yükselir.</p>
+        <p><b>Repo:</b> Kısa vadeli, teminatlı borç verme işlemidir; genelde gecelik ya da birkaç günlük olur.</p></div></details>
+      <details class="og-d"><summary><span>🏦</span><b>4. Bankalar ve ödeme</b><small>Banka türleri, hesaplar, güvenlik</small></summary><div>
+        <p><b>Banka ne yapar?</b> Mevduat toplar, bu parayı kredi olarak verir; aradaki faiz farkından kazanır.</p>
+        <p><b>Katılım bankası:</b> Faiz yerine kâr payı esasıyla çalışır. Katılım hesabında getiri önceden kesin değildir, dönem sonunda belli olur.</p>
+        <p><b>Döviz ve altın hesabı:</b> Bankada dolar, euro ya da gram altın tutabilirsiniz. Alış ile satış fiyatı arasındaki fark (makas) sizin maliyetinizdir.</p>
+        <p><b>Anlık ödeme (FAST), IBAN, kartlar:</b> Para transferleri günümüzde saniyeler içinde yapılır. Bir transferi geri almak çoğu zaman mümkün değildir; IBAN ve ismi kontrol edin.</p>
+        <p><b>Güvenlik:</b> Banka sizden telefonda ya da mesajla şifre, SMS kodu veya kart bilgisi istemez. İsteyen dolandırıcıdır.</p></div></details>
+      <details class="og-d"><summary><span>🏛️</span><b>5. Borsa ve hisse senedi</b><small>Hisse, endeks, temettü, F/K, halka arz</small></summary><div>
+        <p><b>Hisse senedi:</b> Bir şirketin küçük bir parçasına ortak olmaktır. Şirket büyür, kâr ederse hissenin değeri artabilir; zarar ederse düşebilir.</p>
+        <p><b>Borsa İstanbul:</b> Türkiye'de hisselerin alınıp satıldığı yerdir. Hisse almak için SPK izinli bir aracı kurumda (banka ya da yatırım kuruluşu) hesap açarsınız. Hisseleriniz adınıza MKK'da saklanır. Alım-satımın parası iki iş günü sonra hesaba geçer (T+2).</p>
+        <p><b>Endeks:</b> Bir grup hissenin ortalama hareketini gösterir. BIST 100 en büyük 100 şirketi, S&P 500 ABD'nin 500 büyük şirketini izler.</p>
+        <p><b>Temettü:</b> Şirketin kârının bir kısmını ortaklarına nakit olarak dağıtmasıdır.</p>
+        <p><b>F/K (fiyat/kazanç):</b> Hisse fiyatının hisse başı kâra oranıdır. Kabaca, şirketin bugünkü kârıyla kendini kaç yılda "geri ödeyeceğini" gösterir. Tek başına ucuz ya da pahalı demek için yetmez; aynı sektördeki şirketlerle karşılaştırın. <b>PD/DD</b> ise piyasa değerinin şirketin özsermayesine oranıdır.</p>
+        <p><b>Halka arz:</b> Şirketin hisselerini ilk kez borsada satışa sunmasıdır. Her halka arz kazandırmaz; izahnameyi okumak gerekir.</p>
+        <p><b>Emir türleri:</b> Piyasa emri o anki fiyattan hemen işlem yapar. Limit emir, belirlediğiniz fiyattan ya da daha iyisinden çalışır. Zarar kes (stop) emri, düşüşte kaybı sınırlamak içindir.</p>
+        <p><b>Uzun vade:</b> Kısa vadede borsa çok dalgalanır. Tarihsel olarak, kaliteli şirketlere uzun vadeli ve çeşitlendirilmiş yatırım, sık al-sattan daha iyi sonuç vermiştir. Ama geçmiş, geleceğin garantisi değildir.</p></div></details>
+      <details class="og-d"><summary><span>🧺</span><b>6. Fonlar, ETF ve BES</b><small>Parayı profesyonel yönetime vermek</small></summary><div>
+        <p><b>Yatırım fonu:</b> Birçok kişinin parası bir havuzda toplanır, portföy yöneticisi bu parayı hisse, tahvil, altın gibi varlıklara yatırır. Az parayla çeşitlendirme sağlar. Türkiye'de fonlar TEFAS üzerinden alınıp satılır.</p>
+        <p><b>Fon türleri:</b> Para piyasası (düşük risk), borçlanma araçları, hisse senedi (yüksek risk), altın, karma, serbest fon gibi. Fonun adı ve izahnamesi ne aldığını söyler.</p>
+        <p><b>Yönetim ücreti:</b> Fon her yıl sizden bir ücret keser. Uzun vadede küçük farklar bile büyür; benzer fonları karşılaştırın.</p>
+        <p><b>ETF:</b> Borsada hisse gibi işlem gören fonlardır; çoğu bir endeksi izler ve masrafları genelde düşüktür.</p>
+        <p><b>BES (Bireysel Emeklilik):</b> Uzun vadeli emeklilik birikimidir. Devlet, ödediğiniz katkı payının bir bölümünü katkı olarak ekler; bu katkıyı tam almak için belirli süre sistemde kalmak gerekir. Sitedeki Emeklilik hesaplama aracına bakabilirsiniz.</p></div></details>
+      <details class="og-d"><summary><span>🪙</span><b>7. Döviz ve altın</b><small>Kur, parite, gram, çeyrek</small></summary><div>
+        <p><b>Döviz kuru:</b> Bir paranın başka bir para cinsinden fiyatıdır. Dolar/TL 50 ise 1 dolar 50 liradır. <b>Parite</b> iki yabancı para arasındaki orandır (Euro/Dolar gibi).</p>
+        <p><b>Neden değişir?</b> Enflasyon farkı, faiz farkı, cari açık, siyasi ve ekonomik güven kurları etkiler.</p>
+        <p><b>Altın:</b> Belirsizlik dönemlerinde değer saklama aracı olarak görülür. Dünyada ons (31,1 gram) ve dolarla fiyatlanır. Gram altın TL fiyatı = ons fiyatı × Dolar/TL ÷ 31,1.</p>
+        <p><b>Fiziki altın:</b> Çeyrek, yarım, Cumhuriyet altını gibi. Alış-satış makası ve işçilik maliyeti vardır; kısa sürede al-sat genelde zararlıdır.</p>
+        <p><b>Dikkat:</b> Döviz ve altın da düşebilir. Sadece birine bağlı kalmak da bir risktir.</p></div></details>
+      <details class="og-d"><summary><span>🔗</span><b>8. Kripto para ve blockchain</b><small>Bitcoin, cüzdan, stablecoin, riskler</small></summary><div>
+        <p><b>Blockchain:</b> İşlemlerin tek bir merkezde değil, binlerce bilgisayarda aynı anda tutulduğu ortak bir kayıt defteridir. Bir kayıt eklendikten sonra değiştirmek çok zordur.</p>
+        <p><b>Bitcoin:</b> İlk ve en büyük kripto paradır; toplam arzı 21 milyonla sınırlıdır. <b>Ethereum</b> ise üzerinde uygulama ve akıllı sözleşme çalıştırılabilen bir ağdır.</p>
+        <p><b>Stablecoin:</b> Değeri dolara bağlı tutulmaya çalışılan kriptolardır (USDT, USDC gibi). Bağı her zaman korunamayabilir.</p>
+        <p><b>Cüzdan ve özel anahtar:</b> Kriptonuza erişim özel anahtar ya da kurtarma kelimeleriyle olur. Bunları kaybederseniz ya da biriyle paylaşırsanız paranız gider ve geri gelmez. Borsada tutulan kripto ise o borsanın güvenliğine bağlıdır.</p>
+        <p><b>Riskler:</b> Çok sert fiyat hareketleri (bir günde %20–30), batan projeler, hacklenen borsalar, sahte coinler. Türkiye'de kripto ile mal ve hizmet ödemesi yapılamaz; kripto platformları SPK düzenlemesine tabidir.</p>
+        <p><b>Kural:</b> Kaybetmeyi göze alamayacağınız parayla kripto almayın.</p></div></details>
+      <details class="og-d"><summary><span>📱</span><b>9. Fintech</b><small>Dijital bankacılık, ödeme uygulamaları, açık bankacılık</small></summary><div>
+        <p><b>Fintech:</b> Finans ve teknolojinin birleşimidir: mobil bankacılık, ödeme uygulamaları, dijital cüzdanlar, online yatırım platformları, robo danışmanlar.</p>
+        <p><b>Ödeme ve elektronik para kuruluşları:</b> Banka olmadan para transferi ve ödeme hizmeti veren şirketlerdir. Türkiye'de lisanslı olanları Merkez Bankası denetler; uygulamanın lisanslı olup olmadığını kontrol edin.</p>
+        <p><b>Açık bankacılık:</b> İzin verdiğiniz uygulamaların farklı bankalardaki hesaplarınızı tek ekranda göstermesidir.</p>
+        <p><b>Şimdi al, sonra öde:</b> Taksitli alışveriş kolaylığıdır ama bu da bir borçtur; birikince yük olur.</p>
+        <p><b>Dikkat:</b> Uygulama izinlerini okuyun, her yere aynı şifreyi kullanmayın, iki aşamalı doğrulamayı açın.</p></div></details>
+      <details class="og-d"><summary><span>🌍</span><b>10. Ekonomiyi okumak</b><small>GSYH, cari açık, işsizlik, para ve maliye politikası</small></summary><div>
+        <p><b>GSYH:</b> Bir ülkenin bir yılda ürettiği mal ve hizmetlerin toplam değeridir. Büyüme, bu değerin artışıdır. İki çeyrek üst üste küçülmeye genelde <b>resesyon</b> denir.</p>
+        <p><b>Cari açık:</b> Ülkenin yurt dışından aldığı mal, hizmet ve ödediği gelirin, sattığından fazla olmasıdır. Açık büyükse döviz ihtiyacı artar, kur baskı altına girebilir.</p>
+        <p><b>İşsizlik:</b> Çalışmak isteyip iş bulamayanların oranıdır; ekonominin sağlığını gösteren temel verilerdendir.</p>
+        <p><b>Para politikası:</b> Merkez Bankası'nın faiz ve para miktarıyla enflasyonu kontrol etmeye çalışmasıdır. <b>Maliye politikası</b> ise devletin vergi ve harcama kararlarıdır.</p>
+        <p><b>Güven endeksleri:</b> Tüketicilerin ve şirketlerin geleceğe dair beklentisini ölçer. 100'ün üstü iyimserlik, altı kötümserlik olarak okunur.</p>
+        <p><b>Ekonomik takvim:</b> Enflasyon, faiz kararı, istihdam gibi veriler açıklandığında piyasalar sert hareket edebilir. Sitedeki Ekonomik takvim bölümünden takip edebilirsiniz.</p></div></details>
+      <details class="og-d"><summary><span>🧠</span><b>11. Yatırımcı psikolojisi</b><small>Kaybettiren alışkanlıklar</small></summary><div>
+        <p><b>FOMO (fırsatı kaçırma korkusu):</b> Herkes kazanıyor diye zirvede almak. Çok konuşulan bir şey çoğu zaman zaten pahalanmıştır.</p>
+        <p><b>Panik satış:</b> Sert düşüşte korkuyla dipte satmak. Önceden bir plan yapın: hangi fiyatta, neden çıkacaksınız?</p>
+        <p><b>Kaybı kabul etmemek:</b> Zarardaki hisseyi "dönsün de satarım" diye yıllarca tutmak, kârdakini ise erkenden satmak.</p>
+        <p><b>Aşırı güven ve sık işlem:</b> Her gün al-sat yapanların çoğu, komisyon ve yanlış zamanlama yüzünden uzun vadede piyasanın gerisinde kalır.</p>
+        <p><b>Sürü psikolojisi:</b> Sosyal medyada, Telegram gruplarında söylenene göre işlem yapmak. Kararınızı kendi araştırmanıza dayandırın.</p></div></details>
+      <details class="og-d"><summary><span>🚨</span><b>12. Dolandırıcılıktan korunma</b><small>Bu cümleleri duyunca uzaklaşın</small></summary><div>
+        <ul>
+          <li>"Garantili", "risksiz", "ayda %20 kazanç" vaadi: gerçek yatırımda garanti yoktur.</li>
+          <li>"Hemen karar ver, fırsat kaçıyor" baskısı.</li>
+          <li>WhatsApp, Telegram ya da sosyal medyada tanımadığınız kişilerin hisse veya coin önerileri, "pompalama" grupları.</li>
+          <li>Ünlülerin fotoğrafıyla yapılan yatırım reklamları: çoğu sahtedir.</li>
+          <li>Yeni üye getirdikçe kazandığınız sistemler (saadet zinciri, Ponzi).</li>
+          <li>Kişisel hesaba para gönderin talebi, ekran paylaşımı, uzaktan erişim uygulaması kurdurma.</li>
+          <li>Yurt dışı forex ya da kaldıraçlı işlem siteleri: SPK izni olmayan kuruluşlarla çalışmayın. İzinli kuruluşların listesi SPK'nın sitesindedir.</li>
+        </ul></div></details>
+    </div>
+    <div class="og-st"><h3>İlk adımlar</h3><ol>
+      <li>Bir ay boyunca bütün harcamalarınızı yazın.</li>
+      <li>Kredi kartı ve yüksek faizli borçları kapatın.</li>
+      <li>3–6 aylık giderinizi acil durum fonu olarak ayırın.</li>
+      <li>Hedefinizi ve sürenizi belirleyin: 1 yıl mı, 10 yıl mı?</li>
+      <li>Az parayla, anladığınız ve çeşitlendirilmiş ürünlerle başlayın.</li>
+      <li>Masrafları ve vergileri her zaman hesaba katın.</li>
+      <li>Öğrenmeye devam edin; sitedeki rehberler, grafikler ve ekonomik takvim bunun için var.</li></ol></div>
   </div>
 </section>
 
@@ -1592,7 +1709,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=094552cc"></script>
+<script src="js/app.min.js?v=24e7628a"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
