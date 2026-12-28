@@ -7444,8 +7444,56 @@ $('#bPf').addEventListener('click', () => {
 setTimeout(refreshPrices, 0);
 
 /* ---- üst menü sığdırma: taşma varsa adım adım sıkıştır ---- */
+/* geniş ekranda menü solda dikey kenar çubuğu: simgeli, açılır gruplu */
+const SIDE_MQ = matchMedia('(min-width:1200px)');
+const SIDE_IC = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  bars: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  coin: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 5-6"/>',
+  bank: '<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+  cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/>',
+  tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'
+};
+const sideIc = k => `<svg class="side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_IC[k] || SIDE_IC.list}</svg>`;
+function sideIcFor(t) {
+  t = t.toLocaleLowerCase('tr');
+  return /ana sayfa/.test(t) ? 'home' : /izleme|favori/.test(t) ? 'star' : /piyasa/.test(t) ? 'bars' : /emtia|döviz/.test(t) ? 'coin' : /hisse/.test(t) ? 'list' : /analiz/.test(t) ? 'trend'
+    : /grafik/.test(t) ? 'chart' : /fon|etf/.test(t) ? 'bank' : /temettü/.test(t) ? 'cash' : /haber/.test(t) ? 'news' : /araç|hesap/.test(t) ? 'tool' : 'list';
+}
+function sideNav() {
+  const nv = $('#nav'); if (!nv) return;
+  if (!nv.dataset.sideInit) {
+    nv.dataset.sideInit = '1';
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a>');
+    $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
+  }
+  const on = SIDE_MQ.matches;
+  // başlıktaki bulanık arka plan (backdrop-filter) sabit konumlu menüyü içine hapsediyor: kenar çubuğunda menü gövdeye taşınır
+  if (!sideNav.ph) { sideNav.ph = document.createComment('nav'); nv.parentNode.insertBefore(sideNav.ph, nv); }
+  if (on && nv.parentNode !== document.body) document.body.appendChild(nv);
+  if (!on && nv.parentNode === document.body) sideNav.ph.parentNode.insertBefore(nv, sideNav.ph.nextSibling);
+  document.body.classList.toggle('side-on', on);
+  if (on) { const h = $('.top').offsetHeight; document.documentElement.style.setProperty('--hdr-h', h + 'px'); }
+}
+sideNav();
+SIDE_MQ.addEventListener ? SIDE_MQ.addEventListener('change', () => { sideNav(); fitHdr(); }) : SIDE_MQ.addListener(() => { sideNav(); fitHdr(); });
+addEventListener('resize', () => { if (SIDE_MQ.matches) document.documentElement.style.setProperty('--hdr-h', $('.top').offsetHeight + 'px'); });
+// kenar çubuğunda açılır gruplar üzerine gelince değil, basınca açılır (bir seferde bir grup)
+document.addEventListener('click', e => {
+  if (!document.body.classList.contains('side-on')) return;
+  const b = e.target.closest('#nav .nav-dd-btn'); if (!b) return;
+  e.stopImmediatePropagation(); const d = b.parentNode, o = !d.classList.contains('open');
+  $$('#nav .nav-dd.open').forEach(x => { if (x !== d) x.classList.remove('open'); });
+  d.classList.toggle('open', o); b.setAttribute('aria-expanded', o);
+}, true);
 function fitHdr() {
   const top = $('.top'), ti = $('.top-in'), nv = $('#nav');
+  if (document.body.classList.contains('side-on')) { top.classList.remove('f1', 'f2', 'f3', 'f4', 'f5', 'f6'); return; }
   const F = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6'];
   top.classList.remove(...F);
   if (innerWidth <= 900) return;
