@@ -2,8 +2,8 @@ name: Yeşil ışık bildirimi
 on:
   schedule:
     - cron: '47 15 * * 1-5'   # Borsa İstanbul kapanışından sonra (18:47 TSİ)
-    - cron: '5 23 * * 1-5'
-    - cron: '41 6 * * 1-5'    # gündüz: altın, gümüş, Nasdaq 100, BTC, ETH kısa vade (09:41 TSİ)    # ABD kapanışı ve günlük veriler tamamlandıktan sonra: ABD + kripto (02:05 TSİ)
+    - cron: '5 23 * * 1-5'    # ABD kapanışından sonra: ABD + kripto (02:05 TSİ)
+    - cron: '41 6 * * 1-5'    # gündüz: altın, gümüş, Nasdaq 100, BTC, ETH kısa vade (09:41 TSİ)
   workflow_dispatch:
     inputs:
       test: { description: 'Test mesajı gönder', type: boolean, default: false }
