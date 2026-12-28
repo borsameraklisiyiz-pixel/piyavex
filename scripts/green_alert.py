@@ -33,7 +33,7 @@ def green(b, f):
         if not n or n[3] != 'H' or not q or q[0] is None:
             continue
         tv = (b.get('tv') or {}).get(s)
-        if tv is None or tv * 1e6 < 5e6:
+        if tv is None or tv * 1e6 < 5e7:  # günlük işlem en az 50 mn TL (geçmiş testte seçildi)
             continue
         pf = (b.get('pf') or {}).get(s) or []
         per = lambda k: pf[pi[k]] if k in pi and pi[k] < len(pf) else None
@@ -183,15 +183,15 @@ def karne_pdf(op, closed, today):
         if not L:
             continue
         cur = MK[mk][1]
-        rows = [[k.split(':', 1)[1], t['d'], px(t['e'], cur), px(t.get('last', t['e']), cur), f"%{fmt(r)}", f"%{fmt(t.get('mx', 0))}", px(t['stop'], cur), px(t['t2'], cur)] for k, t, r in L]
-        table(MK[mk][0][2:].strip() + ' · açık sinyaller', ['Kod', 'Sinyal', 'Giriş', 'Son', 'Getiri', 'En yüksek', 'Stop', 'Hedef 2'],
-              [24, 22, 24, 24, 20, 22, 25, 25], rows, 4)
+        rows = [[k.split(':', 1)[1], t['d'], px(t['e'], cur), px(t.get('last', t['e']), cur), f"%{fmt(r)}", f"%{fmt(t.get('mx', 0))}", px(t['stop'], cur), str(int((time.mktime(time.strptime(today, '%Y-%m-%d')) - time.mktime(time.strptime(t['d'], '%Y-%m-%d'))) // 86400))] for k, t, r in L]
+        table(MK[mk][0][2:].strip() + ' · açık sinyaller', ['Kod', 'Sinyal', 'Giriş', 'Son', 'Getiri', 'En yüksek', 'Çıkış çizgisi', 'Gün'],
+              [24, 22, 24, 24, 20, 22, 32, 18], rows, 4)
     if closed:
         rows = [[c['k'].split(':', 1)[1], {'b': 'BIST', 'u': 'ABD', 'c': 'Kripto'}[c['k'][0]], c['d'], c['xd'], px(c['e'], MK[c['k'][0]][1]), px(c['x'], MK[c['k'][0]][1]), f"%{fmt(c['r'])}", c['w']] for c in reversed(closed[-200:])]
         table('Kapanan işlemler', ['Kod', 'Pazar', 'Sinyal', 'Çıkış', 'Giriş', 'Çıkış fiyatı', 'Getiri', 'Neden'], [22, 22, 22, 22, 24, 26, 20, 28], rows, 6)
     pdf.set_font(fam, '', 7.5); pdf.set_text_color(*MUT)
     pdf.multi_cell(0, 4, 'Kurallar: fiyat 50 ve 200 günlük ortalamanın üstünde, 50G > 200G, 20G > 50G, 1 ve 3 ay artıda, RSI 50–70, 52 hafta zirvesine %15 yakın. '
-                         'Stop: 50G ortalama (fiyatın %4–8 altı); Hedef 1 = 2R, Hedef 2 = 3R; 6 hafta sonunda süre dolar. Kapanış fiyatlarıyla hesaplanır.')
+                         'Çıkış: kapanış 50 günlük ortalamanın %2 altına inince; en fazla 3 ay. BIST\'te günlük işlem en az 50 mn TL. Kapanış fiyatlarıyla hesaplanır.')
     return bytes(pdf.output())
 
 
@@ -220,11 +220,22 @@ def send(text):
 
 
 def levels(d):
-    """Giriş üst sınırı, stop ve hedefler: stop 50G ortalama; ama fiyatın en az %4, en çok %8 altında."""
-    p = d['p']
-    stop = min(max(d['s50'], p * 0.92), p * 0.96)
-    risk = p - stop
-    return {'lim': p * 1.02, 'stop': stop, 'risk': risk / p * 100, 't1': p + 2 * risk, 't2': p + 3 * risk}
+    """Giriş üst sınırı ve çıkış çizgisi: kapanış 50 günlük ortalamanın %2 altına inerse çık (her gün güncellenir)."""
+    p = d['p']; stop = d['s50'] * 0.98
+    return {'lim': p * 1.02, 'stop': stop, 'risk': (p - stop) / p * 100}
+
+
+def sma_last(c, n=200):
+    return sum(c[-n:]) / n if len(c) >= n else None
+
+
+def cr_s50(sym):
+    try:
+        k = [x for x in get(BN + 'klines?symbol=' + sym + 'USDT&interval=1d&limit=60') if x[6] < time.time() * 1000]
+        c = [float(x[4]) for x in k]
+        return (c[-1], sma_last(c, 50))
+    except Exception:  # noqa: BLE001
+        return (None, None)
 
 
 def fmt(v):
@@ -253,8 +264,8 @@ def entry_msg(s, d, m='b'):
     L = levels(d); cur = MK[m][1]
     return (f"🟢 <b>{s}</b> · {px(d['p'], cur)}\n"
             f"Alım: en fazla {px(L['lim'], cur)} (limit emir)\n"
-            f"🛑 Stop: {px(L['stop'], cur)} altında kapanış (risk %{fmt(L['risk'])})\n"
-            f"🎯 Hedef 1: {px(L['t1'], cur)} · Hedef 2: {px(L['t2'], cur)}\n"
+            f"🛑 Çıkış: kapanış {px(L['stop'], cur)} altına inerse (risk %{fmt(L['risk'])}{' ⚠️ yüksek, küçük pozisyon' if L['risk'] > 15 else ''})\n"
+            f"⏳ Hedef yok: trend sürdükçe tut, en fazla 3 ay\n"
             f"1 ay %{fmt(d['m1'])} · RSI {fmt(d['rsi'])}\n{link(m, s)}")
 
 
@@ -277,10 +288,10 @@ def main():
     now = {m: v for m, v in now.items() if v is not None}
     print('Yeşil sayıları:', {k: len(v) for k, v in now.items()})  # depo herkese açık: adlar kayda yazılmaz
     cur_px = {'b': lambda s: (b['q'].get(s) or [None])[0], 'u': lambda s: (lv['q'].get(s) or [None])[0], 'c': lambda s: now['c'].get(s, {}).get('p')}
-    s50_of = {'b': lambda s: fcol(f)(s, 's50'), 'u': lambda s: fcol(fu)(s, 's50'), 'c': lambda s: now['c'].get(s, {}).get('s50')}
+    s50_of = {'b': lambda s: fcol(f)(s, 's50'), 'u': lambda s: fcol(fu)(s, 's50'), 'c': lambda s: now['c'].get(s, {}).get('s50') or cr_s50(s)[1]}
     today = time.strftime('%Y-%m-%d'); msgs = []
     if os.environ.get('YS_TEST') == '1':
-        msgs.append('✅ <b>Sinanla Finans bildirimi kuruldu.</b>\nYeşil ışığa yeni dönenler (Borsa İstanbul, ABD, kripto) giriş, stop ve hedefleriyle buraya gelecek.\n\nŞu an yeşil: ' + ', '.join(f"{MK[m][0]} {len(v)}" for m, v in now.items()))
+        msgs.append('✅ <b>Sinanla Finans bildirimi kuruldu.</b>\nYeşil ışığa yeni dönenler (Borsa İstanbul, ABD, kripto) giriş ve çıkış seviyesiyle buraya gelecek.\n\nŞu an yeşil: ' + ', '.join(f"{MK[m][0]} {len(v)}" for m, v in now.items()))
     # takip: stop / hedef
     ex = []
     for key, t in list(track.items()):
@@ -302,20 +313,13 @@ def main():
         def close(why):
             closed.append({'k': key, 'e': t['e'], 'd': t['d'], 'x': p, 'xd': today, 'r': round(ch, 2), 'w': why})
             del track[key]
-        if age >= 42 and p >= t['stop'] and p < t['t2']:
-            ex.append(f"⌛ <b>{s}</b> ({MK[m][0]}) 6 hafta doldu · {px(p, cur)} (girişten %{fmt(ch)}). Karnede kapatıldı."); close('süre')
-            continue
+        v = s50_of[m](s)
+        if v:
+            t['stop'] = v * 0.98  # çıkış çizgisi her gün 50 günlük ortalamaya göre güncellenir
         if p < t['stop']:
-            ex.append(f"🛑 <b>{s} STOP</b> ({MK[m][0]}) · kapanış {px(p, cur)}, stop {px(t['stop'], cur)} (girişten %{fmt(ch)})"); close('stop')
-        elif p >= t['t2']:
-            ex.append(f"🎯 <b>{s} Hedef 2</b> ({MK[m][0]}) · {px(p, cur)} (%{fmt(ch)}). Kâr almayı düşünebilirsiniz."); close('hedef 2')
-        elif not t.get('h1') and p >= t['t1']:
-            ex.append(f"🎯 <b>{s} Hedef 1</b> ({MK[m][0]}) · {px(p, cur)} (%{fmt(ch)}). Stopu giriş fiyatına ({px(t['e'], cur)}) çekebilirsiniz.")
-            t['h1'] = 1; t['stop'] = max(t['stop'], t['e'])
-        else:
-            v = s50_of[m](s)
-            if v and v > t['stop'] and v < p:
-                t['stop'] = v
+            ex.append(f"🛑 <b>{s} ÇIKIŞ</b> ({MK[m][0]}) · kapanış {px(p, cur)}, çizgi {px(t['stop'], cur)} (girişten %{fmt(ch)})"); close('çıkış')
+        elif age >= 91:
+            ex.append(f"⌛ <b>{s}</b> ({MK[m][0]}) 3 ay doldu · {px(p, cur)} (girişten %{fmt(ch)}). Satıp kârı/zararı kapatın."); close('süre')
     for m in MKS:
         prev = [] if m in send_all else pg.get(m)
         if prev is None:  # bu pazar ilk kez: yalnız kaydet
@@ -328,10 +332,10 @@ def main():
         for s in new[:15]:
             d = now[m][s]; L = levels(d)
             body += [entry_msg(s, d, m), '']
-            track[m + ':' + s] = {'e': d['p'], 'stop': L['stop'], 't1': L['t1'], 't2': L['t2'], 'd': today}
+            track[m + ':' + s] = {'e': d['p'], 'stop': L['stop'], 'd': today}
         if len(new) > 15:
             body += ['Diğer yeşiller (takipsiz): ' + ', '.join(new[15:60]) + (' …' if len(new) > 60 else ''), '']
-        body.append('Stop ve hedefe gelince ayrıca mesaj atılır. Yatırım tavsiyesi değildir.')
+        body.append('Çıkış çizgisi her gün güncellenir; altında kapanınca ayrıca mesaj atılır. Yatırım tavsiyesi değildir.')
         # Telegram mesaj sınırı ~4096 karakter: böl
         chunk = ''
         for part in '\n'.join(body).split('\n\n'):

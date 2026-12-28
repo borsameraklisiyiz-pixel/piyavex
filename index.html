@@ -476,13 +476,13 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="ys-leg" id="ysLeg"></div>
     <div class="ys-cols"><div class="panel"><h3>🟢 Tüm ışıklar yeşil <small id="ysN1"></small></h3><div id="ysA"><p class="note">Yükleniyor…</p></div></div>
       <div class="panel"><h3>🟡 Bir ışık kaldı <small id="ysN2"></small></h3><div id="ysB"></div></div></div>
-    <div class="panel ys-bt"><h3>📊 Geçmiş test (aynı 8 kural)</h3>
+    <div class="panel ys-bt"><h3>📊 Geçmiş test (aynı 8 giriş kuralı)</h3>
       <div class="ys-bt-g">
-        <div><b>🇹🇷 Borsa İstanbul</b><small>son 5 yıl · 8.591 işlem</small><span>Kazanan <i>%38</i></span><span>İşlem başı ort. <i class="up">%+3,2</i></span><span>Endeksten fark <i>%+0,9</i></span></div>
-        <div><b>🇺🇸 ABD</b><small>112 büyük hisse, 9 yıl · 4.258 işlem</small><span>Kazanan <i>%37</i></span><span>İşlem başı ort. <i class="up">%+0,9</i></span><span>Endeksten fark <i>%+0,3</i></span></div>
-        <div><b>Stopsuz, 6 hafta tut</b><small>aynı sinyaller</small><span>BIST kazanan <i>%54</i> · ort. <i class="up">%+6,7</i></span><span>ABD kazanan <i>%55</i> · ort. <i class="up">%+1,7</i></span><span>Endeksten fark <i>%+1,8 / %+0,6</i></span></div>
+        <div><b>🇹🇷 Borsa İstanbul</b><small>son 5 yıl · 3.474 işlem · günlük işlem ≥ 50 mn TL</small><span>Kazanan <i>%37</i></span><span>İşlem başı ort. <i class="up">%+8,0</i></span><span>Ort. kazanç / kayıp <i><span class="up">%+38,6</span> / %−9,7</i></span><span>Endeksten fark <i class="up">%+3,3</i></span></div>
+        <div><b>🇺🇸 ABD</b><small>112 büyük hisse, 9 yıl · 2.626 işlem</small><span>Kazanan <i>%35</i></span><span>İşlem başı ort. <i class="up">%+2,1</i></span><span>Endeksten fark <i class="up">%+0,9</i></span></div>
+        <div><b>Eski kural (dar stop %4–8)</b><small>karşılaştırma için</small><span>BIST işlem başı <i>%+3,2</i></span><span>ABD işlem başı <i>%+0,9</i></span><span>Endeksten fark <i>%+0,9 / %+0,3</i></span></div>
       </div>
-      <p class="note">Ertesi gün açılışta limit emirle giriş, %0,2 komisyon düşülerek. Dar stop (%4–8) kazananları erken kesiyor; sinyal tek başına endeksi az farkla geçiyor. Yalnız bugün işlem gören hisseler test edildi, temettü yok. Geçmiş sonuç geleceği garanti etmez. Günlük karne Telegram'a gelir.</p>
+      <p class="note"><b>Çıkış:</b> kapanış 50 günlük ortalamanın %2 altına inince ya da 3 ay dolunca. Hedef yok, trend sürdükçe tutulur. Ertesi gün açılışta limit emirle giriş, %0,2 komisyon düşülerek. Sonuç 2022–24 ve 2025–26'da benzer. Kazanç az sayıda büyük yükselişten gelir; arka arkaya zararlı çıkışlar normaldir. Yalnız bugün işlem gören hisseler test edildi, temettü yok. Geçmiş sonuç geleceği garanti etmez.</p>
     </div>
     <p class="note">Kurallar gün içi oynamalara değil, birkaç haftalık eğilime bakar; liste günde bir değişir. Örnek kullanım: yeşile dönünce gir, fiyat 50 günlük ortalamanın altında kapanırsa çık. Sadece işlem hacmi yeterli hisseler taranır. Bu bir sinyal listesidir, yatırım tavsiyesi değildir; giriş yapmadan önce kendi stop seviyenizi belirleyin.</p>
   </div>
@@ -1581,7 +1581,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=6fce5c61"></script>
+<script src="js/app.min.js?v=db5d2f94"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

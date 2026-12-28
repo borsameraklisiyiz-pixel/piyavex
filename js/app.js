@@ -3380,7 +3380,7 @@ async function ysRender() {
   $('#ysLeg').innerHTML = YS_RULES.map((z, i) => `<span title="${esc(z[1])}"><b>${i + 1}</b>${esc(z[0])}</span>`).join('');
   await Promise.all([loadFund(m).catch(() => null), m === 'bist' ? loadBist() : loadLive()].map(p => Promise.resolve(p).catch(() => null)));
   if (ys.m !== m) return;
-  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.p != null && (x.tv || 0) >= (m === 'bist' ? 5e6 : 1e7));
+  const rows = ((m === 'bist' ? mkt.brows : mkt.rows) || []).filter(x => x.t === 'H' && x.p != null && (x.tv || 0) >= (m === 'bist' ? 5e7 : 5e7));
   if (!rows.length) { A.innerHTML = '<p class="note">Veriler yükleniyor…</p>'; setTimeout(ysRender, 3000); return; }
   const ev = rows.map(x => Object.assign({ x }, ysEval(x))).filter(e => e.known >= 7);
   const g = ev.filter(e => e.ok === 8).sort((a, b) => (b.x.tv || 0) - (a.x.tv || 0));
