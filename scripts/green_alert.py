@@ -312,7 +312,7 @@ def main():
         prev = [] if m in send_all else pg.get(m)
         if prev is None:  # bu pazar ilk kez: yalnız kaydet
             continue
-        new = [s for s in now[m] if s not in prev]
+        new = [s for s in now[m] if s not in prev and (m + ':' + s) not in track]  # zaten takipteyse yeniden sinyal verme (giriş fiyatı korunur)
         if not new:
             continue
         new.sort(key=lambda k: -(now[m][k]['m1'] or 0))
