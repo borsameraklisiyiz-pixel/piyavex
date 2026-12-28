@@ -3927,7 +3927,7 @@ new MutationObserver(renderUsPrices).observe($('#uRows'), { childList: true });
 
 /* ======================= FAVORİLER: sağ kenarda takip listesi (bu cihazda saklanır) ======================= */
 const FAV_KEY = 'pvx-fav';
-const FAV_DEF = ['f:XU100', 'f:XU030', 'x:SPX', 'x:NDX', 'x:EURTRY', 'x:USDTRY', 'x:XAUTRYG', 'b:ASELS', 'b:GARAN', 'b:THYAO', 'u:AAPL', 'u:NVDA', 'u:SPY', 'c:BTC'];
+const FAV_DEF = ['f:XU100', 'f:XU030', 'x:SPX', 'x:NDX', 'x:EURTRY', 'x:USDTRY', 'x:XAUTRYG', 'x:VIX', 'b:ASELS', 'b:GARAN', 'b:THYAO', 'u:AAPL', 'u:NVDA', 'u:SPY', 'c:BTC'];
 const FX_NAME = { USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', GBPTRY: 'Sterlin/TL', EURUSD: 'Euro/Dolar', XAUTRYG: 'Gram altın', XAGTRYG: 'Gram gümüş', GOLD: 'Altın (ons)', SILVER: 'Gümüş (ons)', UKOIL: 'Brent petrol', USOIL: 'WTI petrol', DXY: 'Dolar endeksi', US10Y: 'ABD 10 yıllık faiz', SPX: 'S&P 500', NDX: 'Nasdaq 100', DJI: 'Dow Jones', IXIC: 'Nasdaq Bileşik', RUT: 'Russell 2000', VIX: 'VIX (korku endeksi)' };
 const FX_TV = { EURUSD: 'FX:', IXIC: 'NASDAQ:' };
 // gömülü TradingView araçlarında TVC / SP / DJ / CBOE verisi gösterilmiyor: gösterilebilen karşılıkları
@@ -3940,6 +3940,8 @@ let favEdit = false;
     if (Array.isArray(w)) { for (const x of w) if (typeof x === 'string' && !favs.includes('u:' + x)) favs.push('u:' + x); localStorage.setItem(FAV_KEY, JSON.stringify(favs)); localStorage.removeItem('pvx.watch'); }
   } catch { /* yok */ }
 })();
+const favVix = f => { try { if (localStorage.getItem(f)) return false; localStorage.setItem(f, '1'); } catch { return false; } if (!favs.includes('x:VIX')) { const i = favs.indexOf('x:XAUTRYG'); favs.splice(i < 0 ? favs.length : i + 1, 0, 'x:VIX'); return true; } return false; };
+if (favVix('pvx.favVixL')) try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* yok */ }
 const favSave = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ } fbSave(); };
 const favKey = x => (x.m === 'kripto' ? 'c:' : x.m === 'bist' ? (x.t === 'X' ? 'f:' : 'b:') : 'u:') + x.s;
 const favStar = (k, id) => `<button type="button" class="fav-star${favs.includes(k) ? ' on' : ''}" data-fav="${esc(k)}"${id ? ` id="${id}"` : ''} aria-label="Favorilere ekle ya da çıkar" title="Favoriler">${favs.includes(k) ? '★' : '☆'}</button>`;
@@ -3978,7 +3980,11 @@ const FAV_G = ['Endeksler ve döviz', 'Borsa İstanbul', 'Fonlar', 'ABD borsası
 /* ---- grafik çalışma alanı: solda arama, favoriler ve piyasa listeleri; ortada grafik (tüm piyasalar tek yerde) ---- */
 const GW_FXG = [["Başlıca pariteler", [["FX:EURUSD", "EUR/USD", "Euro / Dolar"], ["FX:GBPUSD", "GBP/USD", "Sterlin / Dolar"], ["FX:USDJPY", "USD/JPY", "Dolar / Japon yeni"], ["FX:USDCHF", "USD/CHF", "Dolar / İsviçre frangı"], ["FX:AUDUSD", "AUD/USD", "Avustralya doları / Dolar"], ["FX:USDCAD", "USD/CAD", "Dolar / Kanada doları"], ["FX:NZDUSD", "NZD/USD", "Yeni Zelanda doları / Dolar"]]], ["Türk lirası", [["BIST:USDTRY", "USD/TRY", "Dolar / TL"], ["BIST:EURTRY", "EUR/TRY", "Euro / TL"], ["FX_IDC:GBPTRY", "GBP/TRY", "Sterlin / TL"], ["FX_IDC:CHFTRY", "CHF/TRY", "İsviçre frangı / TL"], ["FX_IDC:JPYTRY", "JPY/TRY", "Japon yeni / TL"], ["FX_IDC:AUDTRY", "AUD/TRY", "Avustralya doları / TL"], ["FX_IDC:CADTRY", "CAD/TRY", "Kanada doları / TL"], ["FX_IDC:CNYTRY", "CNY/TRY", "Çin yuanı / TL"], ["FX_IDC:AEDTRY", "AED/TRY", "BAE dirhemi / TL"], ["FX:EURTRY", "EUR/TRY (FX)", "Euro / TL, piyasa"]]], ["Çapraz pariteler", [["FX:EURGBP", "EUR/GBP", "Euro / Sterlin"], ["FX:EURJPY", "EUR/JPY", "Euro / Yen"], ["FX:GBPJPY", "GBP/JPY", "Sterlin / Yen"], ["FX:EURCHF", "EUR/CHF", "Euro / Frank"], ["FX:AUDJPY", "AUD/JPY", "Avustralya doları / Yen"], ["FX:EURAUD", "EUR/AUD", "Euro / Avustralya doları"], ["FX:EURCAD", "EUR/CAD", "Euro / Kanada doları"], ["FX:GBPCHF", "GBP/CHF", "Sterlin / Frank"], ["FX:CADJPY", "CAD/JPY", "Kanada doları / Yen"], ["FX:CHFJPY", "CHF/JPY", "Frank / Yen"], ["FX:GBPAUD", "GBP/AUD", "Sterlin / Avustralya doları"], ["FX:AUDNZD", "AUD/NZD", "Avustralya / Yeni Zelanda doları"]]], ["Gelişen ülke kurları", [["FX:USDCNH", "USD/CNH", "Dolar / Çin yuanı"], ["FX:USDMXN", "USD/MXN", "Dolar / Meksika pesosu"], ["FX:USDZAR", "USD/ZAR", "Dolar / Güney Afrika randı"], ["FX_IDC:USDINR", "USD/INR", "Dolar / Hindistan rupisi"], ["FX_IDC:USDBRL", "USD/BRL", "Dolar / Brezilya reali"], ["FX_IDC:USDRUB", "USD/RUB", "Dolar / Rus rublesi"], ["FX:USDPLN", "USD/PLN", "Dolar / Polonya zlotisi"], ["FX:USDHUF", "USD/HUF", "Dolar / Macar forinti"], ["FX:USDSEK", "USD/SEK", "Dolar / İsveç kronu"], ["FX:USDNOK", "USD/NOK", "Dolar / Norveç kronu"], ["FX_IDC:USDSGD", "USD/SGD", "Dolar / Singapur doları"], ["FX:USDHKD", "USD/HKD", "Dolar / Hong Kong doları"], ["FX_IDC:USDKRW", "USD/KRW", "Dolar / Güney Kore wonu"], ["FX_IDC:USDSAR", "USD/SAR", "Dolar / Suudi riyali"], ["FX_IDC:USDAED", "USD/AED", "Dolar / BAE dirhemi"]]], ["Emtia", [["BIST:XAUTRY", "Gram altın", "Gram altın / TL"], ["OANDA:XAUUSD", "XAU/USD", "Ons altın"], ["OANDA:XAGUSD", "XAG/USD", "Ons gümüş"], ["OANDA:XPTUSD", "XPT/USD", "Platin"], ["OANDA:XPDUSD", "XPD/USD", "Paladyum"], ["OANDA:XCUUSD", "Bakır", "Bakır (USD)"], ["OANDA:BCOUSD", "Brent", "Brent petrol"], ["OANDA:WTICOUSD", "WTI", "Ham petrol (WTI)"], ["OANDA:NATGASUSD", "Doğalgaz", "Doğalgaz (USD)"]]], ["Endeksler", [["CAPITALCOM:DXY", "DXY", "Dolar endeksi"], ["FOREXCOM:SPXUSD", "S&P 500", "ABD"], ["FOREXCOM:NSXUSD", "Nasdaq 100", "ABD"], ["CAPITALCOM:VIX", "VIX", "Korku endeksi (S&P 500 oynaklığı)"], ["OANDA:US30USD", "Dow Jones", "ABD"], ["OANDA:DE30EUR", "DAX", "Almanya"], ["OANDA:UK100GBP", "FTSE 100", "İngiltere"], ["OANDA:FR40EUR", "CAC 40", "Fransa"], ["OANDA:EU50EUR", "Euro Stoxx 50", "Avrupa"], ["OANDA:JP225USD", "Nikkei 225", "Japonya"], ["OANDA:HK33HKD", "Hang Seng", "Hong Kong"], ["OANDA:CN50USD", "China A50", "Çin"]]], ["Kripto", [["BINANCE:BTCUSDT", "BTC", "Bitcoin"], ["BINANCE:ETHUSDT", "ETH", "Ethereum"], ["BINANCE:SOLUSDT", "SOL", "Solana"], ["BINANCE:XRPUSDT", "XRP", "Ripple"]]]];
 const GW_FX = GW_FXG.flatMap(g => g[1]);
-const GW_MK = [['fav', 'Favoriler'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
+// altın çeşitleri: has altın gram karşılığı (ağırlık × ayar); gram altın fiyatından hesaplanır, işçilik hariç
+const GOLD_T = [['Gram altın (24 ayar)', 1, 'Gram fiyatı'], ['Has altın (gram)', 0.995], ['22 ayar bilezik (gram)', 0.916], ['18 ayar (gram)', 0.75], ['14 ayar (gram)', 0.585],
+  ['Çeyrek altın', 1.754 * 0.916], ['Yarım altın', 3.508 * 0.916], ['Tam altın', 7.016 * 0.916], ['Cumhuriyet altını', 7.216 * 0.916], ['Ata altın', 7.216 * 0.916],
+  ['Gremse altın', 2.5 * 7.016 * 0.916], ['İkibuçuk altın', 2.5 * 7.216 * 0.916], ['Beşli altın', 5 * 7.216 * 0.916], ['Ons altın (₺)', 31.1035, 'Ons fiyatı TL']];
+const GW_MK = [['fav', 'Favoriler'], ['altin', 'Altın'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
 var gw = { mk: 'fav', home: null, t: 0 };
 // favori anahtarından grafik sembolü
 function gwSymOf(k) {
@@ -4008,9 +4014,9 @@ function gwSpPump() {
       .then(() => { gwSpBusy--; if (!gwSpQ.size) gwList(); gwSpPump(); });
   }
 }
-function gwRow(sym, k, name, sub) {
-  let x = null; try { x = k ? favInfo(k) : null; } catch { x = null; }
-  const on = k && favs.includes(k), cur = gwCur() === sym;
+function gwRow(sym, k, name, sub, px) {
+  let x = null; try { x = px || (k ? favInfo(k) : null); } catch { x = null; }
+  const on = k && favs.includes(k), cur = !px && gwCur() === sym;
   const p = x && x.p != null ? (x.cur === '$' ? '$' : '') + fmtPx(x.p) + (x.cur === '₺' ? ' ₺' : '') : '';
   const c = x && x.c != null ? `<span class="chg ${x.c >= 0 ? 'up' : 'down'}">${fmtPct(x.c)}</span>` : '';
   const ic = x && x.icon ? x.icon : `<span class="gw-ic">${esc(String(name).slice(0, 3))}</span>`;
@@ -4030,6 +4036,10 @@ function gwItems(mk) {
   } else if (mk === 'fon') {
     if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
     else tfInit().then(() => gwList()).catch(() => {});
+  } else if (mk === 'altin') {
+    const f = mkt.bist && mkt.bist.fx && mkt.bist.fx.XAUTRYG;
+    if (f) { L.push(['#', 'Gram altından hesaplanır, işçilik hariç']); GOLD_T.forEach(([n, w, sub], i) => L.push(['BIST:XAUTRY', i ? null : 'x:XAUTRYG', n, sub || 'Tahmini değer', { p: f[0] * w, c: f[1], cur: '₺', icon: '<span class="gw-ic gw-au">Au</span>' }])); }
+    else if (typeof loadBist === 'function') loadBist().then(() => gwList()).catch(() => {});
   } else if (mk === 'forex') GW_FXG.forEach(([g, G]) => { L.push(['#', g]); G.forEach(([sym, n, sub]) => L.push([sym, chKey(sym), n, sub])); });
   else if (mk === 'kripto') Object.keys(prices).filter(s => !STABLES.has(s)).sort((a, b) => rankOf(a) - rankOf(b)).forEach(s => L.push([`BINANCE:${s}USDT`, 'c:' + s, s, coinName(s)]));
   gwItems.n = L.length;
@@ -4679,6 +4689,7 @@ function fbSave(now) {
 }
 function favSet(list) {
   favs = list.filter(k => typeof k === 'string' && /^[bfxuct]:[\w.\-]{1,20}$/.test(k)).slice(0, 200);
+  if (favVix('pvx.favVixC')) setTimeout(() => favSave(), 0);
   try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch { /* özel mod */ }
   $$('.fav-star[data-fav]').forEach(b => { const on = favs.includes(b.dataset.fav); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; });
   renderFav();
@@ -9834,10 +9845,7 @@ async function blRender() {
         const f = (mkt.bist && mkt.bist.fx || {}).XAUTRYG; if (!f) return [];
         const ix = mkt.bist.periods || [], m1 = f[2 + ix.indexOf('1A')] ?? null, ALT = 'Hesaplanan, işçilik hariç';
         // has altın gram karşılığı: ağırlık (g) × ayar
-        return [['Gram altın (24 ayar)', 1, 'Gram fiyatı'], ['Has altın (gram)', 0.995, ALT], ['22 ayar bilezik (gram)', 0.916, ALT], ['18 ayar (gram)', 0.75, ALT], ['14 ayar (gram)', 0.585, ALT],
-          ['Çeyrek altın', 1.754 * 0.916, ALT], ['Yarım altın', 3.508 * 0.916, ALT], ['Tam altın', 7.016 * 0.916, ALT], ['Cumhuriyet altını', 7.216 * 0.916, ALT], ['Ata altın', 7.216 * 0.916, ALT],
-          ['Gremse altın', 2.5 * 7.016 * 0.916, ALT], ['İkibuçuk altın', 2.5 * 7.216 * 0.916, ALT], ['Beşli altın', 5 * 7.216 * 0.916, ALT], ['Ons altın (₺)', 31.1035, 'Ons fiyatı TL']]
-          .map(([ad, k, alt]) => { const p = f[0] * k; return { ad, alt, ulke: 'TR', p, c: f[1], ca: p - p / (1 + f[1] / 100), h: null, l: null, m1, yb: null, ch: 'FX_IDC:XAUTRYG' }; });
+        return GOLD_T.map(([ad, k, alt = ALT]) => { const p = f[0] * k; return { ad, alt, ulke: 'TR', p, c: f[1], ca: p - p / (1 + f[1] / 100), h: null, l: null, m1, yb: null, ch: 'FX_IDC:XAUTRYG' }; });
       }
       if (key === 'etf') return ur.filter(x => x.t === 'E' && (x.aum || x.cap)).sort((a, b) => (b.aum || b.cap || 0) - (a.aum || a.cap || 0)).slice(0, 25).map(x => bRow(x, 'US'));
       if (key === 'fund') return br.filter(x => x.t === 'E' && x.tv).sort((a, b) => b.tv - a.tv).slice(0, 25).map(x => bRow(x, 'TR'));
