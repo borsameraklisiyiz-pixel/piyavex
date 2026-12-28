@@ -116,6 +116,84 @@ def green_cr(top=60):
     return out
 
 
+def karne_pdf(op, closed, today):
+    """Algoritma karnesi PDF: özet kutuları, pazar başına açık sinyaller, kapanan işlemler."""
+    from fpdf import FPDF
+    import glob
+    reg = (glob.glob('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf') or [None])[0]
+    bold = (glob.glob('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf') or [None])[0]
+    pdf = FPDF(format='A4'); pdf.set_auto_page_break(True, 14); pdf.set_margins(12, 12, 12)
+    fam = 'Helvetica'
+    if reg and bold:
+        pdf.add_font('DV', '', reg); pdf.add_font('DV', 'B', bold); fam = 'DV'
+    pdf.add_page()
+    NAVY, GRN, RED, MUT, LINE = (31, 79, 209), (15, 138, 95), (198, 47, 59), (107, 114, 128), (234, 236, 240)
+    pdf.set_fill_color(*NAVY); pdf.rect(0, 0, 210, 26, 'F')
+    pdf.set_text_color(255, 255, 255); pdf.set_font(fam, 'B', 17); pdf.set_xy(12, 7); pdf.cell(0, 8, 'Yeşil Işık Algoritması · Karne')
+    pdf.set_font(fam, '', 9.5); pdf.set_xy(12, 15); pdf.cell(0, 6, f'Sinanla Finans · {today} · Kişisel takip, yatırım tavsiyesi değildir')
+    pdf.set_text_color(17, 19, 24); pdf.set_y(32)
+    win = [c for c in closed if c['r'] > 0]
+    allr = [c['r'] for c in closed] + [z[2] for z in op]
+    boxes = [('Kapanan işlem', str(len(closed))), ('Kazanma oranı', f"%{fmt(len(win) / len(closed) * 100)}" if closed else '—'),
+             ('Kapanan ort.', f"%{fmt(sum(c['r'] for c in closed) / len(closed))}" if closed else '—'),
+             ('Açık sinyal', str(len(op))), ('Açık ort.', f"%{fmt(sum(z[2] for z in op) / len(op))}" if op else '—'),
+             ('Tümü ort.', f"%{fmt(sum(allr) / len(allr))}" if allr else '—')]
+    w = 186 / 3
+    for i, (k, v) in enumerate(boxes):
+        x, y = 12 + (i % 3) * w, 32 + (i // 3) * 19
+        pdf.set_draw_color(*LINE); pdf.set_fill_color(246, 247, 249); pdf.rect(x + 1, y, w - 2, 16, 'DF')
+        pdf.set_xy(x + 4, y + 2); pdf.set_font(fam, '', 8.5); pdf.set_text_color(*MUT); pdf.cell(w - 8, 4, k)
+        col = (17, 19, 24)
+        if v.startswith('%'):
+            try:
+                n = float(v[1:].replace('.', '').replace(',', '.')); col = GRN if n > 0 else RED if n < 0 else col
+            except ValueError:
+                pass
+        pdf.set_xy(x + 4, y + 7); pdf.set_font(fam, 'B', 13); pdf.set_text_color(*col); pdf.cell(w - 8, 7, v)
+    pdf.set_y(72); pdf.set_text_color(17, 19, 24)
+
+    def table(title, head, widths, rows, rcol):
+        if pdf.get_y() > 250:
+            pdf.add_page()
+        pdf.set_font(fam, 'B', 12); pdf.cell(0, 9, title, new_x='LMARGIN', new_y='NEXT')
+        pdf.set_fill_color(*NAVY); pdf.set_text_color(255, 255, 255); pdf.set_font(fam, 'B', 8.5)
+        for h, wd in zip(head, widths):
+            pdf.cell(wd, 7, h, border=0, fill=True, align='C')
+        pdf.ln()
+        pdf.set_font(fam, '', 8.5)
+        for i, r in enumerate(rows):
+            if pdf.get_y() > 280:
+                pdf.add_page()
+            pdf.set_fill_color(*((248, 250, 253) if i % 2 else (255, 255, 255)))
+            for j, (v, wd) in enumerate(zip(r, widths)):
+                if j == rcol:
+                    try:
+                        n = float(str(v).replace('%', '').replace('.', '').replace(',', '.'))
+                        pdf.set_text_color(*(GRN if n > 0.05 else RED if n < -0.05 else MUT))
+                    except ValueError:
+                        pass
+                else:
+                    pdf.set_text_color(17, 19, 24)
+                pdf.cell(wd, 6.4, str(v), border='B', fill=True, align='L' if j == 0 else 'C')
+            pdf.ln()
+        pdf.ln(3)
+    for mk in ('b', 'u', 'c'):
+        L = [z for z in op if z[0].startswith(mk + ':')]
+        if not L:
+            continue
+        cur = MK[mk][1]
+        rows = [[k.split(':', 1)[1], t['d'], px(t['e'], cur), px(t.get('last', t['e']), cur), f"%{fmt(r)}", f"%{fmt(t.get('mx', 0))}", px(t['stop'], cur), px(t['t2'], cur)] for k, t, r in L]
+        table(MK[mk][0][2:].strip() + ' · açık sinyaller', ['Kod', 'Sinyal', 'Giriş', 'Son', 'Getiri', 'En yüksek', 'Stop', 'Hedef 2'],
+              [24, 22, 24, 24, 20, 22, 25, 25], rows, 4)
+    if closed:
+        rows = [[c['k'].split(':', 1)[1], {'b': 'BIST', 'u': 'ABD', 'c': 'Kripto'}[c['k'][0]], c['d'], c['xd'], px(c['e'], MK[c['k'][0]][1]), px(c['x'], MK[c['k'][0]][1]), f"%{fmt(c['r'])}", c['w']] for c in reversed(closed[-200:])]
+        table('Kapanan işlemler', ['Kod', 'Pazar', 'Sinyal', 'Çıkış', 'Giriş', 'Çıkış fiyatı', 'Getiri', 'Neden'], [22, 22, 22, 22, 24, 26, 20, 28], rows, 6)
+    pdf.set_font(fam, '', 7.5); pdf.set_text_color(*MUT)
+    pdf.multi_cell(0, 4, 'Kurallar: fiyat 50 ve 200 günlük ortalamanın üstünde, 50G > 200G, 20G > 50G, 1 ve 3 ay artıda, RSI 50–70, 52 hafta zirvesine %15 yakın. '
+                         'Stop: 50G ortalama (fiyatın %4–8 altı); Hedef 1 = 2R, Hedef 2 = 3R; 6 hafta sonunda süre dolar. Kapanış fiyatlarıyla hesaplanır.')
+    return bytes(pdf.output())
+
+
 def send_doc(name, data, caption=''):
     tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
     if not tok or not chat:
@@ -124,7 +202,7 @@ def send_doc(name, data, caption=''):
     parts = []
     for k, v in (('chat_id', chat), ('caption', caption), ('parse_mode', 'HTML')):
         parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="document"; filename="{name}"\r\nContent-Type: text/csv\r\n\r\n'.encode() + data + b'\r\n')
+    parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="document"; filename="{name}"\r\nContent-Type: application/pdf\r\n\r\n'.encode() + data + b'\r\n')
     parts.append(f'--{bd}--\r\n'.encode())
     req = urllib.request.Request('https://api.telegram.org/bot' + tok + '/sendDocument', data=b''.join(parts),
                                  headers={'Content-Type': 'multipart/form-data; boundary=' + bd})
@@ -281,24 +359,19 @@ def main():
         rec = [c for c in closed if c['xd'] == today]
         if rec:
             lines += ['', '<b>Bugün kapananlar</b>'] + [f"{'✅' if c['r'] > 0 else '❌'} {c['k'].split(':', 1)[1]} %{fmt(c['r'])} ({c['w']})" for c in rec]
-        msgs.append('\n'.join(lines))
-        # tam liste: CSV dosyası (Excel'de açılır)
-        rows = ['Pazar;Kod;Sinyal günü;Giriş;Son/Çıkış;Getiri %;En yüksek %;Durum;Stop;Hedef 1;Hedef 2']
-        for k, t, r in op:
-            m, sy = k.split(':', 1)
-            rows.append(f"{MK[m][0][2:].strip()};{sy};{t['d']};{t['e']};{t.get('last', t['e'])};{r:.2f};{t.get('mx', 0):.2f};açık;{t['stop']:.4f};{t['t1']:.4f};{t['t2']:.4f}".replace('.', ','))
-        for c in closed:
-            m, sy = c['k'].split(':', 1)
-            rows.append(f"{MK[m][0][2:].strip()};{sy};{c['d']};{c['e']};{c['x']};{c['r']:.2f};;{c['w']} ({c['xd']});;;".replace('.', ','))
-        csv = ('\ufeff' + '\n'.join(rows)).encode('utf-8')
+        try:
+            csv = karne_pdf(op, closed, today)
+        except Exception as e:  # noqa: BLE001
+            print('PDF oluşturulamadı:', type(e).__name__, e); csv = None
+        kar = lines[:5]
     else:
-        csv = None
+        csv = None; kar = []
     for mtxt in msgs:
         send(mtxt)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
                                                'gm': {m: sorted(v) for m, v in now.items()}, 'tr2': track, 'cl': closed[-500:]}))
     if csv:
-        send_doc('algoritma_karnesi_' + today + '.csv', csv, 'Tüm sinyaller: giriş, son fiyat, getiri, durum')
+        send_doc('algoritma_karnesi_' + today + '.pdf', csv, '\n'.join(kar))
 
 
 if __name__ == '__main__':

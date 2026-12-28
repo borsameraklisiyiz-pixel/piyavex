@@ -19,6 +19,7 @@ jobs:
         with: { path: /tmp/ys, key: 'ys-state-${{ github.run_id }}', restore-keys: 'ys-state-' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - run: pip install -q fpdf2
       - name: Kontrol et ve gönder
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
