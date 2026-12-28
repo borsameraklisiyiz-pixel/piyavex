@@ -203,7 +203,6 @@ def youtube(out: Path):
 UZ = [
     # (kişi, grup, [YouTube tutamakları], RSS adresi)
     ('Mahfi Eğilmez', 'tr', [], 'https://www.mahfiegilmez.com/feeds/posts/default?alt=rss'),
-    ('Selçuk Geçer', 'tr', ['@SelcukGecer', '@selcukgecer'], ''),
     ('İslam Memiş', 'tr', ['@islammemis', '@IslamMemis'], ''),
     ('Evren Devrim Zelyut', 'tr', ['@EvrenDevrimZelyut', '@evrendevrimzelyut'], ''),
     ('Mert Başaran', 'tr', ['@MertBasaran', '@mertbasaran', '@MertBasaranTV'], ''),
@@ -295,7 +294,11 @@ def experts(out: Path):
                     continue
                 for v in yt_feed(ch)[:6]:
                     got.append({'p': name, 'g': grp, 'id': v['id'], 'h': v['h'], 'd': v['d'], 'c': hd})
-                break
+                if got:
+                    break
+                # videosu olmayan kanal (büyük ihtimalle yanlış kişi): sıradaki adresi dene
+                print('uzman kanalında video yok:', name, hd, ch, file=sys.stderr)
+                ids.pop(hd, None)
             except Exception as e:  # noqa: BLE001
                 print('uzman YouTube açılmadı:', name, hd, repr(e)[:120], file=sys.stderr)
             time.sleep(0.5)
