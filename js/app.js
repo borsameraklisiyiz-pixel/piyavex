@@ -3345,8 +3345,9 @@ function stCalc(h) {
     for (const i of idx) { const L0 = touches[touches.length - 1]; if (L0 && Math.max(...H.slice(L0.i, i + 1)) < z1 * 1.04) { if (L[i] < L[L0.i]) L0.i = i; continue; } touches.push({ i }); }
     touches.forEach((t, k) => {
       const nx = touches[k + 1] ? touches[k + 1].i : n;
-      let days = 0; for (let j = t.i; j < nx && L[j] <= z1 * 1.01; j++) days++;
-      { let j = t.i - 1; while (j >= 0 && L[j] <= z1 * 1.01 && C[j] <= z1 * 1.03) { days++; j--; } }
+      const inZ = j => L[j] <= z1 * 1.01 && C[j] >= z0 * 0.98 && C[j] <= z1 * 1.03;
+      let days = 0; for (let j = t.i; j < nx && inZ(j); j++) days++;
+      { let j = t.i - 1; while (j >= 0 && inZ(j)) { days++; j--; } }
       let pk = t.i; for (let j = t.i; j < nx; j++) if (H[j] > H[pk]) pk = j;
       Object.assign(t, { low: L[t.i], days: Math.max(1, days), pk, pkv: H[pk], up: (H[pk] / L[t.i] - 1) * 100, d2p: pk - t.i, open: k === touches.length - 1 && C.slice(t.i).every(v => v < z1 * 1.04) });
     });
@@ -3359,7 +3360,7 @@ function stCalc(h) {
   let cross = null; for (let i = allC.length - 15; i < allC.length; i++) if (i > 0 && mac[i] != null && sig[i] != null && mac[i - 1] != null) { if (mac[i - 1] < sig[i - 1] && mac[i] >= sig[i]) cross = { i: i - off, up: 1, v: mac[i] }; if (mac[i - 1] > sig[i - 1] && mac[i] <= sig[i]) cross = { i: i - off, up: 0, v: mac[i] }; }
   let hi = 0, lo = 0; for (let i = 0; i < n; i++) { if (H[i] > H[hi]) hi = i; if (L[i] < L[lo]) lo = i; }
   const y0 = new Date(T[n - 1] * 864e5).getUTCFullYear(), iy = T.findIndex(t => new Date(t * 864e5).getUTCFullYear() === y0), ytd = iy > 0 ? (P / C[iy - 1] - 1) * 100 : null;
-  return { T, O, H, L, C, E20, E50, n, P, zone, touches, div, R, cross, hi, lo, ytd, wk: n > 5 ? (P / C[n - 6] - 1) * 100 : null };
+  return { MAC: mac.slice(off), SIG: sig.slice(off), T, O, H, L, C, E20, E50, n, P, zone, touches, div, R, cross, hi, lo, ytd, wk: n > 5 ? (P / C[n - 6] - 1) * 100 : null };
 }
 const stD = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
 const stM = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
@@ -3387,34 +3388,103 @@ function stSvg(S) {
   g += `<line x1="${padL}" x2="${W - padR}" y1="${yp}" y2="${yp}" class="st-now"/><rect x="${W - padR + 2}" y="${(+yp - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" class="st-nowb"/><text x="${W - padR + 6}" y="${(+yp + 4).toFixed(1)}" class="st-nowt">${stN(S.P)}</text>`;
   return `<svg class="st-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Son 1 yıl günlük grafik, destek bölgesi işaretli">${g}</svg>`;
 }
+function stInd(S) {
+  const W = 760, padL = 8, padR = 62, n = S.n, X = i => padL + (i + 0.5) * (W - padL - padR) / n, bw = Math.max(1, (W - padL - padR) / n * 0.62);
+  const path = (a, Y, cls) => { let d = ''; a.forEach((v, i) => { if (v != null) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); }); return d ? `<path d="${d}" class="${cls}"/>` : ''; };
+  const tag = (y, txt, cls) => `<rect x="${W - padR + 2}" y="${(y - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" class="${cls}"/><text x="${W - padR + 6}" y="${(y + 4).toFixed(1)}" class="st-nowt">${txt}</text>`;
+  // RSI paneli
+  const rv = S.R.filter(v => v != null), rLo = Math.min(25, Math.floor(Math.min(...rv) / 5) * 5), rHi = Math.max(75, Math.ceil(Math.max(...rv) / 5) * 5), h1 = 130, t1 = 18, b1 = 6, Y1 = v => t1 + (rHi - v) / (rHi - rLo) * (h1 - t1 - b1), rl = S.R[n - 1];
+  let g = `<text x="${padL + 2}" y="12" class="st-pt st-pr">Güç göstergesi (RSI 14)</text>`;
+  g += `<rect x="${padL}" y="${Y1(rHi).toFixed(1)}" width="${W - padL - padR}" height="${(Y1(70) - Y1(rHi)).toFixed(1)}" class="st-ob"/><rect x="${padL}" y="${Y1(30).toFixed(1)}" width="${W - padL - padR}" height="${(Y1(rLo) - Y1(30)).toFixed(1)}" class="st-os"/>`;
+  for (const v of [30, 50, 70]) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y1(v).toFixed(1)}" y2="${Y1(v).toFixed(1)}" class="st-grid"/>` + (rl != null && Math.abs(Y1(v) - Y1(rl)) < 14 ? '' : `<text x="${W - padR + 6}" y="${(Y1(v) + 4).toFixed(1)}" class="st-ax">${v}</text>`);
+  g += path(S.R, Y1, 'st-rsi');
+  if (S.div) { const a = S.div.a, b = S.div.b; g += `<line x1="${X(a).toFixed(1)}" y1="${Y1(S.div.ra).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y1(S.div.rb).toFixed(1)}" class="st-dv"/>` + [[a, S.div.ra], [b, S.div.rb]].map(([i, v]) => `<circle cx="${X(i).toFixed(1)}" cy="${Y1(v).toFixed(1)}" r="4" class="st-dvc"/><text x="${X(i).toFixed(1)}" y="${(Y1(v) + 16).toFixed(1)}" text-anchor="middle" class="st-dvt">${Math.round(v)}</text>`).join(''); }
+  if (rl != null) g += tag(Y1(rl), rl.toLocaleString('tr-TR', { maximumFractionDigits: 1 }), 'st-tr');
+  // MACD paneli
+  const off2 = h1 + 6, h2 = 130, t2 = off2 + 18, b2 = off2 + h2 - 8;
+  const hist = S.MAC.map((v, i) => v == null || S.SIG[i] == null ? null : v - S.SIG[i]);
+  const vals = S.MAC.concat(S.SIG, hist).filter(v => v != null); let mx = Math.max(...vals.map(Math.abs)) || 1; mx *= 1.1;
+  const Y2 = v => t2 + (mx - v) / (2 * mx) * (b2 - t2);
+  g += `<line x1="${padL}" x2="${W - padR}" y1="${off2 - 3}" y2="${off2 - 3}" class="st-sep"/><text x="${padL + 2}" y="${off2 + 12}" class="st-pt st-pm">Hız göstergesi (MACD 12-26-9)</text>`;
+  g += `<line x1="${padL}" x2="${W - padR}" y1="${Y2(0).toFixed(1)}" y2="${Y2(0).toFixed(1)}" class="st-grid"/><text x="${W - padR + 6}" y="${(Y2(0) + 4).toFixed(1)}" class="st-ax">0</text>`;
+  hist.forEach((v, i) => { if (v == null) return; const y = Y2(Math.max(v, 0)), hh = Math.abs(Y2(v) - Y2(0)); g += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5, hh).toFixed(1)}" class="${v >= 0 ? 'st-hu' : 'st-hd'}"/>`; });
+  g += path(S.SIG, Y2, 'st-sig') + path(S.MAC, Y2, 'st-mac');
+  if (S.cross && S.cross.i >= 0) g += `<circle cx="${X(S.cross.i).toFixed(1)}" cy="${Y2(S.MAC[S.cross.i]).toFixed(1)}" r="6" class="st-cx ${S.cross.up ? 'u' : 'd'}"/>`;
+  const ml = S.MAC[n - 1]; if (ml != null) g += tag(Y2(ml), stN(ml), 'st-tm');
+  return `<svg class="st-svg" viewBox="0 0 ${W} ${off2 + h2}" role="img" aria-label="RSI ve MACD göstergeleri">${g}</svg>`;
+}
 async function bStory(x) {
   const P = $('#bSt'), B = $('#bStB'); if (!P) return;
   P.hidden = !(x.t === 'H' || x.t === 'X'); if (P.hidden) return;
+  stShow(B, x.s, x.n, '₺', () => bSym === x.s);
+}
+async function stShow(B, key, name, cur, still) {
   B.innerHTML = '<p class="mute">Hesaplanıyor…</p>';
-  const sym = x.s, h = await loadBH(sym).catch(() => null);
-  if (bSym !== sym) return;
-  if (!h || !h.o || h.c.length < 80) { B.innerHTML = '<p class="mute">Bu sembol için yeterli günlük mum verisi yok.</p>'; return; }
-  const S = stCalc(h), nm = cleanCo(x.n).replace(/\s+(Class [A-Z]|A\.?\s?[SŞ]\.?|A\.?\s?O\.?|Anonim Şirketi)\b.*$/i, '').trim() || x.s;
+  const h = await loadBH(key).catch(() => null);
+  if (!still()) return;
+  if (!h || !h.o || !h.h || h.c.length < 80) { B.innerHTML = '<p class="mute">Bu sembol için yeterli günlük mum verisi yok.</p>'; return; }
+  const x = { s: key.replace(/^W:/, ''), n: name || key };
+  const S = stCalc(h), nm = cleanCo(x.n).replace(/,?\s+(Class [A-Z]|A\.?\s?[SŞ]\.?|A\.?\s?O\.?|Anonim Şirketi|Inc\.?|Corp(oration|\.)?|Ltd\.?|plc|N\.V\.|S\.A\.)(\s|,|$).*$/i, '').trim() || x.s;
   const fromHi = (S.P / S.H[S.hi] - 1) * 100, zt = S.touches, last = zt[zt.length - 1];
   let short;
   if (S.zone && zt.length >= 2) {
     const inZ = last && last.open && S.P <= S.zone[1] * 1.02;
-    short = `${esc(nm)}, ${stM(S.T[zt[0].i])}’dan beri ${zt.length - (inZ ? 1 : 0)} kez alıcı bulduğu ${stN(S.zone[0])}–${stN(S.zone[1])} ₺ bölgesine ${inZ ? `${zt.length}. kez geldi. Bu kez ${last.days} iş günüdür oradan ayrılamıyor.` : `en son ${stD(S.T[last.i])} tarihinde indi; fiyat şu an bölgenin yüzde ${Math.abs((S.P / S.zone[1] - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} üstünde.`}`;
+    short = `${esc(nm)}, ${stM(S.T[zt[0].i])}’dan beri ${zt.length - (inZ ? 1 : 0)} kez alıcı bulduğu ${stN(S.zone[0])}–${stN(S.zone[1])} ${cur} bölgesine ${inZ ? `${zt.length}. kez geldi. Bu kez ${last.days} iş günüdür oradan ayrılamıyor.` : `en son ${stD(S.T[last.i])} tarihinde indi; fiyat şu an bölgenin yüzde ${Math.abs((S.P / S.zone[1] - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} üstünde.`}`;
   } else short = `${esc(nm)} son 1 yılda belirgin, tekrar tekrar alıcı bulan bir dip bölgesi oluşturmadı. Fiyat yıllık zirvesinin ${stP(fromHi).toLowerCase().replace('yüzde −', 'yüzde ')} altında.`;
-  const facts = [['Yıllık zirveden beri', stP(fromHi), fromHi], ['Yılbaşından beri', stP(S.ytd), S.ytd], ['20 günlük ortalama (EMA)', stN(S.E20[S.n - 1]) + ' ₺', S.P - S.E20[S.n - 1]], ['50 günlük ortalama (EMA)', stN(S.E50[S.n - 1]) + ' ₺', S.P - S.E50[S.n - 1]], ['Bu hafta', stP(S.wk), S.wk]];
+  const facts = [['Yıllık zirveden beri', stP(fromHi), fromHi], ['Yılbaşından beri', stP(S.ytd), S.ytd], ['20 günlük ortalama (EMA)', stN(S.E20[S.n - 1]) + ' ' + cur, S.P - S.E20[S.n - 1]], ['50 günlük ortalama (EMA)', stN(S.E50[S.n - 1]) + ' ' + cur, S.P - S.E50[S.n - 1]], ['Bu hafta', stP(S.wk), S.wk]];
   const notes = [];
-  if (S.E20[S.n - 1] && S.E50[S.n - 1]) notes.push(S.P < S.E20[S.n - 1] && S.P < S.E50[S.n - 1] ? `Fiyat hem 20 hem 50 günlük ortalamanın altında: ${stN(S.E20[S.n - 1])} ve ${stN(S.E50[S.n - 1])} ₺ yukarıda direnç olarak çalışabilir.` : S.P > S.E20[S.n - 1] && S.P > S.E50[S.n - 1] ? 'Fiyat 20 ve 50 günlük ortalamaların üstünde: kısa vadeli eğilim yukarı.' : 'Fiyat 20 ve 50 günlük ortalamaların arasında: yön henüz net değil.');
+  if (S.E20[S.n - 1] && S.E50[S.n - 1]) notes.push(S.P < S.E20[S.n - 1] && S.P < S.E50[S.n - 1] ? `Fiyat hem 20 hem 50 günlük ortalamanın altında: ${stN(S.E20[S.n - 1])} ve ${stN(S.E50[S.n - 1])} ${cur} yukarıda direnç olarak çalışabilir.` : S.P > S.E20[S.n - 1] && S.P > S.E50[S.n - 1] ? 'Fiyat 20 ve 50 günlük ortalamaların üstünde: kısa vadeli eğilim yukarı.' : 'Fiyat 20 ve 50 günlük ortalamaların arasında: yön henüz net değil.');
   if (S.div) notes.push(`<b>Güç göstergesi (RSI 14):</b> fiyatın son dibi (${stD(S.T[S.div.b])}) öncekinden aşağıda, ama RSI’nin dibi daha yukarıda (${Math.round(S.div.ra)} → ${Math.round(S.div.rb)}). Satış gücü azalıyor olabilir.`);
   else if (S.R[S.n - 1] != null) notes.push(`<b>Güç göstergesi (RSI 14):</b> ${Math.round(S.R[S.n - 1])}${S.R[S.n - 1] < 30 ? ' — aşırı satım bölgesinde.' : S.R[S.n - 1] > 70 ? ' — aşırı alım bölgesinde.' : '.'}`);
   if (S.cross) notes.push(`<b>Hız göstergesi (MACD):</b> ${stD(S.T[S.cross.i])} tarihinde sinyal çizgisini ${S.cross.up ? 'yukarı' : 'aşağı'} kesti${S.cross.up && S.cross.v < 0 ? ', hâlâ sıfırın altında' : ''}.`);
-  if (S.zone) notes.push(`<b>Bölgenin altı:</b> ${stN(S.zone[0])} ₺ altında günlük kapanışlar bu desteğin kırıldığını gösterir; zarar kesme (stop) için izlenen seviye budur.`);
+  if (S.zone) notes.push(`<b>Bölgenin altı:</b> ${stN(S.zone[0])} ${cur} altında günlük kapanışlar bu desteğin kırıldığını gösterir; zarar kesme (stop) için izlenen seviye budur.`);
   B.innerHTML = `<p class="st-short"><b>Kısaca:</b> ${short}</p>
     <div class="st-facts">${facts.map(([k, v, s]) => `<div><small>${k}</small><b class="${s == null ? '' : s >= 0 ? 'up-t' : 'down-t'}">${v}</b></div>`).join('')}</div>
-    <div class="st-chart">${stSvg(S)}<div class="st-leg"><span class="l20">20 günlük ortalama</span><span class="l50">50 günlük ortalama</span>${S.zone ? '<span class="lz">Destek bölgesi</span>' : ''}</div></div>
+    <div class="st-chart">${stSvg(S)}${stInd(S)}<div class="st-leg"><span class="l20">20 günlük ortalama</span><span class="l50">50 günlük ortalama</span>${S.zone ? '<span class="lz">Destek bölgesi</span>' : ''}</div></div>
     ${zt.length ? `<h4>Bölgeye her gelişte ne oldu?</h4><div class="scroll"><table class="st-tb"><thead><tr><th></th><th>Dip günü</th><th class="num">Dip</th><th class="num">Bölgede kaldığı</th><th>Sonraki tepe</th><th class="num">Tepeye kadar</th><th class="num">Yükseliş</th></tr></thead><tbody>
       ${zt.map((t, k) => `<tr class="${t.open ? 'now' : ''}"><td><span class="st-n">${k + 1}</span></td><td>${stD(S.T[t.i])}</td><td class="num">${stN(t.low)}</td><td class="num">${t.days} gün</td><td>${t.open ? '?' : stD(S.T[t.pk]) + ', ' + stN(t.pkv)}</td><td class="num">${t.open ? '?' : (t.d2p ? t.d2p + ' iş günü' : 'aynı gün')}</td><td class="num">${t.open ? '<b>Hâlâ burada</b>' : `<b class="up-t">${stP(t.up)}</b>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <ul class="st-notes">${notes.map(t => `<li>${t}</li>`).join('')}</ul>`;
 }
+/* ---- Detaylı hisse analizi bölümü: BIST + ABD ---- */
+(() => {
+  const Q = $('#dtQ'); if (!Q) return;
+  const st = { k: '' };
+  const cands = q => {
+    q = q.trim().toLocaleUpperCase('tr'); if (!q) return [];
+    const out = [];
+    for (const x of mkt.brows || []) if ((x.t === 'H' || x.t === 'X') && (x.s.startsWith(q) || String(x.n).toLocaleUpperCase('tr').includes(q))) out.push(['b', x.s, x.n]);
+    out.sort((a, b) => (b[1] === q) - (a[1] === q) || (b[1].startsWith(q)) - (a[1].startsWith(q)));
+    const us2 = (typeof us !== 'undefined' && us.data) || [];
+    for (const r of us2) { if (out.length > 30) break; if (r[3] !== 'E' && (r[0].startsWith(q) || (q.length > 2 && String(r[1]).toLocaleUpperCase('tr').includes(q)))) out.push(['u', r[0], r[1]]); }
+    return out.slice(0, 10);
+  };
+  const show = async (m, sym, name) => {
+    st.k = m + sym; Q.value = sym; $('#dtRes').innerHTML = '';
+    $('#dtP').hidden = false;
+    const tr = m === 'b';
+    $('#dtH').innerHTML = `<div><b class="dt-sym">${esc(sym)}</b> <span class="mute">${esc(cleanCo(name || ''))}</span></div><span class="dt-tag">${tr ? 'Borsa İstanbul' : 'ABD'}</span><button type="button" class="btn-sm" id="dtGo">${tr ? 'Hisse sayfası' : 'Grafik'}</button>`;
+    $('#dtGo').onclick = () => tr ? openBist(sym) : openSym(sym);
+    try { history.replaceState(null, '', '?d=' + sym + '#detay'); } catch {}
+    let key = sym;
+    if (!tr) { const wl = await whList(); key = wl && wl.us && wl.us.has(sym) ? 'W:' + sym : null; }
+    if (!key) { $('#dtB').innerHTML = '<p class="mute">Bu ABD hissesi için günlük mum verisi henüz yok.</p>'; return; }
+    stShow($('#dtB'), key, name || sym, tr ? '₺' : '$', () => st.k === m + sym);
+  };
+  Q.addEventListener('input', () => {
+    $('#dtRes').innerHTML = cands(Q.value).map(([m, s0, n]) => `<li><button type="button" data-dm="${m}" data-ds="${esc(s0)}" data-dn="${esc(n)}"><b>${esc(s0)}</b><small>${m === 'b' ? 'BIST' : 'ABD'} · ${esc(cleanCo(n))}</small></button></li>`).join('');
+  });
+  Q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('#dtRes button'); if (b) b.click(); } });
+  $('#dtRes').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (b) show(b.dataset.dm, b.dataset.ds, b.dataset.dn); });
+  const quick = [['b', 'THYAO'], ['b', 'KCHOL'], ['b', 'ASELS'], ['b', 'GARAN'], ['u', 'AAPL'], ['u', 'NVDA'], ['u', 'TSLA'], ['u', 'MSFT']];
+  $('#dtQuick').innerHTML = quick.map(([m, s0]) => `<button type="button" class="chip" data-qm="${m}" data-qs="${s0}">${s0}</button>`).join('');
+  $('#dtQuick').addEventListener('click', e => { const b = e.target.closest('[data-qs]'); if (!b) return; const m = b.dataset.qm, s0 = b.dataset.qs;
+    const n = m === 'b' ? ((mkt.brows || []).find(r => r.s === s0) || {}).n : (((typeof us !== 'undefined' && us.data) || []).find(r => r[0] === s0) || [])[1];
+    show(m, s0, n || s0); });
+  // doğrudan link: ?d=KCHOL ya da ?d=AAPL
+  const dq = (new URLSearchParams(location.search).get('d') || '').toUpperCase().replace(/[^A-Z0-9.-]/g, '');
+  if (dq) loadBist().then(() => { const b = (mkt.brows || []).find(r => r.s === dq); if (b) return show('b', dq, b.n); return (typeof usReady !== 'undefined' ? usReady : Promise.resolve()).then(() => { const r = ((typeof us !== 'undefined' && us.data) || []).find(r => r[0] === dq); show('u', dq, r ? r[1] : dq); }); }).then(() => setTimeout(() => $('#detay').scrollIntoView(), 400)).catch(() => {});
+})();
+
 function openBist(s) {
   const x = mkt.brows.find(r => r.s === s); if (!x) return;
   { const want = x.t === 'E' ? 'fon' : 'bist'; if (document.body.dataset.area !== want) setArea(want, { keepChart: true }); }
@@ -7515,6 +7585,7 @@ const HUB = [
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
+  ['detay', '🔬', 'Detaylı hisse analizi', 'Kod yazın: destek bölgesi, her gelişte ne oldu, RSI ve MACD'],
   ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
   ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
@@ -7597,6 +7668,7 @@ setTimeout(refreshPrices, 0);
 /* geniş ekranda menü solda dikey kenar çubuğu: simgeli, açılır gruplu */
 const SIDE_MQ = matchMedia('(min-width:1200px)');
 const SIDE_IC = {
+  zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 12l2-2.5 2 1.5 2.5-3"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   candle: '<path d="M7 3v4M7 15v6M17 3v8M17 17v4"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="11" width="5" height="6" rx="1"/>',
   wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M16 13h2M3 10h18M7 6V4h10v2"/>',
@@ -7622,7 +7694,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -10256,4 +10328,5 @@ $('#fhMore').addEventListener('click', () => { fh.lim += 50; fhRender(); });
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fhStart(); } }, { rootMargin: '600px 0px' }).observe($('#fon-hisse'));
 }
 }
+
 

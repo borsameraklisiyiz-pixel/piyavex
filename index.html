@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=f3c33d68">
+<link rel="stylesheet" href="css/style.css?v=7740799d">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#formasyonlar">Mum ve formasyon rehberi</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#detay">Detaylı hisse analizi</a><a href="#radar">Radar: canlı mum taraması</a><a href="#formasyonlar">Mum ve formasyon rehberi</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -464,6 +464,18 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band cz" id="detay">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Detaylı hisse analizi</h2>
+      <p>Borsa İstanbul ya da ABD hisse kodunu yazın (THYAO, KCHOL, AAPL, NVDA…): destek bölgesi, fiyatın oraya her gelişinde sonra ne olduğu, ortalamalar, RSI ve MACD tek sayfada.</p>
+    </div>
+    <div class="dt-srch"><input id="dtQ" type="search" placeholder="Hisse kodu veya şirket adı: THYAO, AAPL…" autocomplete="off" aria-label="Hisse ara"><ul id="dtRes" class="dt-res"></ul></div>
+    <div class="dt-quick" id="dtQuick"></div>
+    <div class="panel" id="dtP" hidden><div class="dt-hd" id="dtH"></div><div id="dtB"></div>
+      <p class="note">Son 1 yılın günlük fiyatlarından otomatik hesaplanır. Destek bölgesi, fiyatın birbirine yakın diplerinden bulunur. Geçmişte olan, gelecekte de olacak demek değildir; yatırım tavsiyesi değildir.</p></div>
+  </div>
+</section>
 <section class="band pt cz" id="formasyonlar">
   <div class="wrap">
     <div class="sec-head">
@@ -1535,6 +1547,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=873f9135"></script>
+<script src="js/app.min.js?v=a43b0784"></script>
 </body>
 </html>
