@@ -3100,3 +3100,8 @@ html,body{max-width:100%;overflow-x:hidden}
 
 /* piyasa tablosunda bayraklar */
 .mt-fl.mt-emo{background:none;padding:0;font-size:22px;line-height:1;min-width:28px;text-align:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+
+/* piyasa tablosu çipleri: gece modunda okunur renkler */
+html[data-theme="dark"] .mt-chips button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:#c9cdd6}
+html[data-theme="dark"] .mt-chips button:hover{background:rgba(255,255,255,.1);color:#fff}
+html[data-theme="dark"] .mt-chips button.on{background:rgba(41,98,255,.18);border-color:#4d7cff;color:#8fb0ff}
