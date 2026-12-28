@@ -71,6 +71,13 @@ jobs:
           pip install -q pdfplumber
           if [ -n "$CODES" ]; then python3 -I scripts/kap_funds.py --out fon --dump "$CODES" || true; python3 -I scripts/kap_portfolio.py --out fon --sample "$CODES" --days 14; exit 0; fi
           python3 -I scripts/kap_portfolio.py --out fon --budget "${BUDGET:-14}" --back-days 60
+      - name: Emeklilik (BES) fonlarının yıllık getirisi
+        if: inputs.codes == ''
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          pip install -q pdfplumber
+          python3 -I scripts/bes_perf.py --out fon --budget 8
       - name: fon dalına yükle
         env:
           TOKEN: ${{ github.token }}

@@ -1,7 +1,7 @@
 /* Sinanla Finans: hizmet çalışanı.
    Veri dosyalarına dokunmaz (her zaman ağdan, güncel gelir). Yalnızca sayfa açılışında ağ yoksa
    son açılan ana sayfayı gösterir; böylece site ana ekrandan bir uygulama gibi açılır. */
-const C = 'pvx-shell-v1';
+const C = 'pvx-shell-v2';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.add(new Request('/', { cache: 'reload' }))).catch(() => {}).then(() => self.skipWaiting()));
 });

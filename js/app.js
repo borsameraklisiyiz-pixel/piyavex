@@ -3871,20 +3871,25 @@ function renderMovers() {
   if (et.length < 20) et = mkt.rows.filter(x => x.t === 'E' && !lev.test(x.n) && us.data.indexOf(us.bySym.get(x.s)) < 2000);
   const cr = Object.keys(prices).filter(s => !STABLES.has(s) && rankOf(s) <= 200 && prices[s].p).map(s => ({ s, n: coinName(s), p: prices[s].p, c: prices[s].c }));
   // yatırım fonları: günlük fiyat yok; son aylık rapora göre 1 aylık getiri, 50 mn ₺ üstü herkese açık fonlar
-  let fo = [], be = [], ay = '';
+  let fo = [], be = [], ay = '', beY = 0;
   if (tf && tf.j && tf.sum) {
     const S = tf.sum, cnt = {}; for (const v of Object.values(S)) if (v && v[0]) cnt[v[0]] = (cnt[v[0]] || 0) + 1;
     const mx = Math.max(0, ...Object.values(cnt)); ay = Object.keys(cnt).sort().reverse().find(k => cnt[k] >= mx * 0.3) || ''; // çoğu fonun raporladığı en son ay
-    const fm = r => ({ s: r[0], n: r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+|EMEKLİLİK\s+YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] });
+    const fm = r => ({ s: r[0], n: r[1].replace(/\s+EMEKLİLİK\s+YATIRIM\s+FONU$/, '').replace(/^.*?\b(HAYAT VE EMEKLİLİK|EMEKLİLİK VE HAYAT|YAŞAM VE EMEKLİLİK)\s+A\.?Ş\.?\s+/, '').replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+|EMEKLİLİK\s+YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] });
     const okF = r => !r[5] && S[r[0]] && S[r[0]][0] === ay && (S[r[0]][1] || 0) >= 5e7 && S[r[0]][3] != null;
     fo = tf.j.f.filter(r => r[6] !== 'E' && okF(r)).map(fm);
     // emeklilik (BES) fonları: aylık raporu okunabilenler; veri yoksa kart gösterilmez
     be = tf.j.f.filter(r => r[6] === 'E' && okF(r)).map(fm);
+    if (be.length < 4 && tf.bes && tf.bes.f) {
+      const B = tf.bes.f;
+      be = tf.j.f.filter(r => r[6] === 'E' && B[r[0]] && B[r[0]][2] === 1).map(r => { const S0 = S[r[0]]; S[r[0]] = [0, 0, 0, B[r[0]][0]]; const o = fm(r); if (S0) S[r[0]] = S0; else delete S[r[0]]; return o; });
+      beY = tf.bes.y;
+    }
   }
   const T = [
     ['b', 'Hisseler', nm(bi), 'Borsa İstanbul · bugün', ['#borsa', 'bist', 'Tüm hisseler']],
     ['t', 'Fonlar', fo, (ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay') + (be.length < 4 ? ' · emeklilik (BES) fonlarının getirileri yalnızca TEFAS’ta' : ''), ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
-    ['e', 'BES', be, ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
+    ['e', 'BES', be, beY ? `Emeklilik fonları · ${beY} yılı getirisi · KAP performans sunum raporları` : ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
     ['u', 'Yabancı Hisseler', nm(st), 'ABD borsası (Nasdaq, NYSE) · bugün', ['#borsa', 'us', 'Tüm ABD hisseleri']],
     ['f', 'ETF', nm(et), 'Büyük ve likit, kaldıraçsız ETF’ler · bugün', ['#borsa', 'etf', 'Tüm ETF’ler']],
     ['c', 'Kriptolar', cr, 'İlk 200 coin · son 24 saat', ['#kripto', 'kripto', 'Tüm kripto paralar']]
@@ -8708,6 +8713,7 @@ function tfInit() {
   if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', th: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
   if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
+  if (!tf.bes) { tf.bes = {}; fonGet('fp/bes.json', 36e5).then(j => { tf.bes = j || {}; try { renderMovers(); } catch { /* yok */ } }); }
   if (!tf.fd) fonGet('fd/_sum.json', 36e5).then(j => { tf.fd = (j && j.f) || {}; tfRender(); if (typeof dv !== 'undefined' && dv && dv.started) dvRender(); });
   tf.p = fonGet('funds.json', 36e5).then(j => {
     if (j && Array.isArray(j.f)) { tf.j = j; for (const r of j.f) tf.by.set(r[0], r); } else { tf.err = true; tf.p = null; }
