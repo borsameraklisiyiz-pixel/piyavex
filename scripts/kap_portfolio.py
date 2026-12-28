@@ -27,7 +27,7 @@ from pathlib import Path
 
 BASE = 'https://www.kap.org.tr/tr/api/'
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
-KEEP_MONTHS = 61   # en çok 5 yıl + 1 ay geriye
+KEEP_MONTHS = 121  # en çok 10 yıl + 1 ay geriye
 SLEEP = 1.3
 AYLAR_K = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
 
@@ -560,8 +560,17 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
             if done.get(c, {}).get(mk) == di or bad.get(c, {}).get(mk) == di:
                 continue
             todo.append((mk, c, di, pd))
-    # önce en yeni ay (bütün fonlar, herkese açık fonlar önce), sonra geriye doğru
-    todo.sort(key=lambda x: (-int(x[0].replace('-', '')), prio.get(x[1], 10 ** 6), x[1]))
+    # getiri tablosunun ihtiyaç duyduğu aylar önce (her fonun son ayından 1, 3, 6, 12, 36, 60, 120 ay önce ve önceki aralık),
+    # sonra en yeni ay (herkese açık fonlar önce) ve geriye doğru
+    def mshift(mk, n):
+        t = int(mk[:4]) * 12 + int(mk[5:7]) - 1 - n
+        return f'{t // 12}-{t % 12 + 1:02d}'
+    key_m = {}
+    for c, ms in idx.items():
+        if ms:
+            top = max(ms)
+            key_m[c] = {top, f'{int(top[:4]) - 1}-12'} | {mshift(top, n) for n in (1, 3, 6, 12, 24, 36, 60, 120)}
+    todo.sort(key=lambda x: (x[0] not in key_m.get(x[1], ()), -int(x[0].replace('-', '')), prio.get(x[1], 10 ** 6), x[1]))
     print('işlenecek rapor:', len(todo), file=sys.stderr)
     cache = {}
     cnt = {'ok': 0, 'err': 0}
@@ -645,7 +654,7 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
     ok, err = cnt['ok'], cnt['err']
     (out / '_state.json').write_text(json.dumps(st, ensure_ascii=False, separators=(',', ':')))
     # özet: fon listesi sütunları
-    summ = {}
+    summ, pxs = {}, {}
     for p in out.glob('.*.raw.json'):
         c = p.name[1:-9]
         raw = load(p, {})
@@ -663,9 +672,16 @@ def run(out_root: Path, budget_min, back_days, prio_codes):
         def px(mk):
             v = (raw.get(mk) or {}).get('p')
             return v if isinstance(v, (int, float)) and v > 0 else None
-        hist = [px(back(n)) for n in (1, 3, 6)] + [px(f'{y0 - 1}-12')] + [px(back(n)) for n in (12, 36, 60)]
+        hist = [px(back(n)) for n in (1, 3, 6)] + [px(f'{y0 - 1}-12')] + [px(back(n)) for n in (12, 36, 60, 120)]
         summ[c] = [k, x.get('v'), x.get('p'), x.get('r1'), x.get('ry'), x.get('r12'), hist]
+        # seçilen tarih aralığı için aylık ay sonu fiyat serisi: [ilk ay, fiyat, fiyat, ...] (eksik ay null)
+        ks = sorted(m for m in raw if px(m))
+        if ks:
+            a0 = int(ks[0][:4]) * 12 + int(ks[0][5:7]) - 1
+            a1 = int(ks[-1][:4]) * 12 + int(ks[-1][5:7]) - 1
+            pxs[c] = [ks[0]] + [px(f'{t // 12}-{t % 12 + 1:02d}') for t in range(a0, a1 + 1)]
     (out / '_sum.json').write_text(json.dumps({'t': now_iso(), 'f': summ}, ensure_ascii=False, separators=(',', ':')))
+    (out / '_px.json').write_text(json.dumps({'t': now_iso(), 'f': pxs}, separators=(',', ':')))
     print(f'portföy raporu: {ok} işlendi, {err} hata, kalan {max(0, len(todo) - ok - err)}, özet {len(summ)} fon', file=sys.stderr)
     write_hold(out)
 

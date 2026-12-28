@@ -7547,7 +7547,7 @@ $('#ytBox').addEventListener('click', e => {
 /* ======================= Fon ve ETF getiri tablosu ======================= */
 // TEFAS fonları: KAP aylık portföy raporlarındaki ay sonu birim pay fiyatları (fp/_sum.json). BYF ve ABD ETF'leri: günlük kapanışlar.
 // Dolar bazında getiri: her iki tarihteki USDTRY kuruyla dolara çevrilmiş fiyatların oranı.
-const FGT_P = [['1 Ay', 1], ['3 Ay', 3], ['6 Ay', 6], ['Yılbaşı', 'y'], ['1 Yıl', 12], ['3 Yıl', 36], ['5 Yıl', 60]];
+const FGT_P = [['1 Ay', 1], ['3 Ay', 3], ['6 Ay', 6], ['Yılbaşı', 'y'], ['1 Yıl', 12], ['3 Yıl', 36], ['5 Yıl', 60], ['10 Yıl', 120]];
 const fgt = { m: 'tefas', k: 'tl4', dir: -1, n: 50, v: 'r', rows: {}, busy: {} };
 // SPK risk değeri: yıllık oynaklığa göre 1-7 (ETF ve BYF için tahmini)
 const fgtRisk = v => v == null ? null : v < .005 ? 1 : v < .02 ? 2 : v < .05 ? 3 : v < .1 ? 4 : v < .15 ? 5 : v < .2 ? 6 : 7;
@@ -7579,7 +7579,7 @@ async function fgtDaily(list, isTL) {
   const work = async () => { while (i < list.length) { const [sym, nm, key, tx, chart] = list[i++]; let b = null; try { b = await loadBH(key); } catch { b = null; }
     if (!b || !b.t || b.t.length < 30) continue;
     const t = b.t, c = b.c, last = t.length - 1, at = d => { let lo = 0, hi = last; if (t[0] > d) return null; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= d) lo = m; else hi = m - 1; } return lo; };
-    const y0 = new Date(t[last] * 864e5).getUTCFullYear(), D = [30, 91, 182, Math.floor(Date.UTC(y0 - 1, 11, 31) / 864e5), 365, 1096, 1827];
+    const y0 = new Date(t[last] * 864e5).getUTCFullYear(), D = [30, 91, 182, Math.floor(Date.UTC(y0 - 1, 11, 31) / 864e5), 365, 1096, 1827, 3653];
     const idx = D.map((d, j) => { const tgt = j === 3 ? d : t[last] - d; const k = at(tgt); return k == null || (j !== 3 && tgt - t[k] > 10) ? null : k; });
     const ds = k => new Date(t[k] * 864e5).toISOString().slice(0, 10), fl = await fxAt(t[last] >= tday - 1 ? todayIso() : ds(last)).catch(() => null);
     const tl = [], us = [];
@@ -7588,7 +7588,7 @@ async function fgtDaily(list, isTL) {
       tl.push(rTL == null ? null : (rTL - 1) * 100); us.push(rUS == null ? null : (rUS - 1) * 100); }
     const rr = []; for (let j = Math.max(1, last - 252); j <= last; j++) if (c[j - 1]) rr.push(Math.log(c[j] / c[j - 1]));
     const mu = rr.reduce((a, b) => a + b, 0) / (rr.length || 1), vol = rr.length > 50 ? Math.sqrt(rr.reduce((a, b) => a + (b - mu) * (b - mu), 0) / rr.length * 252) : null;
-    out.push({ c: sym, n: nm, g: '', rk: fgtRisk(vol), rkE: 1, tx, tl, us, open: chart }); } };
+    out.push({ c: sym, n: nm, g: '', rk: fgtRisk(vol), rkE: 1, tx, tl, us, open: chart, bk: key, isTL }); } };
   await Promise.all([work(), work(), work(), work(), work(), work()]);
   return out;
 }
@@ -7988,12 +7988,55 @@ const fgtKat = (x, r) => r ? isKat(r) : /KATILIM|PARTICIPATION|KA KATILIM/i.test
 function fgtVal(x, r) {
   const k = tf.sort; if (k === 'kt') return fgtKat(x || {}, r) ? 1 : 0;
   if (k === 'rk') { if (x && x.rk != null) return x.rk; const fd = r && tf.fd && tf.fd[r[0]]; return fd && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null; }
-  if (!x) return null; return (k.slice(0, 2) === 'tl' ? x.tl : x.us)[+k.slice(2)];
+  const ix = +k.slice(2); if (ix === 8) { const v = fgt.cv[(x && x.c) || (r && r[0])]; return v ? v[k.slice(0, 2) === 'tl' ? 0 : 1] : null; }
+  if (!x) return null; return (k.slice(0, 2) === 'tl' ? x.tl : x.us)[ix];
 }
 const fgtSortT = (L, v) => L.sort((a, b) => { const x = v(a), y = v(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x - y) * tf.dir; });
+/* Seçili dönem getirisi: TEFAS/KAP fonlarında ay sonu rapor fiyatları (fp/_px.json), borsa fonu ve ETF'lerde günlük kapanış */
+fgt.cr = null; fgt.cv = {};
+const tfuP = () => fgt.cr ? FGT_P.concat([[`${fgt.cr.lab}`, 'c']]) : FGT_P;
+const tfuArr = (x, k, code) => { const a = x ? x[k].slice(0, FGT_P.length) : FGT_P.map(() => null); while (a.length < FGT_P.length) a.push(null); if (fgt.cr) { const v = fgt.cv[(x && x.c) || code]; a.push(v ? v[k === 'tl' ? 0 : 1] : null); } return a; };
+const crMon = d => d.slice(0, 7), crPrev = mk => mBack(mk, 1);
+async function tfuCalc() {
+  const cr = fgt.cr; if (!cr || fgt.crBusy) return;
+  fgt.crBusy = 1; fgt.crFor = tf.g; fgt.cv = {}; const busy = $('#tfCrS'); if (busy) busy.textContent = 'Hesaplanıyor…';
+  if (tf.g === 'B' || tf.g === 'U') {
+    const rows = fgt.rows[tf.g === 'B' ? 'byf' : 'etf'] || [];
+    const d0 = Math.floor(Date.parse(cr.a + 'T00:00:00Z') / 864e5), d1 = Math.floor(Date.parse(cr.b + 'T00:00:00Z') / 864e5);
+    for (const x of rows) {
+      let b = null; try { b = await loadBH(x.bk); } catch { b = null; }
+      if (!b || !b.t || !b.t.length) continue;
+      const t = b.t, c = b.c; let i0 = -1, i1 = -1;
+      for (let i = 0; i < t.length; i++) { if (t[i] < d0) i0 = i; if (t[i] <= d1) i1 = i; }
+      if (i0 < 0) { if (t[0] - d0 <= 7) i0 = 0; else continue; }
+      if (i1 <= i0) continue;
+      const ds = i => new Date(t[i] * 864e5).toISOString().slice(0, 10);
+      const f0 = await fxAt(ds(i0)).catch(() => null), f1 = await fxAt(ds(i1)).catch(() => null), r0 = c[i1] / c[i0];
+      const rTL = x.isTL ? r0 : f0 && f1 ? r0 * f1 / f0 : null, rUS = x.isTL ? (f0 && f1 ? r0 * f0 / f1 : null) : r0;
+      fgt.cv[x.c] = [rTL == null ? null : (rTL - 1) * 100, rUS == null ? null : (rUS - 1) * 100];
+    }
+  } else {
+    if (!fgt.px) fgt.px = await fonGet('fp/_px.json', 36e5).catch(() => null);
+    const P = (fgt.px && fgt.px.f) || {}, m0 = crPrev(crMon(cr.a)), m1 = crMon(cr.b);
+    const at = (a, mk) => { if (!a) return null; const k = (+mk.slice(0, 4) * 12 + +mk.slice(5, 7)) - (+a[0].slice(0, 4) * 12 + +a[0].slice(5, 7)); return k >= 0 && k + 1 < a.length ? a[k + 1] : null; };
+    const fx0 = await fxAt(mEnd(m0)).catch(() => null), fx1 = await fxAt(mEnd(m1)).catch(() => null);
+    for (const c in P) { const p0 = at(P[c], m0), p1 = at(P[c], m1); if (!p0 || !p1) continue; const r0 = p1 / p0; fgt.cv[c] = [(r0 - 1) * 100, fx0 && fx1 ? (r0 * fx0 / fx1 - 1) * 100 : null]; }
+  }
+  if (busy) busy.textContent = `${Object.keys(fgt.cv).length.toLocaleString('tr-TR')} kalem hesaplandı`;
+  fgt.crBusy = 0;
+  if (fgt.cr === cr) { tf.sort = 'tl8'; tf.dir = -1; tfRender(); }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#tfCrGo')) {
+    const a = $('#tfCrA').value, b = $('#tfCrB').value; if (!a || !b || a >= b) { $('#tfCrS').textContent = 'Başlangıç, bitişten önce olmalı.'; return; }
+    const f = d => new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+    fgt.cr = { a, b, lab: `${f(a)} – ${f(b)}` }; tfuCalc(); return;
+  }
+  if (e.target.closest('#tfCrX')) { fgt.cr = null; fgt.cv = {}; $('#tfCrS').textContent = ''; if (/8$/.test(tf.sort)) tf.sort = 'tl4'; tfRender(); }
+});
 function tfHeadU() {
   const th = (k, t, c) => `<th data-s="${k}" class="${c || ''}">${t}</th>`;
-  $('#tfHead').innerHTML = `<tr class="tfu-g"><th colspan="${tf.g === 'B' || tf.g === 'U' ? 5 : 7}"></th><th colspan="7">TL getiri</th><th colspan="7" class="tfu-us">Dolar ($) getiri</th></tr><tr>${th('c', 'Kod', 'tfu-c')}${th('n', 'Ad')}${th('rk', 'Risk', 'num')}${th('kt', 'Katılım')}${th('tax', 'Stopaj', 'num')}${tf.g === 'B' || tf.g === 'U' ? '' : th('v', 'Büyüklük', 'num') + th('fee', 'Yön. ücreti', 'num')}${FGT_P.map(([t], i) => th('tl' + i, t, 'num')).join('')}${FGT_P.map(([t], i) => th('us' + i, t, 'num tfu-us')).join('')}</tr>`;
+  $('#tfHead').innerHTML = `<tr class="tfu-g"><th colspan="${tf.g === 'B' || tf.g === 'U' ? 5 : 7}"></th><th colspan="${tfuP().length}">TL getiri</th><th colspan="${tfuP().length}" class="tfu-us">Dolar ($) getiri</th></tr><tr>${th('c', 'Kod', 'tfu-c')}${th('n', 'Ad')}${th('rk', 'Risk', 'num')}${th('kt', 'Katılım')}${th('tax', 'Stopaj', 'num')}${tf.g === 'B' || tf.g === 'U' ? '' : th('v', 'Büyüklük', 'num') + th('fee', 'Yön. ücreti', 'num')}${tfuP().map(([t], i) => th('tl' + i, t, 'num' + (i === 8 ? ' tfu-cr' : ''))).join('')}${tfuP().map(([t], i) => th('us' + i, t, 'num tfu-us')).join('')}</tr>`;
 }
 const tfuRisk = v => v == null ? '<span class="mute">—</span>' : `<span class="tfu-rk r${v}"><b>${v}</b><small>/7</small><i><i style="width:${(v / 7 * 100).toFixed(0)}%"></i></i></span>`;
 const tfuPct = (v, us) => `<td class="num${us ? ' tfu-us' : ''}">${v == null ? '<span class="mute">—</span>' : `<span class="tfu-p ${v >= 0 ? 'up' : 'down'}"><i>${v >= 0 ? '▲' : '▼'}</i>${fmtPct(v)}</span>`}</td>`;
@@ -8011,7 +8054,7 @@ function tfRenderU() {
     let L = all.filter(x => (!q || x.c.includes(q) || x.n.toLocaleUpperCase('tr').includes(q)) && (!tf.ki || (tf.ki === 'k') === fgtKat(x)));
     if (/^(tl|us)\d$|^rk$|^kt$/.test(tf.sort)) fgtSortT(L, x => fgtVal(x)); else if (tf.sort === 'tax') L.sort((a, b) => a.tx.localeCompare(b.tx) * tf.dir); else L.sort((a, b) => (tf.sort === 'n' ? a.n.localeCompare(b.n, 'tr') : a.c.localeCompare(b.c)) * tf.dir);
     $('#tfCnt').textContent = `${L.length} ${tf.g === 'B' ? 'borsa yatırım fonu' : 'ETF'} · günlük kapanışlarla · risk değeri son 1 yılın oynaklığından tahmini (*)` + (tf.g === 'U' ? ' · yurt dışı kazancı beyanname ile vergilendirilir' : ' · stopaj fon türüne göre tahmini');
-    body.innerHTML = L.slice(0, tf.n).map(x => `<tr data-fo="${esc(x.open)}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar((tf.g === 'U' ? 'u:' : 'b:') + x.c)}<span class="tf-code">${esc(x.c)}</span></span></td><td class="tf-n">${esc(x.n)}</td><td class="num">${tfuRisk(x.rk)}${x.rk != null ? '<sup>*</sup>' : ''}</td><td>${tfuKat(fgtKat(x))}</td><td class="num"><span class="tf-tax ${x.tx === '%0' ? 'z' : ''}">${esc(x.tx)}</span></td>${x.tl.map(v => tfuPct(v)).join('')}${x.us.map(v => tfuPct(v, 1)).join('')}</tr>`).join('') || '<tr><td colspan="19" class="note">Sonuç yok.</td></tr>';
+    body.innerHTML = L.slice(0, tf.n).map(x => `<tr data-fo="${esc(x.open)}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar((tf.g === 'U' ? 'u:' : 'b:') + x.c)}<span class="tf-code">${esc(x.c)}</span></span></td><td class="tf-n">${esc(x.n)}</td><td class="num">${tfuRisk(x.rk)}${x.rk != null ? '<sup>*</sup>' : ''}</td><td>${tfuKat(fgtKat(x))}</td><td class="num"><span class="tf-tax ${x.tx === '%0' ? 'z' : ''}">${esc(x.tx)}</span></td>${tfuArr(x, 'tl').map(v => tfuPct(v)).join('')}${tfuArr(x, 'us').map(v => tfuPct(v, 1)).join('')}</tr>`).join('') || '<tr><td colspan="19" class="note">Sonuç yok.</td></tr>';
     $('#tfMore').hidden = L.length <= tf.n;
     $$('#tfHead th[data-s]').forEach(th => { th.classList.toggle('on', th.dataset.s === tf.sort); th.dataset.dir = th.dataset.s === tf.sort ? (tf.dir > 0 ? '▲' : '▼') : ''; });
     return true;
@@ -8022,11 +8065,12 @@ const TFU_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl',
 const tfuMon = k => TFU_AY[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
 function tfRowU(r) {
   const x = fgtMap()[r[0]], S = tf.sum && tf.sum[r[0]], fd = tf.fd && tf.fd[r[0]], rk = x && x.rk != null ? x.rk : fd && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null, t = fonTax(r), f = fonFee(r[0]);
-  const tl = x ? x.tl : FGT_P.map(() => null), us = x ? x.us : FGT_P.map(() => null);
+  const tl = tfuArr(x, 'tl', r[0]), us = tfuArr(x, 'us', r[0]);
   return `<tr data-f="${esc(r[0])}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span>${S && S[0] ? `<small class="tfu-m" title="Getiriler bu ayın sonundaki rapor fiyatına göre">${tfuMon(S[0])} raporu</small>` : ''}</td><td class="tf-n" title="${esc(r[1])}">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td class="num">${tfuRisk(rk)}</td><td>${tfuKat(isKat(r))}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td><td class="num tf-v">${S && S[1] != null ? '₺' + fmtBig(S[1]) : '<span class="mute">—</span>'}</td><td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td>${tl.map(v => tfuPct(v)).join('')}${us.map(v => tfuPct(v, 1)).join('')}</tr>`;
 }
 function tfRender() {
   if (!tf) return;
+  if (fgt.cr && !fgt.crBusy && fgt.crFor !== tf.g && (tf.g === 'Y' || tf.g === 'E' || fgt.rows[tf.g === 'B' ? 'byf' : 'etf'])) setTimeout(tfuCalc, 0);
   if (tf.j && tfRenderU()) return;
   const body = $('#tfBody'); if (!body) return;
   if (!tf.j) { body.innerHTML = `<tr><td colspan="21" class="note">${tf.err ? 'Fon listesi şu an alınamadı. Sayfayı biraz sonra yenileyin.' : 'Fon listesi yükleniyor…'}</td></tr>`; return; }
