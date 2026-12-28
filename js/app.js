@@ -7176,8 +7176,9 @@ function setArea(a, opts = {}) {
     if (pz && tl && hm) { if (a === 'fon') { if (tl.nextElementSibling !== pz) tl.after(pz); } else if (hm.nextElementSibling !== pz) hm.after(pz); }
   }
   try { localStorage.setItem('pvx-area', a); } catch { /* yok */ }
-  $$('#areaSw button').forEach(b => { const on = b.dataset.a === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  if ($('#heroLead')) $('#heroLead').textContent = AREA_LEAD[a];
+  const hm = document.body.dataset.home === '1';
+  $$('#areaSw button').forEach(b => { const on = !hm && b.dataset.a === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if ($('#heroLead')) $('#heroLead').textContent = hm ? HOME_LEAD : AREA_LEAD[a];
   // tek paneli kalan iki sütunlu ızgaralar tam genişlik olsun
   $$('.mk-grid').forEach(g => g.classList.toggle('one', [...g.children].filter(c => visibleIn(c, a)).length === 1));
   if (tapeArea !== a && AREA_TAPE[a]) {
@@ -7200,7 +7201,22 @@ function setArea(a, opts = {}) {
   renderHeroPills(); renderSideTop(); renderBistMovers(); areaExtra(a);
   document.dispatchEvent(new Event('pvx:area'));
 }
-$('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) setArea(b.dataset.a); });
+$('#areaSw').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) { document.body.dataset.home = ''; setArea(b.dataset.a); setHome(false); } });
+/* Ana sayfa: hiçbir piyasa seçili değil; yalnız genel bölümler görünür, gerisi kendi piyasasında */
+const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'grafik', 'araclar', 'haberler', 'iletisim']);
+const HOME_LEAD = 'Borsa İstanbul, ABD borsaları, fonlar, döviz, altın ve kripto tek yerde. Yukarıdan bir piyasa seçin; o piyasaya ait her şey orada açılır.';
+function setHome(on) {
+  const was = document.body.dataset.home === '1';
+  document.body.dataset.home = on ? '1' : '';
+  $$('#areaSw button').forEach(b => { const x = !on && b.dataset.a === area; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); });
+  if ($('#heroLead')) $('#heroLead').textContent = on ? HOME_LEAD : AREA_LEAD[area];
+  if (was !== on) { try { hubRender(); } catch { /* yok */ } document.dispatchEvent(new Event('pvx:area')); }
+}
+const homeHides = t => { if (document.body.dataset.home !== '1' || !t) return false; const sc = t.closest('section.band'); if (!sc || sc.classList.contains('cz')) return false; return !HOME_SEC.has(sc.id) || !!t.closest('#piyasalar .mk-grid, #piyasalar .sec-head, #nabiz .nb-blc'); };
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href="#ana-sayfa"]'); if (!l || l.dataset.go) return;
+  if (area !== 'bist') setArea('bist'); setHome(true);
+}, true);
 
 /* ---------- Sıralamalar: zirveden uzaklık + Kim aldı + 1.000 $ (sekmeler) ---------- */
 var rk = { t: null, n: 45, m: null };
@@ -7284,8 +7300,9 @@ document.addEventListener('click', e => {
 // gizli bir bölüme giden bağlantı: o bölümün alanına geç
 document.addEventListener('click', e => {
   const l = e.target.closest('a[href^="#"]'); if (!l) return;
-  if (l.dataset.mkt) { setArea(l.dataset.mkt); return; }
+  if (l.dataset.mkt) { setHome(false); setArea(l.dataset.mkt); return; }
   const t = document.getElementById(l.getAttribute('href').slice(1));
+  if (t && homeHides(t)) setHome(false);
   if (t && !visibleIn(t, area)) { const d = areaOf(t); if (d.length) setArea(d[0]); }
 }, true);
 // sembole göre alan: grafik ya da hisse sayfası açılırken
@@ -7430,12 +7447,12 @@ document.addEventListener('click', e => {
   e.preventDefault();
   chart(l.dataset.chart);
   $$('#chartTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === l.dataset.chart));
-  const el = $('#piyasalar'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setHome(false); const el = $('#piyasalar'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 // menüdeki "Piyasalar" listesi: alanı değiştirip başa döner
 document.addEventListener('click', e => {
   const l = e.target.closest('a[data-go]'); if (!l) return;
-  e.preventDefault(); setArea(l.dataset.go); scrollTo({ top: 0, behavior: 'smooth' });
+  e.preventDefault(); document.body.dataset.home = ''; setArea(l.dataset.go); setHome(false); scrollTo({ top: 0, behavior: 'smooth' });
 });
 
 /* ---- BIST ısı haritası: sektörlere göre, kutu büyüklüğü piyasa değeri ya da işlem hacmi, renk günlük değişim ---- */
@@ -7777,7 +7794,7 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-scan]'); if (!c) return;
   const k = c.dataset.scan, el2 = e.target.closest('[data-scan2]'), v2 = el2 ? el2.dataset.scan2 : '';
   const a = k === 'coin' ? 'kripto' : k === 'etf' ? 'etf' : v2 === 'us' ? 'us' : 'bist';
-  setArea(a);
+  setHome(false); setArea(a);
   if (v2 === 'newc' || v2 === 'newe') {
     setTimeout(() => { const sec = $('#halka-arz'); if (!sec) return; if (!ipo) ipoStart(); const t = v2 === 'newc' ? 'c' : 'e'; if (ipo.t !== t) { ipo.t = t; ipo.n = 25; $$('#ipoTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); ipoGo(); } sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     return;
@@ -7862,6 +7879,8 @@ document.addEventListener('pvx:area', hubRender);
   const doV = live && !counted, doU = doV && fresh;
   if (doV || owner) setTimeout(() => Promise.all([get('views', doV), get('visitors', doU)]).then(([v, u]) => { if (doU && u != null) store.set('pvx.seen', 1); if (owner) show(v, u); }), 2500);
 }
+{ const h = decodeURIComponent((location.hash || '').slice(1)); let t = null; try { t = h ? document.getElementById(h) : null; } catch { t = null; }
+  document.body.dataset.home = '1'; if (t && homeHides(t)) document.body.dataset.home = ''; }
 hubRender();
 document.addEventListener('pvx:bist', () => { renderBistHeat(); bcmpRender(); });
 setArea(area);
@@ -9254,7 +9273,7 @@ $('#fPf').addEventListener('click', () => {
 /* alan değiştiren bağlantılar (ör. her alandan "Fonlar" menüsü): önce alanı aç, sonra bölüme git */
 document.addEventListener('click', e => {
   const l = e.target.closest('a[data-to]'); if (!l) return;
-  if (document.body.dataset.area !== l.dataset.to) setArea(l.dataset.to);
+  setHome(false); if (document.body.dataset.area !== l.dataset.to) setArea(l.dataset.to);
   const t = document.querySelector(l.getAttribute('href'));
   if (t) {
     e.preventDefault(); setTimeout(() => t.scrollIntoView({ block: 'start' }), 60);
