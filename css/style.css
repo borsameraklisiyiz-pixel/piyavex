@@ -3184,3 +3184,4 @@ html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
 .pt-exc small{color:var(--mute,#6b7280)}.pt-exc em{font-style:normal;font-weight:700;width:100%}
 .pt-exc svg{width:100%;height:auto;display:block;margin-top:4px}
 #ptG{margin-top:4px}
+@media (max-width:900px){.nav>a.side-only{display:block}}
