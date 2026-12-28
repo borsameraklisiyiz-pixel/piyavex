@@ -229,7 +229,7 @@ def sma_last(c, n=200):
     return sum(c[-n:]) / n if len(c) >= n else None
 
 
-XL = [('ALTIN', 'Altın (GLD fonu)', 'u', 'GLD'), ('GUMUS', 'Gümüş (SLV fonu)', 'u', 'SLV'), ('NASDAQ', 'Nasdaq 100 (QQQ)', 'u', 'QQQ'),
+XL = [('XAUUSD', 'Altın ons (XAU/USD)', 'w', 'GOLD'), ('XAGUSD', 'Gümüş ons (XAG/USD)', 'w', 'SILVER'), ('NASDAQ', 'Nasdaq 100 (QQQ)', 'u', 'QQQ'),
       ('BTC', 'Bitcoin', 'c', 'BTCUSDT'), ('ETH', 'Ethereum', 'c', 'ETHUSDT')]
 
 
@@ -241,7 +241,17 @@ def green_x():
     st = {}
     for key, name, src, sym in XL:
         try:
-            if src == 'u':
+            if src == 'w':  # OANDA günlük geçmişi (wh dalı) + bugünkü canlı fiyat
+                w = get(RAW.replace('/live/', '/wh/') + 'OANDA_' + key + '.json'); c = list(w['c']); h = c
+                last = w['d0'] + sum(w['dd']); today_d = int(time.time() // 86400)
+                try:
+                    lp = get(RAW + 'bist.json')['fx'][sym][0]
+                    if lp and last < today_d:
+                        c.append(float(lp))
+                except Exception:  # noqa: BLE001
+                    pass
+                n1, n3, nh = 22, 64, 252
+            elif src == 'u':
                 c = get(RAW + 'uh/' + sym + '.json')['d']['c']; h = c; n1, n3, nh = 22, 64, 252
             else:
                 k = [x for x in get(BN + 'klines?symbol=' + sym + '&interval=1d&limit=400') if x[6] < time.time() * 1000]
@@ -272,7 +282,7 @@ def fmt(v):
 
 
 MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$'), 'x': ('⭐ Altın · Gümüş · Nasdaq · BTC · ETH', '$')}
-XTV = {'ALTIN': 'AMEX-GLD', 'GUMUS': 'AMEX-SLV', 'NASDAQ': 'NASDAQ-QQQ', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
+XTV = {'XAUUSD': 'OANDA-XAUUSD', 'XAGUSD': 'OANDA-XAGUSD', 'NASDAQ': 'NASDAQ-QQQ', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
 
 
 def px(v, cur):
