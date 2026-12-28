@@ -7212,7 +7212,14 @@ function nbLock() {
   const m = /^(us|etf)$/.test(area) ? 'us' : 'bist';
   for (const id of ['nbM', 'nbBlM', 'nbIsM']) { const b = document.querySelector('#' + id + ' [data-m="' + m + '"]'); if (b && !b.classList.contains('on')) b.click(); }
 }
-document.addEventListener('pvx:area', () => { setTimeout(nbLock, 0); try { hubRender(); } catch { /* yok */ } });
+function mvPos() {
+  const m = document.getElementById('yukselen-dusen'); if (!m) return;
+  const hm = document.body.dataset.home === '1', ref = hm ? document.getElementById('nabiz') : document.getElementById('haberler');
+  if (!ref) return;
+  if (hm) { if (ref.nextElementSibling !== m) ref.after(m); } else if (ref.previousElementSibling !== m) ref.before(m);
+}
+mvPos();
+document.addEventListener('pvx:area', () => { mvPos(); setTimeout(nbLock, 0); try { hubRender(); } catch { /* yok */ } });
 /* Ana sayfa: hiçbir piyasa seçili değil; yalnız genel bölümler görünür, gerisi kendi piyasasında */
 const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yukselen-dusen', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
 const HOME_LEAD = 'Borsa İstanbul, ABD borsaları, fonlar, döviz, altın ve kripto tek yerde. Yukarıdan bir piyasa seçin; o piyasaya ait her şey orada açılır.';
