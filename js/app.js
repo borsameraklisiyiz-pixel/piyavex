@@ -10272,7 +10272,7 @@ document.addEventListener('click', e => {
     const h = document.documentElement;
     h.classList.add('thm-anim'); h.dataset.theme = t; setTimeout(() => h.classList.remove('thm-anim'), 400);
     try { localStorage.setItem('pvx-theme', t); } catch (_) {}
-    const m = $('#thmColor'); if (m) m.content = t === 'dark' ? '#0f0f0f' : '#ffffff';
+    const m = $('#thmColor'); if (m) m.content = t === 'dark' ? '#0a110f' : '#fbfcfb';
     // TradingView pencereleri temayı yalnızca kurulurken alır: varsa sayfa kendini yeniler
     if (document.querySelector('iframe[src*="tradingview"], .tradingview-widget-container iframe')) setTimeout(() => location.reload(), 350);
     document.dispatchEvent(new CustomEvent('pvx:theme'));
