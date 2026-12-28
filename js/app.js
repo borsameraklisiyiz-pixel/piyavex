@@ -3307,6 +3307,113 @@ function bCoShow(x) {
   else tv(id, 'technical-analysis', Object.assign({}, base, { interval: '1D', showIntervalTabs: true, displayMode: 'single' }));
 }
 document.addEventListener('click', e => { const b = e.target.closest('#bCoT button[data-v]'); if (b && bCoX) { bCoV = b.dataset.v; bCoShow(bCoX); } });
+/* ---- hisse sayfası: teknik hikâye (destek bölgesi, her gelişte ne olduğu, göstergeler) ---- */
+const stEma = (a, n) => { const k = 2 / (n + 1), o = []; let e = null; a.forEach((v, i) => { e = e == null ? v : v * k + e * (1 - k); o.push(i >= n - 1 ? e : null); }); return o; };
+function stRsi(c, n = 14) {
+  const o = new Array(c.length).fill(null); let g = 0, l = 0;
+  for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], u = Math.max(d, 0), w = Math.max(-d, 0);
+    if (i <= n) { g += u / n; l += w / n; if (i === n) o[i] = l ? 100 - 100 / (1 + g / l) : 100; }
+    else { g = (g * (n - 1) + u) / n; l = (l * (n - 1) + w) / n; o[i] = l ? 100 - 100 / (1 + g / l) : 100; } }
+  return o;
+}
+function stCalc(h) {
+  const N = Math.min(h.c.length, 260), off = h.c.length - N;
+  const T = h.t.slice(off), O = h.o.slice(off), H = h.h.slice(off), L = h.l.slice(off), C = h.c.slice(off);
+  const allC = h.c, e20a = stEma(allC, 20), e50a = stEma(allC, 50), E20 = e20a.slice(off), E50 = e50a.slice(off);
+  const n = C.length, P = C[n - 1];
+  const tr = C.map((_, i) => i ? Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1])) : H[i] - L[i]);
+  const atr = tr.slice(-20).reduce((a, b) => a + b, 0) / Math.min(20, n);
+  // dönüş dipleri (5 mum sağ-sol; son günlerde sağ taraf kısa olabilir)
+  const lows = [];
+  for (let i = 3; i < n; i++) { const a = Math.max(0, i - 5), b = Math.min(n - 1, i + 5); let ok = true; for (let j = a; j <= b; j++) if (j !== i && L[j] < L[i]) { ok = false; break; } if (ok && (i < n - 1 || L[i] <= Math.min(...L.slice(-6)))) lows.push(i); }
+  // fiyatın altındaki / çevresindeki en çok dokunulan dip kümesi
+  const tol = Math.max(atr * 0.9, P * 0.018);
+  let best = null;
+  for (const i of lows) {
+    const ref = L[i]; if (ref > P * 1.04 || ref < P * 0.82) continue;
+    const m = lows.filter(j => Math.abs(L[j] - ref) <= tol);
+    const sc = m.length * 10 - Math.abs(P - ref) / P * 100;
+    if (m.length >= 3 && (!best || sc > best.sc)) best = { sc, m };
+  }
+  let zone = null, touches = [];
+  if (best) {
+    const lv = best.m.map(j => L[j]).sort((a, b) => a - b), z0 = lv[0], z1 = Math.max(lv[lv.length - 1], z0 + tol * 0.6);
+    zone = [z0, z1];
+    // aynı dip bölgesine ardışık gelişleri tek dokunuş say (aralarında bölgeden belirgin uzaklaşma olmalı)
+    const idx = best.m.slice().sort((a, b) => a - b);
+    for (const i of idx) { const L0 = touches[touches.length - 1]; if (L0 && Math.max(...H.slice(L0.i, i + 1)) < z1 * 1.04) { if (L[i] < L[L0.i]) L0.i = i; continue; } touches.push({ i }); }
+    touches.forEach((t, k) => {
+      const nx = touches[k + 1] ? touches[k + 1].i : n;
+      let days = 0; for (let j = t.i; j < nx && L[j] <= z1 * 1.01; j++) days++;
+      { let j = t.i - 1; while (j >= 0 && L[j] <= z1 * 1.01 && C[j] <= z1 * 1.03) { days++; j--; } }
+      let pk = t.i; for (let j = t.i; j < nx; j++) if (H[j] > H[pk]) pk = j;
+      Object.assign(t, { low: L[t.i], days: Math.max(1, days), pk, pkv: H[pk], up: (H[pk] / L[t.i] - 1) * 100, d2p: pk - t.i, open: k === touches.length - 1 && C.slice(t.i).every(v => v < z1 * 1.04) });
+    });
+  }
+  // RSI uyumsuzluğu: son 40 günde iki dip, fiyat daha aşağıda, RSI daha yukarıda
+  const R = stRsi(allC).slice(off); let div = null;
+  { const lw = lows.filter(i => i >= n - 45); if (lw.length >= 2) { const a = lw[lw.length - 2], b = lw[lw.length - 1]; if (b - a >= 5 && L[b] < L[a] && R[b] != null && R[a] != null && R[b] > R[a] + 1.5) div = { a, b, ra: R[a], rb: R[b] }; } }
+  // MACD kesişimi (son 15 gün)
+  const m12 = stEma(allC, 12), m26 = stEma(allC, 26), mac = allC.map((v, i) => m12[i] != null && m26[i] != null ? m12[i] - m26[i] : null), sig = stEma(mac.map(v => v == null ? 0 : v), 9);
+  let cross = null; for (let i = allC.length - 15; i < allC.length; i++) if (i > 0 && mac[i] != null && sig[i] != null && mac[i - 1] != null) { if (mac[i - 1] < sig[i - 1] && mac[i] >= sig[i]) cross = { i: i - off, up: 1, v: mac[i] }; if (mac[i - 1] > sig[i - 1] && mac[i] <= sig[i]) cross = { i: i - off, up: 0, v: mac[i] }; }
+  let hi = 0, lo = 0; for (let i = 0; i < n; i++) { if (H[i] > H[hi]) hi = i; if (L[i] < L[lo]) lo = i; }
+  const y0 = new Date(T[n - 1] * 864e5).getUTCFullYear(), iy = T.findIndex(t => new Date(t * 864e5).getUTCFullYear() === y0), ytd = iy > 0 ? (P / C[iy - 1] - 1) * 100 : null;
+  return { T, O, H, L, C, E20, E50, n, P, zone, touches, div, R, cross, hi, lo, ytd, wk: n > 5 ? (P / C[n - 6] - 1) * 100 : null };
+}
+const stD = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+const stM = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+const stN = v => v == null ? '—' : v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const stP = v => v == null ? '—' : 'Yüzde ' + (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+function stSvg(S) {
+  const W = 760, Hh = 330, padL = 8, padR = 62, top = 22, bot = 30, n = S.n;
+  let mx = Math.max(...S.H), mn = Math.min(...S.L); const pad = (mx - mn) * 0.06; mx += pad; mn -= pad * 1.6;
+  const X = i => padL + (i + 0.5) * (W - padL - padR) / n, Y = v => top + (mx - v) / (mx - mn) * (Hh - top - bot), bw = Math.max(1, (W - padL - padR) / n * 0.62);
+  let g = '';
+  // ızgara ve fiyat ekseni
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4; g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="st-grid"/><text x="${W - padR + 6}" y="${(Y(v) + 4).toFixed(1)}" class="st-ax">${stN(v)}</text>`; }
+  // aylar
+  let pm = -1; S.T.forEach((t, i) => { const m = new Date(t * 864e5).getUTCMonth(); if (m !== pm && i > 2) g += `<text x="${X(i).toFixed(1)}" y="${Hh - 10}" class="st-ax">${new Date(t * 864e5).toLocaleDateString('tr-TR', { month: 'short' })}</text>`; pm = m; });
+  if (S.zone) g += `<rect x="${padL}" y="${Y(S.zone[1]).toFixed(1)}" width="${W - padL - padR}" height="${Math.max(4, Y(S.zone[0]) - Y(S.zone[1])).toFixed(1)}" class="st-zone"/>`;
+  for (let i = 0; i < n; i++) { const up = S.C[i] >= S.O[i], x = X(i).toFixed(1);
+    g += `<line x1="${x}" x2="${x}" y1="${Y(S.H[i]).toFixed(1)}" y2="${Y(S.L[i]).toFixed(1)}" class="${up ? 'st-u' : 'st-d'}"/><rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Y(Math.max(S.O[i], S.C[i])).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.8, Math.abs(Y(S.O[i]) - Y(S.C[i]))).toFixed(1)}" class="${up ? 'st-uf' : 'st-df'}"/>`; }
+  const line = (a, cls) => { let d = ''; a.forEach((v, i) => { if (v != null) d += (d ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); }); return d ? `<path d="${d}" class="${cls}"/>` : ''; };
+  g += line(S.E50, 'st-e50') + line(S.E20, 'st-e20');
+  g += `<text x="${X(S.hi).toFixed(1)}" y="${(Y(S.H[S.hi]) - 6).toFixed(1)}" class="st-lb" text-anchor="middle">${stN(S.H[S.hi])}</text><text x="${X(S.lo).toFixed(1)}" y="${(Y(S.L[S.lo]) + 14).toFixed(1)}" class="st-lb" text-anchor="middle">${stN(S.L[S.lo])}</text>`;
+  S.touches.forEach((t, k) => { const x = X(t.i).toFixed(1), y = Math.min(Hh - bot - 10, Y(S.zone[0]) + 22);
+    g += `<line x1="${x}" x2="${x}" y1="${Y(t.low).toFixed(1)}" y2="${(y - 9).toFixed(1)}" class="st-dash"/><circle cx="${x}" cy="${y.toFixed(1)}" r="9" class="st-num"/><text x="${x}" y="${(y + 4).toFixed(1)}" class="st-numt" text-anchor="middle">${k + 1}</text>`;
+    g += `<text x="${x}" y="${(y + 22).toFixed(1)}" class="st-up" text-anchor="middle">${t.open ? '?' : '%' + Math.round(t.up)}</text>`; });
+  const yp = Y(S.P).toFixed(1);
+  g += `<line x1="${padL}" x2="${W - padR}" y1="${yp}" y2="${yp}" class="st-now"/><rect x="${W - padR + 2}" y="${(+yp - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="3" class="st-nowb"/><text x="${W - padR + 6}" y="${(+yp + 4).toFixed(1)}" class="st-nowt">${stN(S.P)}</text>`;
+  return `<svg class="st-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Son 1 yıl günlük grafik, destek bölgesi işaretli">${g}</svg>`;
+}
+async function bStory(x) {
+  const P = $('#bSt'), B = $('#bStB'); if (!P) return;
+  P.hidden = !(x.t === 'H' || x.t === 'X'); if (P.hidden) return;
+  B.innerHTML = '<p class="mute">Hesaplanıyor…</p>';
+  const sym = x.s, h = await loadBH(sym).catch(() => null);
+  if (bSym !== sym) return;
+  if (!h || !h.o || h.c.length < 80) { B.innerHTML = '<p class="mute">Bu sembol için yeterli günlük mum verisi yok.</p>'; return; }
+  const S = stCalc(h), nm = cleanCo(x.n).replace(/\s+(Class [A-Z]|A\.?\s?[SŞ]\.?|A\.?\s?O\.?|Anonim Şirketi)\b.*$/i, '').trim() || x.s;
+  const fromHi = (S.P / S.H[S.hi] - 1) * 100, zt = S.touches, last = zt[zt.length - 1];
+  let short;
+  if (S.zone && zt.length >= 2) {
+    const inZ = last && last.open && S.P <= S.zone[1] * 1.02;
+    short = `${esc(nm)}, ${stM(S.T[zt[0].i])}’dan beri ${zt.length - (inZ ? 1 : 0)} kez alıcı bulduğu ${stN(S.zone[0])}–${stN(S.zone[1])} ₺ bölgesine ${inZ ? `${zt.length}. kez geldi. Bu kez ${last.days} iş günüdür oradan ayrılamıyor.` : `en son ${stD(S.T[last.i])} tarihinde indi; fiyat şu an bölgenin yüzde ${Math.abs((S.P / S.zone[1] - 1) * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} üstünde.`}`;
+  } else short = `${esc(nm)} son 1 yılda belirgin, tekrar tekrar alıcı bulan bir dip bölgesi oluşturmadı. Fiyat yıllık zirvesinin ${stP(fromHi).toLowerCase().replace('yüzde −', 'yüzde ')} altında.`;
+  const facts = [['Yıllık zirveden beri', stP(fromHi), fromHi], ['Yılbaşından beri', stP(S.ytd), S.ytd], ['20 günlük ortalama (EMA)', stN(S.E20[S.n - 1]) + ' ₺', S.P - S.E20[S.n - 1]], ['50 günlük ortalama (EMA)', stN(S.E50[S.n - 1]) + ' ₺', S.P - S.E50[S.n - 1]], ['Bu hafta', stP(S.wk), S.wk]];
+  const notes = [];
+  if (S.E20[S.n - 1] && S.E50[S.n - 1]) notes.push(S.P < S.E20[S.n - 1] && S.P < S.E50[S.n - 1] ? `Fiyat hem 20 hem 50 günlük ortalamanın altında: ${stN(S.E20[S.n - 1])} ve ${stN(S.E50[S.n - 1])} ₺ yukarıda direnç olarak çalışabilir.` : S.P > S.E20[S.n - 1] && S.P > S.E50[S.n - 1] ? 'Fiyat 20 ve 50 günlük ortalamaların üstünde: kısa vadeli eğilim yukarı.' : 'Fiyat 20 ve 50 günlük ortalamaların arasında: yön henüz net değil.');
+  if (S.div) notes.push(`<b>Güç göstergesi (RSI 14):</b> fiyatın son dibi (${stD(S.T[S.div.b])}) öncekinden aşağıda, ama RSI’nin dibi daha yukarıda (${Math.round(S.div.ra)} → ${Math.round(S.div.rb)}). Satış gücü azalıyor olabilir.`);
+  else if (S.R[S.n - 1] != null) notes.push(`<b>Güç göstergesi (RSI 14):</b> ${Math.round(S.R[S.n - 1])}${S.R[S.n - 1] < 30 ? ' — aşırı satım bölgesinde.' : S.R[S.n - 1] > 70 ? ' — aşırı alım bölgesinde.' : '.'}`);
+  if (S.cross) notes.push(`<b>Hız göstergesi (MACD):</b> ${stD(S.T[S.cross.i])} tarihinde sinyal çizgisini ${S.cross.up ? 'yukarı' : 'aşağı'} kesti${S.cross.up && S.cross.v < 0 ? ', hâlâ sıfırın altında' : ''}.`);
+  if (S.zone) notes.push(`<b>Bölgenin altı:</b> ${stN(S.zone[0])} ₺ altında günlük kapanışlar bu desteğin kırıldığını gösterir; zarar kesme (stop) için izlenen seviye budur.`);
+  B.innerHTML = `<p class="st-short"><b>Kısaca:</b> ${short}</p>
+    <div class="st-facts">${facts.map(([k, v, s]) => `<div><small>${k}</small><b class="${s == null ? '' : s >= 0 ? 'up-t' : 'down-t'}">${v}</b></div>`).join('')}</div>
+    <div class="st-chart">${stSvg(S)}<div class="st-leg"><span class="l20">20 günlük ortalama</span><span class="l50">50 günlük ortalama</span>${S.zone ? '<span class="lz">Destek bölgesi</span>' : ''}</div></div>
+    ${zt.length ? `<h4>Bölgeye her gelişte ne oldu?</h4><div class="scroll"><table class="st-tb"><thead><tr><th></th><th>Dip günü</th><th class="num">Dip</th><th class="num">Bölgede kaldığı</th><th>Sonraki tepe</th><th class="num">Tepeye kadar</th><th class="num">Yükseliş</th></tr></thead><tbody>
+      ${zt.map((t, k) => `<tr class="${t.open ? 'now' : ''}"><td><span class="st-n">${k + 1}</span></td><td>${stD(S.T[t.i])}</td><td class="num">${stN(t.low)}</td><td class="num">${t.days} gün</td><td>${t.open ? '?' : stD(S.T[t.pk]) + ', ' + stN(t.pkv)}</td><td class="num">${t.open ? '?' : (t.d2p ? t.d2p + ' iş günü' : 'aynı gün')}</td><td class="num">${t.open ? '<b>Hâlâ burada</b>' : `<b class="up-t">${stP(t.up)}</b>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <ul class="st-notes">${notes.map(t => `<li>${t}</li>`).join('')}</ul>`;
+}
 function openBist(s) {
   const x = mkt.brows.find(r => r.s === s); if (!x) return;
   { const want = x.t === 'E' ? 'fon' : 'bist'; if (document.body.dataset.area !== want) setArea(want, { keepChart: true }); }
@@ -3341,7 +3448,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false;
   bFonPos(x); bTekRender(x); kapStock(x);
-  bCoShow(x);
+  bCoShow(x); bStory(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
