@@ -7366,6 +7366,7 @@ const HUB = [
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
+  ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
@@ -7742,6 +7743,88 @@ document.addEventListener('click', e => {
   if (e.target.closest('#f13D [data-f13x]')) { f13.open = ''; $('#f13D').hidden = true; f13Render(); }
 });
 { const el = $('#buyuk-yatirimcilar'); if (el && window.IntersectionObserver) { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); f13Load(); } }, { rootMargin: '300px' }); io.observe(el); } }
+/* ======================= İzleme listeleri (birden çok liste; "Favoriler" ana listesi favori panelidir) ======================= */
+const WL_KEY = 'pvx.wl';
+const WL_DEF = [
+  ['bist', 'Borsa İstanbul', ['b:THYAO', 'b:ASELS', 'b:GARAN', 'b:BIMAS', 'b:KCHOL', 'b:TUPRS', 'f:XU100']],
+  ['abd', 'ABD hisseleri', ['u:AAPL', 'u:NVDA', 'u:MSFT', 'u:AMZN', 'u:GOOGL', 'u:META', 'u:TSLA']],
+  ['etf', 'ETF’ler', ['u:SPY', 'u:QQQ', 'u:VOO', 'u:SCHD', 'u:GLD', 'u:IBIT', 'u:SMH']],
+  ['fon', 'Fonlar', ['t:AFT', 't:TTE', 't:MAC', 't:IPB', 't:YAY', 'b:GLDTR']],
+  ['kripto', 'Kripto', ['c:BTC', 'c:ETH', 'c:SOL', 'c:XRP', 'c:BNB']],
+];
+const wl = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(WL_KEY)); } catch { /* yok */ }
+  if (!o || !Array.isArray(o.l)) o = { cur: 'fav', l: WL_DEF.map(([id, n, k]) => ({ id, n, k: k.slice() })) };
+  return Object.assign(o, { v: o.v || 'gen', ed: false }); })();
+const wlSave = () => { try { localStorage.setItem(WL_KEY, JSON.stringify({ cur: wl.cur, l: wl.l, v: wl.v })); } catch { /* özel mod */ } };
+const wlList = () => wl.cur === 'fav' ? { id: 'fav', n: '★ Favoriler', k: favs } : (wl.l.find(x => x.id === wl.cur) || wl.l[0]);
+const WL_V = [
+  ['gen', 'Genel', [['p', 'Fiyat'], ['c', 'Değişim'], ['cap', 'Piyasa değeri'], ['pe', 'F/K'], ['tv', 'İşlem değeri'], ['sec', 'Sektör']]],
+  ['per', 'Performans', [['p', 'Fiyat'], ['c', 'Bugün'], ['1H', '1 hafta'], ['1A', '1 ay'], ['YB', 'Yılbaşı'], ['1Y', '1 yıl'], ['3Y', '3 yıl'], ['5Y', '5 yıl']]],
+  ['tem', 'Temettü', [['p', 'Fiyat'], ['dy', 'Temettü verimi'], ['dps', 'Hisse başı temettü'], ['payout', 'Dağıtım oranı']]],
+  ['tml', 'Temeller', [['p', 'Fiyat'], ['pe', 'F/K'], ['pb', 'PD/DD'], ['roe', 'Özkaynak kârlılığı'], ['nm', 'Net marj'], ['revg', 'Satış büyümesi'], ['rec', 'Analist']]],
+];
+function wlRow(k) {
+  const t = k[0], s = k.slice(2);
+  if (t === 'b' || t === 'f') return (mkt.brows || []).find(r => r.s === s) || null;
+  if (t === 'u') return (mkt.rows || []).find(r => r.s === s) || null;
+  return null;
+}
+function wlVal(k, c) {
+  const t = k[0], s = k.slice(2), x = wlRow(k), info = favInfo(k);
+  if (c === 'p') return info.p == null ? null : [info.p, info.cur];
+  if (c === 'c') return t === 't' ? null : info.c;
+  if (['1H', '1A', 'YB', '1Y', '3Y', '5Y'].includes(c)) {
+    if (t === 't') { const f = fgtMap()[s]; const i = { '1A': 0, YB: 3, '1Y': 4, '3Y': 5, '5Y': 6 }[c]; return f && i != null ? f.tl[i] : null; }
+    if (t === 'c') return null;
+    if (!x) return null;
+    if (c === '3Y') return null;
+    return rowPer(x, c === '5Y' ? '5Y' : c);
+  }
+  if (c === 'sec') return x && x.sec ? secTr(x) : null;
+  if (!x) return null;
+  try { return bvVal(x, c); } catch { return null; }
+}
+function wlCell(k, c) {
+  const v = wlVal(k, c), x = wlRow(k);
+  if (v == null || v === '') return '<td class="num"><span class="mute">—</span></td>';
+  if (c === 'p') return `<td class="num"><b>${v[1] === '$' ? '$' : ''}${fmtPx(v[0])}${v[1] === '₺' ? ' ₺' : ''}</b></td>`;
+  if (c === 'sec') return `<td>${esc(v)}</td>`;
+  if (['c', '1H', '1A', 'YB', '1Y', '3Y', '5Y'].includes(c)) return `<td class="num"><span class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</span></td>`;
+  return `<td class="num">${x && MET[c] ? fmtMet(c, v, x) : esc(String(v))}</td>`;
+}
+function wlRender() {
+  const sel = $('#wlSel'); if (!sel) return;
+  const L = wlList();
+  sel.innerHTML = `<option value="fav"${wl.cur === 'fav' ? ' selected' : ''}>★ Favoriler (${favs.length})</option>` + wl.l.map(x => `<option value="${esc(x.id)}"${x.id === wl.cur ? ' selected' : ''}>${esc(x.n)} (${x.k.length})</option>`).join('');
+  $('#wlV').innerHTML = WL_V.map(v => `<button type="button" data-wv="${v[0]}" class="${v[0] === wl.v ? 'on' : ''}">${v[1]}</button>`).join('');
+  $('#wlEd').classList.toggle('on', wl.ed); $('#wlEd').textContent = wl.ed ? '✓ Bitti' : '✎ Düzenle';
+  const V = WL_V.find(v => v[0] === wl.v) || WL_V[0];
+  $('#wlH').innerHTML = `<tr><th class="wl-s">Sembol</th>${V[2].map(([, l]) => `<th class="num">${l}</th>`).join('')}${wl.ed ? '<th></th>' : ''}</tr>`;
+  $('#wlB').innerHTML = L.k.length ? L.k.map((k, i) => { const f = favInfo(k);
+    return `<tr data-wk="${esc(k)}" tabindex="0"><td class="wl-s"><span class="wl-sy">${f.icon || ''}<span><b>${esc(f.s)}</b><small>${esc(f.n || f.g || '')}</small></span></span></td>${V[2].map(([c]) => wlCell(k, c)).join('')}${wl.ed ? `<td class="wl-act"><button type="button" data-wup="${i}" aria-label="Yukarı">↑</button><button type="button" data-wdel="${esc(k)}" aria-label="Çıkar">✕</button></td>` : ''}</tr>`; }).join('')
+    : `<tr><td colspan="${V[2].length + 2}" class="note">Bu liste boş. Yukarıdaki kutuya sembol yazıp ekleyin.</td></tr>`;
+  if (wl.ed && wl.cur !== 'fav') $('#wlB').insertAdjacentHTML('beforeend', `<tr><td colspan="${V[2].length + 2}"><button type="button" class="btn ghost-d small" data-wren="1">Listenin adını değiştir</button> <button type="button" class="btn ghost-d small" data-wdl="1">Listeyi sil</button></td></tr>`);
+  if (L.k.some(k => k[0] === 't') && !fgt.rows.tefas && !fgt.busy.tefas) fgtLoad('tefas').then(() => { fgt.map = null; wlRender(); }).catch(() => null);
+}
+const wlSetKeys = a => { const L = wlList(); if (L.id === 'fav') { favs = a; favSave(); renderFav(); } else { L.k = a; wlSave(); } };
+$('#wlSel').addEventListener('change', e => { wl.cur = e.target.value; wlSave(); wlRender(); });
+$('#wlV').addEventListener('click', e => { const b = e.target.closest('[data-wv]'); if (b) { wl.v = b.dataset.wv; wlSave(); if (wl.v !== 'gen') bvStart(); wlRender(); } });
+$('#wlEd').addEventListener('click', () => { wl.ed = !wl.ed; wlRender(); });
+$('#wlNew').addEventListener('click', () => { const n = (prompt('Yeni listenin adı:', 'Yeni liste') || '').trim(); if (!n) return; const id = 'l' + Date.now().toString(36); wl.l.push({ id, n: n.slice(0, 40), k: [] }); wl.cur = id; wlSave(); wlRender(); $('#wlQ').focus(); });
+$('#wlQ').addEventListener('input', e => { const L = wlList(); $('#wlRes').innerHTML = favCands(e.target.value).concat(favs.filter(() => false)).filter(c => !L.k.includes(c[0])).map(([k, sy, n]) => `<li><button type="button" data-wadd="${esc(k)}"><b>${esc(sy)}</b><small>${esc(n)}</small></button></li>`).join(''); });
+document.addEventListener('click', e => {
+  const W = e.target.closest('#izleme'); if (!W) return;
+  const a = e.target.closest('[data-wadd]'); if (a) { const L = wlList(); if (!L.k.includes(a.dataset.wadd)) wlSetKeys(L.k.concat([a.dataset.wadd])); $('#wlQ').value = ''; $('#wlRes').innerHTML = ''; wlRender(); return; }
+  const d = e.target.closest('[data-wdel]'); if (d) { wlSetKeys(wlList().k.filter(k => k !== d.dataset.wdel)); wlRender(); return; }
+  const u = e.target.closest('[data-wup]'); if (u) { const i = +u.dataset.wup, a2 = wlList().k.slice(); if (i > 0) { [a2[i - 1], a2[i]] = [a2[i], a2[i - 1]]; wlSetKeys(a2); wlRender(); } return; }
+  if (e.target.closest('[data-wren]')) { const L = wlList(), n = (prompt('Listenin yeni adı:', L.n) || '').trim(); if (n) { L.n = n.slice(0, 40); wlSave(); wlRender(); } return; }
+  if (e.target.closest('[data-wdl]')) { const L = wlList(); if (confirm(`“${L.n}” listesi silinsin mi?`)) { wl.l = wl.l.filter(x => x !== L); wl.cur = 'fav'; wlSave(); wlRender(); } return; }
+  const r = e.target.closest('#wlB tr[data-wk]'); if (r && !wl.ed && !e.target.closest('button')) {
+    const k = r.dataset.wk, t = k[0], sy = k.slice(2);
+    if (t === 't') openFund(sy); else if (t === 'b' || t === 'f') openBist(sy); else if (t === 'u') openSym(sy); else if (t === 'c') openChart(`BINANCE:${sy}USDT`); else openChart(FX_TVS[sy] || (FX_TV[sy] || 'FX_IDC:') + sy);
+  }
+});
+{ const el = $('#izleme'); if (el && window.IntersectionObserver) { let tm = null; const io = new IntersectionObserver(es => { const on = es.some(x => x.isIntersecting); clearInterval(tm); if (on) { bvStart(); wlRender(); tm = setInterval(() => { if (document.visibilityState === 'visible') wlRender(); }, 10000); } }, { rootMargin: '200px' }); io.observe(el); } }
 /* ======================= Notlarım (yalnızca bu cihazda) ======================= */
 const notGet = () => store.get('pvx.notes', []) || [];
 function notPx(sym) {

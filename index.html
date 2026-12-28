@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=cfe936ca">
+<link rel="stylesheet" href="css/style.css?v=2dbd2f7e">
 </head>
 <body>
 
@@ -63,7 +63,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#borsa" data-area="bist">Hisseler</a>
       <div class="nav-dd" data-area="bist">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Analiz <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#analizler">Analizler: günlük özet, hedef fiyatlar</a><a href="#sektorler">Sektörler ve rotasyon</a><a href="#radar">Radar: canlı mum taraması</a><a href="#izleme">İzleme listelerim</a><a href="#notlar">Notlarım</a><a href="#buyuk-yatirimcilar">Büyük yatırımcıların portföyleri</a><a href="#uzmanlar">Ünlülerin analizleri</a><a href="#kredi">Kredi hesaplama</a><a href="#emeklilik">Emeklilik hesaplama</a><a href="#yaris">Getiri yarışı: iki yatırımı karşılaştır</a><a href="#korku">Korku ve açgözlülük endeksi</a><a href="#bilanco">Bilanço takvimi: Borsa İstanbul ve ABD</a><a href="#strateji">Strateji testi: geçmiş veride dene</a><a href="#taramalar">Hazır taramalar</a><a href="#acilis">Açılış eşleşmesi</a><a href="#kap">KAP bildirimleri ve SPK onayları</a><a href="#bist-karsilastir">Hisse karşılaştır</a></div>
       </div>
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
@@ -462,6 +462,24 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="f13-g" id="f13G"><p class="note">Yükleniyor…</p></div>
     <div class="f13-d" id="f13D" hidden></div>
     <p class="note">13F raporu, ABD’de 100 milyon dolardan fazla hisse yöneten kurumların her çeyrek sonunda verdiği zorunlu bildirimdir; çeyrek bitiminden en geç 45 gün sonra yayımlanır, yani anlık değildir. Yalnızca ABD borsalarındaki hisseler ve ETF’ler yer alır; açığa satış, nakit ve opsiyonlar dahil değildir. Siyasetçiler (ör. ABD Başkanı) 13F vermez; onların varlık bildirimleri yılda bir kez ve tutar aralığı olarak yayımlanır. Yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
+<section class="band wl cz" id="izleme">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>İzleme Listelerim</h2>
+      <p>Birden çok liste: Borsa İstanbul, ABD, ETF, fonlar, kripto… Her listede genel bakış, performans (1 hafta–5 yıl), temettü ve temel göstergeler. Listeler bu cihazda, giriş yaptıysanız hesabınızda da saklanır.</p>
+    </div>
+    <div class="wl-bar">
+      <select id="wlSel" aria-label="İzleme listesi seç"></select>
+      <div class="wl-add"><input id="wlQ" type="search" placeholder="Sembol ekle: THYAO, AAPL, SPY, BTC, fon kodu…" autocomplete="off" aria-label="Listeye sembol ekle"><ul class="fav-res" id="wlRes"></ul></div>
+      <button type="button" class="btn ghost-d small" id="wlNew">+ Yeni liste</button>
+      <button type="button" class="btn ghost-d small" id="wlEd">✎ Düzenle</button>
+    </div>
+    <div class="wl-views" id="wlV" role="tablist"></div>
+    <div class="scroll wl-scroll"><table class="wl-tb"><thead id="wlH"></thead><tbody id="wlB"></tbody></table></div>
+    <p class="note">Fiyatlar gecikmeli olabilir; fon getirileri son aylık KAP raporuna göredir. Satıra basınca grafik ya da hisse sayfası açılır. Yatırım tavsiyesi değildir.</p>
   </div>
 </section>
 
@@ -1501,6 +1519,6 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=590760aa"></script>
+<script src="js/app.min.js?v=68955930"></script>
 </body>
 </html>

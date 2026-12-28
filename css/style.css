@@ -3113,3 +3113,23 @@ html[data-theme="dark"] .mt-chips button.on{background:rgba(41,98,255,.18);borde
 .tf-cr input[type=date]{height:36px;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 8px;font:inherit;color:inherit;background:transparent}
 .tf-table th.tfu-cr{color:var(--accent,#2962ff)}
 html[data-theme="dark"] .tf-cr input[type=date]{color-scheme:dark}
+
+/* izleme listeleri */
+.wl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.wl-bar select{height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 10px;font:600 14px inherit;color:inherit;background:var(--card,#fff);min-width:190px}
+.wl-add{position:relative;flex:1 1 260px}
+.wl-add input{width:100%;height:40px;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:0 12px;font:inherit;color:inherit;background:var(--card,#fff)}
+.wl-add .fav-res{position:absolute;left:0;right:0;top:44px;z-index:20;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:12px;max-height:300px;overflow:auto;box-shadow:0 12px 30px rgba(16,24,40,.12)}
+.wl-add .fav-res:empty{display:none}
+.wl-views{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line,#e5e7eb);scrollbar-width:none}
+.wl-views button{border:0;background:none;padding:10px 14px;font:600 14px inherit;color:var(--mute,#6b7280);white-space:nowrap;cursor:pointer;border-bottom:2px solid transparent}
+.wl-views button.on{color:var(--accent,#2962ff);border-bottom-color:var(--accent,#2962ff)}
+.wl-tb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.wl-tb th{font-size:12.5px;color:var(--mute,#6b7280);text-align:left;padding:10px;border-bottom:1px solid var(--line,#e5e7eb);white-space:nowrap}
+.wl-tb th.num,.wl-tb td.num{text-align:right}
+.wl-tb td{padding:10px;border-bottom:1px solid var(--line,#eef0f3);white-space:nowrap;font-size:14px}
+.wl-tb tbody tr[data-wk]{cursor:pointer}.wl-tb tbody tr[data-wk]:hover td{background:rgba(41,98,255,.05)}
+.wl-tb .wl-s{position:sticky;left:0;background:var(--card,#fff);z-index:1;box-shadow:6px 0 8px -6px rgba(16,24,40,.2)}
+.wl-sy{display:flex;align-items:center;gap:8px}.wl-sy small{display:block;color:var(--mute,#6b7280);font-size:11.5px;max-width:14em;overflow:hidden;text-overflow:ellipsis}
+.wl-act button{border:1px solid var(--line,#e5e7eb);background:none;border-radius:8px;width:30px;height:30px;margin-left:4px;cursor:pointer;color:inherit}
+html[data-theme="dark"] .wl-tb .wl-s{background:var(--card)}
