@@ -7815,6 +7815,7 @@ function wlRow(k) {
   const t = k[0], s = k.slice(2);
   if (t === 'b' || t === 'f') return (mkt.brows || []).find(r => r.s === s) || null;
   if (t === 'u') return (mkt.rows || []).find(r => r.s === s) || null;
+  if (t === 'c') return cRows().find(r => r.s === s) || null;
   return null;
 }
 function wlVal(k, c) {
@@ -7823,10 +7824,9 @@ function wlVal(k, c) {
   if (c === 'c') return t === 't' ? null : info.c;
   if (['1H', '1A', 'YB', '1Y', '3Y', '5Y'].includes(c)) {
     if (t === 't') { const f = fgtMap()[s]; const i = { '1A': 0, YB: 3, '1Y': 4, '3Y': 5, '5Y': 6 }[c]; return f && i != null ? f.tl[i] : null; }
-    if (t === 'c') return null;
     if (!x) return null;
-    if (c === '3Y') return null;
-    return rowPer(x, c === '5Y' ? '5Y' : c);
+    if (c === '3Y' || t === 'c' && (c === 'YB' || c === '5Y')) return null;
+    return rowPer(x, c);
   }
   if (c === 'sec') return x && x.sec ? secTr(x) : null;
   if (!x) return null;
@@ -7846,11 +7846,19 @@ function wlRender() {
   sel.innerHTML = `<option value="fav"${wl.cur === 'fav' ? ' selected' : ''}>★ Favoriler (${favs.length})</option>` + wl.l.map(x => `<option value="${esc(x.id)}"${x.id === wl.cur ? ' selected' : ''}>${esc(x.n)} (${x.k.length})</option>`).join('');
   $('#wlV').innerHTML = WL_V.map(v => `<button type="button" data-wv="${v[0]}" class="${v[0] === wl.v ? 'on' : ''}">${v[1]}</button>`).join('');
   $('#wlEd').classList.toggle('on', wl.ed); $('#wlEd').textContent = wl.ed ? '✓ Bitti' : '✎ Düzenle';
-  const V = WL_V.find(v => v[0] === wl.v) || WL_V[0];
+  const V0 = WL_V.find(v => v[0] === wl.v) || WL_V[0];
+  const need = [];
+  if (L.k.some(k => k[0] === 'u') && !mkt.fund) need.push(loadFund('us'));
+  if (L.k.some(k => k[0] === 'b' || k[0] === 'f') && !mkt.bfund) need.push(loadFund('bist'));
+  if (need.length && !wlRender.wait) { wlRender.wait = 1; Promise.all(need).catch(() => null).then(() => { wlRender.wait = 0; wlRender(); }); }
+  // listedeki hiçbir sembolde verisi olmayan sütun gösterilmez (ör. kriptoda F/K)
+  const cols = V0[2].filter(([c]) => c === 'p' || !L.k.length || L.k.some(k => { const v = wlVal(k, c); return v != null && v !== ''; }));
+  const V = [V0[0], V0[1], cols], hid = V0[2].length - cols.length;
   $('#wlH').innerHTML = `<tr><th class="wl-s">Sembol</th>${V[2].map(([, l]) => `<th class="num">${l}</th>`).join('')}${wl.ed ? '<th></th>' : ''}</tr>`;
   $('#wlB').innerHTML = L.k.length ? L.k.map((k, i) => { const f = favInfo(k);
     return `<tr data-wk="${esc(k)}" tabindex="0"><td class="wl-s"><span class="wl-sy">${f.icon || ''}<span><b>${esc(f.s)}</b><small>${esc(f.n || f.g || '')}</small></span></span></td>${V[2].map(([c]) => wlCell(k, c)).join('')}${wl.ed ? `<td class="wl-act"><button type="button" data-wup="${i}" aria-label="Yukarı">↑</button><button type="button" data-wdel="${esc(k)}" aria-label="Çıkar">✕</button></td>` : ''}</tr>`; }).join('')
     : `<tr><td colspan="${V[2].length + 2}" class="note">Bu liste boş. Yukarıdaki kutuya sembol yazıp ekleyin.</td></tr>`;
+  if (hid && L.k.length && !need.length) $('#wlB').insertAdjacentHTML('beforeend', `<tr><td colspan="${V[2].length + 2}" class="note">Bu listedeki semboller için verisi olmayan ${hid} sütun gizlendi${L.k.every(k => k[0] === 'c' || k[0] === 't') ? ' (kripto paralarda ve fonlarda temettü, F/K gibi şirket verileri olmaz)' : ''}.</td></tr>`);
   if (wl.ed && wl.cur !== 'fav') $('#wlB').insertAdjacentHTML('beforeend', `<tr><td colspan="${V[2].length + 2}"><button type="button" class="btn ghost-d small" data-wren="1">Listenin adını değiştir</button> <button type="button" class="btn ghost-d small" data-wdl="1">Listeyi sil</button></td></tr>`);
   if (L.k.some(k => k[0] === 't') && !fgt.rows.tefas && !fgt.busy.tefas) fgtLoad('tefas').then(() => { fgt.map = null; wlRender(); }).catch(() => null);
 }
