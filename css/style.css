@@ -3268,3 +3268,5 @@ html[data-theme="dark"] .hero{background:radial-gradient(1100px 480px at 85% -10
 .don-l dt{color:var(--mute);font-size:13px}.don-l dd{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .don-iban{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .don-l button{border:1px solid var(--line);background:var(--soft);color:var(--bord);font-weight:600;font-size:12.5px;padding:4px 10px;border-radius:8px;cursor:pointer}
+
+.sv-sub{display:block;font-size:11px;font-weight:500;color:var(--mute);margin-top:1px;white-space:nowrap}.sv-sub.up-t{color:var(--up)}.sv-sub.down-t{color:var(--down)}.sv-vol{white-space:nowrap;font-size:13px}
