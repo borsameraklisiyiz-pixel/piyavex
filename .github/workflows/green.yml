@@ -2,7 +2,8 @@ name: Yeşil ışık bildirimi
 on:
   schedule:
     - cron: '47 15 * * 1-5'   # Borsa İstanbul kapanışından sonra (18:47 TSİ)
-    - cron: '5 23 * * 1-5'    # ABD kapanışı ve günlük veriler tamamlandıktan sonra: ABD + kripto (02:05 TSİ)
+    - cron: '5 23 * * 1-5'
+    - cron: '41 6 * * 1-5'    # gündüz: altın, gümüş, Nasdaq 100, BTC, ETH kısa vade (09:41 TSİ)    # ABD kapanışı ve günlük veriler tamamlandıktan sonra: ABD + kripto (02:05 TSİ)
   workflow_dispatch:
     inputs:
       test: { description: 'Test mesajı gönder', type: boolean, default: false }
@@ -28,7 +29,7 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           YS_TEST: ${{ inputs.test && '1' || '0' }}
           YS_ALL: ${{ inputs.all }}
-          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c,x' || 'b') || inputs.mk }}
+          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c' || (github.event.schedule == '41 6 * * 1-5' && 'x' || 'b')) || inputs.mk }}
         run: python scripts/green_alert.py /tmp/ys/state.json /tmp/ys
       - name: Listeyi sakla
         uses: actions/cache/save@v4
