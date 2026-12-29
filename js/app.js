@@ -8841,10 +8841,18 @@ function tfOpts() {
   const cY = tf.j.f.filter(r => r[6] === 'Y' && !r[5]).length, cS = tf.j.f.filter(r => r[6] === 'Y' && r[5]).length, cE = tf.j.f.filter(r => r[6] === 'E').length;
   $$('#tfTabs [data-g]').forEach(b => { b.classList.toggle('on', b.dataset.g === tf.g); const c = b.querySelector('i'); if (c) c.textContent = b.dataset.g === 'Y' ? cY + (tf.serb ? cS : 0) : b.dataset.g === 'E' ? cE : (fgt.rows[b.dataset.g === 'B' ? 'byf' : 'etf'] || []).length || ''; });
 }
+// ek filtreler: risk değeri, yönetim ücreti, vergisiz (stopaj %0)
+const tfRiskOf = r => { const x = fgtMap()[r[0]]; if (x && x.rk != null) return x.rk; const fd = tf.fd && tf.fd[r[0]]; return fd && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null; };
+function tfXOk(r) {
+  if (tf.rkF) { const v = tfRiskOf(r); if (v == null) return false; const [a, b] = tf.rkF.split('-').map(Number); if (v < a || v > (b || a)) return false; }
+  if (tf.feeF) { const f = fonFee(r[0]); if (f == null || f > +tf.feeF) return false; }
+  if (tf.taxF && tf.g !== 'E' && fonTax(r)[0] !== '%0') return false;
+  return true;
+}
 function tfRows() {
   const q = tf.q.toLocaleUpperCase('tr').trim();
   let L = tf.j.f.filter(r => r[6] === tf.g && (tf.g !== 'Y' || tf.serb || !r[5]) && (!tf.ki || (tf.ki === 'k') === isKat(r)) &&
-    (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) && (!tf.th || FTH.find(t => t[0] === tf.th)[2](r)) &&
+    (tf.kur === '' || String(r[2]) === tf.kur) && (!tf.sem || r[3] === tf.sem) && (!tf.kat || r[4] === tf.kat) && (!tf.th || FTH.find(t => t[0] === tf.th)[2](r)) && tfXOk(r) &&
     (!q || r[0].includes(q) || r[1].toLocaleUpperCase('tr').includes(q) || tfKur(r).toLocaleUpperCase('tr').includes(q)));
   if (tf.sort === 'fee') return L.sort((a, b) => { const x = fonFee(a[0]), y = fonFee(b[0]); return x == null ? (y == null ? a[0].localeCompare(b[0]) : 1) : y == null ? -1 : (x - y) * tf.dir; });
   if (tf.sort === 'tax') { const t = r => ({ '%0': 0, '%17,5': 17.5 })[fonTax(r)[0]] ?? 99; return L.sort((a, b) => (t(a) - t(b)) * tf.dir || a[0].localeCompare(b[0])); }
@@ -8925,7 +8933,7 @@ const tfuPct = (v, us) => `<td class="num${us ? ' tfu-us' : ''}">${v == null ? '
 const tfuKat = k => k ? '<span class="tfu-kt">Uygun</span>' : '<span class="mute">—</span>';
 function tfRenderU() {
   const ext = tf.g === 'B' || tf.g === 'U', body = $('#tfBody');
-  ['#tfKur', '#tfSem', '#tfKat', '#tfSerbL', '#tfTh', '.th-h'].forEach(q => { const el = $(q); if (el) el.hidden = ext; });
+  ['#tfKur', '#tfSem', '#tfKat', '#tfSerbL', '#tfTh', '.th-h', '#tfRk', '#tfFee', '#tfTaxL'].forEach(q => { const el = $(q); if (el) el.hidden = ext; }); $('#tfTaxL').hidden = ext || tf.g === 'E';
   tfHeadU();
   const need = ext ? (tf.g === 'B' ? 'byf' : 'etf') : 'tefas';
   if (!fgt.rows[need]) { if (!fgt.busy[need]) fgtLoad(need).then(() => { fgt.map = null; tfRender(); }).catch(e => console.error(e)); }
@@ -8975,6 +8983,9 @@ $('#tfKur').addEventListener('change', e => { tf.kur = e.target.value; tf.n = TF
 $('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfKi').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; tf.ki = b.dataset.ki; tf.n = TF_PAGE; $$('#tfKi [data-ki]').forEach(x => x.classList.toggle('on', x === b)); tfRender(); });
+$('#tfRk').addEventListener('change', e => { tf.rkF = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfFee').addEventListener('change', e => { tf.feeF = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfTax').addEventListener('change', e => { tf.taxF = e.target.checked; tf.n = TF_PAGE; tfRender(); });
 $('#tfSerb').addEventListener('change', e => { tf.serb = e.target.checked; tf.n = TF_PAGE; tfOpts(); tfRender(); });
 $('#tfMore').addEventListener('click', () => { tf.n += TF_PAGE * 2; tfRender(); });
 $('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = /^(v|r1|ry|r12|tl\d|us\d|kt)$/.test(tf.sort) ? -1 : 1; } tfRender(); });

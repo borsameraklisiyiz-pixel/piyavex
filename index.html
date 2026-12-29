@@ -374,6 +374,9 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <select id="tfSem" aria-label="Şemsiye"><option value="">Şemsiye: Tümü</option></select>
       <select id="tfKat" aria-label="Kategori"><option value="">Kategori: Tümü</option></select>
       <div class="seg2 tf-ki" id="tfKi" role="group" aria-label="Katılım"><button type="button" data-ki="" class="on">Tümü</button><button type="button" data-ki="k">Katılım fonları</button><button type="button" data-ki="n">Katılım dışı</button></div>
+      <select id="tfRk" aria-label="Risk değeri"><option value="">Risk: Tümü</option><option value="1-2">Risk 1–2 (düşük)</option><option value="3-4">Risk 3–4 (orta)</option><option value="5-7">Risk 5–7 (yüksek)</option><option value="1">Risk 1</option><option value="2">Risk 2</option><option value="3">Risk 3</option><option value="4">Risk 4</option><option value="5">Risk 5</option><option value="6">Risk 6</option><option value="7">Risk 7</option></select>
+      <select id="tfFee" aria-label="Yönetim ücreti"><option value="">Yön. ücreti: Tümü</option><option value="0.5">%0,5 ve altı</option><option value="1">%1 ve altı</option><option value="1.5">%1,5 ve altı</option><option value="2">%2 ve altı</option><option value="3">%3 ve altı</option></select>
+      <label class="tf-chk" id="tfTaxL"><input type="checkbox" id="tfTax"> Vergisiz fonlar (stopaj %0)</label>
       <label class="tf-chk" id="tfSerbL"><input type="checkbox" id="tfSerb"> Serbest fonları da göster</label>
     </div>
     <div class="tf-cr" id="tfCr"><b>📅 Tarih aralığı getirisi</b><label>Başlangıç <input type="date" id="tfCrA" min="2015-01-01"></label><label>Bitiş <input type="date" id="tfCrB"></label><button type="button" class="btn small" id="tfCrGo">Hesapla</button><button type="button" class="btn ghost-d small" id="tfCrX">Temizle</button><small class="mute" id="tfCrS"></small></div>
@@ -1713,7 +1716,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=222a9e56"></script>
+<script src="js/app.min.js?v=d138f68f"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
