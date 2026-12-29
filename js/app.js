@@ -3726,7 +3726,8 @@ async function pfdRenderHist() {
   const W = 320, Hh = 90, mn = Math.min(...arr), mx = Math.max(...arr), rg = mx - mn || 1;
   const P = arr.map((v, i) => `${(i / (arr.length - 1) * W).toFixed(1)},${(Hh - 4 - (v - mn) / rg * (Hh - 10)).toFixed(1)}`);
   const ch = (arr[arr.length - 1] / arr[0] - 1) * 100;
-  vpQ1('#pfdCh').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Portföy değeri"><defs><linearGradient id="pfdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${Hh} ${P.join(' ')} ${W},${Hh}" fill="url(#pfdG)"/><polyline points="${P.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg><span class="pfd-chg ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${pfxPct(ch)} <em>seçili dönem</em></span>`;
+  vpQ1('#pfdCh').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Portföy değeri"><defs><linearGradient id="pfdG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><polygon points="0,${Hh} ${P.join(' ')} ${W},${Hh}" fill="url(#pfdG)"/><polyline points="${P.join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke"/></svg><i class="pfd-cur" hidden></i><i class="pfd-dot" hidden></i><div class="pfd-tip" hidden></div>${pfdHL(arr, S.D.slice(i0), mn, rg, W, Hh)}<span class="pfd-chg ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${pfxPct(ch)} <em>seçili dönem</em></span>`;
+  pfdH = { d: S.D.slice(i0), v: arr, mn, rg, Hh, i: arr.length - 1 };
   // sınıf getirisi (1 ay) ve küçük grafik
   const j0 = idx(31);
   pfdC.cls = {}; for (const k in S.by) { const a = S.by[k], r = a[j0] ? (a[n - 1] / a[j0] - 1) * 100 : null; pfdC.cls[k] = [r == null ? '' : `<span class="${r >= 0 ? 'up' : 'dn'}" title="Son 1 ay">${r >= 0 ? '▲' : '▼'} %${F[1].format(Math.abs(r))}</span>`, pfdSpark(a.slice(j0), PFD_CL[k][2])]; }
@@ -3743,6 +3744,36 @@ async function pfdRenderHist() {
   vpQ1('#pfdNote').textContent = 'Grafik ve yıllık getiri bugünkü adetlerin geçmişte de tutulduğu varsayımıyla, TL bazında hesaplanır.' + (S.miss ? ` Geçmiş fiyatı olmayan ${S.miss} varlık (TEFAS fonları, bazı kriptolar) güncel değerinde sabit sayıldı.` : '');
 }
 let pfdSig = '';
+let pfdH = null;
+const pfdDate = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+function pfdHL(arr, D, mn, rg, W, Hh) {
+  const hi = arr.indexOf(Math.max(...arr)), lo = arr.indexOf(Math.min(...arr));
+  const m = (i, cl, t) => { const x = i / (arr.length - 1) * 100, y = (Hh - 4 - (arr[i] - mn) / rg * (Hh - 10)) / Hh * 100; return `<button type="button" class="pfd-hl ${cl} ${x > 70 ? 'r' : x < 30 ? 'l' : ''}" data-i="${i}" style="left:${x.toFixed(1)}%;top:${(6 + y * 0.9).toFixed(1)}px" title="${t}: ${pfdDate(D[i])}, ₺${F[0].format(arr[i])}"><span>${t} ₺${F[0].format(arr[i])}</span></button>`; };
+  return m(hi, 'hi', 'En yüksek') + m(lo, 'lo', 'En düşük');
+}
+function pfdShow(i) {
+  const H = pfdH, box = vpQ1('#pfdCh'); if (!H || !box) return;
+  i = Math.max(0, Math.min(H.v.length - 1, i)); H.i = i;
+  const x = i / (H.v.length - 1) * 100, y = (H.Hh - 4 - (H.v[i] - H.mn) / H.rg * (H.Hh - 10)) / H.Hh * 100, ch = (H.v[i] / H.v[0] - 1) * 100;
+  const cur = box.querySelector('.pfd-cur'), dot = box.querySelector('.pfd-dot'), tip = box.querySelector('.pfd-tip'); if (!cur) return;
+  cur.hidden = dot.hidden = tip.hidden = false; cur.style.left = dot.style.left = x + '%'; dot.style.top = (6 + y * 0.9) + 'px';
+  tip.innerHTML = `<small>${pfdDate(H.d[i])}</small><b>₺${F[0].format(H.v[i])}</b><em class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : '−'}%${F[2].format(Math.abs(ch))} dönem başından</em>`;
+  tip.style.left = x + '%'; tip.style.transform = x > 60 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)';
+}
+function pfdHide() { const box = vpQ1('#pfdCh'); if (!box) return; box.querySelectorAll('.pfd-cur,.pfd-dot,.pfd-tip').forEach(e => e.hidden = true); }
+{ const box = vpQ1('#pfdCh');
+  if (box) {
+    box.tabIndex = 0; box.setAttribute('aria-label', 'Portföy değer grafiği: ok tuşlarıyla gezin, Home en başa, End en sona, Page Up en yükseğe, Page Down en düşüğe');
+    const at = ev => { const r = box.getBoundingClientRect(), cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; if (pfdH) pfdShow(Math.round(cx / r.width * (pfdH.v.length - 1))); };
+    box.addEventListener('mousemove', at); box.addEventListener('touchstart', at, { passive: true }); box.addEventListener('touchmove', at, { passive: true });
+    box.addEventListener('mouseleave', () => { if (document.activeElement !== box) pfdHide(); });
+    box.addEventListener('blur', pfdHide);
+    box.addEventListener('focus', () => pfdH && pfdShow(pfdH.i));
+    box.addEventListener('click', e => { const b = e.target.closest('.pfd-hl'); if (b) { e.preventDefault(); box.focus(); pfdShow(+b.dataset.i); } });
+    box.addEventListener('keydown', e => { if (!pfdH) return; const n = pfdH.v.length, st = e.shiftKey ? 10 : 1;
+      const k = { ArrowLeft: pfdH.i - st, ArrowRight: pfdH.i + st, ArrowDown: pfdH.i - st, ArrowUp: pfdH.i + st, Home: 0, End: n - 1, PageUp: pfdH.v.indexOf(Math.max(...pfdH.v)), PageDown: pfdH.v.indexOf(Math.min(...pfdH.v)) }[e.key];
+      if (k == null) return; e.preventDefault(); pfdShow(k); });
+  } }
 const pfdC = { cls: null, ky: '…', kr: '…' };
 function pfdApply() { vpQA('#pfdCls li[data-k]').forEach(li => { const c = pfdC.cls && pfdC.cls[li.dataset.k]; if (c) { li.querySelector('.pfd-r').innerHTML = c[0]; li.querySelector('.pfd-sp').innerHTML = c[1]; } }); const q = id => vpQ1(id); if (!q('#pfdKy')) return;
   const pc = v => v == null ? '<span class="mute">…</span>' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}%${F[2].format(Math.abs(v))} ${v >= 0 ? '▲' : '▼'}</span>`;
