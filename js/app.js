@@ -11428,3 +11428,52 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
     requestAnimationFrame(go); [250, 700, 1400, 2500].forEach(t => setTimeout(go, t));
   });
 }
+
+/* Tüm SVG grafikler: ilk görünüşte hareketli gelsin — çizgiler soldan sağa çizilir, çubuklar kendi yönüne uzar (artı yukarı, eksi aşağı) */
+(() => {
+  if (!window.MutationObserver || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const seen = new Map();
+  const anim = svg => {
+    if (svg.closest('.lw, .tradingview-widget-container') || svg.classList.contains('spark')) return;
+    const vb = svg.viewBox && svg.viewBox.baseVal; if (!vb || vb.width < 120) return;
+    const host = svg.closest('[id]'), key = (host ? host.id : '') + '|' + (svg.getAttribute('aria-label') || svg.getAttribute('class') || '');
+    const now = Date.now(); if (seen.has(key) && now - seen.get(key) < 20000) { seen.set(key, now); return; }
+    seen.set(key, now);
+    // çizgiler
+    let li = 0;
+    svg.querySelectorAll('path, polyline').forEach(p => {
+      const cs = getComputedStyle(p), fill = p.getAttribute('fill') || cs.fill;
+      if (p.tagName === 'polyline' && !p.getAttribute('fill') && cs.stroke !== 'none') { p.setAttribute('pathLength', '1'); p.classList.add('ga-l'); return; }
+      if (cs.stroke === 'none' || !(fill === 'none' || fill === 'transparent' || /rgba\(0, 0, 0, 0\)/.test(fill))) {
+        if (fill && fill !== 'none') p.classList.add('ga-f'); // alan dolguları: yavaşça belirsin
+        return;
+      }
+      if ((p.getAttribute('stroke-dasharray') || cs.strokeDasharray) !== 'none' && (p.getAttribute('stroke-dasharray') || cs.strokeDasharray)) return; // kesikli çizgileri bozma
+      p.setAttribute('pathLength', '1'); p.classList.add('ga-l'); p.style.animationDelay = Math.min(li++ * 0.08, 0.4) + 's';
+    });
+    // çubuklar
+    const R = [...svg.querySelectorAll('rect')].filter(r => { const w = +r.getAttribute('width') || 0, h = +r.getAttribute('height') || 0; return w > 0 && h > 0 && w < vb.width * 0.5 && h < vb.height * 0.98; });
+    if (R.length >= 3) {
+      const cnt = {}; R.forEach(r => { const y = Math.round(+r.getAttribute('y')), b = Math.round(+r.getAttribute('y') + +r.getAttribute('height')); cnt[y] = (cnt[y] || 0) + 1; cnt[b] = (cnt[b] || 0) + 1; });
+      const zk = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0], z = +zk, candle = cnt[zk] < R.length * 0.25; // ortak taban yoksa mum grafiği
+      const isDn = r => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(r).fill || ''); return m ? +m[1] > +m[2] + 40 : false; };
+      const xs = R.map(r => +r.getAttribute('x') || 0), x0 = Math.min(...xs), x1 = Math.max(...xs) || 1;
+      R.forEach((r, i) => {
+        const y = +r.getAttribute('y'), b = y + +r.getAttribute('height');
+        r.style.transformOrigin = candle ? (isDn(r) ? 'center top' : 'center bottom') : Math.abs(Math.round(y) - z) <= 1 && Math.abs(Math.round(b) - z) > 1 ? 'center top' : 'center bottom';
+        r.classList.add('ga-b'); r.style.animationDelay = ((xs[i] - x0) / ((x1 - x0) || 1) * 0.5).toFixed(3) + 's';
+      });
+      // mum fitilleri (dikey çizgiler): gövdeyle birlikte aynı yöne uzasın
+      if (candle) svg.querySelectorAll('line').forEach(l => {
+        const a = +l.getAttribute('x1'), b2 = +l.getAttribute('x2'); if (a !== b2 || getComputedStyle(l).strokeDasharray !== 'none') return;
+        const m = /rgba?\((\d+),\s*(\d+)/.exec(getComputedStyle(l).stroke || ''), dn = m && +m[1] > +m[2] + 40;
+        l.style.transformOrigin = dn ? 'center top' : 'center bottom'; l.classList.add('ga-b'); l.style.animationDelay = ((a - x0) / ((x1 - x0) || 1) * 0.5).toFixed(3) + 's';
+      });
+    }
+  };
+  const io = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('ga'); io.unobserve(e.target); } }), { threshold: 0.25 }) : null;
+  const anim0 = anim;
+  const animV = svg => { anim0(svg); if (svg.querySelector('.ga-l, .ga-b, .ga-f')) { if (io) io.observe(svg); else svg.classList.add('ga'); } };
+  const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'svg' || n.tagName === 'SVG') { if (n.getAttribute('role') === 'img' || n.classList.contains('fch-svg')) animV(n); } else if (n.querySelectorAll) n.querySelectorAll('svg[role="img"]').forEach(animV); };
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true });
+})();

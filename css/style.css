@@ -3600,3 +3600,13 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .lw-pr.dn{background:rgba(220,38,38,.1);color:#dc2626;border-color:rgba(220,38,38,.3)}
 .lw-pr b{font-size:15px;font-weight:700}.lw-pr small{font-size:11px;opacity:.75;color:inherit}
 @media (max-width:640px){.lw-pr{right:56px;top:6px}.lw-pr b{font-size:13px}}
+/* SVG grafiklerin giriş hareketi */
+svg.ga .ga-l{stroke-dasharray:1;stroke-dashoffset:1;animation:gaL .9s cubic-bezier(.3,.7,.2,1) forwards}
+svg.ga .ga-f{animation:gaF .9s ease both}
+svg.ga .ga-b{transform-box:fill-box;animation:gaB .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gaL{to{stroke-dashoffset:0}}
+@keyframes gaF{from{opacity:0}}
+@keyframes gaB{from{transform:scaleY(0)}}
+svg.pp,svg.kp-pie,svg.pfd-gauge,svg.fg-g,svg.nb-svg{animation:gaP .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gaP{from{opacity:0;transform:scale(.92) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){svg.ga .ga-l,svg.ga .ga-f,svg.ga .ga-b,svg.pp,svg.kp-pie,svg.pfd-gauge,svg.fg-g,svg.nb-svg{animation:none;stroke-dashoffset:0}}
