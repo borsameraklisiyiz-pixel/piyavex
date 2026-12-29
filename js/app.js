@@ -1550,7 +1550,7 @@ const twoCell = (pl, c, f, lab) => pl == null || !c ? '<td class="num" data-l="'
 function renderPortfolio() {
   let tv = 0, tc = 0, sT = { c: 0, v: 0 }, sU = { c: 0, v: 0 }, noFx = 0;
   const rows = pf.map(h => {
-    const p = priceOf(h), val = toUsd(h, p != null ? p * h.qty : null), two = pfTwo(h, p);
+    const p0 = priceOf(h), p = p0 != null ? p0 : (h.kind === 'crypto' ? null : h.cost), val = toUsd(h, p != null ? p * h.qty : null), two = pfTwo(h, p);
     const cost = two ? two.cU : toUsd(h, h.cost * h.qty);
     if (val != null) { tv += val; tc += cost || 0; if (two) { sT.c += two.cT; sT.v += two.vT; sU.c += two.cU; sU.v += two.vU; if (two.noFx) noFx++; } }
     return { h, p, val, cost, two, pl: val != null && cost != null ? val - cost : null };
@@ -1559,7 +1559,7 @@ function renderPortfolio() {
     <td data-l="Varlık"><span class="asset">${pfLogo(h)}<span>${esc(h.sym)}<small>${PF_KIND[h.kind] || ''}${h.sample ? ' · örnek' : ''}</small></span></span></td>
     <td class="num" data-l="Adet">${esc(fmtQty(h.qty))}</td>
     <td class="num" data-l="Alış">${esc(moneyH(h, h.cost))}</td>
-    <td class="num" data-l="Güncel">${p != null ? esc(moneyH(h, p)) : '<span class="tag">' + (h.kind === 'crypto' ? 'fiyat yok' : 'fiyatı elle girin') + '</span>'}</td>
+    <td class="num" data-l="Güncel">${p != null && priceOf(h) == null ? esc(moneyH(h, p)) + '<small class="mute" style="display:block">canlı fiyat yok, alış fiyatı</small>' : p != null ? esc(moneyH(h, p)) : '<span class="tag">' + (h.kind === 'crypto' ? 'fiyat yok' : 'fiyatı elle girin') + '</span>'}</td>
     <td class="num" data-l="Değer"><b>${esc(money(val))}</b></td>
     ${two && two.vT != null ? twoCell(two.vT - two.cT, two.cT, tlS, 'TL getiri') + twoCell(two.vU - two.cU, two.cU, usS, '$ getiri') : '<td class="num" data-l="TL getiri">—</td><td class="num" data-l="$ getiri">—</td>'}
     <td class="acts"><button class="icon-btn" data-edit="${h.id}" aria-label="${esc(h.sym)} düzenle">${ICON_EDIT}</button> <button class="icon-btn" data-del="${h.id}" aria-label="${esc(h.sym)} sil">${ICON_DEL}</button></td>
@@ -3451,6 +3451,18 @@ function vpRenderO() {
   const n = g ? 7 : 4;
   vpQ1('#vpCh').innerHTML = `<thead><tr><th colspan="${n}" class="vp-cl">Alım (call)</th><th></th><th colspan="${n}" class="vp-pt">Satım (put)</th></tr><tr>${hs}<th class="vp-k">Kullanım fiyatı</th>${hs}</tr></thead><tbody>${ks.map(k => `<tr class="${sp && k < sp ? 'itmc' : ''} ${sp && k > sp ? 'itmp' : ''}">${side(by[k + 'C'])}<td class="vp-k"><b>${vpNum(k, k < 100 ? 2 : 0)}</b></td>${side(by[k + 'P'])}</tr>`).join('')}</tbody>`;
 }
+function vpOptCalc(e) {
+  const td = e.target.closest('#vpCh tbody td'); if (!td || !VP.j) return;
+  const tr = td.parentElement, cells = [...tr.children], i = cells.indexOf(td), mid = cells.findIndex(c => c.classList.contains('vp-k'));
+  if (mid < 0 || i === mid) return;
+  const K = parseFloat(cells[mid].textContent.replace(/\./g, '').replace(',', '.')), t = i < mid ? 'C' : 'P';
+  const x = (VP.j.o[VP.ou] || []).find(r => r[0] === VP.oe && r[1] === K && r[2] === t); if (!x) return;
+  const e8 = String(x[0]), sp = (VP.j.s || {})[VP.ou === 'XU030D' ? 'XU030' : VP.ou];
+  const p = x[3] > 0 && x[4] > 0 ? (x[3] + x[4]) / 2 : x[5];
+  VP.v = 'w'; vpQA('#vpTabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'w')); vpRender();
+  vwFill({ u: VP.ou === 'XU030D' ? 'XU030' : VP.ou, s: sp, t, k: K, e: `${e8.slice(0, 4)}-${e8.slice(4, 6)}-${e8.slice(6, 8)}`, m: 1, p });
+  vpQ1('#vpW').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function vpRender() { if (!VP.j) return; vpQ1('#vpF').hidden = VP.v !== 'f'; vpQ1('#vpO').hidden = VP.v !== 'o'; vpQ1('#vpW').hidden = VP.v !== 'w'; if (VP.v === 'f') vpRenderF(); if (VP.v === 'o') vpRenderO(); }
 function vpLoad() {
   if (VP.j || VP.busy) return; VP.busy = true;
@@ -3469,6 +3481,7 @@ function vpLoad() {
   vpQ1('#vpOu').addEventListener('change', e => { VP.ou = e.target.value; VP.oe = 0; vpRenderO(); });
   vpQ1('#vpOe').addEventListener('change', e => { VP.oe = +e.target.value; vpRenderO(); });
   vpQ1('#vpOg').addEventListener('change', e => { VP.og = e.target.checked; vpRenderO(); });
+  vpQ1('#vpCh').addEventListener('click', vpOptCalc);
   vpQ1('#vpBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const f = VP.j.f.find(x => x[0] === tr.dataset.k); if (f && f[1] && VP.j.o[f[1]]) { VP.v = 'o'; VP.ou = f[1]; VP.oe = 0; vpQA('#vpTabs [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'o')); vpRender(); } });
 })();
 
@@ -3565,6 +3578,82 @@ function pfxRender() {
   const sig = pf.map(h => h.sym + h.qty).join('|');
   if (sig !== pfxRender.sig) { pfxRender.sig = sig; clearTimeout(pfxT); pfxT = setTimeout(pfxRenderPer, 300); }
 }
+
+/* ---- varant / opsiyon hesaplayıcı (Black-Scholes; girilen bilgilerle) ---- */
+const vwN = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+function vwBS(S, K, T, r, v, c) {
+  if (T <= 0) return Math.max(0, c ? S - K : K - S);
+  const sq = v * Math.sqrt(T), d1 = (Math.log(S / K) + (r + v * v / 2) * T) / sq, d2 = d1 - sq;
+  return c ? S * vwN(d1) - K * Math.exp(-r * T) * vwN(d2) : K * Math.exp(-r * T) * vwN(-d2) - S * vwN(-d1);
+}
+function vwIV(P, S, K, T, r, c) {
+  if (!(P > 0) || T <= 0) return null; let lo = 0.005, hi = 6;
+  if (vwBS(S, K, T, r, hi, c) < P || vwBS(S, K, T, r, lo, c) > P) return null;
+  for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (vwBS(S, K, T, r, m, c) > P) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+const vwF = (v, d) => v == null || !isFinite(v) ? '—' : new Intl.NumberFormat('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+const vwG = id => parseFloat(vpQ1(id).value);
+const vwT = () => { const e = vpQ1('#vwE').value; if (!e) return null; const ms = Date.parse(e + 'T18:00:00+03:00') - Date.now(); return ms / (365 * 864e5); };
+let vwTOwn = false;
+function vwCalc() {
+  const S = vwG('#vwS'), K = vwG('#vwK'), m = vwG('#vwM') || 1, P = vwG('#vwP'), c = vpQ1('#vwT').value === 'C', r = Math.log(1 + (vwG('#vwR') || 0) / 100), T = vwT();
+  const out = vpQ1('#vwOut'), pl = vpQ1('#vwPl');
+  if (!(S > 0 && K > 0) || T == null) { out.innerHTML = '<p class="note">Dayanak fiyatı, kullanım fiyatı ve vade tarihini girin.</p>'; pl.hidden = true; return; }
+  if (T <= 0) { out.innerHTML = '<p class="note">Vade tarihi geçmiş.</p>'; pl.hidden = true; return; }
+  let v = vwG('#vwV') / 100, ivFrom = false;
+  if (!(v > 0)) { v = vwIV(P / m, S, K, T, r, c); ivFrom = true; }
+  if (!(v > 0)) { out.innerHTML = '<p class="note">Volatiliteyi girin ya da varant fiyatını yazın (volatilite fiyattan hesaplanır). Girilen fiyat, içsel değerin altındaysa hesaplanamaz.</p>'; pl.hidden = true; return; }
+  const u = (s, t) => vwBS(s, K, t, r, v, c) * m, th = u(S, T), h = S * 0.001;
+  const dl = (u(S + h, T) - u(S - h, T)) / (2 * h), gm = (u(S + h, T) - 2 * th + u(S - h, T)) / (h * h);
+  const tt = (u(S, Math.max(0, T - 1 / 365)) - th), vg = (vwBS(S, K, T, r, v + 0.01, c) - vwBS(S, K, T, r, v - 0.01, c)) / 2 * m;
+  const px = P > 0 ? P : th, lev = px > 0 ? Math.abs(dl) * S / px : null, intr = Math.max(0, c ? S - K : K - S) * m;
+  const be = c ? K + px / m : K - px / m, days = Math.max(1, Math.round(T * 365));
+  const cell = (n, val, t) => `<div><small${t ? ` title="${esc(t)}"` : ''}>${n}</small><b>${val}</b></div>`;
+  out.innerHTML = `<div class="vw-m">
+    ${cell('Teorik fiyat', '₺' + vwF(th, 4), 'Girilen volatiliteyle modelin hesapladığı fiyat')}
+    ${cell('İçsel değer', '₺' + vwF(intr, 4), 'Hemen kullanılsa elde edilecek değer (çarpanla)')}
+    ${cell('Zaman değeri', '₺' + vwF(Math.max(0, px - intr), 4), 'Fiyat ile içsel değer arasındaki fark')}
+    ${cell('Delta', vwF(dl / m, 4), 'Dayanak 1 ₺ artınca opsiyonun (çarpansız) değişimi')}
+    ${cell('Theta (günlük)', vwF(tt, 4), 'Bir gün geçince varant fiyatındaki değişim, ₺')}
+    ${cell('Gamma', vwF(gm / m, 4), 'Dayanak 1 ₺ değişince deltanın değişimi')}
+    ${cell('Volatilite', '%' + vwF(v * 100, 2) + (ivFrom ? ' <em>fiyattan</em>' : ''), 'Örtük ya da girilen yıllık oynaklık')}
+    ${cell('Duyarlılık', vwF(dl, 4), 'Dayanak 1 ₺ değişince varant fiyatının değişimi (delta × çarpan)')}
+    ${cell('Etkin kaldıraç', vwF(lev, 2) + '×', 'Dayanak %1 değişince varantın yaklaşık % değişimi')}
+    ${cell('Vega', vwF(vg, 4), 'Volatilite 1 puan artınca varant fiyatı değişimi, ₺')}
+    ${cell('Başabaş (vadede)', '₺' + vwF(be, 2), 'Vadede zarar etmemek için dayanağın ulaşması gereken fiyat')}
+    ${cell('Vadeye kalan', days + ' gün')}
+  </div>`;
+  pl.hidden = false;
+  const ts = vpQ1('#vwTs'), lo = S * 0.7, hi = S * 1.3, step = S < 20 ? 0.01 : S < 200 ? 0.05 : 0.25;
+  if (ts.dataset.s !== String(S)) { ts.min = lo.toFixed(2); ts.max = hi.toFixed(2); ts.step = step; ts.value = S; ts.dataset.s = String(S); }
+  const B = vwG('#vwB') > 0 ? vwG('#vwB') : px, Q = vwG('#vwQ') || 0, tgt = +ts.value;
+  vpQ1('#vwTv').textContent = '₺' + vwF(tgt, 2) + ' (' + (tgt >= S ? '+' : '') + vwF((tgt / S - 1) * 100, 1) + '%)';
+  const now = u(tgt, T), pn = (now - B) * Q;
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = T * (1 - i / 40); pts.push([i / 40 * days, (u(tgt, t) - B) * Q]); }
+  const fin = pts[pts.length - 1][1];
+  const cls = x => x >= 0 ? 'up-t' : 'down-t', sg = x => (x >= 0 ? '+₺' : '−₺') + vwF(Math.abs(x), 2);
+  vpQ1('#vwRes').innerHTML = `<div><small>Şimdi bu fiyata gelirse</small><b class="${cls(pn)}">${sg(pn)}</b><span class="${cls(pn)}">${B * Q ? vwF(pn / (B * Q) * 100, 2) + '%' : ''}</span></div><div><small>Vadede bu fiyatta kalırsa</small><b class="${cls(fin)}">${sg(fin)}</b><span class="${cls(fin)}">${B * Q ? vwF(fin / (B * Q) * 100, 2) + '%' : ''}</span></div><div><small>Yatırılan</small><b>₺${vwF(B * Q, 2)}</b></div>`;
+  const W = 600, Hh = 300, ys = pts.map(p => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max((y1 - y0) * 0.15, Math.abs(B * Q) * 0.02, 0.01), mn = y0 - pad, mx = y1 + pad, rg = (mx - mn) || 1;
+  const X = d => 10 + d / Math.max(days, 1) * (W - 20), Y = y => 14 + (mx - y) / rg * (Hh - 52);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const col = fin >= 0 ? '#0f8a5f' : '#e5484d';
+  const ed = new Date(Date.now() + days * 864e5), lab = d => new Date(Date.now() + d * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+  vpQ1('#vwCh').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Vadeye kadar kâr/zarar">${mn < 0 && mx > 0 ? `<line x1="10" x2="${W - 10}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" opacity=".25" stroke-dasharray="4 4"/>` : ''}<path d="${path}" fill="none" stroke="${col}" stroke-width="4"/><circle cx="${X(0)}" cy="${Y(pts[0][1])}" r="6" fill="${col}"/>
+    <text x="10" y="${Hh - 4}" font-size="22" fill="currentColor" opacity=".6">Bugün</text><text x="${W / 2}" y="${Hh - 4}" font-size="22" text-anchor="middle" fill="currentColor" opacity=".6">${lab(days / 2)}</text><text x="${W - 10}" y="${Hh - 4}" font-size="22" text-anchor="end" fill="currentColor" opacity=".6">${lab(days)}</text>
+    <text x="${W - 10}" y="${Y(y1) - 8}" font-size="20" text-anchor="end" fill="currentColor" opacity=".55">${sg(y1)}</text><text x="${W - 10}" y="${Y(y0) + 22}" font-size="20" text-anchor="end" fill="currentColor" opacity=".55">${sg(y0)}</text></svg>`;
+  const lv = [-20, -10, -5, 0, 5, 10, 20];
+  vpQ1('#vwExp').innerHTML = `<table class="vw-t"><thead><tr><th>Dayanak vadede</th><th class="num">Varant</th><th class="num">Kâr / zarar</th></tr></thead><tbody>${lv.map(p => { const s2 = S * (1 + p / 100), w = Math.max(0, c ? s2 - K : K - s2) * m, x = (w - B) * Q; return `<tr><td>₺${vwF(s2, 2)} <small class="mute">${p > 0 ? '+' : ''}${p}%</small></td><td class="num">₺${vwF(w, 4)}</td><td class="num ${cls(x)}">${sg(x)}</td></tr>`; }).join('')}</tbody></table>`;
+}
+function vwSpot(s) { s = (s || '').trim().toUpperCase(); const q = mq()?.bist?.q || {}; const v = q[s]?.[0] ?? (VP.j && VP.j.s && VP.j.s[s === 'XU030D' ? 'XU030' : s]); return v > 0 ? v : null; }
+function vwFill(o) {
+  if (o.u != null) vpQ1('#vwU').value = o.u; if (o.s) vpQ1('#vwS').value = o.s; if (o.t) vpQ1('#vwT').value = o.t; if (o.k) vpQ1('#vwK').value = o.k;
+  if (o.e) vpQ1('#vwE').value = o.e; if (o.m) vpQ1('#vwM').value = o.m; vpQ1('#vwP').value = o.p > 0 ? o.p : ''; vpQ1('#vwV').value = ''; vpQ1('#vwB').value = '';
+  vwCalc();
+}
+['#vwS', '#vwT', '#vwK', '#vwE', '#vwM', '#vwP', '#vwV', '#vwR', '#vwQ', '#vwB', '#vwTs'].forEach(q => { const e = vpQ1(q); if (e) { e.addEventListener('input', vwCalc); e.addEventListener('change', vwCalc); } });
+vpQ1('#vwU') && vpQ1('#vwU').addEventListener('change', () => { const v = vwSpot(vpQ1('#vwU').value); if (v) { vpQ1('#vwS').value = v; vwCalc(); } });
+vpQ1('#vwE') && (vpQ1('#vwE').min = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10));
 
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;

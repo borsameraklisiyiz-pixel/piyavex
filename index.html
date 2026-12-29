@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=01c669a7">
+<link rel="stylesheet" href="css/style.css?v=a19f78c8">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -848,7 +848,34 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <div class="vp-osel"><label>Dayanak <select id="vpOu"></select></label><label>Vade <select id="vpOe"></select></label><span class="vp-spot" id="vpSpot"></span><label class="tf-chk"><input type="checkbox" id="vpOg"> Gamma, theta, vega</label></div>
       <div class="scroll"><table class="pf-table vp-ch" id="vpCh"></table></div>
     </div>
-    <div id="vpW" hidden><div class="panel vp-w"><h3>Varantlar</h3><p>Borsa İstanbul varantlarının (aracı kurumların çıkardığı alım/satım varantları) fiyat verisi şu an kullandığımız ücretsiz ve açık kaynaklarda yayımlanmıyor. Uydurma veri göstermemek için bu bölüm boş; açık bir kaynak bulunursa eklenecek.</p><p class="note">Varant, belirli bir fiyattan belirli bir tarihe kadar alma (call) ya da satma (put) hakkı veren, aracı kurum ihracı bir menkul kıymettir. Opsiyona benzer ama borsada pay gibi işlem görür ve karşı taraf ihraççı kurumdur.</p></div></div>
+    <div id="vpW" hidden><div class="panel vp-w">
+      <h3>Varant ve opsiyon hesaplayıcı</h3>
+      <p class="note">Borsa İstanbul varantlarının fiyatları ücretsiz açık kaynaklarda yayımlanmıyor. Aracı kurumunuzda gördüğünüz varantın bilgilerini girin; analiz metrikleri ve olası kâr/zarar hesaplansın. Opsiyonlar sekmesinde bir satıra tıklarsanız bilgiler buraya kendiliğinden gelir.</p>
+      <div class="vw-f">
+        <label>Dayanak <input id="vwU" placeholder="ASELS" maxlength="10" autocomplete="off" spellcheck="false"></label>
+        <label>Dayanak fiyatı (₺) <input id="vwS" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Tür <select id="vwT"><option value="C">Alım (call)</option><option value="P">Satım (put)</option></select></label>
+        <label>Kullanım fiyatı (₺) <input id="vwK" type="number" step="any" min="0" inputmode="decimal"></label>
+        <label>Vade tarihi <input id="vwE" type="date"></label>
+        <label>Çarpan <input id="vwM" type="number" step="any" min="0" value="0.1" inputmode="decimal"></label>
+        <label>Varant fiyatı (₺) <input id="vwP" type="number" step="any" min="0" inputmode="decimal" placeholder="Piyasadaki fiyat"></label>
+        <label>Volatilite (%) <input id="vwV" type="number" step="any" min="1" inputmode="decimal" placeholder="Fiyattan hesaplanır"></label>
+        <label>Yıllık faiz (%) <input id="vwR" type="number" step="any" min="0" value="38" inputmode="decimal"></label>
+      </div>
+      <div id="vwOut"></div>
+      <div class="vw-pl" id="vwPl" hidden>
+        <h4>Olası kâr / zarar</h4>
+        <div class="vw-f vw-f2">
+          <label>Adet <input id="vwQ" type="number" step="1" min="1" value="1000" inputmode="numeric"></label>
+          <label>Alış fiyatı (₺) <input id="vwB" type="number" step="any" min="0" inputmode="decimal"></label>
+        </div>
+        <label class="vw-sl"><span>Dayanak hedef fiyatı</span><b id="vwTv"></b><input type="range" id="vwTs"></label>
+        <div id="vwRes" class="vw-res"></div>
+        <div id="vwCh" class="vw-ch"></div>
+        <div id="vwExp" class="vw-exp"></div>
+      </div>
+      <p class="note">Değerler Black-Scholes modeliyle hesaplanan yaklaşık değerlerdir (temettü yok varsayımı). Varantın piyasa fiyatı, ihraççının kotasyonuna göre farklı olabilir. Yatırım tavsiyesi değildir.</p>
+    </div></div>
     <details class="vp-gl"><summary>Terimler ne anlama geliyor?</summary><dl>
       <dt>Vade</dt><dd>Kontratın sona erdiği gün; yanında kalan gün sayısı yazar.</dd>
       <dt>Açık pozisyon</dt><dd>Henüz kapatılmamış toplam kontrat sayısı; ilginin büyüklüğünü gösterir.</dd>
@@ -1769,7 +1796,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=2fadb564"></script>
+<script src="js/app.min.js?v=02933f62"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

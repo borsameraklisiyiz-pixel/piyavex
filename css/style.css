@@ -3474,3 +3474,18 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 @media (max-width:760px){.pfx-grid,.pfx-sl{grid-template-columns:1fr}.pfx-per{grid-template-columns:1fr 1fr}.pfx-res{grid-template-columns:1fr}.pfx-cr{grid-template-columns:96px 1fr 66px;font-size:13.5px}}
 .pf-symw{position:relative}.pf-sug{width:100%;z-index:30}.pf-sug li[data-i]{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer}.pf-sug li[data-i]:hover{background:var(--rose2)}
 @media (max-width:600px){.mv2-t .mv2-k{display:none}}
+
+.vw-f{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;margin:12px 0}
+.vw-f label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.vw-f input,.vw-f select{font:500 15px inherit;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.vw-f2{grid-template-columns:1fr 1fr}
+.vw-m{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:14px}
+.vw-m small{display:block;color:var(--mute);font-size:12.5px;font-weight:600;cursor:help}.vw-m b{font-size:17px;font-variant-numeric:tabular-nums}.vw-m em{font-style:normal;font-size:11px;color:var(--mute);font-weight:500}
+.vw-pl h4{margin:18px 0 4px;font-size:17px}
+.vw-sl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:14px;margin:6px 0}.vw-sl input{grid-column:1/-1;width:100%;accent-color:var(--blue,#2962ff)}
+.vw-res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.vw-res small{display:block;color:var(--mute);font-size:12px;font-weight:600}.vw-res b{font-size:19px;font-variant-numeric:tabular-nums;display:block}.vw-res span{font-size:13px}
+.vw-ch svg{width:100%;height:auto;display:block}
+.vw-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.vw-t th{font-size:12px;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.vw-t td{padding:7px 8px;border-bottom:1px solid var(--line)}.vw-t .num{text-align:right;font-variant-numeric:tabular-nums}
+#vpCh tbody td{cursor:pointer}
+@media (max-width:760px){.vw-f{grid-template-columns:1fr 1fr}.vw-m{grid-template-columns:1fr 1fr}.vw-res{grid-template-columns:1fr}}
