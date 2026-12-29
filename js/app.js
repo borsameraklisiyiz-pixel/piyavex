@@ -1735,8 +1735,25 @@ function pfDetect(s) {
   if (prices[c]) return 'crypto';
   return null;
 }
+function pfKinds(s) {
+  s = (s || '').trim().toUpperCase(); if (!s || cashSym(s) || emtSym(s)) return [];
+  const o = [], add = k => { if (k && !o.includes(k)) o.push(k); };
+  const b = (mq()?.brows || []).find(x => x.s === s); if (b) add(b.t === 'E' ? 'fon' : 'bist');
+  if (typeof tf !== 'undefined' && tf && tf.by && tf.by.get(s)) add('fon');
+  const u = us.bySym && us.bySym.get(s); if (u) add(u[3] === 'E' ? 'etf' : 'stock');
+  const c = s.replace(/USDT$/, ''); if (prices[c]) add('crypto');
+  return o;
+}
+const pfKindPick = () => { const v = $('#fSym').value.trim().toUpperCase(); return form.dataset.fkS === v && form.dataset.fk ? form.dataset.fk : null; };
 const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto', cash: 'Nakit', emtia: 'Emtia' };
-function pfKindTag() { const el = $('#fKind'); if (!el) return; const v = $('#fSym').value.trim(); el.textContent = v ? (pfDetect(v) ? 'Tür: ' + PF_KN[kind()] : 'Bulunamadı; sembolü kontrol edin') : ''; }
+function pfKindTag() {
+  const el = $('#fKind'); if (!el) return; const v = $('#fSym').value.trim();
+  if (!v) { el.textContent = ''; return; }
+  const ks = pfKinds(v), k = kind();
+  if (ks.length > 1) { el.innerHTML = `<span>Bu sembol birden fazla piyasada var, hangisi?</span> ${ks.map(x => `<button type="button" class="pf-kc${x === k ? ' on' : ''}" data-pk="${x}">${esc(PF_KN[x])}</button>`).join(' ')}`; return; }
+  el.textContent = pfDetect(v) ? 'Tür: ' + PF_KN[k] : 'Bulunamadı; sembolü kontrol edin';
+}
+$('#fKind').addEventListener('click', e => { const b = e.target.closest('[data-pk]'); if (!b) return; form.dataset.fk = b.dataset.pk; form.dataset.fkS = $('#fSym').value.trim().toUpperCase(); const r = form.querySelector(`input[name=kind][value="${b.dataset.pk}"]`); if (r) { r.checked = true; syncKind(); } pfKindTag(); });
 let pfAllK = '';
 function pfAllList() {
   const B = (mq()?.brows || []), T = (typeof tf !== 'undefined' && tf && tf.j) ? tf.j.f : [];
@@ -1761,13 +1778,13 @@ function pfSugShow() {
   box.innerHTML = L.map((o, i) => `<li data-i="${i}">${o.icon}<span class="gs-n"><b>${esc(o.s)}</b><small>${esc(o.n && o.n !== o.s ? o.n : '')}</small></span><em>${esc(o.tag)}</em></li>`).join('');
 }
 $('#pfSug').addEventListener('mousedown', e => e.preventDefault());
-$('#pfSug').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const o = pfSugShow.L[+li.dataset.i]; $('#fSym').value = o.s; $('#pfSug').hidden = true; $('#fSym').dispatchEvent(new Event('input')); $('#pfSug').hidden = true; $('#fQty').focus(); });
+$('#pfSug').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const o = pfSugShow.L[+li.dataset.i]; $('#fSym').value = o.s; { const m = { b: 'bist', t: 'fon', f: 'fon', c: 'crypto' }[o.k[0]] || (o.k[0] === 'u' ? (us.bySym?.get(o.s)?.[3] === 'E' ? 'etf' : 'stock') : ''); form.dataset.fk = m; form.dataset.fkS = m ? o.s.toUpperCase() : ''; } $('#pfSug').hidden = true; $('#fSym').dispatchEvent(new Event('input')); $('#pfSug').hidden = true; $('#fQty').focus(); });
 $('#fSym').addEventListener('blur', () => setTimeout(() => { $('#pfSug').hidden = true; }, 150));
 $('#fSym').addEventListener('keydown', e => { if (e.key === 'Escape') $('#pfSug').hidden = true; if (e.key === 'Enter' && !$('#pfSug').hidden && pfSugShow.L.length) { e.preventDefault(); $('#pfSug li[data-i="0"]').click(); } });
 $('#fSym').addEventListener('input', e => { if (e.isTrusted !== false) pfSugShow(); });
 $('#fSym').addEventListener('input', () => { if (kind() === 'cash' || kind() === 'emtia' || form.classList.contains('cash')) syncKind(); });
 $('#fSym').addEventListener('input', () => {
-  const k = pfDetect($('#fSym').value);
+  const k = pfKindPick() || pfDetect($('#fSym').value);
   if (k && k !== kind()) { const r = form.querySelector(`input[name=kind][value="${k}"]`); if (r) { r.checked = true; syncKind(); } }
   pfKindTag();
 });
@@ -1935,7 +1952,7 @@ function pfActClick(e) {
   if (ed) {
     const h = pf.find(x => x.id === +ed.dataset.edit); if (!h) return;
     editId = h.id;
-    form.querySelector(`input[value=${h.kind}]`).checked = true; syncKind();
+    form.querySelector(`input[value=${h.kind}]`).checked = true; form.dataset.fk = h.kind; form.dataset.fkS = String(h.sym).toUpperCase(); syncKind();
     $('#fSym').value = h.sym; $('#fQty').value = h.qty; $('#fCost').value = h.cost; $('#fPx').value = h.px ?? '';
     $('#fDate').value = h.dt || ''; $('#fFx').value = h.fx > 0 ? h.fx : '';
     $('#pfFormTitle').textContent = h.sym + ' düzenle'; $('#fSubmit').textContent = 'Kaydet'; $('#fCancel').hidden = false;

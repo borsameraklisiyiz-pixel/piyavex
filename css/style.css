@@ -3833,3 +3833,6 @@ body.pf-hide :is(#pfTotal,#pfPL,#pfCost,#pfTwo span,.pf-sc b,#pfLegend b,#pfRows
 body.pf-hide :is(#pfPL,#pfCost,#pfRows td[data-l="Adet"],#pfRows td[data-l="Değer"],#pfRows td[data-l="TL getiri"],#pfRows td[data-l="$ getiri"])::after{left:auto;right:0}
 body.pf-hide #pfRows td::after{right:12px!important}
 body.pf-hide #pfPL{background:none!important}
+.pf-kind span{display:block;margin-bottom:6px}
+.pf-kc{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-weight:600;margin:0 6px 6px 0;cursor:pointer}
+.pf-kc.on{background:var(--brand,#1d4ed8);border-color:var(--brand,#1d4ed8);color:#fff}
