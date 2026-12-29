@@ -1515,8 +1515,14 @@ const isTry = h => h.kind === 'bist' || h.kind === 'fon';
 const mq = () => { try { return mkt; } catch { return null; } };   // piyasa verisi (sayfa açılırken henüz tanımlı değil)
 const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon' };
 // fiyat varlığın kendi para biriminde: ABD ve kripto $, Borsa İstanbul ₺
+// TEFAS fonu (borsada işlem görmeyen): KAP aylık raporundaki son ay sonu pay fiyatı
+const fonPx = {};
+function fonPxOf(s) {
+  if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => {}); } catch { /* yok */ } }
+  return fonPx[s];
+}
 const priceOf = h => h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
-  : isTry(h) ? (mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? null)
+  : isTry(h) ? (mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
   : (mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
 const toUsd = (h, v) => v == null ? null : isTry(h) ? (usdtry ? v / usdtry : null) : v;
 const moneyH = (h, v) => v == null ? '—' : isTry(h) ? (cur === 'TRY' ? '₺' + F[2].format(v) : usdtry ? '$' + F[2].format(v / usdtry) : '—') : money(v);
@@ -1597,6 +1603,7 @@ function syncKind() {
 form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
 // alış fiyatı hem dolar hem TL: biri yazılınca o günün kuruyla diğeri hesaplanır
 function pfCostSync(from) {
+  if (!$('#fFx').value && usdtry) $('#fFx').value = (+usdtry).toFixed(4);
   const k = kind(), tl = k === 'bist' || k === 'fon', fx = parseFloat($('#fFx').value) || usdtry || 0, m = $('#fCost'), a = $('#fCostA');
   if (!(fx > 0)) return;
   const f = v => { const n = tl ? v / fx : v * fx; return n >= 100 ? n.toFixed(2) : n.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); };
@@ -1690,8 +1697,9 @@ form.addEventListener('submit', e => {
   }
   if ((k === 'bist' || k === 'fon') && mq()?.brows.length && !hasPx) {
     const x = mq().brows.find(r => r.s === sym);
-    if (!x) { $('#fMsg').textContent = k === 'fon' ? `${sym} borsada işlem gören fonlarda yok. TEFAS fonuysa güncel fiyatı elle girin (TEFAS’taki son fiyat).` : `${sym} Borsa İstanbul listesinde bulunamadı.`; return; }
-    if ((x.t === 'E') !== (k === 'fon')) { $('#fMsg').textContent = k === 'fon' ? `${sym} bir fon değil; “BIST hissesi” seçin.` : `${sym} bir fon; “Fon” seçin.`; return; }
+    const tfr = !x && k === 'fon' && typeof tf !== 'undefined' && tf && tf.by && tf.by.get(sym);
+    if (!x && !tfr) { $('#fMsg').textContent = k === 'fon' ? `${sym} borsada işlem gören fonlarda yok. TEFAS fonuysa güncel fiyatı elle girin (TEFAS’taki son fiyat).` : `${sym} Borsa İstanbul listesinde bulunamadı.`; return; }
+    if (x && (x.t === 'E') !== (k === 'fon')) { $('#fMsg').textContent = k === 'fon' ? `${sym} bir fon değil; “BIST hissesi” seçin.` : `${sym} bir fon; “Fon” seçin.`; return; }
   }
   const fxIn = parseFloat($('#fFx').value), dIn = $('#fDate').value;
   const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null, fx: fxIn > 0 ? fxIn : (usdtry || null), dt: /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : null };
@@ -3542,7 +3550,7 @@ function pfxRender() {
   const box = $('#pfx'); if (!box) return;
   box.hidden = !pf.length; if (!pf.length) return;
   const cl = {}; let tot = 0;
-  for (const h of pf) { const p = priceOf(h), v = pfxTL(h, p); if (v == null) continue; const c = pfxChg(h); const k = h.kind; cl[k] = cl[k] || { v: 0, d: 0 }; cl[k].v += v; tot += v; if (c != null) cl[k].d += v - v / (1 + c / 100); }
+  for (const h of pf) { const p0 = priceOf(h), p = p0 != null ? p0 : h.cost, v = pfxTL(h, p); if (v == null) continue; const c = pfxChg(h); const k = h.kind; cl[k] = cl[k] || { v: 0, d: 0 }; cl[k].v += v; tot += v; if (c != null) cl[k].d += v - v / (1 + c / 100); }
   const ks = Object.keys(cl).sort((a, b) => cl[b].v - cl[a].v);
   $('#pfxTot').innerHTML = `Toplam: <b>${pfxTLf(tot)}</b>`;
   $('#pfxBar').innerHTML = ks.map(k => `<i style="flex:${cl[k].v};background:${PFX_CL[k][1]}"></i>`).join('');
@@ -4189,7 +4197,7 @@ function mvRows(items, kind, fund) {
 }
 function mvTable(up, list, kind, fund) {
   return `<div class="mv2-col ${up ? 'up' : 'down'}"><h4><span class="mv2-ic">${up ? '↗' : '↘'}</span>${up ? 'Kazananlar' : 'Kaybedenler'}</h4>
-    <table class="mv2-t"><thead><tr><th></th><th>Sembol</th><th class="${fund ? '' : 'num'}">${fund ? 'Kurucu' : 'Fiyat'}</th><th class="num">Değişim</th></tr></thead>
+    <table class="mv2-t"><thead><tr><th></th><th>Sembol</th><th class="${fund ? 'mv2-k' : 'num'}">${fund ? 'Kurucu' : 'Fiyat'}</th><th class="num">Değişim</th></tr></thead>
     <tbody>${mvRows(list, kind, fund)}</tbody></table></div>`;
 }
 const FLAG_IMG = new Set('AE AI AL AR AU BB BR CA CH CN CZ DE DM EC EG ES EU FR GB GT HK HT HU IL IN IO JP KR MF MX OM PL PS QA RU SA SD TL TR TW US ZA'.split(' ')); // img/flags (flag-icons, MIT)

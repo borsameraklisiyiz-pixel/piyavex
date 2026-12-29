@@ -294,7 +294,7 @@ def tv_us(out, now):
     cols = list(dict.fromkeys(cols))
     rows = tv_scan('america', {'columns': cols, 'range': [0, 20000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
                                'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']},
-                                          {'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX']},
+                                          {'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX', 'CBOE']},
                                           {'left': 'is_primary', 'operation': 'equal', 'right': True}]})
     q, pf, av, fund = tv_table(rows, us_kind)
     print('TradingView ABD:', len(rows), 'satır,', len(q), 'fiyat,', len(fund['h']['a']), 'hisse göstergesi', file=sys.stderr)
@@ -904,7 +904,7 @@ def ext_scan(out, now):
     for mk, market in (('us', 'america'), ('bist', 'turkey')):
         flt = [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']}]
         if mk == 'us':
-            flt.append({'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX']})
+            flt.append({'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX', 'CBOE']})
         vals, got = {}, {}
         for i in range(0, len(cat), 50):
             part = cat[i:i + 50]
