@@ -6477,14 +6477,14 @@ async function lwDraw(box) {
   if (mode === 'mum' || mode === 'ha') main = add(LWC.CandlestickSeries, Object.assign({ upColor: C.up, downColor: C.dn, borderVisible: false, wickUpColor: C.up, wickDownColor: C.dn }, last));
   else if (mode === 'bos') main = add(LWC.CandlestickSeries, Object.assign({ upColor: 'rgba(0,0,0,0)', downColor: C.dn, borderVisible: true, borderUpColor: C.up, borderDownColor: C.dn, wickUpColor: C.up, wickDownColor: C.dn }, last));
   else if (mode === 'cubuk') main = add(LWC.BarSeries, Object.assign({ upColor: C.up, downColor: C.dn, thinBars: false }, last));
-  if (main) main.setData(ohlcD);
+  if (main) { main.setData(ohlcD); main._d = ohlcD; main._o = 1; }
   else {
     const col = pct ? BC_COL[0] : '#2962ff';
     if (mode === 'alan') main = add(LWC.AreaSeries, Object.assign({ lineColor: col, topColor: lwA(col, 0.28), bottomColor: lwA(col, 0.02), lineWidth: 2 }, last));
     else if (mode === 'base') main = add(LWC.BaselineSeries, Object.assign({ baseValue: { type: 'price', price: bars[0].close }, topLineColor: C.up, topFillColor1: lwA(C.up, 0.28), topFillColor2: lwA(C.up, 0.04), bottomLineColor: C.dn, bottomFillColor1: lwA(C.dn, 0.04), bottomFillColor2: lwA(C.dn, 0.28), lineWidth: 2 }, last));
     else if (mode === 'sutun') main = add(LWC.HistogramSeries, Object.assign({ color: col }, last));
     else main = add(LWC.LineSeries, Object.assign({ color: pct ? BC_COL[0] : col, lineWidth: 2, lineType: mode === 'adim' ? 1 : 0, pointMarkersVisible: mode === 'isaret', pointMarkersRadius: 2.5 }, last));
-    main.setData(mode === 'sutun' ? bars.map((x, i) => ({ time: x.time, value: x.close, color: i && x.close < bars[i - 1].close ? C.dn : C.up })) : lineD);
+    main._d = mode === 'sutun' ? bars.map((x, i) => ({ time: x.time, value: x.close, color: i && x.close < bars[i - 1].close ? C.dn : C.up })) : lineD; main.setData(main._d);
   }
   // hacim (fiyat panelinin alt kısmında)
   const hasV = !pct && bars.some(x => x.vol > 0);
@@ -7084,7 +7084,23 @@ function lwIntro(box, i0) {
   cancelAnimationFrame(L.prRaf);
   if (red) show(to);
   else { const t0 = performance.now(), D = 650; const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) L.prRaf = requestAnimationFrame(step); }; L.prRaf = requestAnimationFrame(step); }
-  if (!red) { const c = L.plot; c.classList.remove('lw-wipe'); void c.offsetWidth; c.classList.add('lw-wipe'); }
+  // hareketli mumlar: görünen mumlar soldan sağa sırayla, ortasından büyüyerek gelir
+  const M = L.main, D = M && M._d; cancelAnimationFrame(L.cRaf);
+  if (red || !D || D.length !== n) return;
+  const a0 = Math.max(0, Math.min(i0, n - 1)), cnt = n - a0, T0 = performance.now(), DUR = Math.min(1100, 500 + cnt * 4);
+  const frame = t => {
+    if (L.main !== M) return;
+    const k = Math.min(1, (t - T0) / DUR), out = D.slice(0, a0);
+    for (let j = a0; j < n; j++) {
+      const q = Math.max(0, Math.min(1, k * 1.5 - (j - a0) / cnt * 0.5 * 1.0)), e = 1 - Math.pow(1 - q, 3), x = D[j];
+      if (q <= 0) { out.push({ time: x.time }); continue; }
+      if (M._o) { const m = (x.open + x.close) / 2, f = v => m + (v - m) * e; out.push({ time: x.time, open: f(x.open), high: f(x.high), low: f(x.low), close: f(x.close) }); }
+      else out.push(x);
+    }
+    try { M.setData(out); } catch (_) { return; }
+    if (k < 1) L.cRaf = requestAnimationFrame(frame); else M.setData(D);
+  };
+  L.cRaf = requestAnimationFrame(frame);
 }
 function lwLegend(box, p) {
   const st = box._bc, L = box._lw, leg = box && $('.lw-leg', box); if (!st || !L || !leg || !L.bars) return;

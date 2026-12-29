@@ -3594,7 +3594,7 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 @media (prefers-reduced-motion:reduce){:where(.mv-card,.tp-c,.th-card,.ct-card,.hub-c,.nw-it,.hp,.pfd-cls li,.pfd-kpi>div,#pfLegend li){transition:none;transform:none!important}}
 /* grafik: dönem değişince açılış efekti ve sayan dönem getirisi */
 .lw-plot{position:relative}
-.lw-plot.lw-wipe canvas{animation:lwWipe .6s cubic-bezier(.2,.7,.2,1)}
+
 @keyframes lwWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .lw-pr{position:absolute;top:8px;right:72px;z-index:4;pointer-events:none;display:flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(22,163,74,.12);color:#16a34a;font-variant-numeric:tabular-nums;border:1px solid rgba(22,163,74,.3);backdrop-filter:blur(4px)}
 .lw-pr.dn{background:rgba(220,38,38,.1);color:#dc2626;border-color:rgba(220,38,38,.3)}
