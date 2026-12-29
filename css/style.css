@@ -3567,3 +3567,18 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .pfd-keys{font-size:11px;color:#6b7891;margin:4px 0 0}
 .pfd-tip{top:4px}.pfd-hl.l span{left:-4px;transform:none}.pfd-hl.r span{left:auto;right:-4px;transform:none}
 .pf-lsym{display:flex;flex-direction:column;line-height:1.2;min-width:0}.pf-lsym small{font-size:12px;font-weight:500;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* SVG halka grafik */
+.pp{position:absolute;inset:0;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}
+.pp-l{fill:#fff;font:800 15px "Plus Jakarta Sans",Inter,sans-serif;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px}
+.pfd-donut{box-shadow:none!important;background:none!important;border-radius:0}
+.pfd-donut>.pfd-hole{position:absolute;left:50%;top:calc(50% * 200 / 210);transform:translate(-50%,-50%);inset:auto;width:44%;aspect-ratio:1;background:none;box-shadow:none;z-index:1;gap:1px}
+.pfd-hole b{font-size:15px;line-height:1.1}
+.pf-donut{background:none!important;box-shadow:none!important;border-radius:0}
+.pf-donut>span{z-index:1;background:none!important;box-shadow:none!important;transform:translate(-50%,-50%);width:50%;aspect-ratio:1;color:#fff!important}
+
+.pp{position:static;display:block}
+.pfd-donut,.pf-donut{height:auto!important}
+.pfd-donut>.pfd-hole{inset:auto;left:50%;transform:translate(-50%,-50%);position:absolute}
+.pf-donut>span{right:auto!important;bottom:auto!important;left:50%!important;top:47.49%!important;transform:translate(-50%,-50%);position:absolute}
+.pp-l{stroke-width:2px;stroke:rgba(0,0,0,.25)}

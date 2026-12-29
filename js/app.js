@@ -1583,6 +1583,28 @@ const pfTwo = (h, p) => {
 };
 const tlS = v => (v >= 0 ? '+' : '−') + '₺' + F[2].format(Math.abs(v)), usS = v => (v >= 0 ? '+' : '−') + '$' + F[2].format(Math.abs(v));
 const twoCell = (pl, c, f, lab) => pl == null || !c ? '<td class="num" data-l="' + lab + '">—</td>' : `<td class="num ${pl >= 0 ? 'up-t' : 'down-t'}" data-l="${lab}"><span>${esc(f(pl))}<br><small>${esc(fmtPct(pl / c * 100))}</small></span></td>`;
+// pürüzsüz SVG halka grafik: dilimler gerçek yay, aralar ince çizgi, alt tarafta derinlik ve ışık
+let pfPieN = 0;
+function pfPieSvg(items, opt = {}) {
+  const T = items.reduce((a, x) => a + x.v, 0); if (!(T > 0)) return '';
+  const id = 'pp' + (++pfPieN), R = 96, r = opt.r || 50, cx = 100, cy = 100, D = opt.depth == null ? 9 : opt.depth;
+  const pt = (a, rad, oy = 0) => [cx + rad * Math.sin(a), cy + oy - rad * Math.cos(a)];
+  const arc = (a0, a1, oy = 0) => {
+    if (a1 - a0 >= 2 * Math.PI - 1e-6) { const m = a0 + Math.PI; return arc(a0, m, oy) + arc(m, a1, oy); }
+    const L = a1 - a0 > Math.PI ? 1 : 0, [x0, y0] = pt(a0, R, oy), [x1, y1] = pt(a1, R, oy), [x2, y2] = pt(a1, r, oy), [x3, y3] = pt(a0, r, oy);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${L} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r} ${r} 0 ${L} 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`;
+  };
+  const dark = c => { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * 0.55); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  let a = 0; const S = items.map((x, i) => { const a0 = a; a += x.v / T * 2 * Math.PI; return { ...x, a0, a1: a, i }; });
+  const sep = S.length > 1 ? (opt.sep || '#0b0f17') : 'none';
+  const defs = S.map(x => `<linearGradient id="${id}g${x.i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${x.c}" stop-opacity="1"/><stop offset=".55" stop-color="${x.c}"/><stop offset="1" stop-color="${dark(x.c)}"/></linearGradient>`).join('');
+  const side = D ? S.map(x => `<path d="${arc(x.a0, x.a1, D)}" fill="${dark(x.c)}" stroke="${sep}" stroke-width="1.5" stroke-linejoin="round"/>`).join('') : '';
+  const top = S.map(x => `<path d="${arc(x.a0, x.a1)}" fill="url(#${id}g${x.i})" stroke="${sep}" stroke-width="1.8" stroke-linejoin="round"><title>${esc(x.t || '')} %${F[1].format(x.v / T * 100)}</title></path>`).join('');
+  const lab = opt.labels === false ? '' : S.map(x => { const p = x.v / T * 100; if (p < (opt.minLab || 5)) return ''; const [lx, ly] = pt((x.a0 + x.a1) / 2, (R + r) / 2); return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central" class="pp-l">%${F[0].format(p)}</text>`; }).join('');
+  return `<svg class="pp" viewBox="-4 -4 208 ${212 + D}" role="img" aria-label="Dağılım"><defs>${defs}<radialGradient id="${id}h" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs>`
+    + (D ? `<ellipse cx="100" cy="${200 + D}" rx="92" ry="12" fill="url(#${id}s)"/>` : '')
+    + side + top + `<circle cx="100" cy="100" r="${R}" fill="url(#${id}h)" pointer-events="none"/><circle cx="100" cy="100" r="${r - 1}" fill="${opt.hole || '#0b0f17'}" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>` + lab + `</svg>`;
+}
 let pfVals = new Map();
 function renderPortfolio() {
   let tv = 0, tc = 0, sT = { c: 0, v: 0 }, sU = { c: 0, v: 0 }, noFx = 0;
@@ -1614,7 +1636,7 @@ function renderPortfolio() {
   $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
   { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, #11151d ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
-    const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = parts.length ? `conic-gradient(${st})` : ''; dn.innerHTML = `<span><b>${parts.length}</b><small>varlık</small></span>`; } }
+    const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = 'none'; dn.innerHTML = pfPieSvg(parts.map((r, i) => ({ v: r.val, c: col(i), t: r.h.sym })), { r: 54, depth: 7, sep: '#11151d', hole: '#11151d', minLab: 7 }) + `<span style="top:${(104 / 219 * 100).toFixed(2)}%"><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
   $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span class="pf-lsym">${esc(r.h.sym)}<small>${r.h.kind === 'cash' ? (r.h.sym === 'TL' ? '₺' : '$') + F[0].format(r.h.qty) : F[r.h.qty % 1 ? 2 : 0].format(r.h.qty) + ' ' + (r.h.kind === 'bist' ? 'lot' : 'adet')}${r.h.kind !== 'cash' ? (() => { const fm = v => esc(isTry(r.h) ? '₺' + F[v < 10 ? 4 : 2].format(v).replace(/(\,\d\d)00$/, '$1') : '$' + F[2].format(v)), p0 = priceOf(r.h); return (r.h.cost > 0 ? ' · Maliyet ' + fm(r.h.cost) : '') + (p0 != null ? ' · Güncel ' + fm(p0) : ''); })() : ''}</small></span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
@@ -3818,8 +3840,8 @@ function pfdRender(tv, sT, sU) {
   const st = ks.map(k => { const a0 = acc; acc += cl[k] / tot * 100; return `${PFD_CL[k][2]} ${a0.toFixed(2)}% ${(acc - gap).toFixed(2)}%, #0b0f17 ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
   acc = 0;
   const lab = ks.map(k => { const p = cl[k] / tot * 100, mid = (acc + p / 2) / 100 * 2 * Math.PI; acc += p; if (p < 6) return ''; const x = 50 + Math.sin(mid) * 39, y = 50 - Math.cos(mid) * 39; return `<span style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">%${F[0].format(p)}</span>`; }).join('');
-  vpQ1('#pfdDonut').style.background = ks.length ? `conic-gradient(${st})` : '#1a2030';
-  vpQ1('#pfdDonut').innerHTML = `${lab}<div class="pfd-hole"><small>Portföy</small><b>dağılımı</b></div>`;
+  vpQ1('#pfdDonut').style.background = 'none';
+  vpQ1('#pfdDonut').innerHTML = pfPieSvg(ks.map(k => ({ v: cl[k], c: PFD_CL[k][2], t: PFD_CL[k][0] })), { r: 46, depth: 10 }) + `<div class="pfd-hole" style="top:${(104 / 222 * 100).toFixed(2)}%"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 20V14M9 20V10M14 20V12M19 20V6" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/><path d="M4 9l5-4 5 3 6-5" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Portföy</b><b>Dağılımı</b></div>`;
   vpQ1('#pfdCls').innerHTML = ks.map(k => { const c = PFD_CL[k]; return `<li data-k="${k}"><span class="pfd-ic" style="--c:${c[2]}">${c[3]}</span><span class="pfd-n"><b>${c[0]}</b><small>${c[1]}</small></span><b class="pfd-p">%${F[1].format(cl[k] / tot * 100)}</b><span class="pfd-r"></span><span class="pfd-sp"></span></li>`; }).join('');
   const pU = sU.c ? (sU.v / sU.c - 1) * 100 : null, cash = (cl.cashTL || 0) + (cl.cashUSD || 0);
   pfdC.pT = pT; pfdC.pU = pU; pfdC.dU = sU.v - sU.c; pfdC.cash = tot ? cash / tot * 100 : 0; pfdC.ncl = ks.length;
