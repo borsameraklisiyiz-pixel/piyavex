@@ -3566,3 +3566,4 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .pfd-hl.hi span{bottom:10px}.pfd-hl.lo span{top:10px}
 .pfd-keys{font-size:11px;color:#6b7891;margin:4px 0 0}
 .pfd-tip{top:4px}.pfd-hl.l span{left:-4px;transform:none}.pfd-hl.r span{left:auto;right:-4px;transform:none}
+.pf-lsym{display:flex;flex-direction:column;line-height:1.2;min-width:0}.pf-lsym small{font-size:12px;font-weight:500;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
