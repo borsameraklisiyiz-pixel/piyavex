@@ -3969,6 +3969,69 @@ vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.
   if (window.IntersectionObserver) new IntersectionObserver((es, o) => { if (es.some(x => x.isIntersecting)) { o.disconnect(); run(); } }, { rootMargin: '400px 0px' }).observe(box);
   else run();
 })();
+/* Yatırımcı risk profili testi: 12 soru → 5 seviye (eğitim amaçlı; yatırım tavsiyesi değildir) */
+(() => {
+  const box = document.getElementById('rpBox'); if (!box) return;
+  const Q = [
+    ['Bölüm 1: Durum ve deneyim', 'Yaşınız?', ['30’dan küçük', '30–45', '46–60', '60’tan büyük'], [4, 3, 2, 1]],
+    ['Bölüm 1: Durum ve deneyim', 'Yatırım deneyiminizi en iyi hangisi anlatır?', ['Henüz yatırım yapmadım', 'Ara sıra yaptım, yeniyim', 'Temel kavramları biliyor, düzenli yatırım yapıyorum', 'Uzun süredir bir stratejiyle yatırım yapıyorum'], [1, 2, 3, 4]],
+    ['Bölüm 1: Durum ve deneyim', 'Gelirinizin düzeni nasıl?', ['Düzensiz, belirsiz', 'Değişken ama genelde var', 'Düzenli maaş', 'Düzenli maaş ve ek gelir'], [1, 2, 3, 4]],
+    ['Bölüm 1: Durum ve deneyim', 'Acil durum için kenarda ne kadar paranız var?', ['Hiç yok', '1–2 aylık giderim kadar', '3–6 aylık giderim kadar', '6 aydan fazla'], [1, 2, 3, 4]],
+    ['Bölüm 1: Durum ve deneyim', 'Yatıracağınız para, toplam birikiminizin ne kadarı?', ['%75’ten fazlası', '%50–75', '%25–50', '%25’ten azı'], [1, 2, 3, 4]],
+    ['Bölüm 2: Hedef ve vade', 'Bu paraya ne zaman ihtiyacınız olabilir?', ['1 yıl içinde', '1–3 yıl', '3–7 yıl', '7 yıldan sonra'], [1, 2, 3, 4]],
+    ['Bölüm 2: Hedef ve vade', 'Ana hedefiniz hangisi?', ['Paramın değerini korumak', 'Enflasyonu biraz geçmek', 'Düzenli ve dengeli büyüme', 'En yüksek büyüme, dalgalanma olsa da'], [1, 2, 3, 4]],
+    ['Bölüm 2: Hedef ve vade', 'Yatırımdan düzenli gelir (faiz, kira, temettü) bekliyor musunuz?', ['Evet, buna ihtiyacım var', 'Biraz olsa iyi olur', 'Şart değil', 'Hayır, tamamen büyümeye odaklıyım'], [1, 2, 3, 4]],
+    ['Bölüm 3: Riske tutum', 'Yatırımınız 3 ayda %20 düştü. Ne yaparsınız?', ['Hepsini satarım', 'Bir kısmını satarım', 'Bekler, bir şey yapmam', 'Fırsat görür, ekleme yaparım'], [1, 2, 3, 4]],
+    ['Bölüm 3: Riske tutum', 'Bir yıl için hangi portföyü seçerdiniz?', ['En kötü −%2, en iyi +%8', 'En kötü −%8, en iyi +%18', 'En kötü −%18, en iyi +%32', 'En kötü −%35, en iyi +%60'], [1, 2, 3, 4]],
+    ['Bölüm 3: Riske tutum', 'Paranızın değeri dalgalanırken ne hissedersiniz?', ['Çok rahatsız olurum, uykum kaçar', 'Tedirgin olurum', 'Normal karşılarım', 'Umursamam, uzun vadeye bakarım'], [1, 2, 3, 4]],
+    ['Bölüm 3: Riske tutum', 'Hangi ürünleri tanıyor ve kullanıyorsunuz?', ['Yalnızca mevduat', 'Mevduat ve altın, döviz', 'Fonlar ve hisse senetleri', 'Hisse, yabancı borsa, vadeli işlemler / kaldıraç'], [1, 2, 3, 4]]
+  ];
+  const P = [
+    { n: 'Korumacı', r: '1–2', c: '#0ea5e9', d: 'Önceliğiniz anaparayı korumak. Kısa vadede paranıza ihtiyaç olabilir ve dalgalanmadan rahatsız oluyorsunuz.', a: [['Para piyasası / mevduat', 60], ['Kısa vadeli borçlanma araçları', 25], ['Altın', 10], ['Hisse', 5]], f: 'Para piyasası fonları, kısa vadeli borçlanma araçları fonları, katılım hesabı. BES’te: para piyasası ve standart fonlar.' },
+    { n: 'Temkinli', r: '2–3', c: '#10b981', d: 'Düşük riskle enflasyonu biraz geçmek istiyorsunuz. Küçük dalgalanmaları kabul edebilirsiniz.', a: [['Borçlanma araçları', 40], ['Para piyasası', 25], ['Altın', 15], ['Hisse', 20]], f: 'Borçlanma araçları ve kira sertifikası fonları, altın fonları, az miktarda karma fon.' },
+    { n: 'Dengeli', r: '3–4', c: '#eab308', d: 'Büyüme ile güvenlik arasında denge arıyorsunuz. Orta vadeli düşüşlere dayanabilirsiniz.', a: [['Hisse (yurt içi + yurt dışı)', 40], ['Borçlanma araçları', 30], ['Altın', 15], ['Para piyasası', 15]], f: 'Karma ve değişken fonlar, endeks fonları/ETF’ler, altın fonu, borçlanma araçları fonu.' },
+    { n: 'Büyüme odaklı', r: '4–5', c: '#f97316', d: 'Uzun vadeli büyüme için dalgalanmayı kabul ediyorsunuz. Düşüşte panik satışı yapmazsınız.', a: [['Hisse (yurt içi + yurt dışı)', 60], ['Altın / emtia', 15], ['Borçlanma araçları', 15], ['Para piyasası', 10]], f: 'Hisse senedi yoğun fonlar, yabancı hisse fon sepetleri, ETF’ler, altın. BES’te: hisse ve büyüme fonları.' },
+    { n: 'Agresif', r: '6–7', c: '#ef4444', d: 'En yüksek getiri için büyük dalgalanmayı ve geçici kayıpları kabul ediyorsunuz. Uzun vadeniz ve deneyiminiz var.', a: [['Hisse (yurt içi + yurt dışı)', 75], ['Altın / emtia', 10], ['Kripto ve yüksek riskli', 5], ['Para piyasası', 10]], f: 'Hisse senedi ve sektör fonları, yabancı borsalar, ETF’ler; çok küçük oranla yüksek riskli varlıklar.' }
+  ];
+  let i = 0, ans = [];
+  const prof = sc => P[sc <= 20 ? 0 : sc <= 26 ? 1 : sc <= 33 ? 2 : sc <= 40 ? 3 : 4];
+  const showQ = () => {
+    const [sec, q, o] = Q[i], pct = Math.round(i / Q.length * 100);
+    box.innerHTML = `<div class="rp-top"><b>🎯 Risk profili testi</b><button type="button" class="rp-x" data-rp="x" aria-label="Kapat">✕</button></div>
+      <div class="rp-pr"><span>Soru ${i + 1} / ${Q.length}</span><span>%${pct} tamamlandı</span></div><div class="rp-bar"><i style="width:${pct}%"></i></div>
+      <div class="rp-sec">${esc(sec)}</div><h4 class="rp-q">${i + 1}) ${esc(q)}</h4>
+      <div class="rp-os" role="radiogroup" aria-label="${esc(q)}">${o.map((t, k) => `<button type="button" class="rp-o${ans[i] === k ? ' on' : ''}" data-k="${k}" role="radio" aria-checked="${ans[i] === k}"><span>${'abcd'[k]})</span>${esc(t)}</button>`).join('')}</div>
+      ${i ? '<button type="button" class="rp-back" data-rp="b">‹ Önceki</button>' : ''}`;
+    const f = box.querySelector('.rp-o.on') || box.querySelector('.rp-o'); if (f && i) f.focus({ preventScroll: true });
+  };
+  const showR = (sc, keep) => {
+    const p = prof(sc), idx = P.indexOf(p);
+    if (!keep) try { localStorage.setItem('pvx.rp', JSON.stringify({ sc, t: Date.now() })); } catch (_) {}
+    box.innerHTML = `<div class="rp-top"><b>🎯 Sonucunuz</b><button type="button" class="rp-x" data-rp="x" aria-label="Kapat">✕</button></div>
+      <div class="rp-res" style="--rc:${p.c}"><div class="rp-lv">${P.map((x, k) => `<i class="${k === idx ? 'on' : ''}" style="background:${x.c}" title="${esc(x.n)}"></i>`).join('')}</div>
+      <h4>${esc(p.n)} yatırımcı <small>Puan ${sc} / 48 · uygun fon risk değeri ${p.r} (1–7)</small></h4><p>${esc(p.d)}</p>
+      <h5>Örnek varlık dağılımı</h5><div class="rp-al">${p.a.map(([n, v]) => `<div><span>${esc(n)}</span><b>%${v}</b><em><i style="width:${v}%"></i></em></div>`).join('')}</div>
+      <h5>Bakabileceğiniz ürünler</h5><p>${esc(p.f)}</p>
+      <div class="rp-act"><a class="btn" href="#tum-fonlar" data-to="fon">Fonlara göz at</a><button type="button" class="btn rp-g" data-rp="r">Testi yeniden çöz</button></div>
+      <p class="rp-n">Bu test eğitim amaçlıdır ve yatırım tavsiyesi değildir. Bankalar ve aracı kurumlar yatırım yapmadan önce kendi “uygunluk testi”ni yapar. Örnek dağılım genel bir çerçevedir; durumunuz değiştikçe testi yeniden çözün.</p></div>`;
+  };
+  const intro = () => {
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('pvx.rp') || 'null'); } catch (_) {}
+    if (saved && saved.sc) { showR(saved.sc, true); return; }
+    box.innerHTML = `<div class="rp-hd"><span class="rp-ic" aria-hidden="true">🎯</span><div><h3>Yatırımcı risk profili testi</h3><p>12 kısa soru, yaklaşık 2 dakika. Cevaplarınıza göre risk seviyeniz ve size uygun fon / varlık türleri çıkar. Cevaplar yalnızca bu cihazda saklanır.</p></div></div><button type="button" class="btn rp-go" data-rp="s">Teste başla</button>`;
+  };
+  box.addEventListener('click', e => {
+    const o = e.target.closest('.rp-o');
+    if (o) { ans[i] = +o.dataset.k; o.classList.add('on'); setTimeout(() => { if (i < Q.length - 1) { i++; showQ(); } else showR(ans.reduce((s2, k, j) => s2 + Q[j][3][k], 0)); }, 220); return; }
+    const b = e.target.closest('[data-rp], #rpStart'); if (!b) return;
+    const k = b.id === 'rpStart' ? 's' : b.dataset.rp;
+    if (k === 's' || k === 'r') { i = 0; ans = []; showQ(); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (k === 'b') { i = Math.max(0, i - 1); showQ(); }
+    else if (k === 'x') intro();
+  });
+  box.addEventListener('keydown', e => { if (/^[1-4a-d]$/i.test(e.key) && box.querySelector('.rp-o')) { const n = isNaN(+e.key) ? 'abcd'.indexOf(e.key.toLowerCase()) : +e.key - 1; const o = box.querySelectorAll('.rp-o')[n]; if (o) o.click(); } });
+  intro();
+})();
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -8643,6 +8706,7 @@ const HUB = [
   ['portfoy', '💼', 'Portföyüm', 'Kendi portföyünüzü kurun, kâr / zararı izleyin'],
   ['sektorler', '🧭', 'Sektörler ve rotasyon', 'Hangi sektör lider, hangisi toparlanıyor: ABD ve Borsa İstanbul'],
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
+  ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
   ['yesil', '🟢', 'Yeşil ışık algoritması', '8 teknik koşulun hepsi yeşil olan hisseler'],
   ['detay', '🔬', 'Detaylı hisse analizi', 'Kod yazın: destek bölgesi, her gelişte ne oldu, RSI ve MACD'],
