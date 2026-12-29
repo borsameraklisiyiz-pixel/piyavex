@@ -2452,7 +2452,7 @@ async function loadLive() {
 setTimeout(() => { const hq = (new URLSearchParams(location.search).get('h') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (hq) loadBist().then(() => setTimeout(() => openBist(hq), 300)).catch(() => {}); }, 0); // doğrudan hisse linki: ?h=KCHOL
 async function loadBist() {
   const j = await liveGet('bist.json', 6e4);
-  if (j?.q) { mkt.bist = j; mkBRows(); document.dispatchEvent(new Event('pvx:bist')); }
+  if (j?.q) { mkt.bist = j; bistAllApply(); mkBRows(); document.dispatchEvent(new Event('pvx:bist')); }
   return j;
 }
 const PER_TR = { G: 'Günlük', '1H': 'Haftalık', '1A': '1 ay', '3A': '3 ay', '5A': '5 ay', '6A': '6 ay', YB: 'Yılbaşından', '1Y': '1 yıl', '5Y': '5 yıl' };
@@ -2498,6 +2498,28 @@ function mkRows() {
   });
 }
 const BIST_IDX_ORD = ['XU100', 'XU030', 'XU050', 'XUTUM', 'XBANK', 'XUSIN', 'XUMAL', 'XUTEK', 'XUHIZ', 'XHOLD', 'XKTUM', 'XK100', 'XSIST'];
+/* bist.json gecikirse (GitHub zamanlanmış işi atlarsa) tüm BIST hisse ve endekslerini canlı (15 dk gecikmeli) fiyatla güncelle */
+const bistAll = {}; let bistAllT = 0;
+function bistAllApply() {
+  const q = mkt.bist && mkt.bist.q; if (!q) return 0; let n = 0;
+  for (const k in bistAll) { const v = q[k], w = bistAll[k]; if (v && (v[0] !== w[0] || v[1] !== w[1])) { v[0] = w[0]; v[1] = w[1]; n++; } }
+  return n;
+}
+function bistAllPull() {
+  if (document.hidden || !mkt.bist || Date.now() - bistAllT < 55000) return;
+  const age = Date.now() - Date.parse(mkt.bist.t || 0); if (!(age > 4 * 60000)) return;
+  bistAllT = Date.now();
+  const U = 'https://scanner.tradingview.com/turkey/scan', get = q => fetch(U, { method: 'POST', body: JSON.stringify(q) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const ix = Object.keys(mkt.bist.q).filter(k => mkt.bist.n && mkt.bist.n[k] && mkt.bist.n[k][3] === 'X').concat(BIST_IDX_ORD);
+  Promise.all([get({ markets: ['turkey'], columns: ['name', 'close', 'change'], range: [0, 1500] }), get({ symbols: { tickers: [...new Set(ix)].map(k => 'BIST:' + k) }, columns: ['name', 'close', 'change'] })])
+    .then(([j1, j2]) => {
+      const D = [].concat((j1 && j1.data) || [], (j2 && j2.data) || []); if (!D.length) return;
+      for (const r of D) { const [ex, k] = r.s.split(':'), d = r.d; if (ex === 'BIST' && d && d[1] > 0 && d[2] != null) bistAll[k] = [d[1], Math.round(d[2] * 100) / 100]; }
+      if (bistAllApply()) { mkBRows(); document.dispatchEvent(new Event('pvx:bist')); }
+    }).catch(() => {});
+}
+setInterval(bistAllPull, 60000); setTimeout(bistAllPull, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(bistAllPull, 500); });
 function mkBRows() {
   const b = mkt.bist; if (!b) return;
   const fe = mkt.bfund?.e;
@@ -6539,7 +6561,8 @@ async function lwDraw(box) {
     let i0 = bars.findIndex(b => b.time >= from); if (i0 < 0) i0 = 0;
     // az mum varsa çok geniş görünmesin: en az 20 (fonda 24) mumluk alan
     ts.setVisibleLogicalRange({ from: Math.min(i0 - 0.5, n - (bars.fund ? 24 : 20)), to: n - 1 + 3 });
-  } else ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 });
+    lwIntro(box, i0);
+  } else { ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 }); lwIntro(box, Math.max(0, n - (intra ? 140 : 160))); }
   const src = bars.fund ? 'Aylık mumlar: gövde, önceki ay sonu ile ay sonu pay fiyatı arasıdır (KAP aylık portföy raporları). Ay içi en yüksek / en düşük fiyat yayımlanmadığı için fitil yoktur; günlük fiyat yalnızca TEFAS’ta.' : intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
   $('.lw-src', box).textContent = src;
   lwLegend(box, null); lwdLater(box);
@@ -7047,6 +7070,22 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; $$('.lw').forEach(w => { const D = w.parentElement && w.parentElement._dw; if (D && (D.tool !== 'cur' || D.draft)) D.setTool('cur'); }); });
 // sol üstteki bilgi satırı: imlecin üstündeki mumun açılış / yüksek / düşük / kapanış değeri
+/* dönem değişince: grafik soldan sağa açılır, dönem getirisi sayarak gelir */
+function lwIntro(box, i0) {
+  const L = box._lw; if (!L || !L.plot || !L.bars) return;
+  const bars = L.bars, n = bars.length, a = bars[Math.max(0, Math.min(i0, n - 1))], b = bars[n - 1];
+  const base = i0 > 0 ? bars[i0 - 1].close : a.open || a.close, to = base ? (b.close / base - 1) * 100 : 0;
+  let el = L.plot.querySelector('.lw-pr'); if (!el) { el = document.createElement('div'); el.className = 'lw-pr'; el.setAttribute('aria-live', 'polite'); L.plot.appendChild(el); }
+  const from = L.prV == null ? 0 : L.prV; L.prV = to;
+  const st = box._bc, rl = st && st.rng && LW_RNG.find(x => x[0] === st.rng);
+  el.title = 'Seçili dönemdeki değişim';
+  const red = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = v => { el.innerHTML = `${rl ? `<small>${esc(rl[1])}</small>` : ''}<b>${fmtPct(v)}</b>`; el.classList.toggle('dn', v < 0); };
+  cancelAnimationFrame(L.prRaf);
+  if (red) show(to);
+  else { const t0 = performance.now(), D = 650; const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) L.prRaf = requestAnimationFrame(step); }; L.prRaf = requestAnimationFrame(step); }
+  if (!red) { const c = L.plot; c.classList.remove('lw-wipe'); void c.offsetWidth; c.classList.add('lw-wipe'); }
+}
 function lwLegend(box, p) {
   const st = box._bc, L = box._lw, leg = box && $('.lw-leg', box); if (!st || !L || !leg || !L.bars) return;
   const bars = L.bars, n = bars.length;
