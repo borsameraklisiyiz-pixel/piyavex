@@ -7084,7 +7084,7 @@ function lwIntro(box, i0) {
   cancelAnimationFrame(L.prRaf);
   if (red) show(to);
   else { const t0 = performance.now(), D = 650; const step = t => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); show(from + (to - from) * e); if (k < 1) L.prRaf = requestAnimationFrame(step); }; L.prRaf = requestAnimationFrame(step); }
-  // hareketli mumlar: görünen mumlar soldan sağa sırayla, ortasından büyüyerek gelir
+  // hareketli mumlar: görünen mumlar soldan sağa sırayla, kendi yönüne doğru uzayarak gelir
   const M = L.main, D = M && M._d; cancelAnimationFrame(L.cRaf);
   if (red || !D || D.length !== n) return;
   const a0 = Math.max(0, Math.min(i0, n - 1)), cnt = n - a0, T0 = performance.now(), DUR = Math.min(1100, 500 + cnt * 4);
@@ -7094,7 +7094,7 @@ function lwIntro(box, i0) {
     for (let j = a0; j < n; j++) {
       const q = Math.max(0, Math.min(1, k * 1.5 - (j - a0) / cnt * 0.5 * 1.0)), e = 1 - Math.pow(1 - q, 3), x = D[j];
       if (q <= 0) { out.push({ time: x.time }); continue; }
-      if (M._o) { const m = (x.open + x.close) / 2, f = v => m + (v - m) * e; out.push({ time: x.time, open: f(x.open), high: f(x.high), low: f(x.low), close: f(x.close) }); }
+      if (M._o) { const m = x.open, f = v => m + (v - m) * e; /* yükselen mum açılıştan yukarı, düşen mum aşağı uzar */ out.push({ time: x.time, open: f(x.open), high: f(x.high), low: f(x.low), close: f(x.close) }); }
       else out.push(x);
     }
     try { M.setData(out); } catch (_) { return; }
