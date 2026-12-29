@@ -3876,7 +3876,7 @@ function pfdHide() { const box = vpQ1('#pfdCh'); if (!box) return; box.querySele
     box.addEventListener('blur', pfdHide);
     box.addEventListener('focus', () => pfdH && pfdShow(pfdH.i));
     box.addEventListener('click', e => { const b = e.target.closest('.pfd-hl'); if (b) { e.preventDefault(); box.focus(); pfdShow(+b.dataset.i); } });
-    box.addEventListener('keydown', e => { if (!pfdH) return; const n = pfdH.v.length, st = e.shiftKey ? 10 : 1;
+  box.addEventListener('keydown', e => { if (!pfdH) return; const n = pfdH.v.length, st = e.shiftKey ? 10 : 1;
       const k = { ArrowLeft: pfdH.i - st, ArrowRight: pfdH.i + st, ArrowDown: pfdH.i - st, ArrowUp: pfdH.i + st, Home: 0, End: n - 1, PageUp: pfdH.v.indexOf(Math.max(...pfdH.v)), PageDown: pfdH.v.indexOf(Math.min(...pfdH.v)) }[e.key];
       if (k == null) return; e.preventDefault(); pfdShow(k); });
   } }
@@ -3986,13 +3986,44 @@ vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.
     ['Bölüm 3: Riske tutum', 'Paranızın değeri dalgalanırken ne hissedersiniz?', ['Çok rahatsız olurum, uykum kaçar', 'Tedirgin olurum', 'Normal karşılarım', 'Umursamam, uzun vadeye bakarım'], [1, 2, 3, 4]],
     ['Bölüm 3: Riske tutum', 'Hangi ürünleri tanıyor ve kullanıyorsunuz?', ['Yalnızca mevduat', 'Mevduat ve altın, döviz', 'Fonlar ve hisse senetleri', 'Hisse, yabancı borsa, vadeli işlemler / kaldıraç'], [1, 2, 3, 4]]
   ];
+  const B = {
+    pp: ['Para piyasası', r => r[3] === 'Para Piyasası'],
+    kvb: ['Kısa vadeli borçlanma / kira sertifikası', r => r[4] === 'Kısa Vadeli Borçlanma' || r[4] === 'Kira Sertifikası'],
+    borc: ['Borçlanma araçları', r => r[3] === 'Borçlanma Araçları' && r[4] !== 'Eurobond' || r[4] === 'Kira Sertifikası'],
+    altin: ['Altın', r => r[4] === 'Altın' || r[3] === 'Kıymetli Madenler' && r[4] !== 'Gümüş'],
+    hisse: ['Yurt içi hisse', r => r[3] === 'Hisse Senedi' && /^(Hisse Senedi|Endeks|Temettü|Katılım|İhracatçı Şirketler)$/.test(r[4]) && !/BANKA|YABANCI/.test(r[1])],
+    yab: ['Yurt dışı hisse', r => (r[4] === 'Yabancı' || r[4] === 'Teknoloji' && r[3] === 'Fon Sepeti') && !/BORÇLANMA|EUROBOND|KİRA|ALTIN/.test(r[1])],
+    tema: ['Tema / sektör', r => /^(Teknoloji|Enerji|Sağlık|Sürdürülebilirlik)$/.test(r[4]) && r[3] !== 'Fon Sepeti']
+  };
   const P = [
-    { n: 'Korumacı', r: '1–2', c: '#0ea5e9', d: 'Önceliğiniz anaparayı korumak. Kısa vadede paranıza ihtiyaç olabilir ve dalgalanmadan rahatsız oluyorsunuz.', a: [['Para piyasası / mevduat', 60], ['Kısa vadeli borçlanma araçları', 25], ['Altın', 10], ['Hisse', 5]], f: 'Para piyasası fonları, kısa vadeli borçlanma araçları fonları, katılım hesabı. BES’te: para piyasası ve standart fonlar.' },
-    { n: 'Temkinli', r: '2–3', c: '#10b981', d: 'Düşük riskle enflasyonu biraz geçmek istiyorsunuz. Küçük dalgalanmaları kabul edebilirsiniz.', a: [['Borçlanma araçları', 40], ['Para piyasası', 25], ['Altın', 15], ['Hisse', 20]], f: 'Borçlanma araçları ve kira sertifikası fonları, altın fonları, az miktarda karma fon.' },
-    { n: 'Dengeli', r: '3–4', c: '#eab308', d: 'Büyüme ile güvenlik arasında denge arıyorsunuz. Orta vadeli düşüşlere dayanabilirsiniz.', a: [['Hisse (yurt içi + yurt dışı)', 40], ['Borçlanma araçları', 30], ['Altın', 15], ['Para piyasası', 15]], f: 'Karma ve değişken fonlar, endeks fonları/ETF’ler, altın fonu, borçlanma araçları fonu.' },
-    { n: 'Büyüme odaklı', r: '4–5', c: '#f97316', d: 'Uzun vadeli büyüme için dalgalanmayı kabul ediyorsunuz. Düşüşte panik satışı yapmazsınız.', a: [['Hisse (yurt içi + yurt dışı)', 60], ['Altın / emtia', 15], ['Borçlanma araçları', 15], ['Para piyasası', 10]], f: 'Hisse senedi yoğun fonlar, yabancı hisse fon sepetleri, ETF’ler, altın. BES’te: hisse ve büyüme fonları.' },
-    { n: 'Agresif', r: '6–7', c: '#ef4444', d: 'En yüksek getiri için büyük dalgalanmayı ve geçici kayıpları kabul ediyorsunuz. Uzun vadeniz ve deneyiminiz var.', a: [['Hisse (yurt içi + yurt dışı)', 75], ['Altın / emtia', 10], ['Kripto ve yüksek riskli', 5], ['Para piyasası', 10]], f: 'Hisse senedi ve sektör fonları, yabancı borsalar, ETF’ler; çok küçük oranla yüksek riskli varlıklar.' }
+    { n: 'Korumacı', r: '1–2', c: '#0ea5e9', d: 'Önceliğiniz anaparayı korumak. Kısa vadede paranıza ihtiyaç olabilir ve dalgalanmadan rahatsız oluyorsunuz.', a: [['pp', 60], ['kvb', 25], ['altin', 10], ['hisse', 5]] },
+    { n: 'Temkinli', r: '2–3', c: '#10b981', d: 'Düşük riskle enflasyonu biraz geçmek istiyorsunuz. Küçük dalgalanmaları kabul edebilirsiniz.', a: [['borc', 40], ['pp', 25], ['altin', 15], ['hisse', 15], ['yab', 5]] },
+    { n: 'Dengeli', r: '3–4', c: '#eab308', d: 'Büyüme ile güvenlik arasında denge arıyorsunuz. Orta vadeli düşüşlere dayanabilirsiniz.', a: [['hisse', 25], ['yab', 15], ['borc', 30], ['altin', 15], ['pp', 15]] },
+    { n: 'Büyüme odaklı', r: '4–5', c: '#f97316', d: 'Uzun vadeli büyüme için dalgalanmayı kabul ediyorsunuz. Düşüşte panik satışı yapmazsınız.', a: [['hisse', 35], ['yab', 25], ['altin', 15], ['borc', 15], ['pp', 10]] },
+    { n: 'Agresif', r: '6–7', c: '#ef4444', d: 'En yüksek getiri için büyük dalgalanmayı ve geçici kayıpları kabul ediyorsunuz. Uzun vadeniz ve deneyiminiz var.', a: [['hisse', 40], ['yab', 25], ['tema', 10], ['altin', 15], ['pp', 10]] }
   ];
+  const st = { amt: 0, kat: false, p: null };
+  try { const o = JSON.parse(localStorage.getItem('pvx.rpo') || '{}'); st.amt = +o.amt || 0; st.kat = !!o.kat; } catch (_) {}
+  const sname = n => n.replace(/^.*?\bPORTFÖY\s+YÖNETİMİ\s+A\.?Ş\.?\s+/, '').replace(/\s+(YATIRIM\s+)?FONU?(\s*\(.*\))?$/, '').replace(/\s+\(.*\)$/, '');
+  const fdata = () => new Promise(res => { try { tfInit(); } catch (_) { res(false); return; } let n = 0; const t = setInterval(() => { if (tf && tf.j && tf.sum && tf.fd || ++n > 60) { clearInterval(t); res(!!(tf && tf.j && tf.sum)); } }, 250); });
+  const pick = (k, kat) => {
+    const S = tf.sum || {}, cut = new Date(Date.now() - 100 * 864e5).toISOString().slice(0, 7);
+    let L = tf.j.f.filter(r => r[6] === 'Y' && !r[5] && !/ÖZEL|\bPY\b/.test(r[1]) && B[k][1](r) && S[r[0]] && S[r[0]][0] >= cut && (S[r[0]][1] || 0) > 0);
+    if (kat) { const K = L.filter(isKat); if (K.length) L = K; } else if (k === 'borc' || k === 'kvb' || k === 'pp') { const K = L.filter(r => !isKat(r)); if (K.length) L = K; }
+    L.sort((a, b) => S[b[0]][1] - S[a[0]][1]); L = L.slice(0, 10);
+    const fe = r => { const f = fonFee(r[0]); return f == null ? 9 : f; };
+    return L.sort((a, b) => fe(a) - fe(b)).slice(0, 3);
+  };
+  const plan = () => {
+    const el = box.querySelector('.rp-plan'); if (!el || !st.p) return;
+    const p = st.p, okD = tf && tf.j && tf.sum;
+    el.innerHTML = p.a.map(([k, v]) => {
+      const F = okD ? pick(k, st.kat) : [];
+      return `<div class="rp-bk"><div class="rp-bh"><span>${esc(B[k][0])}</span><b>%${v}${st.amt ? ' · ' + esc(tlAmt(st.amt * v / 100)) : ''}</b></div><em><i style="width:${v}%"></i></em>
+        ${okD ? (F.length ? `<ul>${F.map(r => { const f = fonFee(r[0]), rk = tfRiskOf(r), A = tf.sum[r[0]][1]; return `<li><button type="button" class="rp-f" data-f="${esc(r[0])}"><b>${esc(r[0])}</b><span>${esc(sname(r[1]))}</span><small>${rk ? 'risk ' + rk + ' · ' : ''}${f != null ? 'ücret %' + F2(f) + ' · ' : ''}${esc(tlAmt(A))}</small></button></li>`; }).join('')}</ul>` : '<p class="rp-nf">Bu türde uygun fon bulunamadı.</p>') : '<p class="rp-nf">Fon listesi yükleniyor…</p>'}</div>`;
+    }).join('');
+  };
+  const F2 = v => (Math.round(v * 100) / 100).toLocaleString('tr-TR');
   let i = 0, ans = [];
   const prof = sc => P[sc <= 20 ? 0 : sc <= 26 ? 1 : sc <= 33 ? 2 : sc <= 40 ? 3 : 4];
   const showQ = () => {
@@ -4006,29 +4037,37 @@ vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.
   };
   const showR = (sc, keep) => {
     const p = prof(sc), idx = P.indexOf(p);
+    st.p = p;
     if (!keep) try { localStorage.setItem('pvx.rp', JSON.stringify({ sc, t: Date.now() })); } catch (_) {}
     box.innerHTML = `<div class="rp-top"><b>🎯 Sonucunuz</b><button type="button" class="rp-x" data-rp="x" aria-label="Kapat">✕</button></div>
       <div class="rp-res" style="--rc:${p.c}"><div class="rp-lv">${P.map((x, k) => `<i class="${k === idx ? 'on' : ''}" style="background:${x.c}" title="${esc(x.n)}"></i>`).join('')}</div>
       <h4>${esc(p.n)} yatırımcı <small>Puan ${sc} / 48 · uygun fon risk değeri ${p.r} (1–7)</small></h4><p>${esc(p.d)}</p>
-      <h5>Örnek varlık dağılımı</h5><div class="rp-al">${p.a.map(([n, v]) => `<div><span>${esc(n)}</span><b>%${v}</b><em><i style="width:${v}%"></i></em></div>`).join('')}</div>
-      <h5>Bakabileceğiniz ürünler</h5><p>${esc(p.f)}</p>
+      <h5>Örnek portföy</h5>
+      <div class="rp-opt"><label>Yatırım tutarı (₺)<input class="rp-amt" inputmode="numeric" placeholder="örn. 100.000" value="${st.amt ? st.amt.toLocaleString('tr-TR') : ''}"></label><label class="rp-chk"><input type="checkbox" class="rp-kat"${st.kat ? ' checked' : ''}> Faizsiz (katılım) fonlarla göster</label></div>
+      <div class="rp-plan"></div>
+      <p class="rp-n">Fonlar, her türde TEFAS’taki en büyük 10 fon arasından yönetim ücreti en düşük 3 fondur; büyüklük son aylık rapora göredir. Öneri değil, örnektir: fonun izahnamesine ve risk değerine bakarak kendiniz karar verin.</p>
       <div class="rp-act"><a class="btn" href="#tum-fonlar" data-to="fon">Fonlara göz at</a><button type="button" class="btn rp-g" data-rp="r">Testi yeniden çöz</button></div>
       <p class="rp-n">Bu test eğitim amaçlıdır ve yatırım tavsiyesi değildir. Bankalar ve aracı kurumlar yatırım yapmadan önce kendi “uygunluk testi”ni yapar. Örnek dağılım genel bir çerçevedir; durumunuz değiştikçe testi yeniden çözün.</p></div>`;
   };
+  const afterR = () => { plan(); const go = () => fdata().then(plan); if (box.offsetParent) go(); else { const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); go(); } }); io.observe(box); } };
   const intro = () => {
     let saved = null; try { saved = JSON.parse(localStorage.getItem('pvx.rp') || 'null'); } catch (_) {}
-    if (saved && saved.sc) { showR(saved.sc, true); return; }
+    if (saved && saved.sc) { showR(saved.sc, true); afterR(); return; }
     box.innerHTML = `<div class="rp-hd"><span class="rp-ic" aria-hidden="true">🎯</span><div><h3>Yatırımcı risk profili testi</h3><p>12 kısa soru, yaklaşık 2 dakika. Cevaplarınıza göre risk seviyeniz ve size uygun fon / varlık türleri çıkar. Cevaplar yalnızca bu cihazda saklanır.</p></div></div><button type="button" class="btn rp-go" data-rp="s">Teste başla</button>`;
   };
   box.addEventListener('click', e => {
     const o = e.target.closest('.rp-o');
-    if (o) { ans[i] = +o.dataset.k; o.classList.add('on'); setTimeout(() => { if (i < Q.length - 1) { i++; showQ(); } else showR(ans.reduce((s2, k, j) => s2 + Q[j][3][k], 0)); }, 220); return; }
+    if (o) { ans[i] = +o.dataset.k; o.classList.add('on'); setTimeout(() => { if (i < Q.length - 1) { i++; showQ(); } else { showR(ans.reduce((s2, k, j) => s2 + Q[j][3][k], 0)); afterR(); } }, 220); return; }
     const b = e.target.closest('[data-rp], #rpStart'); if (!b) return;
     const k = b.id === 'rpStart' ? 's' : b.dataset.rp;
     if (k === 's' || k === 'r') { i = 0; ans = []; showQ(); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (k === 'b') { i = Math.max(0, i - 1); showQ(); }
     else if (k === 'x') intro();
   });
+  box.addEventListener('click', e => { const f = e.target.closest('.rp-f'); if (f) openFund(f.dataset.f); });
+  const sv = () => { try { localStorage.setItem('pvx.rpo', JSON.stringify({ amt: st.amt, kat: st.kat })); } catch (_) {} };
+  box.addEventListener('input', e => { if (e.target.classList.contains('rp-amt')) { st.amt = +e.target.value.replace(/\D/g, '') || 0; sv(); plan(); } });
+  box.addEventListener('change', e => { if (e.target.classList.contains('rp-kat')) { st.kat = e.target.checked; sv(); plan(); } if (e.target.classList.contains('rp-amt')) e.target.value = st.amt ? st.amt.toLocaleString('tr-TR') : ''; });
   box.addEventListener('keydown', e => { if (/^[1-4a-d]$/i.test(e.key) && box.querySelector('.rp-o')) { const n = isNaN(+e.key) ? 'abcd'.indexOf(e.key.toLowerCase()) : +e.key - 1; const o = box.querySelectorAll('.rp-o')[n]; if (o) o.click(); } });
   intro();
 })();
