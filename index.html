@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=78819214">
+<link rel="stylesheet" href="css/style.css?v=f3f6c2a2">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1277,6 +1277,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <h2>Tüm Kripto Paralar</h2>
       <p id="cMeta">Binance’te işlem gören bütün coinler, saniyelik fiyatla.</p>
     </div>
+    <div class="c-glb" id="cGlb" hidden></div>
     <div class="panel">
       <div class="tools">
         <input id="cSearch" type="search" placeholder="Coin ara: BTC, Solana, PEPE…" autocomplete="off" aria-label="Coin ara">
@@ -1287,8 +1288,8 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="scroll">
         <table class="mk-table">
-          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r" title="Gün açılışından (TSİ 03:00) beri değişim; TradingView ile aynı hesap">Bugün</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺, USDT/TL)</th></tr></thead>
-          <tbody id="cRows"><tr><td colspan="8" class="note">Fiyatlar yükleniyor…</td></tr></tbody>
+          <thead><tr><th class="hide-m">#</th><th>Coin</th><th class="r">Fiyat ($)</th><th class="r" title="Gün açılışından (TSİ 03:00) beri değişim; TradingView ile aynı hesap">Bugün</th><th class="r" title="Grafik son 7 gün, yüzde son 30 gün">30 gün</th><th class="r hide-s">24s yüksek</th><th class="r hide-s">24s düşük</th><th class="r hide-s">Hacim ($)</th><th class="r hide-m">Fiyat (₺, USDT/TL)</th></tr></thead>
+          <tbody id="cRows"><tr><td colspan="9" class="note">Fiyatlar yükleniyor…</td></tr></tbody>
         </table>
       </div>
       <button class="btn ghost-d more" id="cMore" hidden>Daha fazla göster</button>
@@ -1940,7 +1941,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=9ac26f6b"></script>
+<script src="js/app.min.js?v=a62156b2"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

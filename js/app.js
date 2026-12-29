@@ -465,7 +465,7 @@ async function coingecko(usePrices) {
     let j = [];
     for (let pg = 1; pg <= 4; pg++) {
       if (pg > 1) await new Promise(ok => setTimeout(ok, 2500));
-      let r = null; try { r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}&price_change_percentage=7d,30d,1y`); } catch { r = null; }
+      let r = null; try { r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}&price_change_percentage=7d,30d,1y${pg === 1 ? '&sparkline=true' : ''}`); } catch { r = null; }
       if (!r || !r.ok) { if (pg === 1) return; break; }
       const part = await r.json(); if (!Array.isArray(part) || !part.length) break;
       j = j.concat(part);
@@ -476,6 +476,7 @@ async function coingecko(usePrices) {
       if (!s || seen.has(s)) return;
       seen.add(s);
       cgMeta[s] = { cp: c.current_price || null, cc: c.price_change_percentage_24h ?? null, cv: c.total_volume || null, ch: c.high_24h || null, cl: c.low_24h || null, name: c.name, rank: c.market_cap_rank || i + 1, img: /^https:\/\//.test(c.image || '') ? c.image : '', cap: c.market_cap || null, p7: c.price_change_percentage_7d_in_currency ?? null, p30: c.price_change_percentage_30d_in_currency ?? null, p1y: c.price_change_percentage_1y_in_currency ?? null, athd: c.ath_change_percentage ?? null };
+      if (c.sparkline_in_7d && Array.isArray(c.sparkline_in_7d.price)) { const P = c.sparkline_in_7d.price, st = Math.max(1, Math.floor(P.length / 42)); cgMeta[s].spk = P.filter((_, k) => k % st === 0); }
       const cur = prices[s];
       if (usePrices && c.current_price && !(cur && cur.src !== 'CoinGecko' && Date.now() - cur.at < 60000)) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume, src: 'CoinGecko', at: Date.now() };
     });
@@ -539,12 +540,15 @@ function renderHeroCard(prev) {
 /* kripto tabloları */
 let cLimit = 50, cTimer = null;
 const scheduleCrypto = () => { if (!cTimer) cTimer = setTimeout(() => { cTimer = null; renderCrypto(); }, 1000); };
+const cCap = v => v >= 1e12 ? F[2].format(v / 1e12) + ' tn' : v >= 1e9 ? F[2].format(v / 1e9) + ' mr' : v >= 1e6 ? F[1].format(v / 1e6) + ' mn' : F[0].format(v);
+const cSpk = s => { const a = cgMeta[s]?.spk; if (!a || a.length < 5) return ''; const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1; const pts = a.map((v, i) => `${(i / (a.length - 1) * 90).toFixed(1)},${(26 - (v - lo) / r * 23).toFixed(1)}`).join(' '); return `<svg class="c-spk ${a[a.length - 1] >= a[0] ? 'up' : 'dn'}" viewBox="0 0 90 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`; };
 const coinRow = (s, i, full) => {
   const v = prices[s];
   return `<tr data-s="${esc(s)}" tabindex="0">
     ${full ? `<td class="hide-m num">${i + 1}</td>` : ''}
-    <td><span class="asset">${logo(s, true, 'sm')}<span>${esc(coinName(s))}<small>${esc(s)}</small></span></span></td>
+    <td><span class="asset">${logo(s, true, 'sm')}<span>${esc(coinName(s))}<small>${esc(s)}${cgMeta[s]?.cap ? ' · <b class="c-cap">$' + esc(cCap(cgMeta[s].cap)) + '</b>' : ''}</small></span></span></td>
     <td class="num cpx">${esc(fmtPx(v.p))}</td><td class="num cch ${v.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(v.c))}</td>
+    ${full ? `<td class="num c-30">${cSpk(s)}${cgMeta[s]?.p30 != null ? `<small class="${cgMeta[s].p30 >= 0 ? 'up-t' : 'down-t'}">${cgMeta[s].p30 >= 0 ? '▲' : '▼'} %${esc(F[2].format(Math.abs(cgMeta[s].p30)))}</small>` : '<small class="mute">—</small>'}</td>` : ''}
     ${full ? `<td class="num hide-s">${esc(fmtPx(v.h))}</td><td class="num hide-s">${esc(fmtPx(v.l))}</td><td class="num hide-s">${esc(fmtBig(v.q))}</td>` : ''}
     ${full ? `<td class="num hide-m">${usdtry ? '₺' + esc(fmtPx(v.p * usdtry)) : '—'}</td>` : ''}
   </tr>`;
@@ -585,7 +589,7 @@ function renderCrypto() {
   let list = q ? all.filter(s => s.toLowerCase().includes(q) || coinName(s).toLowerCase().includes(q)) : all;
   const cmp = { mc: byMc, vol: (a, b) => prices[b].q - prices[a].q, up: (a, b) => prices[b].c - prices[a].c, down: (a, b) => prices[a].c - prices[b].c, az: (a, b) => a.localeCompare(b) }[sort];
   list.sort(q ? (a, b) => (b.toLowerCase() === q) - (a.toLowerCase() === q) || (b.toLowerCase().startsWith(q)) - (a.toLowerCase().startsWith(q)) || cmp(a, b) : cmp);
-  $('#cRows').innerHTML = list.length ? list.slice(0, cLimit).map((s, i) => coinRow(s, i, true)).join('') : '<tr><td colspan="8" class="note">Bu aramaya uyan coin yok.</td></tr>';
+  $('#cRows').innerHTML = list.length ? list.slice(0, cLimit).map((s, i) => coinRow(s, i, true)).join('') : '<tr><td colspan="9" class="note">Bu aramaya uyan coin yok.</td></tr>';
   $('#cMore').hidden = list.length <= cLimit;
   $('#cCount').textContent = `${F[0].format(list.length)} coin`;
   $('#cMeta').textContent = cryptoSrc === 'Binance'
@@ -4407,6 +4411,25 @@ function sbOpen(d) {
   $('#kzSc').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick(b.dataset.c); $('#kzCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   $('#ptBox').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (b) sbOpen(b.dataset.pt); const c = e.target.closest('[data-pc]'); if (c) sbClose(c.dataset.pc); if (e.target.closest('#ptReset') && confirm('Sanal bakiye 100.000 $’a sıfırlansın mı? Tüm pozisyon ve geçmiş silinir.')) { sb.s = { cash: 1e5, pos: [], hist: [] }; sbSave(); sbRender(); } });
   $('#ptBox').addEventListener('input', e => { if (e.target.id === 'ptL') $('#ptLv').textContent = e.target.value + 'x'; });
+})();
+/* Kripto piyasa özeti: toplam piyasa değeri, BTC hakimiyeti, 24 saatlik hacim, hissiyat (CoinGecko) */
+(() => {
+  const el = document.getElementById('cGlb'); if (!el) return;
+  let done = false;
+  const go = async () => {
+    if (done) return; done = true;
+    let g = null; try { const r = await fetch('https://api.coingecko.com/api/v3/global'); if (r.ok) g = (await r.json()).data; } catch (_) { g = null; }
+    const draw = () => {
+      const T = Object.values(cgMeta).filter(x => x.rank && x.rank <= 100 && x.cc != null), up = T.length ? T.filter(x => x.cc > 0).length / T.length * 100 : null;
+      const sen = up == null ? null : up >= 75 ? ['Çok olumlu', 4] : up >= 55 ? ['Olumlu', 3] : up >= 45 ? ['Normal', 2] : up >= 25 ? ['Olumsuz', 1] : ['Çok olumsuz', 0];
+      const k = (n, v, d) => `<div class="cg-k"><small>${n}</small><b>${v}</b>${d == null ? '' : `<i class="${d >= 0 ? 'up-t' : 'down-t'}">${d >= 0 ? '▲' : '▼'} %${F[2].format(Math.abs(d))}</i>`}</div>`;
+      el.innerHTML = (g ? k('Toplam piyasa değeri', '$' + cCap(g.total_market_cap.usd), g.market_cap_change_percentage_24h_usd) + k('24 saatlik hacim', '$' + cCap(g.total_volume.usd)) + k('BTC hakimiyeti', '%' + F[1].format(g.market_cap_percentage.btc)) : '')
+        + (sen ? `<div class="cg-k"><small>Hissiyat (ilk 100)</small><b class="cg-s s${sen[1]}">${sen[0]}</b><span class="cg-bar">${[0, 1, 2, 3, 4].map(i => `<i class="${i === sen[1] ? 'on s' + i : ''}"></i>`).join('')}</span></div>` : '');
+      el.hidden = !el.innerHTML;
+    };
+    draw(); setTimeout(draw, 8000);
+  };
+  new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) go(); }).observe(document.getElementById('kripto') || el);
 })();
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
@@ -8407,9 +8430,14 @@ function renderHeroPills() {
 })();
 $('#heroPills')?.addEventListener('click', e => {
   const b = e.target.closest('.hp'); if (!b) return; const t = b.dataset.tv;
+  if (document.body.dataset.home === '1') { try { setHome(false); } catch { /* yok */ } }
   if (t.startsWith('B:')) return openBist(t.slice(2));
-  if (areaForSym(t) === (document.body.dataset.area === 'fon' ? 'bist' : document.body.dataset.area === 'etf' ? 'us' : document.body.dataset.area)) return openChart(t);
-  chart(t); $$('#chartTabs button').forEach(x => x.classList.toggle('on', x.dataset.s === t)); $('#piyasalar').scrollIntoView({ behavior: 'smooth' });
+  const ar = document.body.dataset.area, want = ar === 'fon' ? 'bist' : ar === 'etf' ? 'us' : ar;
+  if (areaForSym(t) === want) chartTabFor(t);
+  chart(t); $$('#chartTabs button').forEach(x => x.classList.toggle('on', x.dataset.s === t));
+  const tgt = () => $('#piyasalar');
+  const go = () => scrollTo({ top: tgt().getBoundingClientRect().top + scrollY - 60, behavior: 'smooth' });
+  setTimeout(go, 150); setTimeout(() => { if (Math.abs(tgt().getBoundingClientRect().top - 60) > 150) go(); }, 1000);
 });
 document.addEventListener('pvx:bist', renderHeroPills);
 renderHeroPills();

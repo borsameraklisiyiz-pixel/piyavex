@@ -3809,3 +3809,16 @@ html.tvm-on{overflow:hidden}
 .hp.hp3 em{background:none!important;padding:0!important;border:0!important}
 @media (min-width:641px){.hero-pills{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px}}
 .hp.hp3 em.up{color:#4ade80!important}.hp.hp3 em.down{color:#f87171!important}.hp.hp3 small{color:#cbd5e1!important}
+/* kripto listesi: piyasa değeri ve 30 gün */
+.c-cap{font-weight:600;color:var(--ink,#111)}
+.c-30{white-space:nowrap}.c-30 small{display:block;font-weight:600;font-size:12.5px}
+.c-spk{width:90px;height:28px;display:block;margin-left:auto}.c-spk polyline{fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}.c-spk.up polyline{stroke:#16a34a}.c-spk.dn polyline{stroke:#dc2626}
+@media (max-width:640px){.c-spk{width:64px}}
+.c-glb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.cg-k{padding:12px 14px;border-radius:16px;border:1px solid var(--line,#e5e7eb);background:var(--card,#fff);box-shadow:0 8px 20px -16px rgba(15,23,42,.35);display:flex;flex-direction:column;gap:2px}
+.cg-k small{color:var(--mute,#6b7280);font-size:12.5px}.cg-k b{font-size:21px;letter-spacing:-.01em}.cg-k i{font-style:normal;font-weight:600;font-size:13px}
+.cg-s.s0,.cg-s.s1{color:#dc2626}.cg-s.s2{color:var(--mute,#6b7280)}.cg-s.s3,.cg-s.s4{color:#16a34a}
+.cg-bar{display:flex;gap:4px;margin-top:4px}.cg-bar i{flex:1;height:5px;border-radius:99px;background:rgba(127,127,127,.18)}
+.cg-bar i.on.s0,.cg-bar i.on.s1{background:#ef4444}.cg-bar i.on.s2{background:#64748b}.cg-bar i.on.s3,.cg-bar i.on.s4{background:#22c55e}
+@media (max-width:640px){#kripto .mk-table td,#kripto .mk-table th{padding-left:6px;padding-right:6px}.c-spk{width:50px;height:22px}.c-30 small{font-size:11.5px}.cg-k b{font-size:18px}.c-glb{grid-template-columns:1fr 1fr}}
+.hero .quotes{display:none!important}
