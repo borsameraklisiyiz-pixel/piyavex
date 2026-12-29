@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8202b9a6">
+<link rel="stylesheet" href="css/style.css?v=9143a7c1">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1452,6 +1452,23 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <p class="note" id="fMsg"></p>
       </form>
     </div>
+    <div class="pfx" id="pfx" hidden>
+      <div class="pfx-grid">
+        <div class="panel pfx-box"><div class="pfx-hd"><h3>Varlık dağılımı</h3><span id="pfxTot"></span></div><div class="pfx-bar" id="pfxBar"></div><ul class="pfx-list" id="pfxAl"></ul></div>
+        <div class="panel pfx-box"><div class="pfx-hd"><h3>Günlük değişim</h3><small class="mute">bugün</small></div><ul class="pfx-list" id="pfxDay"></ul></div>
+      </div>
+      <div class="pfx-per" id="pfxPer"></div>
+      <div class="panel pfx-box"><div class="pfx-hd"><h3>Performans kıyaslama</h3><small class="mute">TL bazında</small></div>
+        <div class="seg2 pfx-rng" id="pfxRng"><button type="button" data-r="7">1 Hafta</button><button type="button" data-r="31" class="on">1 Ay</button><button type="button" data-r="92">3 Ay</button><button type="button" data-r="yb">Yılbaşı</button><button type="button" data-r="366">1 Yıl</button></div>
+        <div id="pfxCmp" class="pfx-cmp"><p class="note">Hesaplanıyor…</p></div></div>
+      <div class="panel pfx-box pfx-fut"><div class="pfx-hd"><h3>Gelecek hesabı</h3><small class="mute">düzenli birikim ve getiri beklentisine göre</small></div>
+        <div class="pfx-sl"><label><span>Başlangıç</span><b id="pfxV0"></b><input type="range" id="pfxS0" min="0" max="10000000" step="10000"></label>
+        <label><span>Aylık birikim</span><b id="pfxVm"></b><input type="range" id="pfxSm" min="0" max="200000" step="500" value="5000"></label>
+        <label><span>Yıllık getiri beklentisi</span><b id="pfxVr"></b><input type="range" id="pfxSr" min="0" max="100" step="1" value="30"></label>
+        <label><span>Süre</span><b id="pfxVy"></b><input type="range" id="pfxSy" min="1" max="30" step="1" value="10"></label></div>
+        <div class="pfx-res" id="pfxRes"></div><div class="pfx-ch" id="pfxCh"></div>
+        <p class="note">Getiri her ay bileşik eklenir. Bu bir hesaplamadır; gerçekleşecek getiriyi göstermez, yatırım tavsiyesi değildir.</p></div>
+    </div>
     <div class="panel">
       <div class="scroll">
         <table class="pf-table stack">
@@ -1752,7 +1769,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=3c58d27d"></script>
+<script src="js/app.min.js?v=1e7e93ee"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

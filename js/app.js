@@ -1565,6 +1565,7 @@ function renderPortfolio() {
   plEl.textContent = S.c ? `${(useT ? tlS : usS)(plv)} (${fmtPct(plv / S.c * 100)})` : '—';
   plEl.className = plv >= 0 ? 'up' : 'down';
   const pT = sT.c ? (sT.v / sT.c - 1) * 100 : null, pU = sU.c ? (sU.v / sU.c - 1) * 100 : null;
+  try { pfxRender(); } catch (e) { /* analiz bölümü */ }
   $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
   { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, rgba(255,255,255,.95) ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
@@ -3451,6 +3452,100 @@ function vpLoad() {
   vpQ1('#vpOg').addEventListener('change', e => { VP.og = e.target.checked; vpRenderO(); });
   vpQ1('#vpBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const f = VP.j.f.find(x => x[0] === tr.dataset.k); if (f && f[1] && VP.j.o[f[1]]) { VP.v = 'o'; VP.ou = f[1]; VP.oe = 0; vpQA('#vpTabs [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'o')); vpRender(); } });
 })();
+
+/* ---- portföy analizi: sınıf dağılımı, günlük değişim, dönem getirileri, kıyaslama, gelecek hesabı ---- */
+const PFX_CL = { bist: ['BIST hisse', '#4f7dff'], fon: ['Fon', '#9b6bff'], stock: ['ABD hisse', '#22b8cf'], etf: ['ETF', '#2fb67c'], crypto: ['Kripto', '#ff6b9a'] };
+const pfxTL = (h, p) => p == null ? null : (isTry(h) ? p * h.qty : (usdtry ? p * h.qty * usdtry : null));
+const pfxChg = h => h.kind === 'crypto' ? prices[h.sym]?.c ?? null : isTry(h) ? mq()?.bist?.q?.[h.sym]?.[1] ?? null : mq()?.live?.q?.[h.sym]?.[1] ?? (usQuote[h.sym] ? usQuote[h.sym].dp : null);
+const pfxTLf = v => (v < 0 ? '−' : '') + '₺' + F[0].format(Math.abs(v));
+const pfxPct = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + F[2].format(Math.abs(v)) + '%';
+const pfxCls = v => v == null ? 'mute' : v >= 0 ? 'up-t' : 'down-t';
+const pfxSer = j => { if (!j || !j.c || !j.c.length) return null; let d = +j.t0; const t = [d]; for (const x of j.dt || []) { d += x; t.push(d); } return t.length === j.c.length ? { t, c: j.c } : null; };
+const pfxUH = {}; const pfxUS = s => pfxUH[s] || (pfxUH[s] = liveGet('uh/' + s.replace('.', '-') + '.json', 36e5).then(j => pfxSer(j && j.d)).catch(() => null));
+const pfxAt = (H, day) => { if (!H || !H.t.length || day < H.t[0]) return null; let lo = 0, hi = H.t.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (H.t[m] <= day) lo = m; else hi = m - 1; } return H.c[lo]; };
+const pfxLast = H => H && H.c.length ? H.c[H.c.length - 1] : null;
+// aylık TÜFE: aradaki günler doğrusal, son aydan sonrası son ayın hızıyla
+function pfxTufe(H, day) {
+  if (!H || H.t.length < 2) return null; const t = H.t, c = H.c, n = t.length;
+  if (day >= t[n - 1]) { const r = Math.pow(c[n - 1] / c[n - 2], 1 / (t[n - 1] - t[n - 2])); return c[n - 1] * Math.pow(r, day - t[n - 1]); }
+  if (day < t[0]) return null; let i = 0; while (t[i + 1] <= day) i++; return c[i] + (c[i + 1] - c[i]) * (day - t[i]) / (t[i + 1] - t[i]);
+}
+function pfxHist(h) {
+  if (h.kind === 'bist' || h.kind === 'fon') return loadBH(h.sym).then(H => H ? { H, usd: false } : null).catch(() => null);
+  if (h.kind === 'stock' || h.kind === 'etf') return pfxUS(h.sym).then(H => H ? { H, usd: true } : null);
+  if (h.kind === 'crypto' && /^(BTC|ETH)$/.test(h.sym)) return loadBH('W:BITSTAMP_' + h.sym + 'USD').then(H => H ? { H, usd: true } : null).catch(() => null);
+  return Promise.resolve(null);
+}
+const pfxToday = () => Math.floor(Date.now() / 864e5);
+const pfxDay0 = r => { const d = new Date(); if (r === 'yb') return Math.floor(Date.UTC(d.getUTCFullYear(), 0, 1) / 864e5) - 1; if (r === 'ay') return Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 864e5) - 1; return pfxToday() - r; };
+let pfxRngV = 31, pfxBusy = 0, pfxInit = false;
+async function pfxPeriods() {
+  const tok = ++pfxBusy;
+  const FX = await loadBH('USDTRY').catch(() => null);
+  const L = await Promise.all(pf.map(h => pfxHist(h).then(x => x && { h, ...x })));
+  if (tok !== pfxBusy) return null;
+  const ok = L.filter(Boolean), miss = pf.length - ok.length, fxL = pfxLast(FX) || usdtry;
+  const calc = day => { const tot = { a: 0, b: 0 }, by = {};
+    for (const { h, H, usd } of ok) { const p0 = pfxAt(H, day), p1 = pfxLast(H); if (p0 == null || p1 == null) continue; const f0 = usd ? pfxAt(FX, day) : 1, f1 = usd ? fxL : 1; if (!f0 || !f1) continue;
+      const a = p0 * h.qty * f0, b = p1 * h.qty * f1; tot.a += a; tot.b += b; const k = h.kind; by[k] = by[k] || { a: 0, b: 0 }; by[k].a += a; by[k].b += b; }
+    return { tot, by }; };
+  return { calc, miss, FX };
+}
+async function pfxRenderPer() {
+  const box = $('#pfxPer'); if (!box) return;
+  const P = await pfxPeriods(); if (!P) return;
+  const R = [['Son 7 gün', 7], ['Bu ay', 'ay'], ['Yılbaşından', 'yb'], ['Son 1 yıl', 366]];
+  box.innerHTML = R.map(([t, r]) => { const { tot, by } = P.calc(pfxDay0(r)), v = tot.a ? (tot.b / tot.a - 1) * 100 : null;
+    return `<div class="panel pfx-pc"><small>${t}</small><b class="${pfxCls(v)}">${v == null ? '—' : (v >= 0 ? '▲ ' : '▼ ') + pfxPct(v)}</b><span class="${pfxCls(v)}">${tot.a ? pfxTLf(tot.b - tot.a) : ''}</span>
+      <ul>${Object.keys(PFX_CL).filter(k => by[k] && by[k].a).map(k => { const x = (by[k].b / by[k].a - 1) * 100; return `<li><span>${PFX_CL[k][0]}</span><b class="${pfxCls(x)}">${pfxPct(x)}</b></li>`; }).join('')}</ul></div>`; }).join('')
+    + (P.miss ? `<p class="note pfx-miss">Geçmiş fiyatı bulunmayan ${P.miss} varlık (TEFAS fonları, bazı kriptolar ve ABD hisseleri) dönem getirilerine katılmadı. Getiriler, bugünkü adetlerin o dönemde tutulduğu varsayımıyla TL bazında hesaplanır.</p>` : '<p class="note pfx-miss">Getiriler, bugünkü adetlerin o dönemde tutulduğu varsayımıyla TL bazında hesaplanır.</p>');
+  pfxRenderCmp(P);
+}
+async function pfxRenderCmp(P) {
+  const box = $('#pfxCmp'); if (!box) return; P = P || await pfxPeriods(); if (!P) return;
+  const day = pfxDay0(pfxRngV), FX = P.FX;
+  const [X1, AU, SP, TU] = await Promise.all([loadBH('XU100').catch(() => null), loadBH('XAUTRY').catch(() => null), pfxUS('SPY'), loadBH('TUFE').catch(() => null)]);
+  const ch = (H, d) => { const a = pfxAt(H, d), b = pfxLast(H); return a && b ? (b / a - 1) * 100 : null; };
+  const { tot } = P.calc(day), me = tot.a ? (tot.b / tot.a - 1) * 100 : null;
+  const sp = (() => { const a = pfxAt(SP, day), b = pfxLast(SP), f0 = pfxAt(FX, day), f1 = pfxLast(FX); return a && b && f0 && f1 ? (b * f1 / (a * f0) - 1) * 100 : null; })();
+  const tu = (() => { const a = pfxTufe(TU, day), b = pfxTufe(TU, pfxToday()); return a && b ? (b / a - 1) * 100 : null; })();
+  const rows = [['Portföyüm', me, '#1a2b5c'], ['BIST 100', ch(X1, day), '#ff8a3d'], ['Gram altın', ch(AU, day), '#e7b416'], ['S&P 500', sp, '#4f7dff'], ['Dolar/TL', ch(FX, day), '#2fb67c'], ['Enflasyon (TÜFE)', tu, '#e5484d']];
+  const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r[1] || 0)));
+  box.innerHTML = rows.map(([n, v, c]) => `<div class="pfx-cr${n === 'Portföyüm' ? ' me' : ''}"><span>${n}</span><span class="pfx-tr"><i style="width:${v == null ? 0 : Math.max(2, Math.abs(v) / mx * 100).toFixed(1)}%;background:${c}${v < 0 ? ';opacity:.55' : ''}"></i></span><b class="${pfxCls(v)}">${pfxPct(v)}</b></div>`).join('')
+    + '<p class="note">S&P 500 dolar getirisi TL\'ye çevrilmiştir. Enflasyon aylık TÜFE\'den gün bazına yayılarak hesaplanır; son açıklanan aydan sonrası tahminidir.</p>';
+}
+function pfxRenderFut() {
+  const v0 = +$('#pfxS0').value, m = +$('#pfxSm').value, r = +$('#pfxSr').value / 100, y = +$('#pfxSy').value, rm = Math.pow(1 + r, 1 / 12) - 1;
+  $('#pfxV0').textContent = pfxTLf(v0); $('#pfxVm').textContent = pfxTLf(m); $('#pfxVr').textContent = '%' + Math.round(r * 100); $('#pfxVy').textContent = y + ' yıl';
+  const pts = []; let v = v0, inv = v0; pts.push([0, v, inv]);
+  for (let i = 1; i <= y * 12; i++) { v = v * (1 + rm) + m; inv += m; if (i % 12 === 0) pts.push([i / 12, v, inv]); }
+  $('#pfxRes').innerHTML = `<div><small>Tahmini gelecek değer</small><b>${pfxTLf(v)}</b></div><div><small>Yatırılan toplam</small><b>${pfxTLf(inv)}</b></div><div><small>Tahmini getiri</small><b class="up-t">+${pfxTLf(v - inv).replace('₺', '₺')}</b></div>`;
+  const W = 600, Hh = 180, mx = Math.max(...pts.map(p => p[1])) || 1, x = i => 8 + i / y * (W - 16), yy = val => Hh - 18 - val / mx * (Hh - 30);
+  const ln = k => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${yy(p[k]).toFixed(1)}`).join('');
+  const step = Math.max(1, Math.ceil(y / 6));
+  $('#pfxCh').innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Yıllara göre tahmini değer"><path d="${ln(1)}L${x(y)},${Hh - 18}L${x(0)},${Hh - 18}Z" fill="rgba(79,125,255,.16)"/><path d="${ln(1)}" fill="none" stroke="#4f7dff" stroke-width="2.5"/><path d="${ln(2)}" fill="none" stroke="#8a94a6" stroke-width="2" stroke-dasharray="5 5"/>
+    ${pts.filter(p => p[0] % step === 0).map(p => `<text x="${x(p[0])}" y="${Hh - 3}" font-size="13" text-anchor="middle" fill="currentColor" opacity=".6">${p[0]}. yıl</text>`).join('')}</svg><div class="pfx-lg"><span><i style="background:#4f7dff"></i>Toplam değer</span><span><i style="background:#8a94a6"></i>Yatırılan</span></div>`;
+}
+let pfxT = null;
+function pfxRender() {
+  const box = $('#pfx'); if (!box) return;
+  box.hidden = !pf.length; if (!pf.length) return;
+  const cl = {}; let tot = 0;
+  for (const h of pf) { const p = priceOf(h), v = pfxTL(h, p); if (v == null) continue; const c = pfxChg(h); const k = h.kind; cl[k] = cl[k] || { v: 0, d: 0 }; cl[k].v += v; tot += v; if (c != null) cl[k].d += v - v / (1 + c / 100); }
+  const ks = Object.keys(cl).sort((a, b) => cl[b].v - cl[a].v);
+  $('#pfxTot').innerHTML = `Toplam: <b>${pfxTLf(tot)}</b>`;
+  $('#pfxBar').innerHTML = ks.map(k => `<i style="flex:${cl[k].v};background:${PFX_CL[k][1]}"></i>`).join('');
+  $('#pfxAl').innerHTML = ks.map(k => `<li><span><i style="background:${PFX_CL[k][1]}"></i>${PFX_CL[k][0]}</span><b>${pfxTLf(cl[k].v)}</b><em>%${F[1].format(tot ? cl[k].v / tot * 100 : 0)}</em></li>`).join('');
+  $('#pfxDay').innerHTML = ks.map(k => { const d = cl[k].d, pc = cl[k].v - d ? d / (cl[k].v - d) * 100 : 0; return `<li><span><i style="background:${PFX_CL[k][1]}"></i>${PFX_CL[k][0]}</span><b class="${pfxCls(d)}">${d >= 0 ? '+' : ''}${pfxTLf(d)}</b><em class="${pfxCls(pc)}">${pfxPct(pc)}</em></li>`; }).join('');
+  if (!pfxInit) {
+    pfxInit = true; $('#pfxS0').addEventListener('input', () => { pfxRender.own = true; });
+    ['#pfxS0', '#pfxSm', '#pfxSr', '#pfxSy'].forEach(q => $(q).addEventListener('input', pfxRenderFut));
+    $('#pfxRng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; pfxRngV = b.dataset.r === 'yb' ? 'yb' : +b.dataset.r; $$('#pfxRng [data-r]').forEach(x => x.classList.toggle('on', x === b)); pfxRenderCmp(); });
+  }
+  if (!pfxRender.own) { const v0 = String(Math.min(1e7, Math.round(tot / 10000) * 10000)); if ($('#pfxS0').value !== v0) { $('#pfxS0').value = v0; pfxRenderFut(); } }
+  const sig = pf.map(h => h.sym + h.qty).join('|');
+  if (sig !== pfxRender.sig) { pfxRender.sig = sig; clearTimeout(pfxT); pfxT = setTimeout(pfxRenderPer, 300); }
+}
 
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
