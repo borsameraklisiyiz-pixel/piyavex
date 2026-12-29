@@ -8373,15 +8373,38 @@ const HPA = {
   fon: [['GLDTR · Altın fonu', () => bxQ('GLDTR'), 'B:GLDTR', '₺'], ['GMSTR · Gümüş fonu', () => bxQ('GMSTR'), 'B:GMSTR', '₺'], ['USDTR · Dolar fonu', () => bxQ('USDTR'), 'B:USDTR', '₺'], ['Gram altın', () => mkt.bist?.fx?.XAUTRYG, 'BIST:XAUTRY', '₺']],
   kripto: [['Bitcoin', () => cQ('BTC'), 'BINANCE:BTCUSDT', '$'], ['Ethereum', () => cQ('ETH'), 'BINANCE:ETHUSDT', '$'], ['Solana', () => cQ('SOL'), 'BINANCE:SOLUSDT', '$'], ['XRP', () => cQ('XRP'), 'BINANCE:XRPUSDT', '$']]
 };
+const HP_SRC = { 'BIST:XU100': ['L', 'XU100', '100'], 'BIST:XU030': ['L', 'XU030', '30'], 'BIST:USDTRY': ['L', 'USDTRY', '$'], 'BIST:EURTRY': ['L', 'EURTRY', '€'], 'BIST:XAUTRY': ['L', 'XAUTRY', 'Au'], 'OANDA:XAGUSD': ['W', 'OANDA_XAGUSD', 'Ag'], 'OANDA:XAUUSD': ['W', 'OANDA_XAUUSD', 'Au'], 'BINANCE:BTCUSDT': ['W', 'BTC', '₿'], 'BINANCE:ETHUSDT': ['W', 'ETH', 'Ξ'], 'BINANCE:SOLUSDT': ['', '', 'S'], 'BINANCE:XRPUSDT': ['', '', 'X'], 'FX:EURUSD': ['W', 'FX_EURUSD', '€'], 'FX_IDC:GBPTRY': ['W', 'FX_GBPTRY', '£'], 'FOREXCOM:SPXUSD': ['W', 'SPY', '500'], 'FOREXCOM:NSXUSD': ['W', 'QQQ', 'N'], 'FOREXCOM:DJI': ['W', 'DIA', 'DJ'], 'AMEX:IWM': ['W', 'IWM', 'R'], 'AMEX:SPY': ['W', 'SPY', '500'], 'NASDAQ:QQQ': ['W', 'QQQ', 'N'], 'AMEX:GLD': ['W', 'GLD', 'Au'], 'NASDAQ:TLT': ['W', 'TLT', 'T'], 'B:GLDTR': ['L', 'XAUTRY', 'Au'], 'B:GMSTR': ['W', 'OANDA_XAGUSD', 'Ag'], 'B:USDTR': ['L', 'USDTRY', '$'] };
+const hpSpk = {};
+function hpSpkGet(tv) {
+  const m = HP_SRC[tv]; if (!m || !m[0] || hpSpk[tv]) return;
+  hpSpk[tv] = 'busy';
+  const url = (m[0] === 'L' ? LIVE_RAW + 'bh/' : 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/wh/') + m[1] + '.json?v=' + Math.floor(Date.now() / 36e5);
+  fetchT(url, 20000).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { hpSpk[tv] = j && Array.isArray(j.c) ? j.c.slice(-30).map(Number) : 'none'; renderHeroPills(); });
+}
+function hpSpkSvg(tv, p, up) {
+  const h = hpSpk[tv]; if (!Array.isArray(h) || h.length < 5) return '';
+  const a = p != null && Math.abs(p / h[h.length - 1] - 1) < 0.12 ? [...h.slice(0, -1), p] : h, lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1, W = 200, H = 46;
+  const pts = a.map((v, i) => `${(i / (a.length - 1) * W).toFixed(1)},${(H - 3 - (v - lo) / r * (H - 8)).toFixed(1)}`).join(' ');
+  const id = 'hpg' + tv.replace(/\W/g, '');
+  return `<svg class="hp-sk" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${pts} ${W},${H}" fill="url(#${id})"/><polyline points="${pts}"/></svg>`;
+}
 function renderHeroPills() {
   const box = $('#heroPills'), ar = document.body.dataset.area; if (!box || !HPA[ar]) return;
-  box.innerHTML = HPA[ar].map(([n, get, tv, cur]) => {
-    const v = get(), p = v?.[0], c = v?.[1];
-    return `<button type="button" class="hp${c == null ? '' : c >= 0 ? ' hp-up' : ' hp-dn'}" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><small>${esc(n)}</small>
+  const first = !box.children.length || box.dataset.ar !== ar; box.dataset.ar = ar;
+  box.innerHTML = HPA[ar].map(([n, get, tv, cur], i) => {
+    const v = get(), p = v?.[0], c = v?.[1], m = HP_SRC[tv], dir = c == null || Math.abs(c) < 0.05 ? 'fl' : c > 0 ? 'up' : 'dn';
+    hpSpkGet(tv);
+    return `<button type="button" class="hp hp3 ${dir}${c == null ? '' : c >= 0 ? ' hp-up' : ' hp-dn'}${first ? ' in' : ''}" style="--i:${i}" data-tv="${esc(tv)}" title="${esc(n)} grafiğini aç"><span class="hp-hd"><i class="hp-ic">${esc(m ? m[2] : n.slice(0, 1))}</i><small>${esc(n)}</small></span>
       <b>${p == null ? '—' : (cur === '$' ? '$' : '') + fmtPx(p) + (cur === '₺' ? ' ₺' : '')}</b>
-      <em class="${c == null ? '' : c >= 0 ? 'up' : 'down'}">${c == null ? '' : (c >= 0 ? '▲ ' : '▼ ') + fmtPct(c).replace(/^[+−-]/, '')}</em></button>`;
+      <em class="${c == null ? '' : c >= 0 ? 'up' : 'down'}">${c == null ? '' : (dir === 'fl' ? '— ' : c > 0 ? '↑ ' : '↓ ') + fmtPct(c).replace(/^[+−-]/, '')}</em>${hpSpkSvg(tv, p, c >= 0)}</button>`;
   }).join('');
 }
+(() => {
+  const box = $('#heroPills'); if (!box || matchMedia('(hover: none)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.addEventListener('pointermove', e => { const b = e.target.closest('.hp3'); if (!b) return; const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    b.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg'); b.style.setProperty('--ry', (x * 12).toFixed(2) + 'deg'); b.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%'); b.style.setProperty('--my', ((y + 0.5) * 100).toFixed(1) + '%'); });
+  box.addEventListener('pointerout', e => { const b = e.target.closest('.hp3'); if (b && !b.contains(e.relatedTarget)) { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); } });
+})();
 $('#heroPills')?.addEventListener('click', e => {
   const b = e.target.closest('.hp'); if (!b) return; const t = b.dataset.tv;
   if (t.startsWith('B:')) return openBist(t.slice(2));

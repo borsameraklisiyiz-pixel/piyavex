@@ -3782,3 +3782,30 @@ html.tvm-on{overflow:hidden}
 .pt-p>div{display:flex;gap:8px;align-items:center}.pt-p>div b:last-child{margin-left:auto}.pt-p small{color:var(--mute,#6b7280)}.pt-p button{justify-self:start;min-height:32px;padding:0 14px}
 .pt-tag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(127,127,127,.12)}
 .pt-h{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:13.5px}.pt-h li{display:flex;gap:8px}.pt-h li span{margin-left:auto;font-weight:600}
+/* ana sayfa göstergeleri: koyu cam, derinlikli 3B kartlar */
+.hero-pills{perspective:900px}
+.hp.hp3{--rx:0deg;--ry:0deg;--mx:50%;--my:0%;--tone:148,163,184;position:relative;overflow:hidden;isolation:isolate;gap:4px;padding:14px 14px 0;min-height:132px;border-radius:22px;border:1px solid rgba(255,255,255,.09);
+  background:radial-gradient(120% 90% at 50% 120%,rgba(var(--tone),.28),transparent 60%),radial-gradient(160px 120px at var(--mx) var(--my),rgba(255,255,255,.07),transparent 70%),linear-gradient(165deg,#1b222d 0%,#10151c 55%,#0b0f15 100%);
+  color:#f1f5f9;box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 -10px 24px -18px rgba(var(--tone),.9) inset,0 22px 40px -22px rgba(2,6,23,.75),0 8px 14px -10px rgba(2,6,23,.5);
+  transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);transform-style:preserve-3d;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
+.hp.hp3.up{--tone:52,211,153}.hp.hp3.dn{--tone:248,113,113}
+.hp.hp3::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(160deg,rgba(255,255,255,.28),rgba(255,255,255,.02) 40%,rgba(var(--tone),.45));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:-1}
+.hp.hp3:hover,.hp.hp3:focus-visible{background:radial-gradient(120% 90% at 50% 120%,rgba(var(--tone),.36),transparent 60%),radial-gradient(160px 120px at var(--mx) var(--my),rgba(255,255,255,.1),transparent 70%),linear-gradient(165deg,#1f2733 0%,#121821 55%,#0c1017 100%);box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 -12px 28px -16px rgba(var(--tone),1) inset,0 30px 50px -24px rgba(2,6,23,.85),0 12px 20px -12px rgba(2,6,23,.6)}
+.hp.hp3:active{transform:rotateX(var(--rx)) rotateY(var(--ry)) scale(.97)}
+.hp-hd{display:flex;align-items:center;gap:8px;max-width:100%;transform:translateZ(18px)}
+.hp-ic{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:11.5px;color:#fff;background:linear-gradient(145deg,rgba(var(--tone),.95),rgba(var(--tone),.45));box-shadow:0 4px 10px -4px rgba(var(--tone),.8),0 1px 0 rgba(255,255,255,.35) inset}
+.hp.hp3.fl .hp-ic{background:linear-gradient(145deg,#64748b,#334155)}
+.hp.hp3 small{color:#cbd5e1;font-size:13.5px;font-weight:500;letter-spacing:0}
+.hp.hp3 b{font-size:22px;letter-spacing:-.01em;color:#fff;transform:translateZ(26px);text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.hp.hp3 em{font-size:14px;transform:translateZ(18px)}.hp.hp3 em.up{color:#4ade80}.hp.hp3 em.down{color:#f87171}.hp.hp3.fl em{color:#cbd5e1}
+.hp-sk{display:block;width:calc(100% + 28px);height:44px;margin:auto -14px 0;color:rgb(var(--tone))}.hp-sk polyline{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 4px rgba(var(--tone),.7))}
+.hp.hp3.in{animation:hp3In .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms)}
+@keyframes hp3In{from{opacity:0;transform:translateY(18px) rotateX(18deg) scale(.96)}to{opacity:1;transform:none}}
+.hp.hp3.in .hp-sk polyline{stroke-dasharray:1200;stroke-dashoffset:1200;animation:hp3L 1.4s ease-out forwards;animation-delay:calc(var(--i)*70ms + .2s)}
+@keyframes hp3L{to{stroke-dashoffset:0}}
+@media (max-width:640px){.hp.hp3{min-height:124px;padding:12px 12px 0;border-radius:20px}.hp.hp3 b{font-size:19px}.hp-sk{width:calc(100% + 24px);margin:auto -12px 0}}
+@media (prefers-reduced-motion:reduce){.hp.hp3,.hp.hp3.in{animation:none;transition:none;transform:none}.hp.hp3.in .hp-sk polyline{animation:none;stroke-dasharray:none;stroke-dashoffset:0}}
+.hp-sk{max-width:none!important}
+.hp.hp3 em{background:none!important;padding:0!important;border:0!important}
+@media (min-width:641px){.hero-pills{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px}}
+.hp.hp3 em.up{color:#4ade80!important}.hp.hp3 em.down{color:#f87171!important}.hp.hp3 small{color:#cbd5e1!important}
