@@ -1542,15 +1542,24 @@ function bistLivePull() {
   fetch('https://scanner.tradingview.com/turkey/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: S.map(x => 'BIST:' + x) }, columns: ['close', 'change'] }) })
     .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.data) return; let ch = 0; for (const r of j.data) { const k = r.s.split(':')[1], v = r.d; if (v && v[0] > 0) { if (!bistLive[k] || bistLive[k][0] !== v[0]) ch = 1; bistLive[k] = [v[0], v[1]]; } } bistLiveT = Date.now(); if (ch) schedulePortfolio(); }).catch(() => {});
 }
-setTimeout(bistLivePull, 1500); setInterval(bistLivePull, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - bistLiveT > 55000) bistLivePull(); });
+const usLive = {};
+function usLivePull() {
+  if (document.hidden) return;
+  const S = [...new Set(pf.filter(h => h.kind === 'stock' || h.kind === 'etf').map(h => h.sym))].filter(x => /^[A-Z0-9.]{1,10}$/.test(x));
+  if (!S.length) return;
+  fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', body: JSON.stringify({ filter: [{ left: 'name', operation: 'in_range', right: S }], columns: ['name', 'close', 'change'], range: [0, 100] }) })
+    .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.data) return; const N = {}; for (const r of j.data) { const [k, c, d] = r.d, m = /^(NASDAQ|NYSE|AMEX|CBOE)$/.test(r.s.split(':')[0]) ? 1 : 0; if (c > 0 && !(N[k] && N[k][2] >= m)) N[k] = [c, d, m]; } let ch = 0; for (const k in N) { if (!usLive[k] || usLive[k][0] !== N[k][0]) ch = 1; usLive[k] = N[k]; } if (ch) schedulePortfolio(); }).catch(() => {});
+}
+const pfLivePull = () => { bistLivePull(); usLivePull(); };
+setTimeout(pfLivePull, 1500); setInterval(pfLivePull, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - bistLiveT > 55000) pfLivePull(); });
 function fonPxOf(s) {
   if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => { setTimeout(() => { delete fonPx[s]; }, 60000); }); } catch { delete fonPx[s]; setTimeout(schedulePortfolio, 1500); } }
   return fonPx[s];
 }
 const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
   : isTry(h) ? (bistLive[h.sym]?.[0] ?? mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
-  : (mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
+  : (usLive[h.sym]?.[0] ?? mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
 const toUsd = (h, v) => v == null ? null : isTry(h) ? (usdtry ? v / usdtry : null) : v;
 const moneyH = (h, v) => v == null ? '—' : isTry(h) ? (cur === 'TRY' ? '₺' + F[2].format(v) : usdtry ? '$' + F[2].format(v / usdtry) : '—') : money(v);
 const pfLogo = h => h.kind === 'cash' ? `<span class="lg txt sm pf-cashlg" style="--c:${h.sym === 'TL' ? '#e11d48' : '#16a34a'}" data-t="${h.sym === 'TL' ? '₺' : '$'}" aria-hidden="true"></span>` : h.kind === 'crypto' ? logo(h.sym, true, 'sm') : isTry(h) ? bLogo(h.sym, mq()?.bist?.n?.[h.sym]?.[2], 'sm') : logo(h.sym, false, 'sm');
@@ -1744,7 +1753,7 @@ form.addEventListener('submit', e => {
   const fxIn = parseFloat($('#fFx').value), dIn = $('#fDate').value;
   const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null, fx: fxIn > 0 ? fxIn : (usdtry || null), dt: /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : null };
   const dup = !editId && pf.some(x => !x.sample && x.kind === h.kind && x.sym === h.sym);
-  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf = pfMerge([...pf, h]); setTimeout(bistLivePull, 300);
+  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf = pfMerge([...pf, h]); setTimeout(pfLivePull, 300);
   $('#fMsg').textContent = editId ? `${sym} güncellendi.` : dup ? `${sym} zaten portföyde; adet eklendi, alış fiyatı ortalandı.` : `${sym} portföye eklendi.`;
   save(); resetForm(); refreshPrices(); renderPortfolio();
 });
