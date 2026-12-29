@@ -1634,7 +1634,18 @@ function pfAllList() {
   Object.keys(prices).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 300).forEach(s => add(s, coinName(s) + ' · Kripto'));
   $('#symList').innerHTML = o.join('');
 }
-$('#fSym').addEventListener('focus', () => { try { if (typeof tfInit === 'function') tfInit().then(() => { pfAllK = ''; pfAllList(); }); } catch { /* yok */ } pfAllList(); });
+$('#fSym').addEventListener('focus', () => { try { if (typeof tfInit === 'function') tfInit().then(() => { pfAllK = ''; pfAllList(); if ($('#fSym').value.trim()) pfSugShow(); }); } catch { /* yok */ } pfAllList(); });
+function pfSugShow() {
+  const box = $('#pfSug'), q = $('#fSym').value; if (!box) return;
+  const L = q.trim() ? gsFind(q).filter(o => /^[bftuc]$/.test(o.k[0]) && o.tag !== 'Endeks' && !(o.k[0] === 't' && o.tag === 'BES fonu')).slice(0, 8) : [];
+  pfSugShow.L = L; box.hidden = !L.length;
+  box.innerHTML = L.map((o, i) => `<li data-i="${i}">${o.icon}<span class="gs-n"><b>${esc(o.s)}</b><small>${esc(o.n && o.n !== o.s ? o.n : '')}</small></span><em>${esc(o.tag)}</em></li>`).join('');
+}
+$('#pfSug').addEventListener('mousedown', e => e.preventDefault());
+$('#pfSug').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (!li) return; const o = pfSugShow.L[+li.dataset.i]; $('#fSym').value = o.s; $('#pfSug').hidden = true; $('#fSym').dispatchEvent(new Event('input')); $('#pfSug').hidden = true; $('#fQty').focus(); });
+$('#fSym').addEventListener('blur', () => setTimeout(() => { $('#pfSug').hidden = true; }, 150));
+$('#fSym').addEventListener('keydown', e => { if (e.key === 'Escape') $('#pfSug').hidden = true; if (e.key === 'Enter' && !$('#pfSug').hidden && pfSugShow.L.length) { e.preventDefault(); $('#pfSug li[data-i="0"]').click(); } });
+$('#fSym').addEventListener('input', e => { if (e.isTrusted !== false) pfSugShow(); });
 $('#fSym').addEventListener('input', () => {
   const k = pfDetect($('#fSym').value);
   if (k && k !== kind()) { const r = form.querySelector(`input[name=kind][value="${k}"]`); if (r) { r.checked = true; syncKind(); } }
@@ -7329,7 +7340,8 @@ function ecoRender() {
 const gsFold = s => String(s || '').toLocaleUpperCase('tr').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[İIı]/g, 'I');
 let gsIdx = null, gsKey = '', gsSel = -1, gsItems = [];
 function gsBuild() {
-  const key = `${us.data.length}|${mkt.brows.length}|${Object.keys(mkt.bist?.fx || {}).length}|${Object.keys(prices).length}`;
+  const TF = (typeof tf !== 'undefined' && tf && tf.j) ? tf.j.f : [];
+  const key = `${us.data.length}|${mkt.brows.length}|${Object.keys(mkt.bist?.fx || {}).length}|${Object.keys(prices).length}|${TF.length}`;
   if (gsIdx && key === gsKey) return gsIdx;
   const out = [];
   // Borsa İstanbul (hisse, endeks, fon) — en çok işlem görenler önce
@@ -7337,6 +7349,7 @@ function gsBuild() {
     k: favKey(x), s: x.s, n: cleanCo(x.n), tag: x.t === 'X' ? 'Endeks' : x.t === 'E' ? 'BIST fon' : 'BIST',
     icon: rowLogo(x), w: x.t === 'X' ? 0 : 1 + i / 1e4 }));
   for (const s of Object.keys(mkt.bist?.fx || {})) out.push({ k: 'x:' + s, s: FX_NAME[s] || s, n: s, alt: s, tag: /^(SPX|NDX|DJI|IXIC|RUT|VIX)$/.test(s) ? 'Endeks' : 'Döviz / emtia', icon: bLogo(s, ''), w: 0.5 });
+  TF.forEach(r => out.push({ k: 't:' + r[0], s: r[0], n: r[1], tag: r[6] === 'E' ? 'BES fonu' : 'TEFAS fon', icon: nameLogo(r[0], 'sm'), w: 1.3 }));
   us.data.forEach((r, i) => out.push({ k: 'u:' + r[0], s: r[0], n: cleanCo(r[1]), tag: r[3] === 'E' ? 'ABD ETF' : 'ABD', icon: logo(r[0], false, 'sm'), w: 1 + i / 1e4 }));
   Object.keys(prices).filter(s => rankOf(s) <= 400).sort((a, b) => rankOf(a) - rankOf(b))
     .forEach(s => out.push({ k: 'c:' + s, s, n: coinName(s), tag: 'Kripto', icon: logo(s, true, 'sm'), w: (rankOf(s) <= 30 ? 0.6 : 1) + rankOf(s) / 1e4 }));
@@ -7377,6 +7390,7 @@ function gsOpenItem(o) {
   const t = o.k[0], s = o.k.slice(2);
   if (t === 'b' || t === 'f') openBist(s);
   else if (t === 'u') openSym(s);
+  else if (t === 't') openFund(s);
   else if (t === 'c') openChart(`BINANCE:${s}USDT`);
   else openChart(FX_TVS[s] || (FX_TV[s] || 'FX_IDC:') + s);
   gsClose();
@@ -7385,7 +7399,7 @@ function gsClose() {
   $('#gsIn').value = ''; $('#gsRes').hidden = true; $('#gsRes').innerHTML = '';
   $('#gs').classList.remove('open'); $('#gsBtn').setAttribute('aria-expanded', 'false'); $('#gsIn').blur();
 }
-$('#gsIn').addEventListener('focus', () => { bvStart(); });
+$('#gsIn').addEventListener('focus', () => { bvStart(); try { tfInit().then(() => { if ($('#gsIn').value.trim()) gsRender(); }).catch(() => {}); } catch { /* yok */ } });
 $('#gsIn').addEventListener('input', gsRender);
 $('#gsIn').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { e.preventDefault(); gsMove(1); }
