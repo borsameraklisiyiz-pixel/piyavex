@@ -5385,10 +5385,20 @@ function renderAcct() {
   if (n) n.innerHTML = fbUser ? `${esc(st)} (${esc(fbUser.email || authName(fbUser))})`
     : FB_CFG ? 'Liste bu cihazda saklanır. <button type="button" class="link" data-auth>Giriş yapın</button>, tüm cihazlarınızda görünsün.' : 'Liste bu cihazda saklanır.';
 }
+// sahip hesabı: e-postanın SHA-256 özeti (e-posta açık yazılmaz). Bu hesapla doğrulanmış girişte her cihazda yeşil ışık açılır.
+const OWN_H = '6e6969c88d60af322e73791b127c7fd1b5f60f0ad8bcc5801ac513b226926a7e';
+function ownCheck(u) {
+  if (!u || !u.email || u.emailVerified === false || !window.crypto || !crypto.subtle) return;
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase())).then(b => {
+    const h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    if (h === OWN_H && fbUser && fbUser.uid === u.uid) { try { localStorage.setItem('pvx.owner', '1'); localStorage.setItem('pvx.ownerUid', u.uid); } catch (_) {} ownApply(u.uid); }
+  }).catch(() => {});
+}
 function onUser(u) {
   fbUser = u; fbSync = null; renderAcct();
   try { if (u) localStorage.setItem('pvx-in', '1'); else localStorage.removeItem('pvx-in'); } catch (_) {}
   try { if (u) { localStorage.setItem('pvx.lastUid', u.uid); if (sessionStorage.getItem('pvx.claim') && localStorage.getItem('pvx.owner')) { localStorage.setItem('pvx.ownerUid', u.uid); sessionStorage.removeItem('pvx.claim'); } } } catch (_) {}
+  ownCheck(u);
   if (!ownApply(u ? u.uid : null) && location.hash === '#yesil') { try { history.replaceState(null, '', location.pathname); } catch (_) {} }
   if (fbUnsub) { fbUnsub(); fbUnsub = null; }
   if (!u) return;
