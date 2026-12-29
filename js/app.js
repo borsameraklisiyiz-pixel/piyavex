@@ -3715,7 +3715,8 @@ async function pfdSeries(days) {
     const last = pfxLast(x.H);
     D.forEach((d, i) => { let p = d >= today ? last : pfxAt(x.H, d); if (p == null) p = x.H.c[0]; const f = x.usd ? (d >= today ? fxL : pfxAt(FX, d) || fxL) : 1; const v = p * h.qty * f; by[k][i] += v; tot[i] += v; });
   }
-  return { D, by, tot, miss };
+  const usd = D.map((d, i) => { const f = d >= today ? fxL : pfxAt(FX, d) || fxL; return f ? tot[i] / f : null; });
+  return { D, by, tot, miss, usd };
 }
 async function pfdRenderHist() {
   const S = await pfdSeries(366); if (!S) return; pfdSer = S;
@@ -3734,6 +3735,8 @@ async function pfdRenderHist() {
   const rets = []; for (let i = 1; i < n; i++) if (S.tot[i - 1] > 0) rets.push(Math.log(S.tot[i] / S.tot[i - 1]));
   const m = rets.reduce((a, b) => a + b, 0) / (rets.length || 1), sd = Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, rets.length - 1)), step = S.D[1] - S.D[0] || 1, vol = sd * Math.sqrt(252 / step) * 100;
   const lvl = vol < 15 ? 1 : vol < 25 ? 2 : vol < 40 ? 3 : vol < 60 ? 4 : 5, lvT = ['', 'Düşük', 'Düşük-orta', 'Orta', 'Yüksek', 'Çok yüksek'][lvl];
+  const mR = S.tot[j0] ? (S.tot[n - 1] / S.tot[j0] - 1) * 100 : null;
+  pfdC.mR = mR; pfdC.yR = yR; pfdC.lvl = lvl; pfdC.lvT = lvT; pfdC.vol = vol; pfdC.usdSp = S.usd.slice(idx(183));
   pfdC.ky = yR == null ? '—' : `<span class="${yR >= 0 ? 'up' : 'dn'}">${pfxPct(yR)} ${yR >= 0 ? '▲' : '▼'}</span>`;
   pfdC.kr = `${lvT}<span class="pfd-bars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= lvl ? 'on l' + lvl : ''}"></i>`).join('')}</span><small>yıllık oynaklık %${vwF(vol, 0)}</small>`;
   pfdApply();
@@ -3741,7 +3744,16 @@ async function pfdRenderHist() {
 }
 let pfdSig = '';
 const pfdC = { cls: null, ky: '…', kr: '…' };
-function pfdApply() { vpQA('#pfdCls li[data-k]').forEach(li => { const c = pfdC.cls && pfdC.cls[li.dataset.k]; if (c) { li.querySelector('.pfd-r').innerHTML = c[0]; li.querySelector('.pfd-sp').innerHTML = c[1]; } }); const ky = vpQ1('#pfdKy'), kr = vpQ1('#pfdKr'); if (ky) ky.innerHTML = pfdC.ky; if (kr) kr.innerHTML = pfdC.kr; }
+function pfdApply() { vpQA('#pfdCls li[data-k]').forEach(li => { const c = pfdC.cls && pfdC.cls[li.dataset.k]; if (c) { li.querySelector('.pfd-r').innerHTML = c[0]; li.querySelector('.pfd-sp').innerHTML = c[1]; } }); const q = id => vpQ1(id); if (!q('#pfdKy')) return;
+  const pc = v => v == null ? '<span class="mute">…</span>' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : '−'}%${F[2].format(Math.abs(v))} ${v >= 0 ? '▲' : '▼'}</span>`;
+  q('#pfdKy').innerHTML = pc(pfdC.yR); q('#pfdKm').innerHTML = pc(pfdC.mR); q('#pfdKt').innerHTML = pc(pfdC.pT);
+  if (pfdC.lvl) { const a = (pfdC.lvl - 0.5) / 5 * 180 - 90, col = ['', '#34d399', '#a3e635', '#facc15', '#fb923c', '#fb7185'][pfdC.lvl];
+    q('#pfdKr').innerHTML = `<svg viewBox="0 0 200 116" class="pfd-gauge" aria-hidden="true"><defs><linearGradient id="pfdGg" x1="0" x2="1"><stop offset="0" stop-color="#34d399"/><stop offset=".5" stop-color="#facc15"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#1e2a44" stroke-width="16" stroke-linecap="round"/><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#pfdGg)" stroke-width="16" stroke-linecap="round" opacity=".9"/><g transform="rotate(${a.toFixed(1)} 100 100)"><line x1="100" y1="100" x2="100" y2="34" stroke="#e8edf7" stroke-width="3.5" stroke-linecap="round"/></g><circle cx="100" cy="100" r="7" fill="#e8edf7"/></svg><b style="color:${col}">${pfdC.lvT}</b><small>Yıllık oynaklık %${vwF(pfdC.vol, 0)} · nakit %${F[1].format(pfdC.cash || 0)}</small>`; }
+  else q('#pfdKr').innerHTML = '<span class="mute">Hesaplanıyor…</span>';
+  q('#pfdKu').innerHTML = pfdC.pU == null ? '—' : `<b class="${pfdC.pU >= 0 ? 'up' : 'dn'}">${pfdC.pU >= 0 ? '+' : '−'}%${F[2].format(Math.abs(pfdC.pU))} ${pfdC.pU >= 0 ? '▲' : '▼'}</b><small>(${pfdC.dU >= 0 ? '+' : '−'}$${F[0].format(Math.abs(pfdC.dU))}) alıştan bu yana</small>${pfdC.usdSp ? `<div class="pfd-usp">${pfdSpark(pfdC.usdSp, '#38bdf8', 220, 48)}<em>son 6 ay, $</em></div>` : ''}`;
+  const b = mq()?.bist, fx = (b && b.fx) || {}, bq = (b && b.q) || {};
+  const M = [['tr', 'BIST 100', bq.XU100, 0, ''], ['us', 'Nasdaq', fx.IXIC, 0, ''], ['us', 'S&P 500', fx.SPX, 0, ''], ['btc', 'BTC', prices.BTC ? [prices.BTC.p, prices.BTC.c] : null, 0, '$'], ['au', 'Gram altın', fx.XAUTRYG, 0, '₺']];
+  q('#pfdKmk').innerHTML = M.filter(m => m[2] && m[2][0] != null).map(([f, n, v, d, cu]) => `<li><span class="pfd-mf">${f === 'tr' || f === 'us' ? `<img src="/img/flags/${f}.svg" alt="" width="18" height="13">` : f === 'btc' ? '<i style="background:#f97316">₿</i>' : '<i style="background:#eab308">Au</i>'}</span><span>${n}</span><b>${cu === '$' ? '$' : ''}${F[0].format(v[0])}${cu === '₺' ? ' ₺' : ''}</b><em class="${v[1] >= 0 ? 'up' : 'dn'}">${v[1] >= 0 ? '▲' : '▼'} %${F[1].format(Math.abs(v[1] || 0))}</em></li>`).join(''); }
 function pfdRender(tv, sT, sU) {
   const box = vpQ1('#pfd'); if (!box) return;
   const cl = {}; let tot = 0;
@@ -3758,11 +3770,12 @@ function pfdRender(tv, sT, sU) {
   vpQ1('#pfdDonut').innerHTML = `${lab}<div class="pfd-hole"><small>Portföy</small><b>dağılımı</b></div>`;
   vpQ1('#pfdCls').innerHTML = ks.map(k => { const c = PFD_CL[k]; return `<li data-k="${k}"><span class="pfd-ic" style="--c:${c[2]}">${c[3]}</span><span class="pfd-n"><b>${c[0]}</b><small>${c[1]}</small></span><b class="pfd-p">%${F[1].format(cl[k] / tot * 100)}</b><span class="pfd-r"></span><span class="pfd-sp"></span></li>`; }).join('');
   const pU = sU.c ? (sU.v / sU.c - 1) * 100 : null, cash = (cl.cashTL || 0) + (cl.cashUSD || 0);
+  pfdC.pT = pT; pfdC.pU = pU; pfdC.dU = sU.v - sU.c; pfdC.cash = tot ? cash / tot * 100 : 0; pfdC.ncl = ks.length;
   vpQ1('#pfdKpi').innerHTML = `
-    <div><span class="pfd-ki" style="--c:#34d399">↗</span><span><small>Yıllık getiri (TL)</small><b id="pfdKy">…</b></span></div>
-    <div><span class="pfd-ki" style="--c:#38bdf8">◆</span><span><small>Risk seviyesi</small><b id="pfdKr">…</b></span></div>
-    <div><span class="pfd-ki" style="--c:#facc15">$</span><span><small>Dolar bazlı toplam getiri</small><b>${pU == null ? '—' : `<span class="${pU >= 0 ? 'up' : 'dn'}">${pfxPct(pU)} ${pU >= 0 ? '▲' : '▼'}</span>`}</b><em>${pU == null ? '' : (sU.v - sU.c >= 0 ? '+' : '−') + '$' + F[0].format(Math.abs(sU.v - sU.c))}</em></span></div>
-    <div><span class="pfd-ki" style="--c:#22d3ee">₺</span><span><small>Nakit oranı</small><b>%${F[1].format(tot ? cash / tot * 100 : 0)}</b><em>${ks.length} varlık sınıfı</em></span></div>`;
+    <div class="pfd-k pfd-perf"><h5>Performans özeti</h5><dl><dt>Yıllık getiri</dt><dd id="pfdKy"></dd><dt>Aylık getiri</dt><dd id="pfdKm"></dd><dt>Toplam getiri <small>alıştan</small></dt><dd id="pfdKt"></dd></dl></div>
+    <div class="pfd-k pfd-risk"><h5>Risk analizi</h5><div id="pfdKr"></div></div>
+    <div class="pfd-k pfd-usd"><h5>Dolar bazlı getiri (USD)</h5><div id="pfdKu"></div></div>
+    <div class="pfd-k pfd-mkt"><h5>Piyasa görünümü <small>bugün</small></h5><ul id="pfdKmk"></ul></div>`;
   const sig = pf.map(h => h.id + ':' + h.qty).join('|') + '|' + Math.round(tot / 1000);
   pfdApply();
   if (sig !== pfdSig) { pfdSig = sig; pfdRenderHist(); }
