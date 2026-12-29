@@ -3489,3 +3489,4 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .vw-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.vw-t th{font-size:12px;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.vw-t td{padding:7px 8px;border-bottom:1px solid var(--line)}.vw-t .num{text-align:right;font-variant-numeric:tabular-nums}
 #vpCh tbody td{cursor:pointer}
 @media (max-width:760px){.vw-f{grid-template-columns:1fr 1fr}.vw-m{grid-template-columns:1fr 1fr}.vw-res{grid-template-columns:1fr}}
+#pfLegend li{display:flex;align-items:center;gap:8px}#pfLegend li b{margin-left:auto}.pf-lb{flex:none;width:30px;height:30px;display:inline-grid;place-items:center;border:0;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;padding:0}.pf-lb:hover{background:rgba(255,255,255,.28)}.pf-lb svg{width:16px;height:16px}

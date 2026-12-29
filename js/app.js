@@ -1504,7 +1504,20 @@ let pfs = store.get('pvx.pfs', null);
 if (!pfs || !Array.isArray(pfs.L) || !pfs.L.length) pfs = { act: 'p1', L: [{ id: 'p1', ad: 'Portföyüm' }] };
 if (!pfs.L.some(x => x.id === pfs.act)) pfs.act = pfs.L[0].id;
 const pfKey = id => id === 'p1' ? 'pvx.pf' : 'pvx.pf.' + id;
-const pfLoad = id => store.get(pfKey(id), null) || (id === 'p1' ? SAMPLE : []);
+// aynı sembol birden çok kez eklendiyse tek pozisyonda birleştir (adet toplanır, alış fiyatı ağırlıklı ortalama)
+function pfMerge(L) {
+  const out = [], by = new Map();
+  for (const h of L) {
+    const k = h.sample ? 'S' + h.id : h.kind + ':' + h.sym, o = by.get(k);
+    if (!o) { const c = { ...h }; by.set(k, c); out.push(c); continue; }
+    const q = o.qty + h.qty; if (!(q > 0)) continue;
+    o.cost = (o.cost * o.qty + h.cost * h.qty) / q;
+    if (o.fx > 0 && h.fx > 0) o.fx = (o.fx * o.qty + h.fx * h.qty) / q; else o.fx = o.fx || h.fx || null;
+    if (h.dt && (!o.dt || h.dt < o.dt)) o.dt = h.dt; if (!o.px && h.px) o.px = h.px; o.qty = q;
+  }
+  return out;
+}
+const pfLoad = id => { const L = store.get(pfKey(id), null); return L ? pfMerge(L) : (id === 'p1' ? SAMPLE : []); };
 let pf = pfLoad(pfs.act);
 let cur = store.get('pvx.cur', 'USD');
 let editId = null, lastDeleted = null;
@@ -1547,6 +1560,7 @@ const pfTwo = (h, p) => {
 };
 const tlS = v => (v >= 0 ? '+' : '−') + '₺' + F[2].format(Math.abs(v)), usS = v => (v >= 0 ? '+' : '−') + '$' + F[2].format(Math.abs(v));
 const twoCell = (pl, c, f, lab) => pl == null || !c ? '<td class="num" data-l="' + lab + '">—</td>' : `<td class="num ${pl >= 0 ? 'up-t' : 'down-t'}" data-l="${lab}"><span>${esc(f(pl))}<br><small>${esc(fmtPct(pl / c * 100))}</small></span></td>`;
+let pfVals = new Map();
 function renderPortfolio() {
   let tv = 0, tc = 0, sT = { c: 0, v: 0 }, sU = { c: 0, v: 0 }, noFx = 0;
   const rows = pf.map(h => {
@@ -1571,13 +1585,14 @@ function renderPortfolio() {
   plEl.textContent = S.c ? `${(useT ? tlS : usS)(plv)} (${fmtPct(plv / S.c * 100)})` : '—';
   plEl.className = plv >= 0 ? 'up' : 'down';
   const pT = sT.c ? (sT.v / sT.c - 1) * 100 : null, pU = sU.c ? (sU.v / sU.c - 1) * 100 : null;
+  pfVals = new Map(rows.map(r => [r.h.id, r.val]));
   try { pfxRender(); } catch (e) { /* analiz bölümü */ }
   $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
   { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, rgba(255,255,255,.95) ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
     const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = parts.length ? `conic-gradient(${st})` : ''; dn.innerHTML = `<span><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
-  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span>${esc(r.h.sym)}</span><b>%${esc(F[1].format(r.val / tv * 100))}</b></li>`).join('');
+  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span>${esc(r.h.sym)}</span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
 }
 // portföy halka grafiği: açık, canlı ve birbirinden kolay ayrılan renkler
@@ -1703,8 +1718,9 @@ form.addEventListener('submit', e => {
   }
   const fxIn = parseFloat($('#fFx').value), dIn = $('#fDate').value;
   const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null, fx: fxIn > 0 ? fxIn : (usdtry || null), dt: /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : null };
-  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf.push(h);
-  $('#fMsg').textContent = editId ? `${sym} güncellendi.` : `${sym} portföye eklendi.`;
+  const dup = !editId && pf.some(x => !x.sample && x.kind === h.kind && x.sym === h.sym);
+  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf = pfMerge([...pf, h]);
+  $('#fMsg').textContent = editId ? `${sym} güncellendi.` : dup ? `${sym} zaten portföyde; adet eklendi, alış fiyatı ortalandı.` : `${sym} portföye eklendi.`;
   save(); resetForm(); refreshPrices(); renderPortfolio();
 });
 $('#fCancel').addEventListener('click', () => { resetForm(); $('#fMsg').textContent = ''; });
@@ -1815,7 +1831,7 @@ document.addEventListener('click', e => {
 });
 pfTabsRender();
 setInterval(() => { const s0 = $('#portfoy'); if (s0 && s0.classList.contains('open') && pfs.L.length > 1) pfTabsRender(); }, 5000);
-$('#pfRows').addEventListener('click', e => {
+function pfActClick(e) {
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
   if (ed) {
     const h = pf.find(x => x.id === +ed.dataset.edit); if (!h) return;
@@ -1831,7 +1847,9 @@ $('#pfRows').addEventListener('click', e => {
     lastDeleted = { h: pf[i], i }; pf.splice(i, 1); save(); renderPortfolio();
     const u = $('#pfUndo'); u.hidden = false; u.textContent = `${lastDeleted.h.sym} silindi · geri al`;
   }
-});
+}
+$('#pfRows').addEventListener('click', pfActClick);
+$('#pfLegend').addEventListener('click', pfActClick);
 $('#pfUndo').addEventListener('click', e => {
   if (!lastDeleted) return;
   pf.splice(lastDeleted.i, 0, lastDeleted.h); lastDeleted = null; save(); renderPortfolio();
@@ -3563,7 +3581,7 @@ function pfxRender() {
   const box = $('#pfx'); if (!box) return;
   box.hidden = !pf.length; if (!pf.length) return;
   const cl = {}; let tot = 0;
-  for (const h of pf) { const p0 = priceOf(h), p = p0 != null ? p0 : h.cost, v = pfxTL(h, p); if (v == null) continue; const c = pfxChg(h); const k = h.kind; cl[k] = cl[k] || { v: 0, d: 0 }; cl[k].v += v; tot += v; if (c != null) cl[k].d += v - v / (1 + c / 100); }
+  for (const h of pf) { const p = priceOf(h), vu = pfVals.get(h.id), v = vu != null && usdtry ? vu * usdtry : null; if (v == null) continue; const c = pfxChg(h); const k = h.kind; cl[k] = cl[k] || { v: 0, d: 0 }; cl[k].v += v; tot += v; if (c != null) cl[k].d += v - v / (1 + c / 100); }
   const ks = Object.keys(cl).sort((a, b) => cl[b].v - cl[a].v);
   $('#pfxTot').innerHTML = `Toplam: <b>${pfxTLf(tot)}</b>`;
   $('#pfxBar').innerHTML = ks.map(k => `<i style="flex:${cl[k].v};background:${PFX_CL[k][1]}"></i>`).join('');
@@ -11103,3 +11121,22 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) off(); });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && cur && cur.classList.contains('fs-on')) { /* tarayıcıdan çıkıldı */ off(); } });
 })();
+
+/* menüden ya da sayfa içi bağlantıdan bir bölüme gidince: alan/ana sayfa değişip düzen oturana kadar hedefi başa hizala
+   (kullanıcı bu sırada kendisi kaydırırsa bırakılır) */
+{
+  let tok = 0, userMoved = false;
+  const stop = () => { userMoved = true; };
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, stop, { passive: true }));
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.chart || a.dataset.go || a.dataset.mkt || a.hasAttribute('data-gw') || a.hasAttribute('data-don')) return;
+    const id = a.getAttribute('href').slice(1); if (!id) return;
+    const el = document.getElementById(id); if (!el) return;
+    e.preventDefault();
+    try { history.replaceState(null, '', '#' + id); } catch { /* yok */ }
+    const my = ++tok; userMoved = false;
+    const go = () => { if (my !== tok || userMoved) return; if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return; el.scrollIntoView({ block: 'start' }); };
+    requestAnimationFrame(go); [250, 700, 1400, 2500].forEach(t => setTimeout(go, t));
+  });
+}
