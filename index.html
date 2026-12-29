@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=0b6554a2">
+<link rel="stylesheet" href="css/style.css?v=7a5053d0">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1389,18 +1389,20 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="pf-two" id="pfTwo"></div>
         <div class="pf-pl"><span>Maliyet</span><b id="pfCost">—</b></div>
         <div class="alloc" id="pfAlloc"></div>
-        <ul class="legend" id="pfLegend"></ul>
+        <div class="pf-dw"><div class="pf-donut" id="pfDonut" hidden></div>
+        <ul class="legend" id="pfLegend"></ul></div>
       </div>
       <form class="pf-form panel" id="pfForm" autocomplete="off">
         <h3 id="pfFormTitle">Varlık ekle</h3>
-        <div class="seg" role="radiogroup" aria-label="Tür">
+        <div class="seg" role="radiogroup" aria-label="Tür" hidden>
           <label><input type="radio" name="kind" value="bist"> BIST hissesi</label>
           <label><input type="radio" name="kind" value="fon"> Fon</label>
           <label><input type="radio" name="kind" value="stock"> ABD hissesi</label>
           <label><input type="radio" name="kind" value="etf"> ETF</label>
           <label><input type="radio" name="kind" value="crypto" checked> Kripto</label>
         </div>
-        <label>Sembol <input id="fSym" list="symList" required placeholder="BTC, ETH, NVDA, AAPL…" maxlength="12"></label>
+        <label>Sembol <input id="fSym" list="symList" required placeholder="THYAO, AFT, AAPL, BTC…" maxlength="12"></label>
+        <p class="pf-kind" id="fKind"></p>
         <datalist id="symList"><option>BTC</option><option>ETH</option><option>SOL</option><option>BNB</option><option>XRP</option><option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option></datalist>
         <div class="row2">
           <label>Adet <input id="fQty" type="number" step="any" min="0" required inputmode="decimal"></label>
@@ -1718,7 +1720,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=d138f68f"></script>
+<script src="js/app.min.js?v=fd6bd6e4"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

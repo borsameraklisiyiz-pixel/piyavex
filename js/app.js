@@ -1567,6 +1567,8 @@ function renderPortfolio() {
   const pT = sT.c ? (sT.v / sT.c - 1) * 100 : null, pU = sU.c ? (sU.v / sU.c - 1) * 100 : null;
   $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
+  { const col = i => PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]; let acc = 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${a0.toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
+    const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = parts.length ? `conic-gradient(${st})` : ''; dn.innerHTML = `<span><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
   $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}"></i>${esc(r.h.sym)} %${esc(F[0].format(r.val / tv * 100))}</li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
@@ -1578,10 +1580,11 @@ let pfListK = '';
 function syncKind() {
   const k = kind(), tl = k === 'bist' || k === 'fon';
   form.classList.toggle('stock', k !== 'crypto');
-  $('#fSym').placeholder = PF_HINT[k];
   $('#fCostL').textContent = tl ? 'Alış fiyatı (₺)' : 'Alış fiyatı ($)';
   $('#fPxL').textContent = tl ? 'Güncel fiyat (₺)' : 'Güncel fiyat ($)';
-  // öneri listesi seçilen türe göre
+  pfAllList(); pfKindTag();
+  return;
+  // (eski) öneri listesi seçilen türe göre
   const opts = k === 'crypto' ? Object.keys(prices).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 200).map(s => [s, coinName(s)])
     : k === 'stock' || k === 'etf' ? us.data.filter(r => r[3] === (k === 'etf' ? 'E' : 'H')).slice(0, 400).map(r => [r[0], r[1]])
     : ((mq()?.brows || []).filter(x => k === 'fon' ? x.t === 'E' : x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 600).map(x => [x.s, x.n]));
@@ -1589,6 +1592,39 @@ function syncKind() {
   if (key !== pfListK) { pfListK = key; $('#symList').innerHTML = opts.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join(''); }
 }
 form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
+// tür seçimi yok: sembol yazılınca türü kendisi bulur (BIST hissesi, fon, ABD hissesi, ETF, kripto)
+function pfDetect(s) {
+  s = (s || '').trim().toUpperCase(); if (!s) return null;
+  const b = (mq()?.brows || []).find(x => x.s === s); if (b) return b.t === 'E' ? 'fon' : 'bist';
+  if (typeof tf !== 'undefined' && tf && tf.by && tf.by.get(s)) return 'fon';
+  const c = s.replace(/USDT$/, ''), u = us.bySym && us.bySym.get(s);
+  if (/^(BTC|ETH|SOL|XRP|BNB|DOGE|ADA|AVAX|TRX|LINK|DOT|LTC)$/.test(c) || (prices[c] && (!u || rankOf(c) < 100))) return 'crypto';
+  if (u) return u[3] === 'E' ? 'etf' : 'stock';
+  if (/^(BTC|ETH|SOL|XRP|BNB|DOGE|ADA|AVAX)$/.test(c)) return 'crypto';
+  if (prices[c]) return 'crypto';
+  return null;
+}
+const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto' };
+function pfKindTag() { const el = $('#fKind'); if (!el) return; const v = $('#fSym').value.trim(); el.textContent = v ? (pfDetect(v) ? 'Tür: ' + PF_KN[kind()] : 'Bulunamadı; sembolü kontrol edin') : ''; }
+let pfAllK = '';
+function pfAllList() {
+  const B = (mq()?.brows || []), T = (typeof tf !== 'undefined' && tf && tf.j) ? tf.j.f : [];
+  const key = B.length + ':' + T.length + ':' + us.data.length + ':' + Object.keys(prices).length; if (key === pfAllK) return; pfAllK = key;
+  const seen = new Set(), o = [];
+  const add = (s, n) => { if (!s || seen.has(s)) return; seen.add(s); o.push(`<option value="${esc(s)}">${esc(n)}</option>`); };
+  B.filter(x => x.t === 'H').sort((a, b) => (b.tv || 0) - (a.tv || 0)).forEach(x => add(x.s, (x.n || '') + ' · BIST'));
+  B.filter(x => x.t === 'E').forEach(x => add(x.s, (x.n || '') + ' · Fon'));
+  T.filter(r => r[6] === 'Y').forEach(r => add(r[0], r[1] + ' · Fon'));
+  us.data.slice(0, 1500).forEach(r => add(r[0], r[1] + (r[3] === 'E' ? ' · ETF' : ' · ABD')));
+  Object.keys(prices).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 300).forEach(s => add(s, coinName(s) + ' · Kripto'));
+  $('#symList').innerHTML = o.join('');
+}
+$('#fSym').addEventListener('focus', () => { try { if (typeof tfInit === 'function') tfInit().then(() => { pfAllK = ''; pfAllList(); }); } catch { /* yok */ } pfAllList(); });
+$('#fSym').addEventListener('input', () => {
+  const k = pfDetect($('#fSym').value);
+  if (k && k !== kind()) { const r = form.querySelector(`input[name=kind][value="${k}"]`); if (r) { r.checked = true; syncKind(); } }
+  pfKindTag();
+});
 // alış gününün dolar kuru: Borsa İstanbul geçmişindeki USDTRY kapanışı
 let fxHist = null;
 const fxAt = ds => {
