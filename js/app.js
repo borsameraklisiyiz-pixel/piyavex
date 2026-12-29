@@ -4546,12 +4546,17 @@ function renderMovers() {
   if (tf && tf.j && tf.sum) {
     const S = tf.sum, cnt = {}; for (const v of Object.values(S)) if (v && v[0]) cnt[v[0]] = (cnt[v[0]] || 0) + 1;
     const mx = Math.max(0, ...Object.values(cnt)); ay = Object.keys(cnt).sort().reverse().find(k => cnt[k] >= mx * 0.3) || ''; // çoğu fonun raporladığı en son ay
-    const fm = r => ({ s: r[0], n: r[1].replace(/\s+EMEKLİLİK\s+YATIRIM\s+FONU$/, '').replace(/^.*?\b(HAYAT VE EMEKLİLİK|EMEKLİLİK VE HAYAT|YAŞAM VE EMEKLİLİK)\s+A\.?Ş\.?\s+/, '').replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+|EMEKLİLİK\s+YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] });
+    const fm = r => ({ s: r[0], n: r[1].replace(/\s+EMEKLİLİK\s+YATIRIM\s+FONU$/, '').replace(/^.*?\b(HAYAT VE EMEKLİLİK|EMEKLİLİK VE HAYAT|YAŞAM VE EMEKLİLİK)\s+A\.?Ş\.?\s+/, '').replace(/^.*?\bEMEKLİLİK\s+A\.?Ş\.?\s+/, '').replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').replace(/\s*\((TL|USD|EUR|DÖVİZ|HİSSE SENEDİ YOĞUN FON)\)\s*/g, ' ').replace(/\s+(YATIRIM\s+|EMEKLİLİK\s+YATIRIM\s+)?FONU?$/, '').trim().slice(0, 60), k: kurShort(tfKur(r)), c: S[r[0]][3] });
     const okF = r => !r[5] && S[r[0]] && S[r[0]][0] === ay && (S[r[0]][1] || 0) >= 5e7 && S[r[0]][3] != null;
     fo = tf.j.f.filter(r => r[6] !== 'E' && okF(r)).map(fm);
     // emeklilik (BES) fonları: aylık raporu okunabilenler; veri yoksa kart gösterilmez
     be = tf.j.f.filter(r => r[6] === 'E' && okF(r)).map(fm);
-    if (be.length < 4 && tf.bes && tf.bes.f) {
+    const BD = tf.besD && tf.besD.c, bdN = BD ? Object.keys(BD).length : 0;
+    if (bdN >= 4) {
+      be = tf.j.f.filter(r => r[6] === 'E' && BD[r[0]] != null).map(r => { const S0 = S[r[0]]; S[r[0]] = [0, 0, 0, BD[r[0]]]; const o = fm(r); if (S0) S[r[0]] = S0; else delete S[r[0]]; return o; });
+      beY = -1;
+    } else be = [];
+    if (false) {
       const B = tf.bes.f;
       be = tf.j.f.filter(r => r[6] === 'E' && B[r[0]] && B[r[0]][2] === 1).map(r => { const S0 = S[r[0]]; S[r[0]] = [0, 0, 0, B[r[0]][0]]; const o = fm(r); if (S0) S[r[0]] = S0; else delete S[r[0]]; return o; });
       beY = tf.bes.y;
@@ -4560,14 +4565,14 @@ function renderMovers() {
   const T = [
     ['b', 'Hisseler', nm(bi), 'Borsa İstanbul · bugün', ['#borsa', 'bist', 'Tüm hisseler']],
     ['t', 'Fonlar', fo, (ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay'), ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
-    ['e', 'BES', be, beY ? `Emeklilik fonları · ${beY} yılı getirisi · KAP performans sunum raporları` : ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
+    ['e', 'BES', be, beY === -1 ? `Emeklilik fonları · günlük · ${(tf.besD.d || '').split('-').reverse().join('.')} · kaynak: EGM` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
     ['u', 'Yabancı Hisseler', nm(st), 'ABD borsası (Nasdaq, NYSE) · bugün', ['#borsa', 'us', 'Tüm ABD hisseleri']],
     ['f', 'ETF', nm(et), 'Büyük ve likit, kaldıraçsız ETF’ler · bugün', ['#borsa', 'etf', 'Tüm ETF’ler']],
     ['c', 'Kriptolar', cr, 'İlk 200 coin · son 24 saat', ['#kripto', 'kripto', 'Tüm kripto paralar']]
   ];
   // BES: emeklilik fonlarının getirisi yalnızca TEFAS'ta; okunabilen veri yoksa sekme gösterilmez
-  // BES sekmesi kaldırıldı: günlük veri yok (yalnızca yıllık/aylık rapor)
-  T.splice(T.findIndex(t => t[0] === 'e'), 1);
+  // BES: yalnızca günlük veri (EGM) varsa gösterilir
+  if (beY !== -1 || be.length < 4) T.splice(T.findIndex(t => t[0] === 'e'), 1);
   if (!mvT) mvT = { bist: 'b', fon: 't', us: 'u', etf: 'f', kripto: 'c' }[area] || 'b';
   if (!T.some(t => t[0] === mvT)) mvT = 't';
   { const AT = { bist: ['b'], fon: ['t', 'e'], us: ['u'], etf: ['f'], kripto: ['c'] }[area];
@@ -9394,6 +9399,7 @@ function tfInit() {
   if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', th: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
   if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
+  if (!tf.besD) { tf.besD = {}; fonGet('bes_d.json', 9e5).then(j => { tf.besD = j || {}; try { renderMovers(); } catch { /* yok */ } }); }
   if (!tf.bes) { tf.bes = {}; fonGet('fp/bes.json', 36e5).then(j => { tf.bes = j || {}; try { renderMovers(); } catch { /* yok */ } }); }
   if (!tf.fd) fonGet('fd/_sum.json', 36e5).then(j => { tf.fd = (j && j.f) || {}; tfRender(); if (typeof dv !== 'undefined' && dv && dv.started) dvRender(); });
   tf.p = fonGet('funds.json', 36e5).then(j => {
