@@ -3442,3 +3442,4 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .vp-gl dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:10px 0}.vp-gl dt{font-weight:700}.vp-gl dd{margin:0;color:var(--mute,#556)}
 @media (max-width:640px){.vp-card{flex-basis:84%}.vp-gl dl{grid-template-columns:1fr}.vp-gl dd{margin-bottom:6px}}
 .vp-mbtn{margin-top:10px}
+.pf-cost2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pf-cost2 label{min-width:0}

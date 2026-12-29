@@ -1582,7 +1582,7 @@ let pfListK = '';
 function syncKind() {
   const k = kind(), tl = k === 'bist' || k === 'fon';
   form.classList.toggle('stock', k !== 'crypto');
-  $('#fCostL').textContent = tl ? 'Alış fiyatı (₺)' : 'Alış fiyatı ($)';
+  $('#fCostL').textContent = tl ? 'Alış fiyatı (₺)' : 'Alış fiyatı ($)'; $('#fCostAL').textContent = tl ? 'Alış fiyatı ($)' : 'Alış fiyatı (₺)'; pfCostSync('m');
   $('#fPxL').textContent = tl ? 'Güncel fiyat (₺)' : 'Güncel fiyat ($)';
   pfAllList(); pfKindTag();
   return;
@@ -1594,6 +1594,18 @@ function syncKind() {
   if (key !== pfListK) { pfListK = key; $('#symList').innerHTML = opts.map(([s, n]) => `<option value="${esc(s)}">${esc(n)}</option>`).join(''); }
 }
 form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
+// alış fiyatı hem dolar hem TL: biri yazılınca o günün kuruyla diğeri hesaplanır
+function pfCostSync(from) {
+  const k = kind(), tl = k === 'bist' || k === 'fon', fx = parseFloat($('#fFx').value) || usdtry || 0, m = $('#fCost'), a = $('#fCostA');
+  if (!(fx > 0)) return;
+  const f = v => { const n = tl ? v / fx : v * fx; return n >= 100 ? n.toFixed(2) : n.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); };
+  if (from === 'm') { const v = parseFloat(m.value); a.value = v > 0 ? f(v) : ''; }
+  else { const v = parseFloat(a.value); if (v > 0) { const n = tl ? v * fx : v / fx; m.value = n >= 100 ? n.toFixed(2) : n.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); } else m.value = ''; }
+}
+$('#fCost').addEventListener('input', () => pfCostSync('m'));
+$('#fCostA').addEventListener('input', () => pfCostSync('a'));
+$('#fCostA').addEventListener('focus', () => { if (!$('#fCostA').value) pfCostSync('m'); });
+$('#fFx').addEventListener('input', () => pfCostSync('m'));
 // tür seçimi yok: sembol yazılınca türü kendisi bulur (BIST hissesi, fon, ABD hissesi, ETF, kripto)
 function pfDetect(s) {
   s = (s || '').trim().toUpperCase(); if (!s) return null;
@@ -1644,7 +1656,7 @@ const todayIso = () => new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10
 $('#fDate').max = todayIso();
 $('#fDate').addEventListener('change', () => {
   const ds = $('#fDate').value; if (!ds) return;
-  fxAt(ds).then(v => { if ($('#fDate').value !== ds) return; if (v) { $('#fFx').value = (+v).toFixed(4); $('#fMsg').textContent = ''; } else { $('#fFx').value = ''; $('#fMsg').textContent = 'Bu tarihin kuru bulunamadı; o günkü dolar kurunu elle yazın.'; } });
+  fxAt(ds).then(v => { if ($('#fDate').value !== ds) return; if (v) { $('#fFx').value = (+v).toFixed(4); $('#fMsg').textContent = ''; pfCostSync('m'); } else { $('#fFx').value = ''; $('#fMsg').textContent = 'Bu tarihin kuru bulunamadı; o günkü dolar kurunu elle yazın.'; } });
 });
 function resetForm() {
   editId = null; form.reset(); syncKind();
