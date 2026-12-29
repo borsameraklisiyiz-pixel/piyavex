@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=04a5ba6b">
+<link rel="stylesheet" href="css/style.css?v=068eaf8f">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1056,6 +1056,34 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band hpz cz" id="hisse-puani" data-area="bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Hisse puanı</h2>
+      <p>Borsa İstanbul’daki her hisseye 0–100 arası tek puan: trend, momentum, hacim ve temel kalite birlikte. Puanın son günlerde nasıl değiştiğini ve nedenini görün; temel taramayla kârı artan, ucuz ya da temettüsü yüksek hisseleri bulun.</p>
+    </div>
+    <div class="hp-top"><div class="seg2 hp-tabs" id="hpTabs" role="tablist"><button type="button" data-t="puan" class="on">Puan sıralaması</button><button type="button" data-t="hareket">Puanı artanlar</button><button type="button" data-t="temel">Temel tarama</button></div>
+      <button type="button" class="btn hp-tv" data-tvm="1">📺 Seans ekranı</button></div>
+    <div class="hp-fl"><input id="hpQ" type="search" placeholder="Hisse ara: THYAO, banka…" aria-label="Hisse ara"><div class="hp-ch" id="hpCh"></div></div>
+    <div class="hp-list" id="hpList"><p class="note">Yükleniyor…</p></div>
+    <button type="button" class="btn rp-g hp-more" id="hpMore" hidden>Daha fazla göster</button>
+    <p class="note">Puan; trend (25), momentum (25), hacim ve 52 haftalık konum (20) ile temel göstergelerden (30: F/K, PD/DD, özsermaye kârlılığı, kâr büyümesi, borç) hesaplanır. Veriler TradingView tarayıcısından alınır ve seans boyunca 10 dakikada bir güncellenir. Puan bir özettir, yatırım tavsiyesi değildir.</p>
+  </div>
+</section>
+
+<section class="band rdz cz" id="kirilim-radari" data-area="bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kırılım radarı</h2>
+      <p>Seans içinde canlı: 52 haftalık ya da 1 aylık zirvesini kıran, hacmi patlayan, 200 günlük ortalamayı yukarı kesen ve dibini aşağı kıran hisseler. Liste dakikada bir yenilenir; saat, hissenin listeye ilk girdiği andır.</p>
+    </div>
+    <div class="hp-top"><div class="rd-sum" id="rdSum"></div><button type="button" class="btn hp-tv" data-tvm="1">📺 Seans ekranı</button></div>
+    <div class="hp-ch" id="rdCh"></div>
+    <div class="rd-list" id="rdList"><p class="note">Yükleniyor…</p></div>
+    <p class="note">İşlem hacmi 5 milyon ₺’nin altındaki hisseler gösterilmez. Kırılım tek başına al ya da sat sinyali değildir; hacim ve trendle birlikte değerlendirin.</p>
+  </div>
+</section>
+
 <section class="band cz" id="taramalar" data-area="bist us etf fon kripto forex">
   <div class="wrap">
     <div class="sec-head">
@@ -1688,6 +1716,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="b-co-box" id="bCoBox"></div>
         <p class="note">Finansallar, şirket künyesi (sektör, çalışan sayısı, açıklama) ve teknik özet TradingView’in resmi aracıyla gösterilir. Yatırım tavsiyesi değildir.</p>
       </div>
+      <div class="panel b-panel" id="bHp" hidden></div>
       <div class="panel b-panel" id="bTek" hidden></div>
       <div class="panel b-panel dvh" id="bDiv" hidden></div>
       <div class="panel b-panel" id="bFonP" hidden></div>
@@ -1877,7 +1906,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=e6a48267"></script>
+<script src="js/app.min.js?v=9fddbaf7"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

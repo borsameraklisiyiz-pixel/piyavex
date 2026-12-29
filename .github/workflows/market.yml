@@ -77,6 +77,15 @@ jobs:
           mkdir -p gi_prev
           if git fetch -q --depth 1 origin gi; then git archive FETCH_HEAD | tar -x -C gi_prev; fi
           python3 -I scripts/radar.py --gi gi_prev --live live --us-list data/us.json --out live --max-age 25
+      - name: Hisse puanı (0-100)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          MODE: ${{ inputs.mode }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHED" = "21 * * * *" ] || [ "$MODE" = "news" ]; then echo "atlandı"; exit 0; fi
+          python3 -I scripts/score.py --out live
       - name: Formasyon istatistikleri (BIST'te mum ve formasyonlardan sonra ne olmuş)
         continue-on-error: true
         timeout-minutes: 6

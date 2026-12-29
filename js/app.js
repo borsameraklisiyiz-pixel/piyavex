@@ -4071,6 +4071,189 @@ vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.
   box.addEventListener('keydown', e => { if (/^[1-4a-d]$/i.test(e.key) && box.querySelector('.rp-o')) { const n = isNaN(+e.key) ? 'abcd'.indexOf(e.key.toLowerCase()) : +e.key - 1; const o = box.querySelectorAll('.rp-o')[n]; if (o) o.click(); } });
   intro();
 })();
+/* ---- Hisse puanı, temel tarama, kırılım radarı ve seans ekranı ---- */
+const hp = { j: null, p: null, t: 'puan', f: '', q: '', n: 40 };
+const hpPc = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + F[2].format(Math.abs(v));
+const hpCol = v => `hsl(${Math.round(Math.max(0, Math.min(100, v)) * 1.25)},70%,42%)`;
+const hpLab = v => v >= 80 ? 'Çok güçlü' : v >= 65 ? 'Güçlü' : v >= 45 ? 'Nötr' : v >= 30 ? 'Zayıf' : 'Çok zayıf';
+function hpLoad() { if (!hp.p) hp.p = liveGet('score.json', 3e5).then(j => { hp.j = j && j.s ? j : null; if (!hp.j) hp.p = null; return hp.j; }); return hp.p; }
+const hpH = s => { const h = hp.j && hp.j.h[s]; return h ? h.filter(x => x != null) : []; };
+const hpDelta = (s, n) => { const h = hpH(s); return h.length > n ? h[h.length - 1] - h[h.length - 1 - n] : null; };
+function hpSpark(h, w = 64, ht = 22) {
+  if (!h || h.length < 2) return `<svg class="hp-sp" viewBox="0 0 ${w} ${ht}" aria-hidden="true"></svg>`;
+  const lo = Math.min(...h), hi = Math.max(...h), r = hi - lo || 1;
+  const pts = h.map((v, i) => `${(i / (h.length - 1) * (w - 2) + 1).toFixed(1)},${(ht - 2 - (v - lo) / r * (ht - 4)).toFixed(1)}`).join(' ');
+  return `<svg class="hp-sp ${h[h.length - 1] >= h[0] ? 'up' : 'dn'}" viewBox="0 0 ${w} ${ht}" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+}
+const hpRing = (v, big) => `<span class="hp-sc${big ? ' big' : ''}" style="--v:${v};--c:${hpCol(v)}" aria-label="Puan ${v}"><b>${v}</b></span>`;
+const HP_T = [
+  ['kar', 'Kârı en çok artan', 4, -1, v => hpPc(v)],
+  ['sat', 'Satışları en çok artan', 5, -1, v => hpPc(v)],
+  ['fk', 'F/K düşük (kârlı)', 0, 1, v => 'F/K ' + F[1].format(v)],
+  ['pd', 'PD/DD düşük', 1, 1, v => 'PD/DD ' + F[2].format(v)],
+  ['roe', 'Özsermaye kârlılığı yüksek', 2, -1, v => 'ÖK %' + F[0].format(v)],
+  ['tem', 'Temettü verimi yüksek', 6, -1, v => 'Verim %' + F[1].format(v)],
+  ['borc', 'Borcu düşük', 7, 1, v => 'Borç/ÖS ' + F[2].format(v)]
+];
+function hpChips() {
+  const C = hp.t === 'temel' ? HP_T.map(x => [x[0], x[1]]) : hp.t === 'hareket' ? [['1', '1 gün'], ['5', '1 hafta'], ['20', '1 ay']] : [['', 'Tümü'], ['g', 'Güçlü (65+)'], ['z', 'Zayıf (30 altı)']];
+  if (!C.some(c => c[0] === hp.f)) hp.f = C[0][0];
+  $('#hpCh').innerHTML = C.map(([k, t]) => `<button type="button" data-f="${k}" class="${k === hp.f ? 'on' : ''}">${esc(t)}</button>`).join('');
+}
+function hpRender() {
+  const box = $('#hpList'); if (!box) return;
+  hpChips();
+  if (!hp.j) { box.innerHTML = '<p class="note">Puan verisi henüz hazır değil; birkaç dakika sonra tekrar bakın.</p>'; $('#hpMore').hidden = true; return; }
+  const S = hp.j.s, q = hp.q.trim().toLocaleUpperCase('tr-TR');
+  let L = Object.keys(S).filter(k => !q || k.includes(q) || S[k][0].toLocaleUpperCase('tr-TR').includes(q) || (S[k][6] || '').toLocaleUpperCase('tr-TR').includes(q));
+  let val = null, sub = '';
+  if (hp.t === 'puan') {
+    if (hp.f === 'g') L = L.filter(k => S[k][1] >= 65); else if (hp.f === 'z') L = L.filter(k => S[k][1] < 30);
+    L.sort((a, b) => S[b][1] - S[a][1] || (S[b][7][8] || 0) - (S[a][7][8] || 0));
+    val = k => { const d = hpDelta(k, 5); return d == null ? '' : `<span class="hp-d ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${d} puan<small>1 hafta</small></span>`; };
+  } else if (hp.t === 'hareket') {
+    const n = +hp.f || 5;
+    L = L.filter(k => hpDelta(k, n) != null).sort((a, b) => hpDelta(b, n) - hpDelta(a, n) || S[b][1] - S[a][1]);
+    val = k => { const d = hpDelta(k, n), h = hpH(k); return `<span class="hp-d ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${d} puan<small>${h[h.length - 1 - n]} → ${h[h.length - 1]}</small></span>`; };
+    if (!L.length) sub = '<p class="note">Puan değişimi için en az ' + (n + 1) + ' günlük geçmiş gerekiyor; geçmiş her işlem günü birikiyor.</p>';
+  } else {
+    const T = HP_T.find(x => x[0] === hp.f) || HP_T[0], i = T[2];
+    L = L.filter(k => { const v = S[k][7][i], m = S[k][7][8] || 0; if (v == null || m < 1e9) return false; if (T[0] === 'fk' || T[0] === 'pd') return v > 0; if (T[0] === 'borc') return v >= 0 && (S[k][7][0] || 0) > 0; if (T[0] === 'kar' || T[0] === 'sat') return v <= 1000 && (S[k][7][0] || 0) > 0; return true; })
+      .sort((a, b) => (S[a][7][i] - S[b][7][i]) * T[3]);
+    val = k => `<span class="hp-d">${esc(T[4](S[k][7][i]))}<small>${esc(S[k][6] || '')}</small></span>`;
+  }
+  const tot = L.length; L = L.slice(0, hp.n);
+  box.innerHTML = sub + (L.length ? L.map(k => { const r = S[k]; return `<button type="button" class="hp-r" data-s="${esc(k)}">${hpRing(r[1])}<span class="hp-n"><b>${esc(k)}</b><small>${esc(r[0])}</small></span>${hpSpark(hpH(k).slice(-20))}${val(k)}<span class="hp-px">${r[4] != null ? '₺' + F[2].format(r[4]) : ''}<small class="${r[5] > 0 ? 'up' : r[5] < 0 ? 'dn' : ''}">${hpPc(r[5])}</small></span></button>`; }).join('') : (sub ? '' : '<p class="note">Sonuç yok.</p>'));
+  $('#hpMore').hidden = tot <= hp.n;
+}
+async function hpCard(s) {
+  const box = $('#bHp'); if (!box) return; box.hidden = true; box.innerHTML = '';
+  const j = await hpLoad(); if (!j || bSym !== s) return;
+  const r = j.s[s]; if (!r) return;
+  const h = hpH(s), d5 = hpDelta(s, 5), N = ['Trend', 'Momentum', 'Hacim ve konum', 'Temel'], M = [25, 25, 20, 30];
+  box.innerHTML = `<h3>Hisse puanı</h3><div class="hpc"><div class="hpc-l">${hpRing(r[1], 1)}<div><b style="color:${hpCol(r[1])}">${hpLab(r[1])}</b><small>${d5 == null ? '100 üzerinden' : (d5 > 0 ? '+' : '') + d5 + ' puan · 1 hafta'}</small></div></div>
+    <div class="hpc-b">${r[2].map((v, i) => `<div><span>${N[i]}</span><b>${v}/${M[i]}</b><em><i style="width:${v / M[i] * 100}%;background:${hpCol(v / M[i] * 100)}"></i></em></div>`).join('')}</div></div>
+    ${h.length > 1 ? `<div class="hpc-h"><span>Puan hareketi (${h.length} gün)</span>${hpSpark(h, 260, 40)}</div>` : ''}
+    <h4>Neden bu puan?</h4><ul class="hpc-w">${r[3].map(t => `<li class="${t[0] === '+' ? 'ok' : 'no'}">${esc(t.slice(1))}</li>`).join('')}</ul>
+    <p class="note">Puan otomatik hesaplanan bir özettir, yatırım tavsiyesi değildir. <a href="#hisse-puani">Tüm hisselerin puanları</a></p>`;
+  box.hidden = false;
+}
+(() => {
+  const sec = document.getElementById('hisse-puani'); if (!sec) return;
+  const go = () => hpLoad().then(hpRender);
+  new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); go(); } }).observe(sec);
+  new MutationObserver((m, o) => { if (sec.classList.contains('open')) { o.disconnect(); go(); } }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  $('#hpTabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; hp.t = b.dataset.t; hp.n = 40; $$('#hpTabs [data-t]').forEach(x => x.classList.toggle('on', x === b)); hpRender(); });
+  $('#hpCh').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; hp.f = b.dataset.f; hp.n = 40; hpRender(); });
+  $('#hpQ').addEventListener('input', e => { hp.q = e.target.value; hp.n = 40; hpRender(); });
+  $('#hpMore').addEventListener('click', () => { hp.n += 60; hpRender(); });
+  $('#hpList').addEventListener('click', e => { const b = e.target.closest('.hp-r'); if (b) openBist(b.dataset.s); });
+})();
+
+/* Kırılım radarı: TradingView tarayıcısından dakikada bir anlık tarama */
+const rd = { L: [], t: 0, f: '', busy: false, all: null };
+const RD_E = { z52: ['🚀', '52 hafta zirvesi', 'up'], k1a: ['↗', '1 aylık zirve kırıldı', 'up'], s200: ['⤴', '200 günlük ort. yukarı kesildi', 'up'], hv: ['🔊', 'Hacim patlaması', 'up'], d1a: ['↘', '1 aylık dip kırıldı', 'dn'], d52: ['⚠️', '52 hafta dibi', 'dn'] };
+const bistOpen = () => { const d = new Date(Date.now() + 3 * 36e5), w = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return w > 0 && w < 6 && m >= 600 && m <= 1090; };
+async function rdScan() {
+  const cols = ['name', 'description', 'close', 'change', 'high', 'low', 'open', 'price_52_week_high', 'price_52_week_low', 'High.1M', 'Low.1M', 'relative_volume_10d_calc', 'SMA200', 'volume'];
+  try {
+    const r = await fetch('https://scanner.tradingview.com/turkey/scan', { method: 'POST', body: JSON.stringify({ markets: ['turkey'], symbols: { query: { types: [] } }, filter: [{ left: 'type', operation: 'equal', right: 'stock' }], columns: cols, range: [0, 1500] }) });
+    if (!r.ok) return null; const j = await r.json();
+    return j.data.map(x => { const o = {}; cols.forEach((c, i) => { o[c] = x.d[i]; }); return o; }).filter(o => o.close);
+  } catch { return null; }
+}
+function rdEvents(A) {
+  const day = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10), open = bistOpen();
+  let st = {}; try { st = JSON.parse(localStorage.getItem('pvx.rdr') || '{}'); } catch (_) {}
+  if (st.d !== day) st = { d: day, s: {} };
+  const now = new Date(Date.now() + 3 * 36e5).toISOString().slice(11, 16), L = [];
+  for (const o of A) {
+    if ((o.volume || 0) * o.close < 5e6) continue;
+    const ch = o.change || 0, E = [];
+    if (o.price_52_week_high && o.high >= o.price_52_week_high * 0.999 && ch > 0) E.push('z52');
+    else if (o['High.1M'] && o.high >= o['High.1M'] * 0.999 && ch > 1.5) E.push('k1a');
+    if (o.SMA200 && o.open < o.SMA200 && o.close > o.SMA200) E.push('s200');
+    if (o.relative_volume_10d_calc >= 2.5 && ch > 0) E.push('hv');
+    if (o.price_52_week_low && o.low <= o.price_52_week_low * 1.001 && ch < 0) E.push('d52');
+    else if (o['Low.1M'] && o.low <= o['Low.1M'] * 1.001 && ch < -1.5) E.push('d1a');
+    for (const e of E) { const k = o.name + '|' + e; if (!st.s[k]) st.s[k] = open ? now : 'seans'; L.push({ o, e, tm: st.s[k] }); }
+  }
+  try { localStorage.setItem('pvx.rdr', JSON.stringify(st)); } catch (_) {}
+  return L.sort((a, b) => (b.tm === 'seans' ? '' : b.tm).localeCompare(a.tm === 'seans' ? '' : a.tm) || Math.abs(b.o.change) - Math.abs(a.o.change));
+}
+function rdRender() {
+  const box = $('#rdList'); if (!box) return;
+  const L = rd.L, n = k => L.filter(x => RD_E[x.e][2] === k).length;
+  $('#rdSum').innerHTML = `<div><b>${L.length}</b><small>toplam kırılım</small></div><div class="up"><b>${n('up')}</b><small>yukarı</small></div><div class="dn"><b>${n('dn')}</b><small>aşağı</small></div><div><b>${L.filter(x => x.e === 'hv').length}</b><small>hacim patlaması</small></div><div class="rd-live${bistOpen() ? ' on' : ''}"><i></i><small>${bistOpen() ? 'canlı · ' + new Date(rd.t + 3 * 36e5).toISOString().slice(11, 16) : 'seans kapalı'}</small></div>`;
+  $('#rdCh').innerHTML = [['', 'Tümü'], ...Object.entries(RD_E).map(([k, v]) => [k, v[0] + ' ' + v[1]])].map(([k, t]) => `<button type="button" data-f="${k}" class="${k === rd.f ? 'on' : ''}">${esc(t)}</button>`).join('');
+  const V = L.filter(x => !rd.f || x.e === rd.f).slice(0, 80);
+  box.innerHTML = V.length ? V.map(({ o, e, tm }) => { const E = RD_E[e], sc = hp.j && hp.j.s[o.name]; return `<button type="button" class="rd-r ${E[2]}" data-s="${esc(o.name)}"><span class="rd-t">${esc(tm)}</span><span class="hp-n"><b>${esc(o.name)}</b><small>${esc(o.description || '')}</small></span><span class="rd-e">${E[0]} ${esc(E[1])}${e === 'hv' ? ' ×' + F[1].format(o.relative_volume_10d_calc) : ''}</span>${sc ? hpRing(sc[1]) : '<span></span>'}<span class="hp-px">₺${F[2].format(o.close)}<small class="${o.change > 0 ? 'up' : o.change < 0 ? 'dn' : ''}">${hpPc(o.change)}</small></span></button>`; }).join('') : '<p class="note">Şu an bu türde kırılım yok.</p>';
+}
+async function rdTick() {
+  if (rd.busy) return; rd.busy = true;
+  const A = await rdScan(); rd.busy = false;
+  if (!A) { if (!rd.L.length) $('#rdList').innerHTML = '<p class="note">Tarama verisi alınamadı.</p>'; return; }
+  rd.all = A; rd.t = Date.now(); rd.L = rdEvents(A); rdRender(); if (tvm.on) tvmRender();
+}
+(() => {
+  const sec = document.getElementById('kirilim-radari'); if (!sec) return;
+  let vis = false;
+  new IntersectionObserver(e => { vis = e.some(x => x.isIntersecting); if (vis && Date.now() - rd.t > 55e3) { rdTick(); hpLoad().then(() => rd.L.length && rdRender()); } }).observe(sec);
+  setInterval(() => { if (vis && !document.hidden && bistOpen()) rdTick(); }, 6e4);
+  $('#rdCh').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; rd.f = b.dataset.f; rdRender(); });
+  $('#rdList').addEventListener('click', e => { const b = e.target.closest('.rd-r'); if (b) openBist(b.dataset.s); });
+})();
+
+/* Seans ekranı: tam ekran, 30 saniyede bir yenilenen tek sayfa pano */
+const tvm = { on: false, iv: 0, fx: null, vp: null, lock: null };
+async function tvmFx() {
+  const q = (m, t) => fetch('https://scanner.tradingview.com/' + m + '/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: t }, columns: ['close', 'change'] }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [a, b] = await Promise.all([q('turkey', ['BIST:XU100', 'BIST:XU030', 'BIST:XBANK']), q('global', ['FX_IDC:USDTRY', 'FX_IDC:EURTRY', 'TVC:GOLD', 'BINANCE:BTCUSDT'])]);
+  const o = {}; for (const j of [a, b]) if (j) for (const x of j.data) o[x.s.split(':')[1]] = x.d;
+  if (o.GOLD && o.USDTRY) o.GRAM = [o.GOLD[0] * o.USDTRY[0] / 31.1035, ((1 + o.GOLD[1] / 100) * (1 + o.USDTRY[1] / 100) - 1) * 100];
+  tvm.fx = o;
+  if (!tvm.vp || Date.now() - tvm.vp.t > 6e5) fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/vp/viop.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    if (!j || !j.f) return; const X = j.f.filter(r => /^XU030/.test(r[0])).sort((p, q2) => (q2[5] || 0) - (p[5] || 0))[0];
+    tvm.vp = { t: Date.now(), r: X }; if (tvm.on) tvmRender();
+  });
+}
+function tvmRender() {
+  const el = document.getElementById('tvm'); if (!el) return;
+  const o = tvm.fx || {}, A = rd.all || [], now = new Date(Date.now() + 3 * 36e5).toISOString().slice(11, 19);
+  const k = (n, v, d, cls = '') => `<div class="tv-k ${cls}"><small>${esc(n)}</small><b>${v == null ? '—' : esc(v)}</b><i class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${hpPc(d)}</i></div>`;
+  const nf = (v, dg = 2) => v == null ? null : F[dg].format(v);
+  const vp = tvm.vp && tvm.vp.r;
+  const up = A.filter(x => x.change > 0).length, dn = A.filter(x => x.change < 0).length, liq = A.filter(x => (x.volume || 0) * x.close >= 5e6);
+  const li = (L, f) => L.map(x => `<li data-s="${esc(x.name)}"><b>${esc(x.name)}</b><span>${f(x)}</span></li>`).join('');
+  const top = [...liq].sort((a, b) => b.change - a.change).slice(0, 7), bot = [...liq].sort((a, b) => a.change - b.change).slice(0, 7), vol = [...A].sort((a, b) => b.volume * b.close - a.volume * a.close).slice(0, 7);
+  const S = hp.j && hp.j.s, lead = S ? Object.keys(S).sort((a, b) => S[b][1] - S[a][1]).slice(0, 7) : [];
+  el.querySelector('.tv-b').innerHTML = `<div class="tv-hd"><div class="tv-x"><small>BIST 100</small><b>${o.XU100 ? F[2].format(o.XU100[0]) : '—'}</b><i class="${o.XU100 && o.XU100[1] > 0 ? 'up' : 'dn'}">${o.XU100 ? hpPc(o.XU100[1]) : ''}</i></div>
+    <div class="tv-ks">${k('BIST 30', nf(o.XU030 && o.XU030[0]), o.XU030 && o.XU030[1])}${k('Banka', nf(o.XBANK && o.XBANK[0]), o.XBANK && o.XBANK[1])}${vp ? k('VİOP 30', nf(vp[3]), vp[4]) : ''}${k('Dolar/TL', nf(o.USDTRY && o.USDTRY[0], 2), o.USDTRY && o.USDTRY[1])}${k('Euro/TL', nf(o.EURTRY && o.EURTRY[0], 2), o.EURTRY && o.EURTRY[1])}${k('Gram altın', nf(o.GRAM && o.GRAM[0], 0), o.GRAM && o.GRAM[1])}${k('Bitcoin $', nf(o.BTCUSDT && o.BTCUSDT[0], 0), o.BTCUSDT && o.BTCUSDT[1])}</div>
+    <div class="tv-br"><small>Piyasa genişliği: ${up} yükselen · ${dn} düşen</small><em><i style="width:${up + dn ? up / (up + dn) * 100 : 50}%"></i></em></div></div>
+    <div class="tv-g"><section><h4>En çok yükselen</h4><ol>${li(top, x => `<i class="up">${hpPc(x.change)}</i>`)}</ol></section>
+    <section><h4>En çok düşen</h4><ol>${li(bot, x => `<i class="dn">${hpPc(x.change)}</i>`)}</ol></section>
+    <section><h4>En yüksek işlem hacmi</h4><ol>${li(vol, x => tlAmt(x.volume * x.close))}</ol></section>
+    <section><h4>Kırılım radarı</h4><ol>${rd.L.slice(0, 7).map(({ o: x, e, tm }) => `<li data-s="${esc(x.name)}"><b>${esc(x.name)}</b><span>${RD_E[e][0]} ${esc(RD_E[e][1])} <small>${esc(tm)}</small></span></li>`).join('') || '<li><span>Kırılım yok</span></li>'}</ol></section>
+    <section><h4>Puan liderleri</h4><ol>${li(lead.map(n => ({ name: n })), x => hpRing(S[x.name][1]))}</ol></section></div>`;
+  el.querySelector('.tv-c').textContent = now + ' TSİ' + (bistOpen() ? ' · seans açık' : ' · seans kapalı');
+}
+function tvmOpen() {
+  let el = document.getElementById('tvm');
+  if (!el) { el = document.createElement('div'); el.id = 'tvm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Seans ekranı'); el.innerHTML = '<div class="tv-top"><b>📺 Sinanla Finans · Seans ekranı</b><span class="tv-c"></span><button type="button" class="tv-cl" aria-label="Kapat">✕</button></div><div class="tv-b"></div><p class="tv-n">Veriler TradingView tarayıcısından 30 saniyede bir yenilenir, gecikmeli olabilir. Yatırım tavsiyesi değildir.</p>'; document.body.appendChild(el);
+    el.addEventListener('click', e => { if (e.target.closest('.tv-cl')) { tvmClose(); return; } const li = e.target.closest('[data-s]'); if (li) { tvmClose(); openBist(li.dataset.s); } }); }
+  el.hidden = false; tvm.on = true; document.documentElement.classList.add('tvm-on');
+  try { if (el.requestFullscreen && !/iPhone|iPad/.test(navigator.userAgent)) el.requestFullscreen().catch(() => {}); } catch (_) {}
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { tvm.lock = l; }).catch(() => {}); } catch (_) {}
+  const tick = () => { tvmFx().then(tvmRender); rdTick(); hpLoad().then(tvmRender); };
+  tvmRender(); tick(); clearInterval(tvm.iv); tvm.iv = setInterval(() => { if (!document.hidden) tick(); else tvmRender(); }, 3e4);
+  tvm.ck = setInterval(tvmRender, 1e3);
+}
+function tvmClose() {
+  const el = document.getElementById('tvm'); if (el) el.hidden = true; tvm.on = false; document.documentElement.classList.remove('tvm-on');
+  clearInterval(tvm.iv); clearInterval(tvm.ck); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {} try { if (tvm.lock) tvm.lock.release(); } catch (_) {}
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-tvm]')) { e.preventDefault(); tvmOpen(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && tvm.on) tvmClose(); });
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -4567,7 +4750,7 @@ function openBist(s) {
   $('#bAlm').innerHTML = almBtn(favKey(x));
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false; bSheet.style.zIndex = String(++sheetZ);
-  bFonPos(x); bTekRender(x); kapStock(x);
+  bFonPos(x); bTekRender(x); kapStock(x); try { hpCard(x.s); } catch (_) { /* yok */ }
   bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x); divShow('bDiv', 'b', x.s, () => bSym === x.s);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
@@ -8747,6 +8930,8 @@ const HUB = [
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
   ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
+  ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
+  ['kirilim-radari', '📡', 'Kırılım radarı', 'Canlı: zirve kıranlar, hacim patlamaları, aşağı kırılımlar · seans ekranı'],
   ['yesil', '🟢', 'Yeşil ışık algoritması', '8 teknik koşulun hepsi yeşil olan hisseler'],
   ['detay', '🔬', 'Detaylı hisse analizi', 'Kod yazın: destek bölgesi, her gelişte ne oldu, RSI ve MACD'],
   ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
