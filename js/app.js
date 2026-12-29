@@ -1532,12 +1532,24 @@ const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Bor
 // fiyat varlığın kendi para biriminde: ABD ve kripto $, Borsa İstanbul ₺
 // TEFAS fonu (borsada işlem görmeyen): KAP aylık raporundaki son ay sonu pay fiyatı
 const fonPx = {};
+// portföydeki BIST hisse/fonlarının fiyatı: tarayıcıdan dakikada bir (15 dk gecikmeli resmî veri)
+const bistLive = {};
+let bistLiveT = 0;
+function bistLivePull() {
+  if (document.hidden) return;
+  const S = [...new Set(pf.filter(h => h.kind === 'bist' || h.kind === 'fon').map(h => h.sym))].filter(x => /^[A-Z0-9.]{2,12}$/.test(x));
+  if (!S.length) return;
+  fetch('https://scanner.tradingview.com/turkey/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: S.map(x => 'BIST:' + x) }, columns: ['close', 'change'] }) })
+    .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.data) return; let ch = 0; for (const r of j.data) { const k = r.s.split(':')[1], v = r.d; if (v && v[0] > 0) { if (!bistLive[k] || bistLive[k][0] !== v[0]) ch = 1; bistLive[k] = [v[0], v[1]]; } } bistLiveT = Date.now(); if (ch) schedulePortfolio(); }).catch(() => {});
+}
+setTimeout(bistLivePull, 1500); setInterval(bistLivePull, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - bistLiveT > 55000) bistLivePull(); });
 function fonPxOf(s) {
   if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => { setTimeout(() => { delete fonPx[s]; }, 60000); }); } catch { delete fonPx[s]; setTimeout(schedulePortfolio, 1500); } }
   return fonPx[s];
 }
 const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
-  : isTry(h) ? (mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
+  : isTry(h) ? (bistLive[h.sym]?.[0] ?? mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
   : (mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
 const toUsd = (h, v) => v == null ? null : isTry(h) ? (usdtry ? v / usdtry : null) : v;
 const moneyH = (h, v) => v == null ? '—' : isTry(h) ? (cur === 'TRY' ? '₺' + F[2].format(v) : usdtry ? '$' + F[2].format(v / usdtry) : '—') : money(v);
@@ -1595,7 +1607,7 @@ function renderPortfolio() {
   { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, #11151d ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
     const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = parts.length ? `conic-gradient(${st})` : ''; dn.innerHTML = `<span><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
-  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span class="pf-lsym">${esc(r.h.sym)}<small>${r.h.kind === 'cash' ? (r.h.sym === 'TL' ? '₺' : '$') + F[0].format(r.h.qty) : F[r.h.qty % 1 ? 2 : 0].format(r.h.qty) + ' ' + (r.h.kind === 'bist' ? 'lot' : 'adet')}${(() => { const p0 = priceOf(r.h); return p0 != null && r.h.kind !== 'cash' ? ' · ' + esc(moneyH(r.h, p0 * r.h.qty)) : ''; })()}</small></span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
+  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span class="pf-lsym">${esc(r.h.sym)}<small>${r.h.kind === 'cash' ? (r.h.sym === 'TL' ? '₺' : '$') + F[0].format(r.h.qty) : F[r.h.qty % 1 ? 2 : 0].format(r.h.qty) + ' ' + (r.h.kind === 'bist' ? 'lot' : 'adet')}${r.h.kind !== 'cash' && r.h.cost > 0 ? ' · maliyet ' + esc(isTry(r.h) ? '₺' + F[2].format(r.h.cost) : '$' + F[2].format(r.h.cost)) : ''}</small></span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
 }
 // portföy halka grafiği: açık, canlı ve birbirinden kolay ayrılan renkler
@@ -1732,7 +1744,7 @@ form.addEventListener('submit', e => {
   const fxIn = parseFloat($('#fFx').value), dIn = $('#fDate').value;
   const h = { id: editId || Date.now(), kind: k, sym, qty, cost, px: k !== 'crypto' && hasPx ? pxIn : null, fx: fxIn > 0 ? fxIn : (usdtry || null), dt: /^\d{4}-\d{2}-\d{2}$/.test(dIn) ? dIn : null };
   const dup = !editId && pf.some(x => !x.sample && x.kind === h.kind && x.sym === h.sym);
-  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf = pfMerge([...pf, h]);
+  if (editId) pf = pf.map(x => x.id === editId ? h : x); else pf = pfMerge([...pf, h]); setTimeout(bistLivePull, 300);
   $('#fMsg').textContent = editId ? `${sym} güncellendi.` : dup ? `${sym} zaten portföyde; adet eklendi, alış fiyatı ortalandı.` : `${sym} portföye eklendi.`;
   save(); resetForm(); refreshPrices(); renderPortfolio();
 });
