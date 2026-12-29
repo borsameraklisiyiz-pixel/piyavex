@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=ce64b1d5">
+<link rel="stylesheet" href="css/style.css?v=0c0b1277">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -831,6 +831,38 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </section>
 
 <!-- YENİ HALKA ARZLAR -->
+<section class="band vp" id="viop" data-area="bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>VİOP, opsiyon ve varant</h2>
+      <p>Borsa İstanbul vadeli işlem kontratları ve opsiyonlar: fiyat, vade, hacim, açık pozisyon, dayanak fiyatı ve opsiyon duyarlılıkları (delta, gamma, theta, vega). Fiyatlar 15 dakika gecikmelidir.</p>
+    </div>
+    <div class="seg2 vp-tabs" id="vpTabs" role="tablist"><button type="button" data-v="f" class="on">Vadeli işlemler</button><button type="button" data-v="o">Opsiyonlar</button><button type="button" data-v="w">Varantlar</button></div>
+    <div id="vpF">
+      <div class="vp-cards" id="vpCards"><p class="note">Yükleniyor…</p></div>
+      <div class="vp-bar"><h3 id="vpCatT">Tüm kontratlar</h3><input id="vpQ" type="search" placeholder="Kontrat ara: THYAO, USDTRY, altın…" aria-label="Kontrat ara"></div>
+      <div class="scroll"><table class="pf-table vp-t"><thead><tr><th>Kontrat</th><th class="num">Vade</th><th class="num">Son</th><th class="num">Günlük</th><th class="num">Hacim</th><th class="num">Açık pozisyon</th><th class="num">Dayanak</th><th class="num">Baz</th></tr></thead><tbody id="vpBody"></tbody></table></div>
+      <button type="button" class="btn ghost-d small vp-mbtn" id="vpMore" hidden>Tümünü göster</button>
+    </div>
+    <div id="vpO" hidden>
+      <div class="vp-osel"><label>Dayanak <select id="vpOu"></select></label><label>Vade <select id="vpOe"></select></label><span class="vp-spot" id="vpSpot"></span><label class="tf-chk"><input type="checkbox" id="vpOg"> Gamma, theta, vega</label></div>
+      <div class="scroll"><table class="pf-table vp-ch" id="vpCh"></table></div>
+    </div>
+    <div id="vpW" hidden><div class="panel vp-w"><h3>Varantlar</h3><p>Borsa İstanbul varantlarının (aracı kurumların çıkardığı alım/satım varantları) fiyat verisi şu an kullandığımız ücretsiz ve açık kaynaklarda yayımlanmıyor. Uydurma veri göstermemek için bu bölüm boş; açık bir kaynak bulunursa eklenecek.</p><p class="note">Varant, belirli bir fiyattan belirli bir tarihe kadar alma (call) ya da satma (put) hakkı veren, aracı kurum ihracı bir menkul kıymettir. Opsiyona benzer ama borsada pay gibi işlem görür ve karşı taraf ihraççı kurumdur.</p></div></div>
+    <details class="vp-gl"><summary>Terimler ne anlama geliyor?</summary><dl>
+      <dt>Vade</dt><dd>Kontratın sona erdiği gün; yanında kalan gün sayısı yazar.</dd>
+      <dt>Açık pozisyon</dt><dd>Henüz kapatılmamış toplam kontrat sayısı; ilginin büyüklüğünü gösterir.</dd>
+      <dt>Dayanak</dt><dd>Kontratın bağlı olduğu hisse, endeks, döviz ya da emtianın spot fiyatı.</dd>
+      <dt>Baz</dt><dd>Vadeli fiyatın dayanak fiyatından yüzde farkı. Pozitifse vadeli fiyat spot fiyatın üstündedir.</dd>
+      <dt>Kullanım fiyatı</dt><dd>Opsiyonun hak verdiği alım (call) ya da satım (put) fiyatı.</dd>
+      <dt>Delta</dt><dd>Dayanak 1 birim değişince opsiyon fiyatının yaklaşık ne kadar değişeceği.</dd>
+      <dt>Gamma</dt><dd>Deltanın, dayanak 1 birim değişince ne kadar değişeceği.</dd>
+      <dt>Theta</dt><dd>Diğer her şey aynı kalırsa opsiyonun bir günde zamandan ne kadar değer kaybedeceği.</dd>
+      <dt>Vega</dt><dd>Örtük oynaklık 1 puan değişince opsiyon fiyatının ne kadar değişeceği.</dd>
+      <dt>Örtük oynaklık (IV)</dt><dd>Opsiyon fiyatından geriye doğru hesaplanan, piyasanın beklediği yıllık oynaklık.</dd>
+    </dl><p class="note">Kaynak: TradingView (15 dk gecikmeli). Duyarlılıklar TradingView'un modeline göredir. Yatırım tavsiyesi değildir; vadeli işlem ve opsiyonlar kaldıraçlıdır, yatırılan paradan fazlası kaybedilebilir.</p></details>
+  </div>
+</section>
 <section class="band ipo" id="halka-arz" data-area="bist us etf fon kripto">
   <div class="wrap">
     <div class="sec-head">
@@ -1720,7 +1752,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=6c4272f7"></script>
+<script src="js/app.min.js?v=fa6ebf2e"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

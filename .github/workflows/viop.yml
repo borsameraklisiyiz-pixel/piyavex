@@ -1,0 +1,28 @@
+name: VİOP ve opsiyonlar
+on:
+  schedule:
+    - cron: '*/20 6-15 * * 1-5'
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/viop.yml', 'scripts/viop.py']
+permissions:
+  contents: write
+concurrency: { group: viop, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 -I scripts/viop.py /tmp/out
+      - name: Yayınla (vp dalı)
+        run: |
+          cd /tmp/out
+          test -s viop.json
+          git init -q -b vp && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add viop.json && git commit -qm "viop"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" vp

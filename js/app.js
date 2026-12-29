@@ -3360,6 +3360,86 @@ async function usRat(sym) {
   const h = await rtHtml('us', sym); if (us.sel !== sym) return;
   el.innerHTML = h; el.hidden = !h;
 }
+const vpQ1 = q => document.querySelector(q), vpQA = q => Array.from(document.querySelectorAll(q));
+/* ---- VİOP vadeli işlemler, opsiyonlar (TradingView, 15 dk gecikmeli) ---- */
+const VP = { j: null, n: 20, cat: 'all', q: '', v: 'f', ou: '', oe: 0, og: false, busy: false };
+const VP_NAME = { XU030D: 'BIST 30', XLBNKD: 'BIST Banka', X10XBD: 'BIST Likit 10 Banka Dışı', XSD25D: 'BIST Sürdürülebilirlik 25', SASX10: 'SASX 10', USDTRY: 'Dolar/TL', EURTRY: 'Euro/TL', EURUSD: 'Euro/Dolar', GBPUSD: 'Sterlin/Dolar', CNHTRY: 'Yuan/TL', RUBTRY: 'Ruble/TL', XAUTRY: 'Gram altın', XAUUSD: 'Ons altın', XAGUSD: 'Ons gümüş', XPTUSD: 'Ons platin', XPDUSD: 'Ons paladyum', TLREF1M: 'TLREF', ELCBASY: 'Baz yük elektrik' };
+const VP_BANK = new Set(['AKBNK', 'GARAN', 'ISCTR', 'YKBNK', 'HALKB', 'VAKBN', 'TSKB']);
+const vpBase = n => n.replace(/[FGHJKMNQUVXZ]\d{4}$/, '');
+const vpSpotKey = f => f[1] || ({ XU030D: 'XU030', XLBNKD: 'XLBNK', X10XBD: 'X10XB' })[vpBase(f[0])] || '';
+const vpKind = f => { const b = vpBase(f[0]); if (/^(XU030D|XLBNKD|X10XBD|XSD25D|SASX10)$/.test(b)) return 'idx'; if (/^X(AU|AG|PT|PD)/.test(b)) return 'met'; if (/^(USD|EUR|GBP|CNH|RUB)/.test(b)) return 'fx'; if (f[1] && VP_BANK.has(f[1])) return 'bank'; if (f[1]) return 'stk'; return 'oth'; };
+const vpExp = e => { const s = String(e); return `${s.slice(4, 6)}/${s.slice(2, 4)}`; };
+const vpDays = e => { const s = String(e); return Math.round((Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)) - Date.now()) / 864e5); };
+const vpLabel = f => `${VP_NAME[vpBase(f[0])] || vpBase(f[0])} ${vpExp(f[7])}`;
+const vpCur = f => f[10] === 'USD' ? '$' : '₺';
+const vpNum = (v, d) => v == null ? '—' : (+v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const vpDec = v => v == null ? 2 : Math.abs(v) < 2 ? 4 : Math.abs(v) < 100 ? 2 : Math.abs(v) < 10000 ? 2 : 0;
+const vpLogo = f => { const k = vpKind(f); if (f[1] && k !== 'idx') { const b = (mq()?.brows || []).find(x => x.s === f[1]); return bLogo(f[1], b && b.logo); } const t = { idx: '30', met: 'Au', fx: '¤', oth: '•' }[k] || '•'; return `<span class="lg txt sm vp-lg ${k}" data-t="${t}" aria-hidden="true"></span>`; };
+const VP_CATS = [
+  ['vol', 'İşlem hacmi en yüksek', 'Bugün en çok işlem gören kontratlar', L => L.filter(f => f[5] > 0).sort((a, b) => b[5] - a[5])],
+  ['up', 'Günün yükselenleri', 'Bugün en çok değer kazanan kontratlar', L => L.filter(f => f[5] > 0 && f[4] != null).sort((a, b) => b[4] - a[4])],
+  ['idx', 'Endeks kontratları', 'BIST 30 ve diğer endeks vadelileri', L => L.filter(f => vpKind(f) === 'idx').sort((a, b) => b[5] - a[5] || a[7] - b[7])],
+  ['bank', 'Banka kontratları', 'Banka hisselerine bağlı vadeli kontratlar', L => L.filter(f => vpKind(f) === 'bank').sort((a, b) => b[5] - a[5])],
+  ['stk', 'Hisse kontratları', 'Diğer pay vadeli kontratları', L => L.filter(f => vpKind(f) === 'stk').sort((a, b) => b[5] - a[5])],
+  ['fx', 'Döviz kontratları', 'Dolar/TL, Euro/TL ve parite vadelileri', L => L.filter(f => vpKind(f) === 'fx').sort((a, b) => b[5] - a[5] || a[7] - b[7])],
+  ['met', 'Altın ve değerli madenler', 'Gram altın, ons altın, gümüş, platin, paladyum', L => L.filter(f => vpKind(f) === 'met').sort((a, b) => b[5] - a[5] || a[7] - b[7])],
+  ['near', 'Vadesi yaklaşanlar', 'En yakın vadeli, işlem gören kontratlar', L => { const m = Math.min(...L.filter(f => vpDays(f[7]) >= 0).map(f => f[7])); return L.filter(f => f[7] === m && f[5] > 0).sort((a, b) => b[5] - a[5]); }],
+  ['oi', 'Açık pozisyonu en yüksek', 'Henüz kapatılmamış en çok kontratı olanlar', L => L.filter(f => f[6] > 0).sort((a, b) => b[6] - a[6])]
+];
+const vpChg = v => v == null ? '<span class="mute">—</span>' : `<span class="chg ${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${vpNum(v, 2)}%</span>`;
+function vpRenderF() {
+  const L = VP.j.f, S = VP.j.s || {};
+  vpQ1('#vpCards').innerHTML = VP_CATS.map(([k, t, d, fn]) => { const R = fn(L).slice(0, 3); if (!R.length) return ''; return `<div class="vp-card${VP.cat === k ? ' on' : ''}"><h4>${t}</h4><p>${d}</p><button type="button" class="vp-more" data-c="${k}">Tümünü incele</button>
+    ${R.map(f => `<div class="vp-r" data-k="${esc(f[0])}">${vpLogo(f)}<span class="vp-n"><b>${esc(vpLabel(f))}</b><small>${vpCur(f)}${vpNum(f[3], vpDec(f[3]))}</small></span>${vpChg(f[4])}</div>`).join('')}</div>`; }).join('');
+  const cat = VP_CATS.find(c => c[0] === VP.cat);
+  let R = cat ? cat[3](L) : L.slice().sort((a, b) => b[5] - a[5] || a[0].localeCompare(b[0]));
+  const q = VP.q.toLocaleUpperCase('tr').trim();
+  if (q) R = R.filter(f => (f[0] + ' ' + vpLabel(f) + ' ' + f[2]).toLocaleUpperCase('tr').includes(q));
+  vpQ1('#vpCatT').textContent = cat ? cat[1] : 'Tüm kontratlar';
+  const vm = vpQ1('#vpMore'); if (vm) { vm.hidden = R.length <= VP.n; vm.textContent = `Tümünü göster (${R.length})`; }
+  vpQ1('#vpBody').innerHTML = R.slice(0, VP.n).map(f => { const sp = S[vpSpotKey(f)], bz = sp ? (f[3] / sp - 1) * 100 : null, dd = vpDays(f[7]);
+    return `<tr data-k="${esc(f[0])}"><td><span class="asset">${vpLogo(f)}<span>${esc(vpLabel(f))}<small>${esc(f[0])}</small></span></span></td><td class="num">${vpExp(f[7])}<small class="mute"> · ${dd < 0 ? 'bitti' : dd === 0 ? 'bugün' : dd + ' gün'}</small></td><td class="num"><b>${vpCur(f)}${vpNum(f[3], vpDec(f[3]))}</b></td><td class="num">${vpChg(f[4])}</td><td class="num">${f[5] ? fmtBig(f[5]) : '—'}</td><td class="num">${f[6] ? fmtBig(f[6]) : '—'}</td><td class="num">${sp ? vpCur(f) + vpNum(sp, vpDec(sp)) : '—'}</td><td class="num">${bz == null ? '—' : `<span class="${bz >= 0 ? 'up-t' : 'down-t'}">${bz >= 0 ? '+' : ''}${vpNum(bz, 2)}%</span>`}</td></tr>`; }).join('') || '<tr><td colspan="8" class="note">Kontrat bulunamadı.</td></tr>';
+}
+function vpRenderO() {
+  const O = VP.j.o || {}, keys = Object.keys(O).sort((a, b) => (a === 'XU030D' ? -1 : b === 'XU030D' ? 1 : a.localeCompare(b)));
+  if (!keys.length) { vpQ1('#vpCh').innerHTML = '<tr><td class="note">Opsiyon verisi yok.</td></tr>'; return; }
+  if (!O[VP.ou]) VP.ou = keys[0];
+  vpQ1('#vpOu').innerHTML = keys.map(k => `<option value="${esc(k)}"${k === VP.ou ? ' selected' : ''}>${esc(VP_NAME[k] || k)}</option>`).join('');
+  const L = O[VP.ou], exps = [...new Set(L.map(x => x[0]))].sort((a, b) => a - b);
+  if (!exps.includes(VP.oe)) VP.oe = exps.find(e => vpDays(e) >= 0) || exps[0];
+  vpQ1('#vpOe').innerHTML = exps.map(e => { const d = vpDays(e), s = String(e); return `<option value="${e}"${e === VP.oe ? ' selected' : ''}>${s.slice(6, 8)}.${s.slice(4, 6)}.${s.slice(0, 4)} (${d < 0 ? 'bitti' : d + ' gün'})</option>`; }).join('');
+  const sp = (VP.j.s || {})[VP.ou === 'XU030D' ? 'XU030' : VP.ou], cur = '₺';
+  vpQ1('#vpSpot').innerHTML = sp ? `Dayanak: <b>${cur}${vpNum(sp, vpDec(sp))}</b>` : '';
+  const R = L.filter(x => x[0] === VP.oe), ks = [...new Set(R.map(x => x[1]))].sort((a, b) => a - b);
+  const by = {}; for (const x of R) by[x[1] + x[2]] = x;
+  const g = VP.og, px = v => v == null ? '<span class="mute">—</span>' : vpNum(v, v < 10 ? 2 : 2);
+  const side = x => !x ? `<td class="num mute">—</td><td class="num mute">—</td><td class="num mute">—</td>${g ? '<td class="num mute">—</td><td class="num mute">—</td><td class="num mute">—</td>' : ''}<td class="num mute">—</td>`
+    : `<td class="num">${px(x[3])}</td><td class="num">${px(x[4])}</td><td class="num">${x[6] == null ? '—' : vpNum(x[6], 2)}</td>${g ? `<td class="num">${x[7] == null ? '—' : vpNum(x[7], 4)}</td><td class="num">${x[8] == null ? '—' : vpNum(x[8], 3)}</td><td class="num">${x[9] == null ? '—' : vpNum(x[9], 3)}</td>` : ''}<td class="num">${x[10] == null ? '—' : vpNum(x[10] * 100, 1) + '%'}</td>`;
+  const hs = `<th class="num">Alış</th><th class="num">Satış</th><th class="num">Delta</th>${g ? '<th class="num">Gamma</th><th class="num">Theta</th><th class="num">Vega</th>' : ''}<th class="num">IV</th>`;
+  const n = g ? 7 : 4;
+  vpQ1('#vpCh').innerHTML = `<thead><tr><th colspan="${n}" class="vp-cl">Alım (call)</th><th></th><th colspan="${n}" class="vp-pt">Satım (put)</th></tr><tr>${hs}<th class="vp-k">Kullanım fiyatı</th>${hs}</tr></thead><tbody>${ks.map(k => `<tr class="${sp && k < sp ? 'itmc' : ''} ${sp && k > sp ? 'itmp' : ''}">${side(by[k + 'C'])}<td class="vp-k"><b>${vpNum(k, k < 100 ? 2 : 0)}</b></td>${side(by[k + 'P'])}</tr>`).join('')}</tbody>`;
+}
+function vpRender() { if (!VP.j) return; vpQ1('#vpF').hidden = VP.v !== 'f'; vpQ1('#vpO').hidden = VP.v !== 'o'; vpQ1('#vpW').hidden = VP.v !== 'w'; if (VP.v === 'f') vpRenderF(); if (VP.v === 'o') vpRenderO(); }
+function vpLoad() {
+  if (VP.j || VP.busy) return; VP.busy = true;
+  fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/vp/viop.json?v=' + Math.floor(Date.now() / 6e5)).then(r => r.ok ? r.json() : null).catch(() => null).then(j => {
+    VP.busy = false; if (!j || !j.f) { vpQ1('#vpCards').innerHTML = '<p class="note">VİOP verisi şu an alınamadı.</p>'; return; }
+    VP.j = j; vpRender();
+  });
+}
+(() => {
+  const sec = vpQ1('#viop'); if (!sec) return;
+  if ('IntersectionObserver' in window) new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { vpLoad(); o.disconnect(); } }, { rootMargin: '400px' }).observe(sec); else vpLoad();
+  vpQ1('#vpTabs').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; VP.v = b.dataset.v; vpQA('#vpTabs [data-v]').forEach(x => x.classList.toggle('on', x === b)); vpRender(); });
+  vpQ1('#vpCards').addEventListener('click', e => { const b = e.target.closest('.vp-more'); if (b) { VP.cat = VP.cat === b.dataset.c ? 'all' : b.dataset.c; VP.n = 20; vpRenderF(); vpQ1('#vpCatT').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; } const r = e.target.closest('.vp-r'); if (r) { VP.q = r.dataset.k; vpQ1('#vpQ').value = VP.q; VP.cat = 'all'; vpRenderF(); vpQ1('#vpCatT').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } });
+  vpQ1('#vpQ').addEventListener('input', e => { VP.q = e.target.value; VP.n = 20; vpRenderF(); });
+  vpQ1('#vpMore').addEventListener('click', () => { VP.n = 1000; vpRenderF(); });
+  vpQ1('#vpOu').addEventListener('change', e => { VP.ou = e.target.value; VP.oe = 0; vpRenderO(); });
+  vpQ1('#vpOe').addEventListener('change', e => { VP.oe = +e.target.value; vpRenderO(); });
+  vpQ1('#vpOg').addEventListener('change', e => { VP.og = e.target.checked; vpRenderO(); });
+  vpQ1('#vpBody').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (!tr) return; const f = VP.j.f.find(x => x[0] === tr.dataset.k); if (f && f[1] && VP.j.o[f[1]]) { VP.v = 'o'; VP.ou = f[1]; VP.oe = 0; vpQA('#vpTabs [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'o')); vpRender(); } });
+})();
+
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
