@@ -3582,3 +3582,5 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .pfd-donut>.pfd-hole{inset:auto;left:50%;transform:translate(-50%,-50%);position:absolute}
 .pf-donut>span{right:auto!important;bottom:auto!important;left:50%!important;top:47.49%!important;transform:translate(-50%,-50%);position:absolute}
 .pp-l{stroke-width:2px;stroke:rgba(0,0,0,.25)}
+.pf-lsym small{white-space:normal;overflow:visible}.pf-lsym .pf-lpx b{font-weight:700;opacity:1;color:inherit}
+.pf-lsym .pf-lpx{display:flex;flex-wrap:wrap;column-gap:10px}.pf-lsym .pf-lpx span{white-space:nowrap}
