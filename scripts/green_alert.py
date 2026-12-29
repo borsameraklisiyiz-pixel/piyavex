@@ -39,7 +39,7 @@ def green(b, f):
         per = lambda k: pf[pi[k]] if k in pi and pi[k] < len(pf) else None
         p = q[0]
         if rules(p, g(s, 's50'), g(s, 's200'), g(s, 'ema20'), g(s, 'ema50'), per('1A'), per('3A'), g(s, 'rsi'), g(s, 'h52')):
-            out[s] = {'p': p, 'm1': per('1A'), 'rsi': round(g(s, 'rsi'), 1), 's50': g(s, 's50')}
+            out[s] = {'p': p, 'm1': per('1A'), 'rsi': round(g(s, 'rsi'), 1), 's50': g(s, 's50'), 's200': g(s, 's200'), 'e20': g(s, 'ema20'), 'e50': g(s, 'ema50'), 'm3': per('3A'), 'h52': g(s, 'h52')}
     return out
 
 
@@ -54,7 +54,7 @@ def green_us(lv, pf, f):
         per = lambda k: a[pi[k]] if k in pi and pi[k] < len(a) else None
         p = q[0]
         if rules(p, g(s, 's50'), g(s, 's200'), g(s, 'ema20'), g(s, 'ema50'), per('1A'), per('3A'), g(s, 'rsi'), g(s, 'h52')):
-            out[s] = {'p': p, 'm1': per('1A'), 'rsi': round(g(s, 'rsi'), 1), 's50': g(s, 's50')}
+            out[s] = {'p': p, 'm1': per('1A'), 'rsi': round(g(s, 'rsi'), 1), 's50': g(s, 's50'), 's200': g(s, 's200'), 'e20': g(s, 'ema20'), 'e50': g(s, 'ema50'), 'm3': per('3A'), 'h52': g(s, 'h52')}
     return out
 
 
@@ -112,7 +112,8 @@ def green_cr(top=60):
         m1 = (p / c[-31] - 1) * 100; m3 = (p / c[-91] - 1) * 100
         s50, s200, e20, e50, r, h52 = sma(c, 50), sma(c, 200), ema(c, 20), ema(c, 50), rsi14(c), max(h[-365:])
         if rules(p, s50, s200, e20, e50, m1, m3, r, h52):
-            out[sym[:-4]] = {'p': p, 'm1': m1, 'rsi': round(r, 1), 's50': s50}
+            out[sym[:-4]] = {'p': p, 'm1': m1, 'rsi': round(r, 1), 's50': s50, 's200': s200, 'e20': e20, 'e50': e50, 'm3': m3, 'h52': h52,
+                             'ohlc': [[float(x[1]), float(x[2]), float(x[3]), float(x[4])] for x in k[-130:]]}
         time.sleep(0.1)
     return out
 
@@ -222,7 +223,119 @@ def send(text):
 def levels(d):
     """Giriş üst sınırı ve çıkış çizgisi: kapanış 50 günlük ortalamanın %2 altına inerse çık (her gün güncellenir)."""
     p = d['p']; stop = d['s50'] * 0.98
-    return {'lim': p * 1.02, 'stop': stop, 'risk': (p - stop) / p * 100}
+    return {'lim': p * 1.02, 'stop': stop, 'risk': (p - stop) / p * 100, 'tgt': p + 2 * (p - stop)}
+
+
+def reasons(d):
+    """Sinyalin nedeni: 8 koşulun okunur hali"""
+    R = []
+    if d.get('s200'): R.append(f"Fiyat 50 ve 200 günlük ortalamanın üstünde; 50G > 200G (uzun vadeli yükseliş trendi)")
+    if d.get('e20') and d.get('e50'): R.append("Kısa vadeli ortalama (EMA20) orta vadelinin (EMA50) üstünde: momentum yukarı")
+    if d.get('m3') is not None: R.append(f"Getiri: 1 ay %{fmt(d['m1'])}, 3 ay %{fmt(d['m3'])} (ikisi de artıda)")
+    R.append(f"RSI {fmt(d['rsi'])}: güçlü ama aşırı alımda değil (50–70 arası)")
+    if d.get('h52'):
+        g52 = (1 - d['p'] / d['h52']) * 100
+        R.append('52 haftalık zirvede' if g52 <= 0.05 else f"52 haftalık zirvenin %{fmt(g52)} altında (zirveye yakın)")
+    return R
+
+
+def hist_ohlc(m, s, d):
+    """Grafik için son ~130 günlük mum verisi"""
+    if d.get('ohlc'):
+        return d['ohlc']
+    try:
+        if m == 'b':
+            j = get(RAW + 'bh/' + s + '.json')
+        elif m == 'u':
+            j = get('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/wh/' + s + '.json')
+        else:
+            return None
+        c = j['c']; n = len(c)
+        o, h, l = (j.get('o'), j.get('h'), j.get('l'))
+        ok = lambda a: a if a and len(a) == n else None
+        o, h, l = ok(o), ok(h), ok(l)
+        rows = [[(o[i] if o else c[i - 1] if i else c[i]), (h[i] if h else c[i]), (l[i] if l else c[i]), c[i]] for i in range(n)]
+        return rows[-130:]
+    except Exception as e:  # noqa: BLE001
+        print('Grafik verisi alınamadı:', type(e).__name__)
+        return None
+
+
+def chart_png(s, d, m):
+    """İşlem planı görseli: mumlar, 50G ortalama, Giriş / Stop / Hedef çizgileri ve Neden kutusu"""
+    try:
+        import io
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+        from matplotlib.patches import Rectangle
+    except Exception:  # noqa: BLE001
+        return None
+    rows = hist_ohlc(m, s, d)
+    if not rows or len(rows) < 30:
+        return None
+    L = levels(d); cur = MK[m][1]
+    rows = rows[-120:]
+    rows[-1][3] = d['p']
+    bg, grid, up, dn = '#0b1220', '#1e293b', '#22c55e', '#ef4444'
+    fig, ax = plt.subplots(figsize=(8, 5.2), dpi=130)
+    fig.patch.set_facecolor(bg); ax.set_facecolor(bg)
+    for i, (o, h, l, c) in enumerate(rows):
+        col = up if c >= o else dn
+        ax.plot([i, i], [l, h], color=col, lw=0.8, zorder=2)
+        ax.add_patch(Rectangle((i - 0.33, min(o, c)), 0.66, max(abs(c - o), (h - l) * 0.02 or 1e-9), color=col, zorder=3))
+    cl = [r[3] for r in rows]
+    ma = [sum(cl[max(0, i - 49):i + 1]) / len(cl[max(0, i - 49):i + 1]) for i in range(len(cl))]
+    ax.plot(range(len(cl)), ma, color='#60a5fa', lw=1.2, alpha=.8, zorder=1, label='50 günlük ort.')
+    n = len(rows); x0 = n - 1; xe = n + 14
+    for y, lab, col in ((L['tgt'], 'Hedef', up), (d['p'], 'Giriş', '#e2e8f0'), (L['stop'], 'Stop', dn)):
+        ax.plot([x0, xe], [y, y], color=col, lw=2, zorder=4)
+        ax.scatter([xe], [y], s=60, color=col, zorder=5)
+        ax.annotate(f" {lab}  {px(y, cur)} ", (xe + 1, y), va='center', ha='left', fontsize=10, fontweight='bold',
+                    color='#0b1220' if lab != 'Stop' else 'white', bbox=dict(boxstyle='round,pad=0.3', fc=col, ec='none'), zorder=6)
+    ax.annotate('', xy=(x0 + 6, L['tgt']), xytext=(x0 + 6, d['p']), arrowprops=dict(arrowstyle='->', color=up, lw=1.6))
+    lo = min(min(r[2] for r in rows), L['stop']); hi = max(max(r[1] for r in rows), L['tgt'])
+    pad = (hi - lo) * 0.06; ax.set_ylim(lo - pad, hi + pad); ax.set_xlim(-1, xe + 13)
+    # neden kutusu: sinyalin oluştuğu son 10 mum
+    ax.add_patch(Rectangle((n - 11, min(r[2] for r in rows[-10:])), 10, max(r[1] for r in rows[-10:]) - min(r[2] for r in rows[-10:]),
+                           fill=True, fc=(0.98, 0.75, 0.15, 0.12), ec='#f59e0b', lw=1.4, zorder=1))
+    ax.annotate('Neden: trend + momentum', (n - 11, max(r[1] for r in rows[-10:])), xytext=(0, 6), textcoords='offset points', fontsize=8.5,
+                color='#0b1220', fontweight='bold', bbox=dict(boxstyle='round,pad=0.25', fc='#f59e0b', ec='none'), zorder=6)
+    ax.grid(color=grid, lw=0.6); ax.tick_params(colors='#94a3b8', labelsize=8); ax.set_xticks([])
+    for sp in ax.spines.values(): sp.set_color(grid)
+    ax.yaxis.tick_right()
+    ttl = {'b': 'Borsa İstanbul', 'u': 'ABD', 'c': 'Kripto'}.get(m, '')
+    ax.set_title(f"İŞLEM PLANI · {s}  ({ttl})", color='white', fontsize=13, fontweight='bold', loc='left', pad=10)
+    ax.text(0.01, 0.02, 'Sinanla Finans · yatırım tavsiyesi değildir', transform=ax.transAxes, color='#64748b', fontsize=7.5)
+    buf = io.BytesIO(); fig.savefig(buf, format='png', facecolor=bg, bbox_inches='tight'); plt.close(fig)
+    return buf.getvalue()
+
+
+def send_photo(png, caption):
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
+    if not tok or not chat:
+        return False
+    bd = '----pvx' + str(int(time.time() * 1000))
+    parts = [f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in (('chat_id', chat), ('caption', caption[:1020]), ('parse_mode', 'HTML'))]
+    parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="photo"; filename="plan.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + png + b'\r\n')
+    parts.append(f'--{bd}--\r\n'.encode())
+    try:
+        urllib.request.urlopen(urllib.request.Request('https://api.telegram.org/bot' + tok + '/sendPhoto', data=b''.join(parts),
+                                                      headers={'Content-Type': 'multipart/form-data; boundary=' + bd}), timeout=60).read()
+        return True
+    except Exception as e:  # noqa: BLE001
+        print('Fotoğraf gönderilemedi:', type(e).__name__)
+        return False
+
+
+def plan_caption(s, d, m):
+    L = levels(d); cur = MK[m][1]
+    R = reasons(d)
+    return (f"🟢 <b>AL · {s}</b> · {px(d['p'], cur)}  ({MK[m][0]})\n\n"
+            f"✅ <b>Giriş:</b> en fazla {px(L['lim'], cur)} (limit emir)\n"
+            f"🛑 <b>Stop:</b> kapanış {px(L['stop'], cur)} altına inerse çık (risk %{fmt(L['risk'])}{' ⚠️ yüksek, küçük pozisyon' if L['risk'] > 15 else ''})\n"
+            f"🎯 <b>Hedef:</b> {px(L['tgt'], cur)} (%{fmt((L['tgt'] / d['p'] - 1) * 100)}, riskin 2 katı). Hedefte yarısını sat, kalanı trend sürdükçe tut (en fazla 3 ay)\n\n"
+            f"🔎 <b>Neden:</b>\n" + '\n'.join('• ' + r for r in R) + f"\n\n{link(m, s)}")
 
 
 def sma_last(c, n=200):
@@ -314,12 +427,15 @@ def entry_msg(s, d, m='b'):
 
 def main():
     if os.environ.get('YS_DEMO') == '1':  # örnek mesajlar (gerçek sinyal değil)
-        send("🧪 <b>ÖRNEK MESAJ</b> (gerçek sinyal değildir)\n\n"
-             "🛑 <b>THYAO ÇIKIŞ</b> (🇹🇷 Borsa İstanbul) · kapanış 372,00 ₺, çizgi 375,00 ₺ (girişten %9,41)\n\n"
-             "Ne yapmalı: ertesi gün açılışta sat. Trend bozuldu; fiyat 50 günlük ortalamanın %2 altında kapandı.")
-        send("🧪 <b>ÖRNEK MESAJ</b> (gerçek sinyal değildir)\n\n"
-             "⌛ <b>THYAO</b> (🇹🇷 Borsa İstanbul) 3 ay doldu · 410,00 ₺ (girişten %20,59). Satıp kârı/zararı kapatın.\n\n"
-             "🔻 <b>Altın ons (XAU/USD) SAT</b> · kapanış 3.580,00 $, 10 günlük ortalamanın altında (girişten %1,20)")
+        try:
+            jj = get(RAW + 'bh/THYAO.json'); cc = jj['c']
+            dd = {'p': cc[-1], 'm1': (cc[-1] / cc[-22] - 1) * 100, 'm3': (cc[-1] / cc[-64] - 1) * 100, 'rsi': round(rsi14(cc), 1), 's50': sma(cc, 50), 's200': sma(cc, 200),
+                  'e20': ema(cc, 20), 'e50': ema(cc, 50), 'h52': max(cc[-250:])}
+            png = chart_png('THYAO', dd, 'b'); cap = '🧪 <b>ÖRNEK</b> (gerçek sinyal değildir: yeni işlem planı formatı)\n\n' + plan_caption('THYAO', dd, 'b')
+            if not (png and send_photo(png, cap)):
+                send(cap)
+        except Exception as e:  # noqa: BLE001
+            print('Örnek plan gönderilemedi:', type(e).__name__)
         return
     prev_p, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     st = json.loads(prev_p.read_text()) if prev_p.exists() else {}
@@ -391,8 +507,12 @@ def main():
             t['stop'] = v * 0.98  # çıkış çizgisi her gün 50 günlük ortalamaya göre güncellenir
         if p < t['stop']:
             ex.append(f"🛑 <b>{s} ÇIKIŞ</b> ({MK[m][0]}) · kapanış {px(p, cur)}, çizgi {px(t['stop'], cur)} (girişten %{fmt(ch)})"); close('çıkış')
+        elif t.get('tgt') and not t.get('th') and p >= t['tgt']:
+            t['th'] = today
+            ex.append(f"🎯 <b>{s} HEDEF</b> ({MK[m][0]}) · {px(p, cur)} (girişten %{fmt(ch)}). Planlandığı gibi yarısını satın; kalanı çıkış çizgisi {px(t['stop'], cur)} korunarak tutulur.")
         elif age >= 91:
             ex.append(f"⌛ <b>{s}</b> ({MK[m][0]}) 3 ay doldu · {px(p, cur)} (girişten %{fmt(ch)}). Satıp kârı/zararı kapatın."); close('süre')
+    pics = []
     for m in MKS:
         prev = [] if m in send_all else pg.get(m)
         if prev is None:  # bu pazar ilk kez: yalnız kaydet
@@ -408,8 +528,12 @@ def main():
                 body += [f"🟢 <b>AL · {d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
                 track[m + ':' + s] = {'e': d['p'], 'stop': d['p'] * 0.96, 'd': today}
                 continue
-            body += [entry_msg(s, d, m), '']
-            track[m + ':' + s] = {'e': d['p'], 'stop': L['stop'], 'd': today}
+            if len(pics) < 8:
+                pics.append((chart_png(s, d, m), plan_caption(s, d, m)))
+                body += [f"🟢 <b>{s}</b> · {px(d['p'], MK[m][1])} · işlem planı aşağıda 👇", '']
+            else:
+                body += [entry_msg(s, d, m), '']
+            track[m + ':' + s] = {'e': d['p'], 'stop': L['stop'], 'd': today, 'tgt': L['tgt']}
         if len(new) > 15:
             body += ['Diğer yeşiller (takipsiz): ' + ', '.join(new[15:60]) + (' …' if len(new) > 60 else ''), '']
         body.append('Çıkış çizgisi her gün güncellenir; altında kapanınca ayrıca mesaj atılır. Yatırım tavsiyesi değildir.')
@@ -476,6 +600,9 @@ def main():
         csv = None; kar = []
     for mtxt in msgs:
         send(mtxt)
+    for png, cap in pics:
+        if not (png and send_photo(png, cap)):
+            send(cap)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
                                                'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:], 'xd': xday if xs else st.get('xd'), 'bd': xday if 'b' in MKS and now.get('b') is not None else st.get('bd')}))
     if csv:
