@@ -3503,3 +3503,4 @@ html.fs-lock,html.fs-lock body{overflow:hidden!important}
 .pf-lb{background:rgba(255,255,255,.06)}.pf-lb:hover{background:rgba(255,255,255,.14)}
 .pf-total .pf-cur{background:rgba(255,255,255,.06)}
 .pf-total .pf-cur button{background:transparent;border-color:transparent;color:#cbd2de}.pf-total .pf-cur button.on{background:#f3f5f9;border-color:#f3f5f9;color:#0b0d12}
+#pfForm.cash .pf-cost2,#pfForm.cash .stock-only{display:none!important}

@@ -1524,9 +1524,11 @@ let editId = null, lastDeleted = null;
 const stockPx = {}, extraPx = {};
 const PAL = ['#2962ff', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#142a6b'];
 const save = () => store.set(pfKey(pfs.act), pf);
-const isTry = h => h.kind === 'bist' || h.kind === 'fon';
+const isTry = h => h.kind === 'bist' || h.kind === 'fon' || (h.kind === 'cash' && h.sym === 'TL');
+// nakit: sembol TL ya da USD, adet = tutar, fiyat = 1 (kendi para biriminde)
+const cashSym = v => { v = String(v || '').trim().toLocaleUpperCase('tr').replace(/\s+/g, ' '); return /^(TL|TRY|₺|NAKİT TL|TL NAKİT|NAKIT TL|TÜRK LİRASI)$/.test(v) ? 'TL' : /^(USD|\$|DOLAR|NAKİT USD|USD NAKİT|NAKIT USD|NAKİT DOLAR)$/.test(v) ? 'USD' : null; };
 const mq = () => { try { return mkt; } catch { return null; } };   // piyasa verisi (sayfa açılırken henüz tanımlı değil)
-const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon' };
+const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon', cash: 'Nakit' };
 // fiyat varlığın kendi para biriminde: ABD ve kripto $, Borsa İstanbul ₺
 // TEFAS fonu (borsada işlem görmeyen): KAP aylık raporundaki son ay sonu pay fiyatı
 const fonPx = {};
@@ -1534,12 +1536,12 @@ function fonPxOf(s) {
   if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => {}); } catch { /* yok */ } }
   return fonPx[s];
 }
-const priceOf = h => h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
+const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
   : isTry(h) ? (mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
   : (mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
 const toUsd = (h, v) => v == null ? null : isTry(h) ? (usdtry ? v / usdtry : null) : v;
 const moneyH = (h, v) => v == null ? '—' : isTry(h) ? (cur === 'TRY' ? '₺' + F[2].format(v) : usdtry ? '$' + F[2].format(v / usdtry) : '—') : money(v);
-const pfLogo = h => h.kind === 'crypto' ? logo(h.sym, true, 'sm') : isTry(h) ? bLogo(h.sym, mq()?.bist?.n?.[h.sym]?.[2], 'sm') : logo(h.sym, false, 'sm');
+const pfLogo = h => h.kind === 'cash' ? `<span class="lg txt sm pf-cashlg" style="--c:${h.sym === 'TL' ? '#e11d48' : '#16a34a'}" data-t="${h.sym === 'TL' ? '₺' : '$'}" aria-hidden="true"></span>` : h.kind === 'crypto' ? logo(h.sym, true, 'sm') : isTry(h) ? bLogo(h.sym, mq()?.bist?.n?.[h.sym]?.[2], 'sm') : logo(h.sym, false, 'sm');
 const money = v => {
   if (v == null || isNaN(v)) return '—';
   if (cur === 'TRY') return usdtry ? '₺' + F[2].format(v * usdtry) : '₺ —';
@@ -1603,6 +1605,10 @@ const PF_HINT = { crypto: 'BTC, ETH, SOL…', stock: 'AAPL, NVDA, MSFT…', etf:
 let pfListK = '';
 function syncKind() {
   const k = kind(), tl = k === 'bist' || k === 'fon';
+  { const cs = k === 'cash' ? cashSym($('#fSym').value) || 'TL' : null; form.classList.toggle('cash', !!cs);
+    $('#fQtyL').textContent = cs ? `Tutar (${cs === 'TL' ? '₺' : '$'})` : 'Adet';
+    if (cs) { $('#fCost').value = '1'; $('#fCostA').value = ''; } else if ($('#fCost').value === '1' && form.dataset.wasCash) $('#fCost').value = '';
+    form.dataset.wasCash = cs ? '1' : ''; if (cs) { pfKindTag(); return; } }
   form.classList.toggle('stock', k !== 'crypto');
   $('#fCostL').textContent = tl ? 'Alış fiyatı (₺)' : 'Alış fiyatı ($)'; $('#fCostAL').textContent = tl ? 'Alış fiyatı ($)' : 'Alış fiyatı (₺)'; pfCostSync('m');
   $('#fPxL').textContent = tl ? 'Güncel fiyat (₺)' : 'Güncel fiyat ($)';
@@ -1618,6 +1624,7 @@ function syncKind() {
 form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind(); });
 // alış fiyatı hem dolar hem TL: biri yazılınca o günün kuruyla diğeri hesaplanır
 function pfCostSync(from) {
+  if (kind() === 'cash') return;
   if (!$('#fFx').value && usdtry) $('#fFx').value = (+usdtry).toFixed(4);
   const k = kind(), tl = k === 'bist' || k === 'fon', fx = parseFloat($('#fFx').value) || usdtry || 0, m = $('#fCost'), a = $('#fCostA');
   if (!(fx > 0)) return;
@@ -1631,6 +1638,7 @@ $('#fCostA').addEventListener('focus', () => { if (!$('#fCostA').value) pfCostSy
 $('#fFx').addEventListener('input', () => pfCostSync('m'));
 // tür seçimi yok: sembol yazılınca türü kendisi bulur (BIST hissesi, fon, ABD hissesi, ETF, kripto)
 function pfDetect(s) {
+  if (cashSym(s)) return 'cash';
   s = (s || '').trim().toUpperCase(); if (!s) return null;
   const b = (mq()?.brows || []).find(x => x.s === s); if (b) return b.t === 'E' ? 'fon' : 'bist';
   if (typeof tf !== 'undefined' && tf && tf.by && tf.by.get(s)) return 'fon';
@@ -1641,7 +1649,7 @@ function pfDetect(s) {
   if (prices[c]) return 'crypto';
   return null;
 }
-const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto' };
+const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto', cash: 'Nakit' };
 function pfKindTag() { const el = $('#fKind'); if (!el) return; const v = $('#fSym').value.trim(); el.textContent = v ? (pfDetect(v) ? 'Tür: ' + PF_KN[kind()] : 'Bulunamadı; sembolü kontrol edin') : ''; }
 let pfAllK = '';
 function pfAllList() {
@@ -1659,7 +1667,9 @@ function pfAllList() {
 $('#fSym').addEventListener('focus', () => { try { if (typeof tfInit === 'function') tfInit().then(() => { pfAllK = ''; pfAllList(); if ($('#fSym').value.trim()) pfSugShow(); }); } catch { /* yok */ } pfAllList(); });
 function pfSugShow() {
   const box = $('#pfSug'), q = $('#fSym').value; if (!box) return;
-  const L = q.trim() ? gsFind(q).filter(o => /^[bftuc]$/.test(o.k[0]) && o.tag !== 'Endeks' && !(o.k[0] === 't' && o.tag === 'BES fonu')).slice(0, 8) : [];
+  const qq = q.trim().toLocaleUpperCase('tr'), CASH = [['TL', 'Türk lirası nakit', '₺', '#e11d48'], ['USD', 'Dolar nakit', '$', '#16a34a']].filter(([s, n]) => qq && (s.startsWith(qq) || ('NAKİT ' + s).startsWith(qq) || n.toLocaleUpperCase('tr').startsWith(qq) || (qq === '$' && s === 'USD') || (qq === '₺' && s === 'TL'))).map(([s, n, t, c]) => ({ k: 'n:' + s, s, n, tag: 'Nakit', icon: `<span class="lg txt sm" style="--c:${c}" data-t="${t}" aria-hidden="true"></span>` }));
+  const L0 = q.trim() ? gsFind(q).filter(o => /^[bftuc]$/.test(o.k[0]) && o.tag !== 'Endeks' && !(o.k[0] === 't' && o.tag === 'BES fonu')).slice(0, 8) : [];
+  const L = CASH.concat(L0).slice(0, 8);
   pfSugShow.L = L; box.hidden = !L.length;
   box.innerHTML = L.map((o, i) => `<li data-i="${i}">${o.icon}<span class="gs-n"><b>${esc(o.s)}</b><small>${esc(o.n && o.n !== o.s ? o.n : '')}</small></span><em>${esc(o.tag)}</em></li>`).join('');
 }
@@ -1668,6 +1678,7 @@ $('#pfSug').addEventListener('click', e => { const li = e.target.closest('li[dat
 $('#fSym').addEventListener('blur', () => setTimeout(() => { $('#pfSug').hidden = true; }, 150));
 $('#fSym').addEventListener('keydown', e => { if (e.key === 'Escape') $('#pfSug').hidden = true; if (e.key === 'Enter' && !$('#pfSug').hidden && pfSugShow.L.length) { e.preventDefault(); $('#pfSug li[data-i="0"]').click(); } });
 $('#fSym').addEventListener('input', e => { if (e.isTrusted !== false) pfSugShow(); });
+$('#fSym').addEventListener('input', () => { if (kind() === 'cash' || form.classList.contains('cash')) syncKind(); });
 $('#fSym').addEventListener('input', () => {
   const k = pfDetect($('#fSym').value);
   if (k && k !== kind()) { const r = form.querySelector(`input[name=kind][value="${k}"]`); if (r) { r.checked = true; syncKind(); } }
@@ -1700,7 +1711,8 @@ function resetForm() {
 form.addEventListener('submit', e => {
   e.preventDefault();
   const k = kind();
-  let sym = $('#fSym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
+  let sym = kind() === 'cash' ? (cashSym($('#fSym').value) || 'TL') : $('#fSym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
+  if (kind() === 'cash') $('#fCost').value = '1';
   if (k === 'crypto') sym = sym.replace(/USDT$/, '');
   const qty = parseFloat($('#fQty').value), cost = parseFloat($('#fCost').value), pxIn = parseFloat($('#fPx').value);
   if (!sym || !(qty > 0) || !(cost >= 0)) { $('#fMsg').textContent = 'Sembol, adet ve alış fiyatını kontrol edin.'; return; }
@@ -3504,9 +3516,9 @@ function vpLoad() {
 })();
 
 /* ---- portföy analizi: sınıf dağılımı, günlük değişim, dönem getirileri, kıyaslama, gelecek hesabı ---- */
-const PFX_CL = { bist: ['BIST hisse', '#4f7dff'], fon: ['Fon', '#9b6bff'], stock: ['ABD hisse', '#22b8cf'], etf: ['ETF', '#2fb67c'], crypto: ['Kripto', '#ff6b9a'] };
+const PFX_CL = { bist: ['BIST hisse', '#4f7dff'], fon: ['Fon', '#9b6bff'], stock: ['ABD hisse', '#22b8cf'], etf: ['ETF', '#2fb67c'], crypto: ['Kripto', '#ff6b9a'], cash: ['Nakit', '#94a3b8'] };
 const pfxTL = (h, p) => p == null ? null : (isTry(h) ? p * h.qty : (usdtry ? p * h.qty * usdtry : null));
-const pfxChg = h => h.kind === 'crypto' ? prices[h.sym]?.c ?? null : isTry(h) ? mq()?.bist?.q?.[h.sym]?.[1] ?? null : mq()?.live?.q?.[h.sym]?.[1] ?? (usQuote[h.sym] ? usQuote[h.sym].dp : null);
+const pfxChg = h => h.kind === 'cash' ? (h.sym === 'TL' ? 0 : mq()?.bist?.fx?.USDTRY?.[1] ?? null) : h.kind === 'crypto' ? prices[h.sym]?.c ?? null : isTry(h) ? mq()?.bist?.q?.[h.sym]?.[1] ?? null : mq()?.live?.q?.[h.sym]?.[1] ?? (usQuote[h.sym] ? usQuote[h.sym].dp : null);
 const pfxTLf = v => (v < 0 ? '−' : '') + '₺' + F[0].format(Math.abs(v));
 const pfxPct = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + F[2].format(Math.abs(v)) + '%';
 const pfxCls = v => v == null ? 'mute' : v >= 0 ? 'up-t' : 'down-t';
@@ -3521,6 +3533,7 @@ function pfxTufe(H, day) {
   if (day < t[0]) return null; let i = 0; while (t[i + 1] <= day) i++; return c[i] + (c[i + 1] - c[i]) * (day - t[i]) / (t[i + 1] - t[i]);
 }
 function pfxHist(h) {
+  if (h.kind === 'cash') return Promise.resolve({ H: { t: [0, 1e6], c: [1, 1] }, usd: h.sym === 'USD' });
   if (h.kind === 'bist' || h.kind === 'fon') return loadBH(h.sym).then(H => H ? { H, usd: false } : null).catch(() => null);
   if (h.kind === 'stock' || h.kind === 'etf') return pfxUS(h.sym).then(H => H ? { H, usd: true } : null);
   if (h.kind === 'crypto' && /^(BTC|ETH)$/.test(h.sym)) return loadBH('W:BITSTAMP_' + h.sym + 'USD').then(H => H ? { H, usd: true } : null).catch(() => null);
