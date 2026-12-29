@@ -3567,6 +3567,7 @@ $('#grfCard')?.addEventListener('keydown', e => { if (e.key === 'ArrowRight') gr
   const k = $('#gunun-grafikleri'); if (k && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); grfBuild(); } }, { rootMargin: '600px 0px' }); io.observe(k); setTimeout(() => { io.disconnect(); grfBuild(); }, 7000); } else setTimeout(grfBuild, 5000); }
 /* ---- Borsa İstanbul hisse / fon / endeks sayfası ---- */
 const bSheet = $('#bSheet');
+var sheetZ = 81; // en son açılan sayfa (hisse / fon) öne gelir
 let bSym = '';
 const fxRow = (s, name, sub, icon) => { const v = mkt.bist?.fx?.[s]; return v ? { name, sub, icon, v: [v[1], ...['1H', '1A', '3A', '6A', '1Y', '5Y'].map(k => v[2 + mkt.bist.periods.indexOf(k)] ?? null)] } : null; };
 /* hisse sayfası: şirket finansalları, künyesi ve teknik özet (TradingView'in resmi gömülü araçları) */
@@ -3792,7 +3793,7 @@ function openBist(s) {
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
   $('#bAlm').innerHTML = almBtn(favKey(x));
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
-  bSheet.hidden = false;
+  bSheet.hidden = false; bSheet.style.zIndex = String(++sheetZ);
   bFonPos(x); bTekRender(x); kapStock(x);
   bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
@@ -3910,7 +3911,7 @@ $('#bFonP').addEventListener('click', e => {
   const tr = e.target.closest('tr[data-f]'); if (tr) openFund(tr.dataset.f);
 });
 $('#bFonP').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-f]'); if (tr && e.key === 'Enter') openFund(tr.dataset.f); });
-const closeBist = () => { bSheet.hidden = true; document.body.classList.remove('noscroll'); };
+const closeBist = () => { bSheet.hidden = true; if (fSheet.hidden) document.body.classList.remove('noscroll'); };
 $('#bClose').addEventListener('click', closeBist);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bSheet.hidden) closeBist(); });
 
@@ -8974,7 +8975,7 @@ function riskBar(v) {
   const n = +v; if (!(n >= 1 && n <= 7)) return esc(v || '—');
   return `<span class="fs-risk">${[1, 2, 3, 4, 5, 6, 7].map(i => `<i class="${i === n ? 'on' : ''}">${i}</i>`).join('')}</span>`;
 }
-const closeFund = () => { fSheet.hidden = true; document.body.classList.remove('noscroll'); };
+const closeFund = () => { fSheet.hidden = true; if (bSheet.hidden) document.body.classList.remove('noscroll'); };
 $('#fClose').addEventListener('click', closeFund);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fSheet.hidden) closeFund(); });
 $('#fBody').addEventListener('click', e => { const c = e.target.closest('.fs-chip'); if (c) openFund(c.dataset.f); });
@@ -9334,7 +9335,7 @@ async function openFund(code) {
   fst = { code, r, d: null, fp: undefined, rng: '1Y', cmp: new Set(fst ? fst.cmp : []), bh: fst ? fst.bh : {}, rc: '', tufe: null };
   if (document.body.dataset.area !== 'fon') setArea('fon', { keepChart: true });
   $('#fBody').innerHTML = fundHtml(r, null, undefined);
-  fSheet.hidden = false; document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
+  fSheet.hidden = false; fSheet.style.zIndex = String(++sheetZ); document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
   if (!mkt.bist) loadBist();
   const st = fst;
   const [d, fp] = await Promise.all([fonGet(`fd/${code}.json`, 864e5), loadFP(code)]);
@@ -10697,3 +10698,37 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { const M = document.getElementById('donM'); if (e.key === 'Escape' && M && !M.hidden) M.hidden = true; });
 if (location.hash === '#destek') setTimeout(() => { const M = document.getElementById('donM'); if (M) M.hidden = false; }, 800);
+
+/* grafik büyütme: telefonda (ve masaüstünde) grafiği tam ekran aç */
+(() => {
+  const IDS = ['tvChart', 'tvDet', 'eChart', 'bChart', 'bcmpChart', 'cmpChart'];
+  const ICO_ON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ICO_OFF = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  let cur = null;
+  const off = () => {
+    if (!cur) return; const w = cur; cur = null;
+    w.classList.remove('fs-on'); document.documentElement.classList.remove('fs-lock');
+    const b = w.querySelector('.fs-btn'); b.innerHTML = ICO_ON; b.setAttribute('aria-label', 'Grafiği büyüt');
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* yok */ }
+    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch { /* yok */ }
+    setTimeout(() => dispatchEvent(new Event('resize')), 60);
+  };
+  const on = w => {
+    if (cur) off(); cur = w;
+    w.classList.add('fs-on'); document.documentElement.classList.add('fs-lock');
+    const b = w.querySelector('.fs-btn'); b.innerHTML = ICO_OFF; b.setAttribute('aria-label', 'Büyütmeyi kapat');
+    const rq = w.requestFullscreen || w.webkitRequestFullscreen;
+    if (rq) { try { Promise.resolve(rq.call(w)).then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch { /* yok */ } }).catch(() => {}); } catch { /* yok */ } }
+    setTimeout(() => dispatchEvent(new Event('resize')), 60);
+  };
+  for (const id of IDS) {
+    const el = document.getElementById(id); if (!el || el.parentElement.classList.contains('fs-wrap')) continue;
+    const w = document.createElement('div'); w.className = 'fs-wrap';
+    el.parentElement.insertBefore(w, el); w.appendChild(el);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fs-btn'; b.innerHTML = ICO_ON; b.setAttribute('aria-label', 'Grafiği büyüt'); b.title = 'Büyüt';
+    b.addEventListener('click', e => { e.stopPropagation(); cur === w ? off() : on(w); });
+    w.appendChild(b);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur) off(); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && cur && cur.classList.contains('fs-on')) { /* tarayıcıdan çıkıldı */ off(); } });
+})();
