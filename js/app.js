@@ -8821,7 +8821,7 @@ function sideNav() {
   const nv = $('#nav'); if (!nv) return;
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
-    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a>');
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
     nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }

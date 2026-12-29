@@ -3668,3 +3668,4 @@ svg.pp,svg.kp-pie,svg.pfd-gauge,svg.fg-g,svg.nb-svg{animation:gaP .6s cubic-bezi
 .rp-al em{grid-column:1/-1;height:6px;border-radius:99px;background:rgba(127,127,127,.18);overflow:hidden}.rp-al em i{display:block;height:100%;background:var(--rc)}
 .rp-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.rp-n{margin-top:12px!important;font-size:12.5px!important;color:var(--mute,#6b7280)}
 .rp-g{background:transparent!important;color:inherit!important;border-color:var(--bord,#e5e7eb)!important}
+.side-sub{padding-left:34px!important;font-size:.95em}
