@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=024e0327">
+<link rel="stylesheet" href="css/style.css?v=958113b1">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1481,10 +1481,22 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </form>
     </div>
     <div class="pfx" id="pfx" hidden>
-      <div class="pfx-grid">
-        <div class="panel pfx-box"><div class="pfx-hd"><h3>Varlık dağılımı</h3><span id="pfxTot"></span></div><div class="pfx-bar" id="pfxBar"></div><ul class="pfx-list" id="pfxAl"></ul></div>
-        <div class="panel pfx-box"><div class="pfx-hd"><h3>Günlük değişim</h3><small class="mute">bugün</small></div><ul class="pfx-list" id="pfxDay"></ul></div>
+      <div class="pfd" id="pfd">
+        <div class="pfd-top">
+          <div class="pfd-val">
+            <small>Toplam portföy değeri</small>
+            <b id="pfdTot">—</b>
+            <p id="pfdRet"></p>
+            <div class="pfd-ch" id="pfdCh"></div>
+            <div class="pfd-rng" id="pfdRng"><button type="button" data-r="31">1A</button><button type="button" data-r="92" class="on">3A</button><button type="button" data-r="183">6A</button><button type="button" data-r="366">1Y</button></div>
+          </div>
+          <div class="pfd-pie"><div class="pfd-donut" id="pfdDonut"></div></div>
+          <ul class="pfd-cls" id="pfdCls"></ul>
+        </div>
+        <div class="pfd-kpi" id="pfdKpi"></div>
+        <p class="pfd-note" id="pfdNote"></p>
       </div>
+      <div class="pfx-grid" hidden><div id="pfxAl"></div><div id="pfxDay"></div><div id="pfxBar"></div><span id="pfxTot"></span></div>
       <div class="pfx-per" id="pfxPer"></div>
       <div class="panel pfx-box"><div class="pfx-hd"><h3>Performans kıyaslama</h3><small class="mute">TL bazında</small></div>
         <div class="seg2 pfx-rng" id="pfxRng"><button type="button" data-r="7">1 Hafta</button><button type="button" data-r="31" class="on">1 Ay</button><button type="button" data-r="92">3 Ay</button><button type="button" data-r="yb">Yılbaşı</button><button type="button" data-r="366">1 Yıl</button></div>
@@ -1797,7 +1809,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=e01482b2"></script>
+<script src="js/app.min.js?v=5b4583a8"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
