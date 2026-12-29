@@ -3919,6 +3919,56 @@ function pfdRender(tv, sT, sU) {
 }
 vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; pfdRngV = +b.dataset.r; vpQA('#pfdRng [data-r]').forEach(x => x.classList.toggle('on', x === b)); pfdRenderHist(); });
 
+/* Ana sayfa: Öne çıkanlar — gerçek verilerden kısa tema listeleri */
+(() => {
+  const box = document.getElementById('hlList'); if (!box) return;
+  const TV = (m, q) => fetch('https://scanner.tradingview.com/' + m + '/scan', { method: 'POST', body: JSON.stringify(q) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const pc = v => v == null ? '' : `<em class="${v >= 0 ? 'up-t' : 'down-t'}">${fmtPct(v)}</em>`;
+  const chip = (t, s, sub, lab) => `<button type="button" class="hl-chip" data-t="${t}" data-s="${esc(s)}"><b>${esc(lab || s)}</b>${sub || ''}</button>`;
+  const card = (ic, h, p, chips) => chips ? `<article class="hl-card"><div class="hl-ic" aria-hidden="true">${ic}</div><div class="hl-tx"><h3>${h}</h3><p>${p}</p><div class="hl-chips">${chips}</div></div></article>` : '';
+  const C = {};
+  const draw = () => {
+    box.innerHTML = [C.fon, C.kat, C.dy, C.hi, C.etf].filter(Boolean).join('') || '<p class="note">Veriler yükleniyor…</p>';
+  };
+  const run = () => {
+    // 1) fonların son ayda en çok aldığı hisseler (KAP aylık fon portföy raporları)
+    fonGet('fp/hs/_top.json', 36e5).then(j => {
+      if (!j || !Array.isArray(j.h)) return;
+      const L = j.h.filter(r => (r[9] || 0) > 0).sort((a, b) => b[9] - a[9]).slice(0, 8);
+      C.fon = card('🧺', 'Fonların bu ay en çok aldığı hisseler', `Yatırım fonlarının ${j.ay ? ayAd(j.ay) + ' sonu' : 'son'} portföy raporlarına göre net alımı en yüksek hisseler (KAP).`, L.map(r => chip('b', r[0], `<small>+${tl(r[9])}</small>`)).join('')); draw();
+    });
+    // 2) öne çıkan katılım fonları: son 1 ay getirisi, 500 mn ₺ üstü büyüklük
+    tfInit().then(() => fonGet('fp/_sum.json', 36e5)).then(sj => {
+      const S = (sj && sj.f) || (tf && tf.sum) || {}; if (!tf || !tf.j) return;
+      const L = tf.j.f.filter(r => r[6] !== 'E' && isKat(r) && S[r[0]] && (S[r[0]][1] || 0) >= 5e8 && S[r[0]][3] != null).sort((a, b) => S[b[0]][3] - S[a[0]][3]).slice(0, 8);
+      C.kat = card('🌙', 'Öne çıkan katılım fonları', 'Faizsiz yatırım ilkelerine uygun, büyüklüğü 500 milyon ₺ üstü katılım fonları; son aylık rapora göre 1 aylık getiri sırası.', L.map(r => chip('f', r[0], pc(S[r[0]][3]))).join('')); draw();
+    }).catch(() => {});
+    // 3) temettü verimi yüksek büyük hisseler, 4) 52 hafta zirvesine yakın büyük hisseler (Borsa İstanbul, 15 dk gecikmeli)
+    TV('turkey', { markets: ['turkey'], filter: [{ left: 'market_cap_basic', operation: 'greater', right: 2e10 }, { left: 'type', operation: 'equal', right: 'stock' }], columns: ['name', 'close', 'dividends_yield', 'price_52_week_high', 'change'], sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 250] }).then(j => {
+      if (!j || !j.data) return;
+      const R = j.data.map(x => ({ s: x.d[0], p: x.d[1], dy: x.d[2], h: x.d[3], c: x.d[4] })).filter(x => x.p > 0);
+      const dy = R.filter(x => x.dy > 0).sort((a, b) => b.dy - a.dy).slice(0, 8);
+      C.dy = card('💰', 'Temettü verimi yüksek hisseler', 'Piyasa değeri 20 milyar ₺ üstü Borsa İstanbul hisseleri; son 12 ayda dağıtılan temettünün fiyata oranı.', dy.map(x => chip('b', x.s, `<small>%${fmtNum(Math.round(x.dy * 10) / 10)}</small>`)).join(''));
+      const hi = R.filter(x => x.h > 0 && x.p / x.h >= 0.97).sort((a, b) => b.p / b.h - a.p / a.h).slice(0, 8);
+      C.hi = card('🏔️', 'Zirvesine yakın hisseler', '52 haftanın en yüksek fiyatına %3’ten daha yakın büyük Borsa İstanbul hisseleri.', hi.map(x => chip('b', x.s, pc(x.c))).join(''));
+      draw();
+    });
+    // 5) büyük teknolojiye alternatif ETF'ler: eşit ağırlıklı ve gelir ağırlıklı S&P 500 / Nasdaq ETF'leri
+    const E = ['RSP', 'QQEW', 'RWL', 'EQL', 'SPLV', 'SCHD'];
+    TV('america', { filter: [{ left: 'name', operation: 'in_range', right: E }], columns: ['name', 'change', 'exchange'], range: [0, 40] }).then(j => {
+      const M = {}; if (j && j.data) for (const x of j.data) if (!M[x.d[0]] && /NYSE|NASDAQ|AMEX|CBOE/.test(x.s)) M[x.d[0]] = x.d[1];
+      C.etf = card('⚖️', 'Büyük teknolojiye alternatif ETF’ler', 'S&P 500 ve Nasdaq’ta birkaç dev şirketin ağırlığını azaltan eşit ağırlıklı, gelir ağırlıklı ve düşük oynaklık ETF’leri.', E.map(s => chip('u', s, pc(M[s]))).join('')); draw();
+    });
+  };
+  box.addEventListener('click', e => {
+    const b = e.target.closest('.hl-chip'); if (!b) return; const s = b.dataset.s, t = b.dataset.t;
+    if (t === 'b') { if (mkt.brows && mkt.brows.find(r => r.s === s)) openBist(s); else loadBist().then(() => openBist(s)); }
+    else if (t === 'f') openFund(s);
+    else if (t === 'u') { if (typeof usReady !== 'undefined') usReady.then(() => openSym(s)); else openSym(s); }
+  });
+  if (window.IntersectionObserver) new IntersectionObserver((es, o) => { if (es.some(x => x.isIntersecting)) { o.disconnect(); run(); } }, { rootMargin: '400px 0px' }).observe(box);
+  else run();
+})();
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -7977,7 +8027,7 @@ function mvPos() {
 mvPos();
 document.addEventListener('pvx:area', () => { mvPos(); setTimeout(nbLock, 0); try { hubRender(); } catch { /* yok */ } });
 /* Ana sayfa: hiçbir piyasa seçili değil; yalnız genel bölümler görünür, gerisi kendi piyasasında */
-const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yesil', 'yukselen-dusen', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
+const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yesil', 'yukselen-dusen', 'one-cikanlar', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
 const HOME_LEAD = 'Borsa İstanbul, ABD borsaları, fonlar, döviz, altın ve kripto tek yerde. Yukarıdan bir piyasa seçin; o piyasaya ait her şey orada açılır.';
 function setHome(on) {
   const was = document.body.dataset.home === '1';
@@ -11487,3 +11537,4 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
   const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'svg' || n.tagName === 'SVG') { if (n.getAttribute('role') === 'img' || n.classList.contains('fch-svg')) animV(n); } else if (n.querySelectorAll) n.querySelectorAll('svg[role="img"]').forEach(animV); };
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true });
 })();
+

@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=fb10c06c">
+<link rel="stylesheet" href="css/style.css?v=aefed6e4">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -425,6 +425,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
     <div class="mv2-tabs" id="mvTabs" role="tablist" aria-label="Piyasa"></div>
     <div class="mv2" id="mvGrid"><p class="note">Veriler yükleniyor…</p></div>
+  </div>
+</section>
+
+<section class="band hl" id="one-cikanlar">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Öne Çıkanlar</h2>
+      <p>Gerçek verilerden derlenen kısa listeler. Bir sembole dokunun, sayfası açılsın. Yatırım tavsiyesi değildir.</p>
+    </div>
+    <div class="hl-list" id="hlList"><p class="note">Yükleniyor…</p></div>
   </div>
 </section>
 
@@ -1086,6 +1096,22 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <h2>ABD Hisseleri ve ETF’ler</h2>
       <p><span class="mstat" data-mstat></span><br>NASDAQ, NYSE ve AMEX’teki tüm hisseler ve ETF’ler. Bir sembol seçin: güncel fiyat, grafik ve haberleri açılır.</p>
     </div>
+    <details class="ustax" id="abd-vergi">
+      <summary><span class="ustax-ic" aria-hidden="true">🧾</span><span><b>ABD’de yatırım yapan Türk yatırımcılar için vergi rehberi</b><small>Temettü stopajı, W-8BEN, Türkiye’de beyan, değer artış kazancı ve veraset riski</small></span></summary>
+      <div class="ustax-b">
+        <div class="ustax-g">
+          <div><h4>1 · W-8BEN formu</h4><p>Aracı kurum hesabı açarken doldurulan bu ABD vergi formu, ABD’de vergi mukimi olmadığınızı ve Türkiye–ABD Çifte Vergilendirmeyi Önleme Anlaşması’ndan yararlandığınızı bildirir. Form 3 yıl geçerlidir; süresi dolarsa temettülerden %30 kesilir.</p></div>
+          <div><h4>2 · Temettü stopajı (ABD’de)</h4><p>W-8BEN ile ABD şirketlerinin temettülerinden <b>%20</b> stopaj kesilir (anlaşma oranı; formsuz %30). Bu kesinti ABD’de nihai vergidir, ABD’ye ayrıca beyanname verilmez.</p></div>
+          <div><h4>3 · Alım-satım kazancı (ABD’de)</h4><p>ABD, yabancı bireysel yatırımcının hisse ve ETF <b>satış kazancından vergi almaz</b>. Kazancın vergisi Türkiye’de doğar.</p></div>
+          <div><h4>4 · Türkiye’de beyan: değer artış kazancı</h4><p>Yurt dışı hisse/ETF satış kazancı, Türkiye’de yıllık gelir vergisi beyannamesiyle (Mart ayı) <b>değer artış kazancı</b> olarak beyan edilir ve artan oranlı tarifeye (%15–40) tabidir. Kazanç TL olarak hesaplanır; alış ve satış tarihindeki TCMB döviz alış kurları kullanılır. Yurt içindeki BIST hisseleri gibi “2 yıl tutunca vergisiz” istisnası yurt dışı hisselerde yoktur. Yİ-ÜFE artışı %10’u geçerse alış bedeli endekslenebilir.</p></div>
+          <div><h4>5 · Türkiye’de beyan: temettü</h4><p>Yurt dışı temettüler <b>menkul sermaye iradı</b> olarak beyan edilir; yurt içi temettülerdeki yarı istisna yurt dışı temettülere uygulanmaz. ABD’de kesilen %20 vergi, Türkiye’de hesaplanan vergiden (o gelire düşen kadarıyla) mahsup edilebilir. Beyan sınırı her yıl güncellenir.</p></div>
+          <div><h4>6 · Veraset vergisi riski</h4><p>ABD’de mukim olmayanların ABD hisselerinde ölüm halinde <b>60.000 $ üstü</b> için ABD veraset vergisi doğabilir (oran %40’a kadar). Türkiye–ABD anlaşması veraset vergisini kapsamaz. İrlanda gibi ABD dışında kurulu (UCITS) ETF’ler bu riski azaltmak için tercih edilebilir; bu ETF’lerde ABD temettülerinden kesilen vergi fon düzeyinde %15’tir ve size ayrıca ABD stopajı uygulanmaz.</p></div>
+          <div><h4>7 · Kur farkı ve zarar</h4><p>Dolar bazında zarar etseniz bile kur artışı yüzünden TL bazında kazanç çıkabilir ve vergi doğabilir. Aynı yıl içindeki yurt dışı değer artış zararları, aynı türdeki kazançlardan düşülebilir.</p></div>
+          <div><h4>8 · Kayıt tutun</h4><p>Her alım-satım ve temettü için tarih, adet, fiyat ve kur bilgisini saklayın. Aracı kurumun yıllık hesap özeti (ör. 1042-S formu) temettü ve kesinti bilgisini gösterir.</p></div>
+        </div>
+        <p class="ustax-n">Genel bilgilendirmedir, vergi danışmanlığı değildir. Oranlar ve sınırlar mevzuatla değişebilir; beyan öncesi Gelir İdaresi Başkanlığı (GİB) rehberlerine bakın ya da bir mali müşavire danışın.</p>
+      </div>
+    </details>
     <div class="us-grid">
       <div class="panel us-list">
         <input id="uSearch" type="search" placeholder="Ara: AAPL, Tesla, SPY, QQQ…" autocomplete="off" aria-label="Hisse veya ETF ara">
@@ -1811,7 +1837,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=5039aa1d"></script>
+<script src="js/app.min.js?v=4c9d1eff"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

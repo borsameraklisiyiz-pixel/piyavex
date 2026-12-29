@@ -3347,10 +3347,10 @@ details.tp>summary{cursor:pointer;list-style:none}details.tp>summary::-webkit-de
 .og-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.og-d{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff)}.og-d>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 16px}.og-d>summary::-webkit-details-marker{display:none}.og-d>summary span{grid-row:span 2;font-size:1.4em;line-height:1.4}.og-d>summary small{color:var(--mut,#6b7280);font-size:.82em}.og-d>summary b::after{content:' ▸';color:var(--mut,#6b7280);font-weight:400}.og-d[open]>summary b::after{content:' ▾'}
 .og-d>div{padding:0 18px 12px;font-size:.92em;line-height:1.6}.og-d>div p{margin:0 0 9px}.og-d>div ul{padding-left:18px;margin:4px 0}.og-st{margin-top:18px;border-radius:14px;padding:14px 18px;background:var(--hov,rgba(37,99,235,.05))}.og-st h3{margin:0 0 6px}.og-st ol{margin:0;padding-left:20px;line-height:1.7;font-size:.93em}
 @media (max-width:760px){.og-is,.og-grid{grid-template-columns:1fr}}
-body[data-home="1"] section.band:not(#ana-sayfa):not(#piyasalar):not(#nabiz):not(#yesil):not(#yukselen-dusen):not(#gunun-grafikleri):not(#araclar):not(#haberler):not(#iletisim):not(.cz.open){display:none!important}
+body[data-home="1"] section.band:not(#ana-sayfa):not(#piyasalar):not(#nabiz):not(#yesil):not(#yukselen-dusen):not(#one-cikanlar):not(#gunun-grafikleri):not(#araclar):not(#haberler):not(#iletisim):not(.cz.open){display:none!important}
 body[data-home="1"] #piyasalar>.wrap>.sec-head,body[data-home="1"] #piyasalar .mk-grid,body[data-home="1"] #nabiz .nb-blc{display:none!important}
 /* piyasa sekmelerinde yalnız o piyasaya ait bölümler: genel grafikler ve karışık tablo ana sayfada kalır */
-body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]):not([data-area="fon"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
+body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #one-cikanlar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]):not([data-area="fon"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
 body:not([data-home="1"]):not([data-area="bist"]):not([data-area="us"]) #yesil,body:not([data-home="1"]) #ysM{display:none!important}
 body[data-area="bist"]:not([data-home="1"]) [data-ysm="us"],body[data-area="us"]:not([data-home="1"]) [data-ysm="bist"]{display:none!important}
 .mt-fl.mt-img{background:none;padding:0;width:24px;height:18px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.mt-fl.mt-img img{width:24px;height:18px;display:block;object-fit:cover}
@@ -3610,3 +3610,22 @@ svg.ga .ga-b{transform-box:fill-box;animation:gaB .55s cubic-bezier(.2,.8,.2,1) 
 svg.pp,svg.kp-pie,svg.pfd-gauge,svg.fg-g,svg.nb-svg{animation:gaP .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes gaP{from{opacity:0;transform:scale(.92) rotate(-8deg)}}
 @media (prefers-reduced-motion:reduce){svg.ga .ga-l,svg.ga .ga-f,svg.ga .ga-b,svg.pp,svg.kp-pie,svg.pfd-gauge,svg.fg-g,svg.nb-svg{animation:none;stroke-dashoffset:0}}
+/* Öne çıkanlar */
+.hl-list{display:grid;gap:12px}
+.hl-card{display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border:1px solid var(--bord,#e5e7eb);border-radius:16px;background:var(--card,#fff)}
+.hl-ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,rgba(37,99,235,.14),rgba(124,58,237,.12))}
+.hl-tx{min-width:0;flex:1}.hl-tx h3{margin:0 0 4px;font-size:17px}.hl-tx p{margin:0 0 10px;color:var(--mute,#6b7280);font-size:14px;line-height:1.45}
+.hl-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.hl-chip{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid var(--bord,#e5e7eb);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.hl-chip:hover,.hl-chip:focus-visible{transform:translateY(-2px);box-shadow:0 8px 18px -8px rgba(16,24,40,.3);border-color:var(--acc,#2563eb)}
+.hl-chip small,.hl-chip em{font-style:normal;font-size:12px;color:var(--mute,#6b7280)}.hl-chip em.up-t{color:#16a34a}.hl-chip em.down-t{color:#dc2626}
+@media (max-width:640px){.hl-card{padding:14px;gap:12px}.hl-ic{flex-basis:44px;height:44px;font-size:22px}}
+/* ABD vergi rehberi */
+.ustax{margin:14px 0 6px;border:1px solid var(--bord,#e5e7eb);border-radius:14px;background:var(--card,#fff)}
+.ustax summary{display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:pointer;list-style:none}.ustax summary::-webkit-details-marker{display:none}
+.ustax summary::after{content:'▾';margin-left:auto;transition:transform .2s;color:var(--mute,#6b7280)}.ustax[open] summary::after{transform:rotate(180deg)}
+.ustax summary small{display:block;color:var(--mute,#6b7280);font-size:13px;margin-top:2px}.ustax-ic{font-size:24px}
+.ustax-b{padding:0 16px 16px}.ustax-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.ustax-g>div{padding:12px 14px;border-radius:12px;background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.12)}
+.ustax-g h4{margin:0 0 6px;font-size:14.5px}.ustax-g p{margin:0;font-size:13.5px;line-height:1.5}
+.ustax-n{margin:12px 0 0;font-size:12.5px;color:var(--mute,#6b7280)}
