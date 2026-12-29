@@ -1524,11 +1524,31 @@ let editId = null, lastDeleted = null;
 const stockPx = {}, extraPx = {};
 const PAL = ['#2962ff', '#c8243f', '#f2931a', '#0f8a5f', '#5b6dd8', '#b5577a', '#2a5ada', '#8a6d3b', '#14a37f', '#142a6b'];
 const save = () => store.set(pfKey(pfs.act), pf);
-const isTry = h => h.kind === 'bist' || h.kind === 'fon' || (h.kind === 'cash' && h.sym === 'TL');
+// emtia: gram altın/gümüş TL; ons ve petrol dolar. Fiyat tarayıcıdan (ons × dolar/TL ÷ 31,1035 = gram)
+const EMT = {
+  GA: { n: 'Gram altın', u: 'gram', tl: 1, tk: 'OANDA:XAUUSD', fb: 'XAUTRYG', h: ['XAUTRY', 1 / 31.1035, 0], ic: 'Au', c: '#eab308' },
+  GG: { n: 'Gram gümüş', u: 'gram', tl: 1, tk: 'OANDA:XAGUSD', fb: 'XAGTRYG', h: ['W:OANDA_XAGUSD', 1 / 31.1035, 1], ic: 'Ag', c: '#94a3b8' },
+  XAU: { n: 'Ons altın', u: 'ons', tk: 'OANDA:XAUUSD', fb: 'GOLD', h: ['W:OANDA_XAUUSD', 1, 1], ic: 'Au', c: '#f59e0b' },
+  XAG: { n: 'Ons gümüş', u: 'ons', tk: 'OANDA:XAGUSD', fb: 'SILVER', h: ['W:OANDA_XAGUSD', 1, 1], ic: 'Ag', c: '#cbd5e1' },
+  XPT: { n: 'Ons platin', u: 'ons', tk: 'OANDA:XPTUSD', h: ['W:OANDA_XPTUSD', 1, 1], ic: 'Pt', c: '#a1a1aa' },
+  BRENT: { n: 'Brent petrol', u: 'varil', tk: 'TVC:UKOIL', fb: 'UKOIL', ic: '🛢', c: '#78716c' },
+  WTI: { n: 'WTI petrol', u: 'varil', tk: 'TVC:USOIL', fb: 'USOIL', ic: '🛢', c: '#57534e' }
+};
+const emtSym = v => { v = String(v || '').trim().toLocaleUpperCase('tr').replace(/\s+/g, ' ');
+  if (EMT[v]) return v;
+  return /^(ALTIN|GRAM ALTIN|GR ALTIN|GRAM ALTIN TL|XAUTRY|XAUTRYG)$/.test(v) ? 'GA' : /^(GÜMÜŞ|GUMUS|GRAM GÜMÜŞ|GRAM GUMUS|XAGTRY|XAGTRYG)$/.test(v) ? 'GG' : /^(ONS ALTIN|ONS|XAUUSD|GOLD)$/.test(v) ? 'XAU' : /^(ONS GÜMÜŞ|ONS GUMUS|XAGUSD|SILVER)$/.test(v) ? 'XAG' : /^(PLATİN|PLATIN|XPTUSD)$/.test(v) ? 'XPT' : /^(PETROL|BRENT PETROL|UKOIL)$/.test(v) ? 'BRENT' : /^(USOIL|WTI PETROL)$/.test(v) ? 'WTI' : null; };
+const emtLive = {};
+function emtPx(sym) {
+  const e = EMT[sym]; if (!e) return null;
+  const L = emtLive[e.tk], fx = mq()?.bist?.fx || {};
+  if (e.tl) return L && usdtry ? L[0] * usdtry / 31.1035 : fx[e.fb]?.[0] ?? null;
+  return L ? L[0] : fx[e.fb]?.[0] ?? null;
+}
+const isTry = h => h.kind === 'bist' || h.kind === 'fon' || (h.kind === 'cash' && h.sym === 'TL') || (h.kind === 'emtia' && !!EMT[h.sym]?.tl);
 // nakit: sembol TL ya da USD, adet = tutar, fiyat = 1 (kendi para biriminde)
 const cashSym = v => { v = String(v || '').trim().toLocaleUpperCase('tr').replace(/\s+/g, ' '); return /^(TL|TRY|₺|NAKİT TL|TL NAKİT|NAKIT TL|TÜRK LİRASI)$/.test(v) ? 'TL' : /^(USD|\$|DOLAR|NAKİT USD|USD NAKİT|NAKIT USD|NAKİT DOLAR)$/.test(v) ? 'USD' : null; };
 const mq = () => { try { return mkt; } catch { return null; } };   // piyasa verisi (sayfa açılırken henüz tanımlı değil)
-const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon', cash: 'Nakit' };
+const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Borsa İstanbul', fon: 'Fon', cash: 'Nakit', emtia: 'Emtia' };
 // fiyat varlığın kendi para biriminde: ABD ve kripto $, Borsa İstanbul ₺
 // TEFAS fonu (borsada işlem görmeyen): KAP aylık raporundaki son ay sonu pay fiyatı
 const fonPx = {};
@@ -1550,19 +1570,26 @@ function usLivePull() {
   fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', body: JSON.stringify({ filter: [{ left: 'name', operation: 'in_range', right: S }], columns: ['name', 'close', 'change'], range: [0, 100] }) })
     .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.data) return; const N = {}; for (const r of j.data) { const [k, c, d] = r.d, m = /^(NASDAQ|NYSE|AMEX|CBOE)$/.test(r.s.split(':')[0]) ? 1 : 0; if (c > 0 && !(N[k] && N[k][2] >= m)) N[k] = [c, d, m]; } let ch = 0; for (const k in N) { if (!usLive[k] || usLive[k][0] !== N[k][0]) ch = 1; usLive[k] = N[k]; } if (ch) schedulePortfolio(); }).catch(() => {});
 }
-const pfLivePull = () => { bistLivePull(); usLivePull(); };
+function emtLivePull() {
+  if (document.hidden) return;
+  const T = [...new Set(pf.filter(h => h.kind === 'emtia' && EMT[h.sym]).map(h => EMT[h.sym].tk))];
+  if (!T.length) return;
+  fetch('https://scanner.tradingview.com/global/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: T }, columns: ['close', 'change'] }) })
+    .then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.data) return; let ch = 0; for (const r of j.data) { const v = r.d; if (v && v[0] > 0) { if (!emtLive[r.s] || emtLive[r.s][0] !== v[0]) ch = 1; emtLive[r.s] = [v[0], v[1]]; } } if (ch) schedulePortfolio(); }).catch(() => {});
+}
+const pfLivePull = () => { bistLivePull(); usLivePull(); emtLivePull(); };
 setTimeout(pfLivePull, 1500); setInterval(pfLivePull, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - bistLiveT > 55000) pfLivePull(); });
 function fonPxOf(s) {
   if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => { setTimeout(() => { delete fonPx[s]; }, 60000); }); } catch { delete fonPx[s]; setTimeout(schedulePortfolio, 1500); } }
   return fonPx[s];
 }
-const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
+const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'emtia' ? (emtPx(h.sym) ?? h.px ?? null) : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
   : isTry(h) ? (bistLive[h.sym]?.[0] ?? mq()?.bist?.q?.[h.sym]?.[0] ?? h.px ?? (h.kind === 'fon' ? fonPxOf(h.sym) : null))
   : (usLive[h.sym]?.[0] ?? mq()?.live?.q?.[h.sym]?.[0] ?? stockPx[h.sym] ?? h.px ?? null);
 const toUsd = (h, v) => v == null ? null : isTry(h) ? (usdtry ? v / usdtry : null) : v;
 const moneyH = (h, v) => v == null ? '—' : isTry(h) ? (cur === 'TRY' ? '₺' + F[2].format(v) : usdtry ? '$' + F[2].format(v / usdtry) : '—') : money(v);
-const pfLogo = h => h.kind === 'cash' ? `<span class="lg txt sm pf-cashlg" style="--c:${h.sym === 'TL' ? '#e11d48' : '#16a34a'}" data-t="${h.sym === 'TL' ? '₺' : '$'}" aria-hidden="true"></span>` : h.kind === 'crypto' ? logo(h.sym, true, 'sm') : isTry(h) ? bLogo(h.sym, mq()?.bist?.n?.[h.sym]?.[2], 'sm') : logo(h.sym, false, 'sm');
+const pfLogo = h => h.kind === 'emtia' ? `<span class="lg txt sm" style="--c:${EMT[h.sym]?.c || '#eab308'}" data-t="${EMT[h.sym]?.ic || 'E'}" aria-hidden="true"></span>` : h.kind === 'cash' ? `<span class="lg txt sm pf-cashlg" style="--c:${h.sym === 'TL' ? '#e11d48' : '#16a34a'}" data-t="${h.sym === 'TL' ? '₺' : '$'}" aria-hidden="true"></span>` : h.kind === 'crypto' ? logo(h.sym, true, 'sm') : isTry(h) ? bLogo(h.sym, mq()?.bist?.n?.[h.sym]?.[2], 'sm') : logo(h.sym, false, 'sm');
 const money = v => {
   if (v == null || isNaN(v)) return '—';
   if (cur === 'TRY') return usdtry ? '₺' + F[2].format(v * usdtry) : '₺ —';
@@ -1638,7 +1665,7 @@ function renderPortfolio() {
   { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, #11151d ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
     const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = 'none'; dn.innerHTML = pfPieSvg(parts.map((r, i) => ({ v: r.val, c: pfColor(r.h), t: r.h.sym })), { r: 54, depth: 7, sep: '#11151d', hole: '#11151d', minLab: 7 }) + `<span style="top:${(104 / 219 * 100).toFixed(2)}%"><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
-  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${pfColor(r.h)}"></i><span class="pf-lsym">${esc(r.h.sym)}<small>${r.h.kind === 'cash' ? (r.h.sym === 'TL' ? '₺' : '$') + F[0].format(r.h.qty) : F[r.h.qty % 1 ? 2 : 0].format(r.h.qty) + ' ' + (r.h.kind === 'bist' ? 'lot' : 'adet')}${r.h.kind !== 'cash' ? (() => { const fm = v => esc(isTry(r.h) ? '₺' + F[v < 10 ? 4 : 2].format(v).replace(/(\,\d\d)00$/, '$1') : '$' + F[2].format(v)), p0 = priceOf(r.h); return '</small><small class="pf-lpx">' + (r.h.cost > 0 ? '<span>Maliyet <b>' + fm(r.h.cost) + '</b></span>' : '') + (p0 != null ? '<span>Güncel <b>' + fm(p0) + '</b></span>' : ''); })() : ''}</small></span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
+  $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${pfColor(r.h)}"></i><span class="pf-lsym">${esc(r.h.kind === 'emtia' ? (EMT[r.h.sym]?.n || r.h.sym) : r.h.sym)}<small>${r.h.kind === 'cash' ? (r.h.sym === 'TL' ? '₺' : '$') + F[0].format(r.h.qty) : F[r.h.qty % 1 ? 2 : 0].format(r.h.qty) + ' ' + (r.h.kind === 'bist' ? 'lot' : r.h.kind === 'emtia' ? (EMT[r.h.sym]?.u || 'adet') : 'adet')}${r.h.kind !== 'cash' ? (() => { const fm = v => esc(isTry(r.h) ? '₺' + F[v < 10 ? 4 : 2].format(v).replace(/(\,\d\d)00$/, '$1') : '$' + F[2].format(v)), p0 = priceOf(r.h); return '</small><small class="pf-lpx">' + (r.h.cost > 0 ? '<span>Maliyet <b>' + fm(r.h.cost) + '</b></span>' : '') + (p0 != null ? '<span>Güncel <b>' + fm(p0) + '</b></span>' : ''); })() : ''}</small></span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
 }
 // portföy halka grafiği: açık, canlı ve birbirinden kolay ayrılan renkler
@@ -1650,9 +1677,10 @@ const kind = () => form.querySelector('input[name=kind]:checked').value;
 const PF_HINT = { crypto: 'BTC, ETH, SOL…', stock: 'AAPL, NVDA, MSFT…', etf: 'SPY, QQQ, VOO…', bist: 'THYAO, ASELS, GARAN…', fon: 'GLDTR, USDTR ya da TEFAS fon kodu…' };
 let pfListK = '';
 function syncKind() {
-  const k = kind(), tl = k === 'bist' || k === 'fon';
+  const k = kind(), es = k === 'emtia' ? emtSym($('#fSym').value) : null, tl = k === 'bist' || k === 'fon' || !!(es && EMT[es].tl);
+  if (!form.classList.contains('cash')) $('#fQtyL').textContent = es ? 'Miktar (' + EMT[es].u + ')' : 'Adet';
   { const cs = k === 'cash' ? cashSym($('#fSym').value) || 'TL' : null; form.classList.toggle('cash', !!cs);
-    $('#fQtyL').textContent = cs ? `Tutar (${cs === 'TL' ? '₺' : '$'})` : 'Adet';
+    $('#fQtyL').textContent = cs ? `Tutar (${cs === 'TL' ? '₺' : '$'})` : es ? 'Miktar (' + EMT[es].u + ')' : 'Adet';
     if (cs) { $('#fCost').value = '1'; $('#fCostA').value = ''; } else if ($('#fCost').value === '1' && form.dataset.wasCash) $('#fCost').value = '';
     form.dataset.wasCash = cs ? '1' : ''; if (cs) { pfKindTag(); return; } }
   form.classList.toggle('stock', k !== 'crypto');
@@ -1672,7 +1700,7 @@ form.addEventListener('change', e => { if (e.target.name === 'kind') syncKind();
 function pfCostSync(from) {
   if (kind() === 'cash') return;
   if (!$('#fFx').value && usdtry) $('#fFx').value = (+usdtry).toFixed(4);
-  const k = kind(), tl = k === 'bist' || k === 'fon', fx = parseFloat($('#fFx').value) || usdtry || 0, m = $('#fCost'), a = $('#fCostA');
+  const k = kind(), es = k === 'emtia' ? emtSym($('#fSym').value) : null, tl = k === 'bist' || k === 'fon' || !!(es && EMT[es].tl), fx = parseFloat($('#fFx').value) || usdtry || 0, m = $('#fCost'), a = $('#fCostA');
   if (!(fx > 0)) return;
   const f = v => { const n = tl ? v / fx : v * fx; return n >= 100 ? n.toFixed(2) : n.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); };
   if (from === 'm') { const v = parseFloat(m.value); a.value = v > 0 ? f(v) : ''; }
@@ -1685,6 +1713,7 @@ $('#fFx').addEventListener('input', () => pfCostSync('m'));
 // tür seçimi yok: sembol yazılınca türü kendisi bulur (BIST hissesi, fon, ABD hissesi, ETF, kripto)
 function pfDetect(s) {
   if (cashSym(s)) return 'cash';
+  if (emtSym(s)) return 'emtia';
   s = (s || '').trim().toUpperCase(); if (!s) return null;
   const b = (mq()?.brows || []).find(x => x.s === s); if (b) return b.t === 'E' ? 'fon' : 'bist';
   if (typeof tf !== 'undefined' && tf && tf.by && tf.by.get(s)) return 'fon';
@@ -1695,7 +1724,7 @@ function pfDetect(s) {
   if (prices[c]) return 'crypto';
   return null;
 }
-const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto', cash: 'Nakit' };
+const PF_KN = { bist: 'BIST hissesi', fon: 'Fon', stock: 'ABD hissesi', etf: 'ETF', crypto: 'Kripto', cash: 'Nakit', emtia: 'Emtia' };
 function pfKindTag() { const el = $('#fKind'); if (!el) return; const v = $('#fSym').value.trim(); el.textContent = v ? (pfDetect(v) ? 'Tür: ' + PF_KN[kind()] : 'Bulunamadı; sembolü kontrol edin') : ''; }
 let pfAllK = '';
 function pfAllList() {
@@ -1715,7 +1744,8 @@ function pfSugShow() {
   const box = $('#pfSug'), q = $('#fSym').value; if (!box) return;
   const qq = q.trim().toLocaleUpperCase('tr'), CASH = [['TL', 'Türk lirası nakit', '₺', '#e11d48'], ['USD', 'Dolar nakit', '$', '#16a34a']].filter(([s, n]) => qq && (s.startsWith(qq) || ('NAKİT ' + s).startsWith(qq) || n.toLocaleUpperCase('tr').startsWith(qq) || (qq === '$' && s === 'USD') || (qq === '₺' && s === 'TL'))).map(([s, n, t, c]) => ({ k: 'n:' + s, s, n, tag: 'Nakit', icon: `<span class="lg txt sm" style="--c:${c}" data-t="${t}" aria-hidden="true"></span>` }));
   const L0 = q.trim() ? gsFind(q).filter(o => /^[bftuc]$/.test(o.k[0]) && o.tag !== 'Endeks' && !(o.k[0] === 't' && o.tag === 'BES fonu')).slice(0, 8) : [];
-  const L = CASH.concat(L0).slice(0, 8);
+  const EM = qq ? Object.keys(EMT).filter(k => { const n = EMT[k].n.toLocaleUpperCase('tr'); return k.startsWith(qq) || n.startsWith(qq) || n.split(' ').some(w => w.startsWith(qq)) || ('EMTİA'.startsWith(qq) && qq.length > 1); }).map(k => ({ k: 'e:' + k, s: k, n: EMT[k].n + (EMT[k].tl ? ' (₺)' : ' ($)'), tag: 'Emtia', icon: `<span class="lg txt sm" style="--c:${EMT[k].c}" data-t="${EMT[k].ic}" aria-hidden="true"></span>` })) : [];
+  const L = CASH.concat(EM, L0).slice(0, 8);
   pfSugShow.L = L; box.hidden = !L.length;
   box.innerHTML = L.map((o, i) => `<li data-i="${i}">${o.icon}<span class="gs-n"><b>${esc(o.s)}</b><small>${esc(o.n && o.n !== o.s ? o.n : '')}</small></span><em>${esc(o.tag)}</em></li>`).join('');
 }
@@ -1724,7 +1754,7 @@ $('#pfSug').addEventListener('click', e => { const li = e.target.closest('li[dat
 $('#fSym').addEventListener('blur', () => setTimeout(() => { $('#pfSug').hidden = true; }, 150));
 $('#fSym').addEventListener('keydown', e => { if (e.key === 'Escape') $('#pfSug').hidden = true; if (e.key === 'Enter' && !$('#pfSug').hidden && pfSugShow.L.length) { e.preventDefault(); $('#pfSug li[data-i="0"]').click(); } });
 $('#fSym').addEventListener('input', e => { if (e.isTrusted !== false) pfSugShow(); });
-$('#fSym').addEventListener('input', () => { if (kind() === 'cash' || form.classList.contains('cash')) syncKind(); });
+$('#fSym').addEventListener('input', () => { if (kind() === 'cash' || kind() === 'emtia' || form.classList.contains('cash')) syncKind(); });
 $('#fSym').addEventListener('input', () => {
   const k = pfDetect($('#fSym').value);
   if (k && k !== kind()) { const r = form.querySelector(`input[name=kind][value="${k}"]`); if (r) { r.checked = true; syncKind(); } }
@@ -1757,7 +1787,7 @@ function resetForm() {
 form.addEventListener('submit', e => {
   e.preventDefault();
   const k = kind();
-  let sym = kind() === 'cash' ? (cashSym($('#fSym').value) || 'TL') : $('#fSym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
+  let sym = kind() === 'cash' ? (cashSym($('#fSym').value) || 'TL') : kind() === 'emtia' ? (emtSym($('#fSym').value) || 'GA') : $('#fSym').value.trim().toUpperCase().replace(/[^A-Z0-9.]/g, '');
   if (kind() === 'cash') $('#fCost').value = '1';
   if (k === 'crypto') sym = sym.replace(/USDT$/, '');
   const qty = parseFloat($('#fQty').value), cost = parseFloat($('#fCost').value), pxIn = parseFloat($('#fPx').value);
@@ -3562,9 +3592,9 @@ function vpLoad() {
 })();
 
 /* ---- portföy analizi: sınıf dağılımı, günlük değişim, dönem getirileri, kıyaslama, gelecek hesabı ---- */
-const PFX_CL = { bist: ['BIST hisse', '#4f7dff'], fon: ['Fon', '#9b6bff'], stock: ['ABD hisse', '#22b8cf'], etf: ['ETF', '#2fb67c'], crypto: ['Kripto', '#ff6b9a'], cash: ['Nakit', '#94a3b8'] };
+const PFX_CL = { bist: ['BIST hisse', '#4f7dff'], fon: ['Fon', '#9b6bff'], stock: ['ABD hisse', '#22b8cf'], etf: ['ETF', '#2fb67c'], crypto: ['Kripto', '#ff6b9a'], cash: ['Nakit', '#94a3b8'], emtia: ['Emtia', '#eab308'] };
 const pfxTL = (h, p) => p == null ? null : (isTry(h) ? p * h.qty : (usdtry ? p * h.qty * usdtry : null));
-const pfxChg = h => h.kind === 'cash' ? (h.sym === 'TL' ? 0 : mq()?.bist?.fx?.USDTRY?.[1] ?? null) : h.kind === 'crypto' ? prices[h.sym]?.c ?? null : isTry(h) ? mq()?.bist?.q?.[h.sym]?.[1] ?? null : mq()?.live?.q?.[h.sym]?.[1] ?? (usQuote[h.sym] ? usQuote[h.sym].dp : null);
+const pfxChg = h => h.kind === 'emtia' ? (emtLive[EMT[h.sym]?.tk]?.[1] ?? mq()?.bist?.fx?.[EMT[h.sym]?.fb]?.[1] ?? null) : h.kind === 'cash' ? (h.sym === 'TL' ? 0 : mq()?.bist?.fx?.USDTRY?.[1] ?? null) : h.kind === 'crypto' ? prices[h.sym]?.c ?? null : isTry(h) ? mq()?.bist?.q?.[h.sym]?.[1] ?? null : mq()?.live?.q?.[h.sym]?.[1] ?? (usQuote[h.sym] ? usQuote[h.sym].dp : null);
 const pfxTLf = v => (v < 0 ? '−' : '') + '₺' + F[0].format(Math.abs(v));
 const pfxPct = v => v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + F[2].format(Math.abs(v)) + '%';
 const pfxCls = v => v == null ? 'mute' : v >= 0 ? 'up-t' : 'down-t';
@@ -3579,6 +3609,7 @@ function pfxTufe(H, day) {
   if (day < t[0]) return null; let i = 0; while (t[i + 1] <= day) i++; return c[i] + (c[i + 1] - c[i]) * (day - t[i]) / (t[i + 1] - t[i]);
 }
 function pfxHist(h) {
+  if (h.kind === 'emtia') { const e = EMT[h.sym]; if (!e || !e.h) return Promise.resolve(null); const [k, m, u] = e.h; return loadBH(k).then(H => H ? { H: m === 1 ? H : { t: H.t, c: H.c.map(v => v * m) }, usd: !!u } : null).catch(() => null); }
   if (h.kind === 'cash') return Promise.resolve({ H: { t: [0, 1e6], c: [1, 1] }, usd: h.sym === 'USD' });
   if (h.kind === 'bist' || h.kind === 'fon') return loadBH(h.sym).then(H => H ? { H, usd: false } : null).catch(() => null);
   if (h.kind === 'stock' || h.kind === 'etf') return pfxUS(h.sym).then(H => H ? { H, usd: true } : null);
@@ -3739,6 +3770,7 @@ const PFD_CL = {
   stock: ['Amerikan borsası', 'Hisse', '#22c55e', '<img src="/img/flags/us.svg" alt="" width="22" height="16">'],
   etf: ['ETF', 'Endeks ve tema fonları', '#8b5cf6', 'ETF'],
   crypto: ['Kripto', 'Dijital varlık', '#f97316', '₿'],
+  emtia: ['Emtia', 'Altın, gümüş, petrol', '#eab308', 'Au'],
   cashTL: ['Nakit (TL)', 'Fırsat için', '#22d3ee', '₺'],
   cashUSD: ['Nakit (USD)', 'Dolar', '#facc15', '$']
 };
@@ -3843,7 +3875,7 @@ function pfdRender(tv, sT, sU) {
   acc = 0;
   const lab = ks.map(k => { const p = cl[k] / tot * 100, mid = (acc + p / 2) / 100 * 2 * Math.PI; acc += p; if (p < 6) return ''; const x = 50 + Math.sin(mid) * 39, y = 50 - Math.cos(mid) * 39; return `<span style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%">%${F[0].format(p)}</span>`; }).join('');
   vpQ1('#pfdDonut').style.background = 'none';
-  vpQ1('#pfdDonut').innerHTML = pfPieSvg(pf.map(h => ({ v: (pfVals.get(h.id) || 0) * (usdtry || 0), c: pfColor(h), t: h.sym })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), { r: 46, depth: 10 }) + `<div class="pfd-hole" style="top:${(104 / 222 * 100).toFixed(2)}%"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 20V14M9 20V10M14 20V12M19 20V6" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/><path d="M4 9l5-4 5 3 6-5" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Portföy</b><b>Dağılımı</b></div>`;
+  vpQ1('#pfdDonut').innerHTML = pfPieSvg(pf.map(h => ({ v: (pfVals.get(h.id) || 0) * (usdtry || 0), c: pfColor(h), t: h.kind === 'emtia' ? (EMT[h.sym]?.n || h.sym) : h.sym })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), { r: 46, depth: 10 }) + `<div class="pfd-hole" style="top:${(104 / 222 * 100).toFixed(2)}%"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 20V14M9 20V10M14 20V12M19 20V6" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/><path d="M4 9l5-4 5 3 6-5" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Portföy</b><b>Dağılımı</b></div>`;
   vpQ1('#pfdCls').innerHTML = ks.map(k => { const c = PFD_CL[k]; return `<li data-k="${k}"><span class="pfd-ic" style="--c:${c[2]}">${c[3]}</span><span class="pfd-n"><b>${c[0]}</b><small>${c[1]}</small></span><b class="pfd-p">%${F[1].format(cl[k] / tot * 100)}</b><span class="pfd-r"></span><span class="pfd-sp"></span></li>`; }).join('');
   const pU = sU.c ? (sU.v / sU.c - 1) * 100 : null, cash = (cl.cashTL || 0) + (cl.cashUSD || 0);
   pfdC.pT = pT; pfdC.pU = pU; pfdC.dU = sU.v - sU.c; pfdC.cash = tot ? cash / tot * 100 : 0; pfdC.ncl = ks.length;
