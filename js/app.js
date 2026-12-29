@@ -1589,14 +1589,14 @@ function renderPortfolio() {
   try { pfxRender(); } catch (e) { /* analiz bölümü */ }
   $('#pfTwo').innerHTML = pT == null ? '' : `<div class="${pT >= 0 ? 'up' : 'down'}"><small>TL getirisi</small><b>${esc(fmtPct(pT))}</b><span>${esc(tlS(sT.v - sT.c))}</span></div><div class="${pU >= 0 ? 'up' : 'down'}"><small>Dolar getirisi</small><b>${esc(fmtPct(pU))}</b><span>${esc(usS(sU.v - sU.c))}</span></div>${noFx ? `<p>${noFx} varlıkta alış tarihi yok; dolar getirisi bugünkü kurla hesaplandı. Düzenle'ye basıp tarihi girin.</p>` : ''}`;
   const parts = rows.filter(r => r.val > 0).sort((a, b) => b.val - a.val);
-  { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, rgba(255,255,255,.95) ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
+  { const col = i => PF_PIE[i % PF_PIE.length]; let acc = 0; const gap = parts.length > 1 ? 0.6 : 0; const st = parts.map((r, i) => { const a0 = acc; acc += r.val / tv * 100; return `${col(i)} ${(a0).toFixed(2)}% ${(acc - gap).toFixed(2)}%, #11151d ${(acc - gap).toFixed(2)}% ${acc.toFixed(2)}%`; }).join(',');
     const dn = $('#pfDonut'); if (dn) { dn.hidden = !parts.length; dn.style.background = parts.length ? `conic-gradient(${st})` : ''; dn.innerHTML = `<span><b>${parts.length}</b><small>varlık</small></span>`; } }
   $('#pfAlloc').innerHTML = parts.map((r, i) => `<i style="width:${(r.val / tv * 100).toFixed(2)}%;background:${PAL[i % PAL.length] === '#2962ff' ? '#b7c8ff' : PAL[i % PAL.length]}" title="${esc(r.h.sym)}"></i>`).join('');
   $('#pfLegend').innerHTML = parts.map((r, i) => `<li><i style="background:${PF_PIE[i % PF_PIE.length]}"></i><span>${esc(r.h.sym)}</span><b>%${esc(F[1].format(r.val / tv * 100))}</b><button type="button" class="pf-lb" data-edit="${r.h.id}" aria-label="${esc(r.h.sym)} düzenle" title="Düzenle: adet artır/azalt">${ICON_EDIT}</button><button type="button" class="pf-lb" data-del="${r.h.id}" aria-label="${esc(r.h.sym)} sil" title="Sattım, sil">${ICON_DEL}</button></li>`).join('');
   $$('.pf-cur button').forEach(b => b.classList.toggle('on', b.dataset.c === cur));
 }
 // portföy halka grafiği: açık, canlı ve birbirinden kolay ayrılan renkler
-const PF_PIE = ['#5b9bff', '#ffa35c', '#ffd65c', '#62dca4', '#b69cff', '#4fd8f5', '#ff7eb3', '#c6f36b', '#ff8f8f', '#9fb4ff', '#f7b0ff', '#7ff0d6'];
+const PF_PIE = ['#38bdf8', '#f59e0b', '#a78bfa', '#34d399', '#fb7185', '#facc15', '#22d3ee', '#f472b6', '#a3e635', '#818cf8', '#fb923c', '#2dd4bf'];
 const form = $('#pfForm');
 const kind = () => form.querySelector('input[name=kind]:checked').value;
 const PF_HINT = { crypto: 'BTC, ETH, SOL…', stock: 'AAPL, NVDA, MSFT…', etf: 'SPY, QQQ, VOO…', bist: 'THYAO, ASELS, GARAN…', fon: 'GLDTR, USDTR ya da TEFAS fon kodu…' };
