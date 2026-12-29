@@ -222,12 +222,16 @@ def send(text):
 
 def levels(d):
     """Giriş üst sınırı ve çıkış çizgisi: kapanış 50 günlük ortalamanın %2 altına inerse çık (her gün güncellenir)."""
+    if d.get('L'):
+        return d['L']
     p = d['p']; stop = d['s50'] * 0.98
     return {'lim': p * 1.02, 'stop': stop, 'risk': (p - stop) / p * 100, 'tgt': p + 2 * (p - stop)}
 
 
 def reasons(d):
     """Sinyalin nedeni: 8 koşulun okunur hali"""
+    if d.get('R'):
+        return d['R']
     R = []
     if d.get('s200'): R.append(f"Fiyat 50 ve 200 günlük ortalamanın üstünde; 50G > 200G (uzun vadeli yükseliş trendi)")
     if d.get('e20') and d.get('e50'): R.append("Kısa vadeli ortalama (EMA20) orta vadelinin (EMA50) üstünde: momentum yukarı")
@@ -243,6 +247,8 @@ def hist_ohlc(m, s, d):
     """Grafik için son ~130 günlük mum verisi"""
     if d.get('ohlc'):
         return d['ohlc']
+    if d.get('cs'):
+        c = d['cs']; return [[c[i - 1] if i else c[i], max(c[i], c[i - 1] if i else c[i]), min(c[i], c[i - 1] if i else c[i]), c[i]] for i in range(len(c))]
     try:
         if m == 'b':
             j = get(RAW + 'bh/' + s + '.json')
@@ -299,13 +305,13 @@ def chart_png(s, d, m):
     # neden kutusu: sinyalin oluştuğu son 10 mum
     ax.add_patch(Rectangle((n - 11, min(r[2] for r in rows[-10:])), 10, max(r[1] for r in rows[-10:]) - min(r[2] for r in rows[-10:]),
                            fill=True, fc=(0.98, 0.75, 0.15, 0.12), ec='#f59e0b', lw=1.4, zorder=1))
-    ax.annotate('Neden: trend + momentum', (n - 11, max(r[1] for r in rows[-10:])), xytext=(0, 6), textcoords='offset points', fontsize=8.5,
+    ax.annotate('Neden: ' + (d.get('NB') or 'trend + momentum'), (n - 11, max(r[1] for r in rows[-10:])), xytext=(0, 6), textcoords='offset points', fontsize=8.5,
                 color='#0b1220', fontweight='bold', bbox=dict(boxstyle='round,pad=0.25', fc='#f59e0b', ec='none'), zorder=6)
     ax.grid(color=grid, lw=0.6); ax.tick_params(colors='#94a3b8', labelsize=8); ax.set_xticks([])
     for sp in ax.spines.values(): sp.set_color(grid)
     ax.yaxis.tick_right()
-    ttl = {'b': 'Borsa İstanbul', 'u': 'ABD', 'c': 'Kripto'}.get(m, '')
-    ax.set_title(f"İŞLEM PLANI · {s}  ({ttl})", color='white', fontsize=13, fontweight='bold', loc='left', pad=10)
+    ttl = {'b': 'Borsa İstanbul', 'u': 'ABD', 'c': 'Kripto', 'x': 'kısa vade · 1 hafta'}.get(m, '')
+    ax.set_title(f"İŞLEM PLANI · {d.get('name') or s}  ({ttl})", color='white', fontsize=13, fontweight='bold', loc='left', pad=10)
     ax.text(0.01, 0.02, 'Sinanla Finans · yatırım tavsiyesi değildir', transform=ax.transAxes, color='#64748b', fontsize=7.5)
     buf = io.BytesIO(); fig.savefig(buf, format='png', facecolor=bg, bbox_inches='tight'); plt.close(fig)
     return buf.getvalue()
@@ -331,10 +337,10 @@ def send_photo(png, caption):
 def plan_caption(s, d, m):
     L = levels(d); cur = MK[m][1]
     R = reasons(d)
-    return (f"🟢 <b>AL · {s}</b> · {px(d['p'], cur)}  ({MK[m][0]})\n\n"
+    return (f"🟢 <b>AL · {d.get('name') or s}</b> · {px(d['p'], cur)}  ({MK[m][0]})\n\n"
             f"✅ <b>Giriş:</b> en fazla {px(L['lim'], cur)} (limit emir)\n"
             f"🛑 <b>Stop:</b> kapanış {px(L['stop'], cur)} altına inerse çık (risk %{fmt(L['risk'])}{' ⚠️ yüksek, küçük pozisyon' if L['risk'] > 15 else ''})\n"
-            f"🎯 <b>Hedef:</b> {px(L['tgt'], cur)} (%{fmt((L['tgt'] / d['p'] - 1) * 100)}, riskin 2 katı). Hedefte yarısını sat, kalanı trend sürdükçe tut (en fazla 3 ay)\n\n"
+            f"🎯 <b>Hedef:</b> {px(L['tgt'], cur)} (%{fmt((L['tgt'] / d['p'] - 1) * 100)}, riskin 2 katı). " + (d.get('TX') or 'Hedefte yarısını sat, kalanı trend sürdükçe tut (en fazla 3 ay)') + "\n\n"
             f"🔎 <b>Neden:</b>\n" + '\n'.join('• ' + r for r in R) + f"\n\n{link(m, s)}")
 
 
@@ -379,7 +385,8 @@ def green_x():
         p = c[-1]; s50, e10 = sma(c, 50), ema(c, 10); hi10 = max(c[-10:])
         brk = p >= hi10 and c[-2] < max(c[-11:-1])
         st[key] = {'p': p, 'm1': (p / c[-n1] - 1) * 100, 'rsi': round(rsi14(c), 1), 's50': s50, 'e10': e10, 'up': p > s50,
-                   'g': p > s50 and brk, 'gap': (p / hi10 - 1) * 100, 'name': name, 'sym': sym, 'src': src}
+                   'g': p > s50 and brk, 'gap': (p / hi10 - 1) * 100, 'name': name, 'sym': sym, 'src': src,
+                   'ohlc': [[float(x[1]), float(x[2]), float(x[3]), float(x[4])] for x in k[-130:]] if src == 'c' else None, 'cs': c[-130:]}
     return st
 
 
@@ -519,16 +526,39 @@ def main():
             continue
         new = [s for s in now[m] if s not in prev and (m + ':' + s) not in track]  # zaten takipteyse yeniden sinyal verme (giriş fiyatı korunur)
         if not new:
+            if m != 'x':  # yeni sinyal yoksa da günlük durum mesajı gönder
+                cur = MK[m][1]
+                op = [(k.split(':', 1)[1], t) for k, t in track.items() if k.startswith(m + ':')]
+                ln = [f"📋 <b>{MK[m][0]} · günlük durum</b>", '', 'Bugün <b>yeni</b> al sinyali yok.']
+                if now[m]:
+                    ln.append(f"Şu an yeşil ışıkta ({len(now[m])}): " + ', '.join(sorted(now[m])[:40]))
+                if op:
+                    ln += ['', f"<b>Takipteki pozisyonlar ({len(op)}):</b>"]
+                    for k, t in sorted(op, key=lambda z: -(z[1].get('last', z[1]['e']) / z[1]['e']))[:25]:
+                        lp = t.get('last', t['e']); ch = (lp / t['e'] - 1) * 100
+                        ln.append(f"{'🟢' if ch >= 0 else '🔴'} <b>{k}</b> giriş {px(t['e'], cur)} → {px(lp, cur)} (%{fmt(ch)}) · stop {px(t['stop'], cur)}" + (f" · hedef {px(t['tgt'], cur)}" if t.get('tgt') else ''))
+                msgs.append('\n'.join(ln))
             continue
         new.sort(key=lambda k: -(now[m][k]['m1'] or 0))
         body = [f"🟢 <b>{'Kısa vade (1 hafta) · ' if m == 'x' else 'Yeşil ışık · '}{MK[m][0]}</b> ({len(new)} sinyal)", '']
         for s in new[:15]:
             d = now[m][s]; L = levels(d)
             if m == 'x':
+                p0 = d['p']
+                d['L'] = {'lim': p0 * 1.01, 'stop': p0 * 0.96, 'risk': 4.0, 'tgt': p0 * 1.08}
+                d['NB'] = '10 günün zirvesi kırıldı'
+                d['TX'] = 'Hedefte yarısını sat; kalanında kapanış 10 günlük ortalamanın altına inince ya da 1 hafta dolunca çık'
+                d['R'] = ['Fiyat 50 günlük ortalamanın üstünde: ana trend yukarı',
+                          f"Bugün 10 günün en yüksek kapanışı: yeni kırılım (1 ay %{fmt(d['m1'])})",
+                          f"RSI {fmt(d['rsi'])}", f"Sat sinyali: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inerse"]
+                pics.append((chart_png(s, d, m), plan_caption(s, d, m)))
+                body += [f"🟢 <b>{d['name']}</b> · {px(p0, '$')} · işlem planı aşağıda 👇", '']
+                track[m + ':' + s] = {'e': p0, 'stop': p0 * 0.96, 'd': today, 'tgt': p0 * 1.08}
+                continue
                 body += [f"🟢 <b>AL · {d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
                 track[m + ':' + s] = {'e': d['p'], 'stop': d['p'] * 0.96, 'd': today}
                 continue
-            if len(pics) < 8:
+            if len(pics) < 40:
                 pics.append((chart_png(s, d, m), plan_caption(s, d, m)))
                 body += [f"🟢 <b>{s}</b> · {px(d['p'], MK[m][1])} · işlem planı aşağıda 👇", '']
             else:
