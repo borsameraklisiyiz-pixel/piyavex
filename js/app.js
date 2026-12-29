@@ -3,7 +3,14 @@
 {
 'use strict';
 /* yalnız site sahibine görünen bölümler (yeşil ışık): #sayac ile işaretlenen tarayıcı */
-try { if (location.hash === '#sayac' || localStorage.getItem('pvx.owner')) document.documentElement.classList.add('own'); } catch (_) { /* yok */ }
+// yeşil ışık yalnızca site sahibine: bu tarayıcıda #sayac ile açılmış olmalı VE sahibin hesabıyla giriş yapılmış olmalı.
+// Sahip hesabı: o hesapla giriş yapılıyken siteyi sonuna #sayac ekleyerek açınca kaydedilir. Başka hesapla girilince gizlenir.
+const ownApply = uid => { try {
+  const ls = localStorage, flag = ls.getItem('pvx.owner') || location.hash === '#sayac', ou = ls.getItem('pvx.ownerUid');
+  const on = !!flag && (ou ? uid === ou : !uid);
+  document.documentElement.classList.toggle('own', on); return on;
+} catch (_) { return false; } };
+try { if (location.hash === '#sayac') sessionStorage.setItem('pvx.claim', '1'); ownApply(localStorage.getItem('pvx-in') ? localStorage.getItem('pvx.lastUid') || 'x' : null); } catch (_) { /* yok */ }
 // site her açılışta ana sayfadan, en üstten başlar: önceki bölüm ya da grafik ekranı geri gelmez
 try { history.scrollRestoration = 'manual'; if (location.hash && !/^#(sayac|destek)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0); } catch (_) { /* yok */ }
 const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -5353,6 +5360,8 @@ function renderAcct() {
 function onUser(u) {
   fbUser = u; fbSync = null; renderAcct();
   try { if (u) localStorage.setItem('pvx-in', '1'); else localStorage.removeItem('pvx-in'); } catch (_) {}
+  try { if (u) { localStorage.setItem('pvx.lastUid', u.uid); if (sessionStorage.getItem('pvx.claim') && localStorage.getItem('pvx.owner')) { localStorage.setItem('pvx.ownerUid', u.uid); sessionStorage.removeItem('pvx.claim'); } } } catch (_) {}
+  if (!ownApply(u ? u.uid : null) && location.hash === '#yesil') { try { history.replaceState(null, '', location.pathname); } catch (_) {} }
   if (fbUnsub) { fbUnsub(); fbUnsub = null; }
   if (!u) return;
   if (!$('#authModal').hidden) { authMsg(''); setTimeout(() => authOpen(false), 900); }
@@ -8697,7 +8706,7 @@ function renderNews() {
   if (L.length < 8) { const have = new Set(L.map(x => x.u)); L = L.concat(j.items.filter(x => x.a.includes('g') && !have.has(x.u))); }
   const tps = NEWS_TP.map(([n, re]) => [n, j.items.filter(x => typeof re === 'function' ? re(x) : !x.a.includes('e') && re.test(x.h))]).filter(([, v]) => v.length >= 2);
   if (nws.tp && !tps.some(([n]) => n === nws.tp)) nws.tp = '';
-  $('#newsTp').innerHTML = tps.length ? `<span class="nw-tpl">Hızlı konular</span>` + [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
+  $('#newsTp').innerHTML = tps.length ? [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
   const T = $('#newsTtl'); if (!nws.tp && !nws.tt) T.textContent = hm ? 'Piyasa gündemi' : NEWS_CFG[a][0]; if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
   const fi = L.findIndex(x => x.i); const feat = fi >= 0 ? L[fi] : L[0];
   const rest = L.filter(x => x !== feat);
