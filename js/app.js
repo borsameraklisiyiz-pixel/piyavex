@@ -1533,7 +1533,7 @@ const PF_KIND = { crypto: 'Kripto', stock: 'ABD hissesi', etf: 'ETF', bist: 'Bor
 // TEFAS fonu (borsada işlem görmeyen): KAP aylık raporundaki son ay sonu pay fiyatı
 const fonPx = {};
 function fonPxOf(s) {
-  if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => {}); } catch { /* yok */ } }
+  if (!(s in fonPx)) { fonPx[s] = null; try { loadFP(s).then(fp => { const R = fpRows(fp), L = R[R.length - 1]; if (L && L[3] > 0) { fonPx[s] = +L[3]; schedulePortfolio(); } }).catch(() => { setTimeout(() => { delete fonPx[s]; }, 60000); }); } catch { delete fonPx[s]; setTimeout(schedulePortfolio, 1500); } }
   return fonPx[s];
 }
 const priceOf = h => h.kind === 'cash' ? 1 : h.kind === 'crypto' ? (prices[h.sym]?.p ?? extraPx[h.sym] ?? null)
