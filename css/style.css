@@ -3822,3 +3822,14 @@ html.tvm-on{overflow:hidden}
 .cg-bar i.on.s0,.cg-bar i.on.s1{background:#ef4444}.cg-bar i.on.s2{background:#64748b}.cg-bar i.on.s3,.cg-bar i.on.s4{background:#22c55e}
 @media (max-width:640px){#kripto .mk-table td,#kripto .mk-table th{padding-left:6px;padding-right:6px}.c-spk{width:50px;height:22px}.c-30 small{font-size:11.5px}.cg-k b{font-size:18px}.c-glb{grid-template-columns:1fr 1fr}}
 .hero .quotes{display:none!important}
+/* portföy: tutarları gizle */
+.pf-tw{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pf-eye{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--soft,transparent);color:var(--mute);display:grid;place-items:center;cursor:pointer;padding:0;transition:color .2s,background .2s}
+.pf-eye:hover{color:var(--ink)}.pf-eye svg{width:21px;height:21px}
+body.pf-hide .pf-eye{color:var(--ink)}
+body.pf-hide :is(#pfTotal,#pfPL,#pfCost,#pfTwo span,.pf-sc b,#pfLegend b,#pfRows td[data-l="Adet"],#pfRows td[data-l="Değer"],#pfRows td[data-l="TL getiri"],#pfRows td[data-l="$ getiri"]){-webkit-text-fill-color:transparent;position:relative;text-shadow:none!important}
+body.pf-hide :is(#pfTotal,#pfPL,#pfCost,#pfTwo span,.pf-sc b,#pfLegend b,#pfRows td[data-l="Adet"],#pfRows td[data-l="Değer"],#pfRows td[data-l="TL getiri"],#pfRows td[data-l="$ getiri"]) *{visibility:hidden}
+body.pf-hide :is(#pfTotal,#pfPL,#pfCost,#pfTwo span,.pf-sc b,#pfLegend b,#pfRows td[data-l="Adet"],#pfRows td[data-l="Değer"],#pfRows td[data-l="TL getiri"],#pfRows td[data-l="$ getiri"])::after{content:'*****';-webkit-text-fill-color:currentColor;position:absolute;top:50%;transform:translateY(-30%);letter-spacing:.06em;visibility:visible;white-space:nowrap;left:0}
+body.pf-hide :is(#pfPL,#pfCost,#pfRows td[data-l="Adet"],#pfRows td[data-l="Değer"],#pfRows td[data-l="TL getiri"],#pfRows td[data-l="$ getiri"])::after{left:auto;right:0}
+body.pf-hide #pfRows td::after{right:12px!important}
+body.pf-hide #pfPL{background:none!important}

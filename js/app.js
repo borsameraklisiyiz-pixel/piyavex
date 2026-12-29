@@ -4431,6 +4431,15 @@ function sbOpen(d) {
   };
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) go(); }).observe(document.getElementById('kripto') || el);
 })();
+/* Portföy: göz düğmesi tutarları yıldızla gizler, tercih bu tarayıcıda saklanır */
+(() => {
+  const b = document.getElementById('pfEye'); if (!b) return;
+  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  const set = h => { document.body.classList.toggle('pf-hide', h); b.innerHTML = h ? OFF : EYE; b.setAttribute('aria-pressed', h); const t = h ? 'Tutarları göster' : 'Tutarları gizle'; b.title = t; b.setAttribute('aria-label', t); try { localStorage.setItem('pvx.pfh', h ? '1' : ''); } catch (_) { /* yok */ } };
+  let h = false; try { h = localStorage.getItem('pvx.pfh') === '1'; } catch (_) { /* yok */ }
+  set(h); b.addEventListener('click', () => set(!document.body.classList.contains('pf-hide')));
+})();
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
