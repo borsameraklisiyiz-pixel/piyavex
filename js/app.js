@@ -12,6 +12,7 @@ const ownApply = uid => { try {
 } catch (_) { return false; } };
 try { if (location.hash === '#sayac') sessionStorage.setItem('pvx.claim', '1'); ownApply(localStorage.getItem('pvx-in') ? localStorage.getItem('pvx.lastUid') || 'x' : null); } catch (_) { /* yok */ }
 // site her açılışta ana sayfadan, en üstten başlar: önceki bölüm ya da grafik ekranı geri gelmez
+var HASH0 = location.hash;
 try { history.scrollRestoration = 'manual'; if (location.hash && !/^#(sayac|destek)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0); } catch (_) { /* yok */ }
 const THM = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 // fiyat alarmları durumu (aşağıdaki "fiyat alarmları" bölümü kullanır; favoriler erken çizildiği için burada)
@@ -9250,6 +9251,15 @@ $('#hubGrid').addEventListener('click', e => {
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) fromHash(a.getAttribute('href')); }, true);
   addEventListener('hashchange', () => fromHash(location.hash));
   if (location.hash) setTimeout(() => fromHash(location.hash), 300);
+  // paylaşılan bağlantı (ör. ...web.app/#hisse-puani): doğru piyasaya geçip bölümü açar ve oraya kaydırır
+  else if (HASH0 && !/^#(sayac|destek|yesil)$/.test(HASH0)) setTimeout(() => {
+    let el = null; try { el = document.getElementById(decodeURIComponent(HASH0.slice(1))); } catch (_) { el = null; } if (!el) return;
+    const sec = el.closest('[data-area]'), ar = sec && sec.dataset.area.split(/\s+/);
+    try { if (ar && ar[0] && !ar.includes(document.body.dataset.area)) setArea(ar[0]); setHome(false); } catch (_) { /* yok */ }
+    fromHash(HASH0);
+    const go = () => el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    setTimeout(go, 150); setTimeout(go, 1200);
+  }, 400);
 }
 document.addEventListener('pvx:area', hubRender);
 /* ziyaret sayacı (Abacus, abacus.jasoncameron.dev): her açılışta görüntülenme +1, tarayıcı ilk kez geliyorsa ziyaretçi +1.
