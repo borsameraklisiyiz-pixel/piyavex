@@ -3836,3 +3836,6 @@ body.pf-hide #pfPL{background:none!important}
 .pf-kind span{display:block;margin-bottom:6px}
 .pf-kc{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-weight:600;margin:0 6px 6px 0;cursor:pointer}
 .pf-kc.on{background:var(--brand,#1d4ed8);border-color:var(--brand,#1d4ed8);color:#fff}
+.pf-form.bes .pf-cost2 > label:nth-child(2),.pf-form.bes :is(#fPx,#fDate,#fFx){display:none}
+.pf-form.bes label:has(> #fPx),.pf-form.bes label:has(> #fDate),.pf-form.bes label:has(> #fFx){display:none}
+.pf-form.bes .pf-cost2{display:block}.pf-form.bes .pf-cost2>label{display:block;width:100%}.pf-form.bes .pf-cost2>label:nth-child(2){display:none}
