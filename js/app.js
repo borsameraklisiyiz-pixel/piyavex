@@ -1061,7 +1061,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); usFin(r[0]); }, 0); else { $('#dRat').hidden = true; $('#dFin').hidden = true; }
+  if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); usFin(r[0]); divShow('dDiv', 'u', r[0], () => us.sel === r[0]); }, 0); else { $('#dRat').hidden = true; $('#dFin').hidden = true; $('#dDiv').hidden = true; }
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
@@ -1178,6 +1178,7 @@ function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
   const m = ETF_META[sym];
   eSym = sym; eLimit = 25; $('#eSearch').value = '';
+  divShow('eDiv', 'e', sym, () => eSym === sym);
   $('#eTopH').textContent = 'En ağır 5 şirket';
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
   $('#eFav').innerHTML = favStar('u:' + sym); $('#eAlm').innerHTML = almBtn('u:' + sym);
@@ -3321,6 +3322,29 @@ async function usRat(sym) {
   const h = await rtHtml('us', sym); if (us.sel !== sym) return;
   el.innerHTML = h; el.hidden = !h;
 }
+/* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
+let divP = null;
+const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
+const AY3 = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+async function divShow(id, m, s, still) {
+  const el = document.getElementById(id); if (!el) return; el.hidden = true;
+  const j = await divLoad(); if (!still()) return;
+  const L = j?.[m]?.[s]; if (!L || !L.length) return;
+  const cur = m === 'b' ? '₺' : '$';
+  const now = Date.now() / 864e5, yr = L.filter(x => x[0] > now - 3 * 365);
+  const per = yr.length ? yr.length / Math.min(3, Math.max(1, (now - yr[0][0]) / 365 + 0.25)) : 0;
+  const freq = per >= 3.5 ? 'yılda ortalama 4 kez' : per >= 1.6 ? 'yılda ortalama 2 kez' : per >= 0.8 ? 'yılda bir kez' : 'düzensiz aralıklarla';
+  const last = L.slice(-6).reverse(), mx = Math.max(...last.map(x => x[1]));
+  const fmt = v => cur + v.toLocaleString('tr-TR', { minimumFractionDigits: v < 1 ? 4 : 2, maximumFractionDigits: v < 1 ? 4 : 2 });
+  const yil = {}; for (const [d, v] of L) { const y = new Date(d * 864e5).getUTCFullYear(); yil[y] = (yil[y] || 0) + v; }
+  const ys = Object.keys(yil).sort().slice(-5), ymx = Math.max(...ys.map(y => yil[y]));
+  el.innerHTML = `<h4 class="dvh-h">Temettü geçmişi</h4><p class="dvh-s">${m === 'e' ? 'Bu fon' : 'Bu hisse'} ${freq} temettü dağıtıyor</p>
+    <div class="dvh-hd"><span>Son dağıtımlar (brüt)</span><span>${m === 'e' ? 'Pay başı' : 'Hisse başı'}</span></div>
+    ${last.map(([d, v]) => { const t = new Date(d * 864e5); return `<div class="dvh-r"><span class="dvh-d">${t.getUTCDate()} ${AY3[t.getUTCMonth()]} ${t.getUTCFullYear()}</span><span class="dvh-bar"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><b>${fmt(v)}</b></div>`; }).join('')}
+    ${ys.length > 1 && L.filter(x => new Date(x[0] * 864e5).getUTCFullYear() >= +ys[0]).length > ys.length ? `<div class="dvh-hd dvh-y"><span>Yıllık toplam</span><span></span></div>${ys.map(y => `<div class="dvh-r"><span class="dvh-d">${y}</span><span class="dvh-bar y"><i style="width:${(yil[y] / ymx * 100).toFixed(1)}%"></i></span><b>${fmt(yil[y])}</b></div>`).join('')}` : ''}
+    <p class="note">Tarih, hak kullanım (temettüsüz işlem) günüdür. Tutarlar brüt ve sonraki bölünmelere göre düzeltilmiştir; şirketin açıkladığı tutardan farklı görünebilir. Kaynak: Yahoo Finance.</p>`;
+  el.hidden = false;
+}
 /* ---- ABD hissesi özet finansallar: SEC'e verilen 10-Q / 10-K raporlarından (çeyreklik) ---- */
 const UF_IS = [['Satışlar', ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet']], ['Brüt kâr', ['GrossProfit']], ['Faaliyet kârı', ['OperatingIncomeLoss']], ['Net kâr', ['NetIncomeLoss', 'ProfitLoss']]];
 const UF_BS = [['Dönen varlıklar', ['AssetsCurrent']], ['Toplam varlıklar', ['Assets']], ['Nakit', ['CashAndCashEquivalentsAtCarryingValue']], ['Uzun vadeli borç', ['LongTermDebtNoncurrent', 'LongTermDebt']], ['Özkaynaklar', ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest']]];
@@ -3795,7 +3819,7 @@ function openBist(s) {
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false; bSheet.style.zIndex = String(++sheetZ);
   bFonPos(x); bTekRender(x); kapStock(x);
-  bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x);
+  bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x); divShow('bDiv', 'b', x.s, () => bSym === x.s);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
