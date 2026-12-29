@@ -4,6 +4,8 @@ on:
     - cron: '47 15 * * 1-5'   # Borsa İstanbul kapanışından sonra (18:47 TSİ)
     - cron: '5 23 * * 1-5'    # ABD kapanışından sonra: ABD + kripto (02:05 TSİ)
     - cron: '41 6 * * 1-5'    # gündüz: altın, gümüş, Nasdaq 100, BTC, ETH kısa vade (09:41 TSİ)
+    - cron: '19 8 * * 1-5'    # yedek: GitHub 09:41'i atlarsa (aynı gün ikinci kez gönderilmez)
+    - cron: '37 10 * * 1-5'   # yedek 2
   workflow_dispatch:
     inputs:
       test: { description: 'Test mesajı gönder', type: boolean, default: false }
@@ -30,8 +32,9 @@ jobs:
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
           YS_TEST: ${{ inputs.test && '1' || '0' }}
           YS_ALL: ${{ inputs.all }}
+          YS_SCHED: ${{ github.event_name == 'schedule' && '1' || '0' }}
           YS_DEMO: ${{ inputs.demo && '1' || '0' }}
-          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c' || (github.event.schedule == '41 6 * * 1-5' && 'x' || 'b')) || inputs.mk }}
+          YS_MK: ${{ github.event_name == 'schedule' && (github.event.schedule == '5 23 * * 1-5' && 'u,c' || ((github.event.schedule == '41 6 * * 1-5' || github.event.schedule == '19 8 * * 1-5' || github.event.schedule == '37 10 * * 1-5') && 'x' || 'b')) || inputs.mk }}
         run: python scripts/green_alert.py /tmp/ys/state.json /tmp/ys
       - name: Listeyi sakla
         uses: actions/cache/save@v4

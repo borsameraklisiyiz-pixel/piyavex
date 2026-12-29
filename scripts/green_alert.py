@@ -336,6 +336,11 @@ def main():
     if 'u' in MKS:
         lv, pf, fu = get(RAW + 'live.json'), get(RAW + 'pf.json'), get(RAW + 'fund.json')
     now = {'b': green(b, f) if b else None, 'u': green_us(lv, pf, fu) if lv else None, 'c': green_cr() if 'c' in MKS else None}
+    # kısa vade raporu günde bir kez: yedek saatlerde aynı gün yeniden gönderilmez (elle çalıştırma hariç)
+    xday = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3 * 3600))
+    if 'x' in MKS and os.environ.get('YS_SCHED') == '1' and st.get('xd') == xday:
+        print('kısa vade raporu bugün gönderildi, atlandı')
+        MKS = [m for m in MKS if m != 'x']
     xs = green_x() if 'x' in MKS else {}
     if 'x' in MKS:
         now['x'] = {k: v for k, v in xs.items() if v['g']}
@@ -469,7 +474,7 @@ def main():
     for mtxt in msgs:
         send(mtxt)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
-                                               'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:]}))
+                                               'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:], 'xd': xday if xs else st.get('xd')}))
     if csv:
         send_doc('algoritma_karnesi_' + today + '.pdf', csv, '\n'.join(kar))
 
