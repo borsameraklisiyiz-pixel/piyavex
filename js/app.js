@@ -1061,7 +1061,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
-  if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); }, 0); else $('#dRat').hidden = true;
+  if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); usFin(r[0]); }, 0); else { $('#dRat').hidden = true; $('#dFin').hidden = true; }
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
   $('#dNewsH').textContent = etf ? 'ABD borsası haberleri' : 'Bu hisseyle ilgili haberler';
@@ -3321,6 +3321,76 @@ async function usRat(sym) {
   const h = await rtHtml('us', sym); if (us.sel !== sym) return;
   el.innerHTML = h; el.hidden = !h;
 }
+/* ---- ABD hissesi özet finansallar: SEC'e verilen 10-Q / 10-K raporlarından (çeyreklik) ---- */
+const UF_IS = [['Satışlar', ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet']], ['Brüt kâr', ['GrossProfit']], ['Faaliyet kârı', ['OperatingIncomeLoss']], ['Net kâr', ['NetIncomeLoss', 'ProfitLoss']]];
+const UF_BS = [['Dönen varlıklar', ['AssetsCurrent']], ['Toplam varlıklar', ['Assets']], ['Nakit', ['CashAndCashEquivalentsAtCarryingValue']], ['Uzun vadeli borç', ['LongTermDebtNoncurrent', 'LongTermDebt']], ['Özkaynaklar', ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest']]];
+const ufCache = new Map();
+const ufDays = x => (Date.parse(x.end) - Date.parse(x.start)) / 864e5;
+function ufQuarters(units) {
+  // 3 aylık değerler; 4. çeyrek = yıllık − ilk üç çeyrek
+  const L = (units || []).filter(x => /^10-[QK]/.test(x.form) && x.val != null), q = new Map(), y = [];
+  for (const x of L) { const d = ufDays(x); if (d > 80 && d < 100) q.set(x.end, x.val); else if (d > 350 && d < 380) y.push(x); }
+  for (const f of y) {
+    if (q.has(f.end)) continue;
+    const s = Date.parse(f.start), e = Date.parse(f.end);
+    const parts = [...q.entries()].filter(([k]) => { const t = Date.parse(k); return t > s && t < e; });
+    if (parts.length === 3) q.set(f.end, f.val - parts.reduce((t, [, v]) => t + v, 0));
+  }
+  return [...q.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
+}
+function ufInstant(units) {
+  const q = new Map(); for (const x of (units || [])) if (/^10-[QK]/.test(x.form) && x.val != null && !x.start) q.set(x.end, x.val);
+  return [...q.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
+}
+async function ufConcept(cik, tags, inst) {
+  for (const t of tags) {
+    let j = null; try { j = await secGet(`companyconcept/CIK${pad10(cik)}/us-gaap/${t}.json`); } catch { j = null; }
+    const u = j?.units?.USD; if (!u) continue;
+    const s = inst ? ufInstant(u) : ufQuarters(u);
+    if (s.length >= 2 && Date.parse(s[s.length - 1][0]) > Date.now() - 400 * 864e5) return s;
+  }
+  return null;
+}
+const ufQ = d => { const t = new Date(d); return `${Math.floor(t.getUTCMonth() / 3) + 1}Ç ${String(t.getUTCFullYear()).slice(2)}`; };
+const ufM = v => v == null ? '–' : (Math.abs(v) >= 1e9 ? (v / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' mr $' : (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' mn $');
+const ufP = (a, b) => (a == null || b == null || !b || (a < 0) !== (b < 0)) ? '<span class="mute">–</span>' : (() => { const p = (a / b - 1) * 100 * (b < 0 ? -1 : 1); return `<span class="${p >= 0 ? 'up' : 'down'}">%${p >= 0 ? '+' : ''}${p.toLocaleString('tr-TR', { maximumFractionDigits: 0 })}</span>`; })();
+function ufBars(name, s) {
+  const L = s.slice(-5), mx = Math.max(...L.map(x => Math.abs(x[1])), 1), hasNeg = L.some(x => x[1] < 0);
+  return `<div class="uf-ch"><h5>${esc(name)} <small>çeyreklik</small></h5><div class="uf-bars${hasNeg ? ' neg' : ''}">${L.map(([d, v]) =>
+    `<div class="uf-b" title="${esc(ufQ(d))}: ${esc(ufM(v))}"><div class="uf-bw"><i class="${v < 0 ? 'n' : ''}" style="height:${Math.max(2, Math.abs(v) / mx * 100).toFixed(1)}%"></i></div><small>${esc(ufQ(d))}</small></div>`).join('')}</div></div>`;
+}
+async function usFin(sym) {
+  const el = $('#dFin'); if (!el) return; el.hidden = true;
+  let cik = null; try { cik = (await cikMap())[ckey(sym)]; } catch { cik = null; }
+  if (!cik || us.sel !== sym) return;
+  let D = ufCache.get(sym);
+  if (!D) {
+    el.hidden = false; el.innerHTML = '<p class="note">Özet finansallar yükleniyor…</p>';
+    const is = await Promise.all(UF_IS.map(([, t]) => ufConcept(cik, t, false)));
+    const bs = await Promise.all(UF_BS.map(([, t]) => ufConcept(cik, t, true)));
+    D = { is, bs }; ufCache.set(sym, D);
+  }
+  if (us.sel !== sym) return;
+  const { is, bs } = D;
+  if (!is[0] && !is[3] && !bs[1]) { el.hidden = true; return; }
+  const last = (is[0] || is[3])?.slice(-1)[0]?.[0];
+  const yoy = s => { if (!s || !last) return [null, null]; const m = new Map(s); const t = new Date(last); const p = s.find(([k]) => Math.abs(Date.parse(k) - (t - 365 * 864e5)) < 20 * 864e5); return [m.get(last) ?? null, p ? p[1] : null]; };
+  const bl = (bs[1] || bs[4])?.slice(-1)[0]?.[0], bp = (bs[1] || bs[4])?.slice(-2)[0]?.[0];
+  const qoq = s => { if (!s || !bl) return [null, null]; const m = new Map(s); return [m.get(bl) ?? null, m.get(bp) ?? null]; };
+  const pyQ = last ? ufQ(new Date(Date.parse(last) - 365 * 864e5).toISOString()) : '';
+  const tb = (rows, h1, h2) => `<table class="uf-tb"><thead><tr><th></th><th>${h1}</th><th>${h2}</th><th>Değişim</th></tr></thead><tbody>${rows.map(([n, a, b]) => `<tr><th>${esc(n)}</th><td>${ufM(a)}</td><td>${ufM(b)}</td><td>${ufP(a, b)}</td></tr>`).join('')}</tbody></table>`;
+  const isRows = UF_IS.map(([n], i) => [n, ...yoy(is[i])]).filter(r => r[1] != null);
+  const bsRows = UF_BS.map(([n], i) => [n, ...qoq(bs[i])]).filter(r => r[1] != null);
+  // net borç = uzun vadeli borç − nakit
+  if (bs[3] && bs[2]) { const [a1, b1] = qoq(bs[3]), [a2, b2] = qoq(bs[2]); if (a1 != null && a2 != null) bsRows.push(['Net borç', a1 - a2, b1 != null && b2 != null ? b1 - b2 : null]); }
+  const ch = [[is[0], 'Satışlar'], [is[2], 'Faaliyet kârı'], [is[3], 'Net kâr']].filter(([s]) => s && s.length >= 2);
+  el.hidden = false;
+  el.innerHTML = `<h4 class="uf-h">${esc(sym)} özet finansallar <small>SEC'e verilen 10-Q / 10-K raporları · dolar</small></h4>
+    <div class="uf-g">${isRows.length ? `<div class="uf-c"><h5>Gelir tablosu <small>${esc(last ? ufQ(last) : '')} ile geçen yılın aynı çeyreği</small></h5>${tb(isRows, esc(last ? ufQ(last) : ''), esc(pyQ))}</div>` : ''}
+    ${bsRows.length ? `<div class="uf-c"><h5>Bilanço <small>son iki çeyrek sonu</small></h5>${tb(bsRows, esc(bl ? ufQ(bl) : ''), esc(bp ? ufQ(bp) : ''))}</div>` : ''}</div>
+    ${ch.length ? `<div class="uf-chs">${ch.map(([s, n]) => ufBars(n, s)).join('')}</div>` : ''}
+    <p class="note">Çeyrek, şirketin mali dönemine göre değil rapor bitiş tarihine göre gösterilir. 4. çeyrek, yıllık rapordan ilk üç çeyrek çıkarılarak hesaplanır.</p>`;
+}
 /* ---- şirket künyesi: KAP ortaklık yapısı, dahil olduğu endeksler (kp dalı) ---- */
 let kpP = null;
 const kpLoad = () => kpP || (kpP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/kp/profile.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -3917,7 +3987,7 @@ function renderMovers() {
   box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><div class="mv2-grid">${mvTable(true, up, kind, fund)}${dnH}</div>${lnk}`;
 }
 {
-  const go = li => { const k = li.dataset.k, s = li.dataset.s; if (k === 'c') openChart(`BINANCE:${s}USDT`); else if (k === 't') openFund(s); else if (k === 'b') openBist(s); else openSym(s); };
+  const go = li => { const k = li.dataset.k, s = li.dataset.s; if ((k === 'u' || k === 'f') && document.body.dataset.home === '1') { try { setHome(false); } catch { /* yok */ } if (k === 'u') setTimeout(() => $('#hisseler').scrollIntoView({ behavior: 'smooth' }), 350); } if (k === 'c') openChart(`BINANCE:${s}USDT`); else if (k === 't') openFund(s); else if (k === 'b') openBist(s); else openSym(s); };
   $('#mvGrid').addEventListener('click', e => { const li = e.target.closest('tr[data-s]'); if (li) go(li); });
   $('#mvGrid').addEventListener('keydown', e => { const li = e.target.closest('tr[data-s]'); if (li && e.key === 'Enter') go(li); });
   $('#mvTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; mvT = b.dataset.t; renderMovers(); });
