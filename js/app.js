@@ -4254,6 +4254,160 @@ function tvmClose() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-tvm]')) { e.preventDefault(); tvmOpen(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && tvm.on) tvmClose(); });
+/* ---- Kripto analiz: 12 gösterge, otomatik analiz metni, piyasa rejimi, fırsat tarayıcı, sanal borsa ---- */
+const kz = { c: 'BTC', tf: '1d', mode: 's', k: null, list: null, rej: null, scan: null, sf: 'hv', tx: false };
+const KZ_TF = { '4h': ['Kısa vade', '4 saatlik mum', 'mum'], '1d': ['Orta vade', 'günlük mum', 'gün'], '1w': ['Uzun vade', 'haftalık mum', 'hafta'] };
+const kzF = (v, d) => { if (v == null || !isFinite(v)) return '—'; const a = Math.abs(v); const dg = d != null ? d : a >= 1000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6; return v.toLocaleString('tr-TR', { minimumFractionDigits: dg, maximumFractionDigits: dg }); };
+const kzSma = (a, n, i = a.length - 1) => { if (i < n - 1) return null; let s = 0; for (let k = i - n + 1; k <= i; k++) s += a[k]; return s / n; };
+const kzEma = (a, n) => { const k = 2 / (n + 1), o = []; let e = a[0]; for (let i = 0; i < a.length; i++) { e = i ? a[i] * k + e * (1 - k) : a[0]; o.push(e); } return o; };
+function kzRsi(c, n = 14) { let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+function kzInd(K) {
+  const c = K.map(x => x.c), h = K.map(x => x.h), l = K.map(x => x.l), v = K.map(x => x.v), n = c.length, p = c[n - 1], I = [];
+  const add = (nm, s, val, why) => I.push({ nm, s, val, why });
+  const s20 = kzSma(c, 20), s50 = kzSma(c, 50), s200 = kzSma(c, Math.min(200, n - 1));
+  add('20 dönemlik ortalama', s20 == null ? 0 : p > s20 * 1.003 ? 1 : p < s20 * 0.997 ? -1 : 0, s20, 'Fiyat kısa ortalamanın ' + (p > s20 ? 'üstünde' : 'altında'));
+  add('50 dönemlik ortalama', s50 == null ? 0 : p > s50 * 1.003 ? 1 : p < s50 * 0.997 ? -1 : 0, s50, 'Fiyat orta ortalamanın ' + (p > s50 ? 'üstünde' : 'altında'));
+  add('Uzun ortalama (' + Math.min(200, n - 1) + ')', s200 == null ? 0 : p > s200 ? 1 : -1, s200, 'Ana trend ' + (p > s200 ? 'yukarı' : 'aşağı'));
+  add('Ortalama sıralaması', s20 && s50 ? (s20 > s50 ? 1 : -1) : 0, null, s20 > s50 ? 'Kısa ortalama ortanın üstünde (yükseliş dizilimi)' : 'Kısa ortalama ortanın altında (düşüş dizilimi)');
+  const rsi = kzRsi(c); add('RSI (14)', rsi > 55 && rsi < 75 ? 1 : rsi < 45 && rsi > 25 ? -1 : 0, rsi, rsi >= 75 ? 'Aşırı alım bölgesi: düzeltme riski' : rsi <= 25 ? 'Aşırı satım bölgesi: tepki gelebilir' : rsi > 55 ? 'Alıcılar güçlü' : rsi < 45 ? 'Satıcılar güçlü' : 'Kararsız bölge');
+  const e12 = kzEma(c, 12), e26 = kzEma(c, 26), m = e12.map((x, i) => x - e26[i]), sg = kzEma(m, 9), hs = m.map((x, i) => x - sg[i]);
+  add('MACD', m[n - 1] > sg[n - 1] ? 1 : -1, m[n - 1], m[n - 1] > sg[n - 1] ? 'MACD sinyal çizgisinin üstünde' : 'MACD sinyal çizgisinin altında');
+  add('MACD ivmesi', hs[n - 1] > hs[n - 2] ? 1 : hs[n - 1] < hs[n - 2] ? -1 : 0, hs[n - 1], hs[n - 1] > hs[n - 2] ? 'Momentum artıyor' : 'Momentum zayıflıyor');
+  const st = i => { const hh = Math.max(...h.slice(i - 13, i + 1)), ll = Math.min(...l.slice(i - 13, i + 1)); return hh === ll ? 50 : (c[i] - ll) / (hh - ll) * 100; };
+  const kA = [st(n - 3), st(n - 2), st(n - 1)], kk = kA[2], dd = (kA[0] + kA[1] + kA[2]) / 3;
+  add('Stokastik', kk > dd && kk < 80 ? 1 : kk < dd && kk > 20 ? -1 : 0, kk, kk >= 80 ? 'Aşırı alım' : kk <= 20 ? 'Aşırı satım' : kk > dd ? 'Yukarı dönüş' : 'Aşağı dönüş');
+  let tr = 0, pd = 0, md = 0; for (let i = n - 14; i < n; i++) { tr += Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])); const u = h[i] - h[i - 1], d = l[i - 1] - l[i]; pd += u > d && u > 0 ? u : 0; md += d > u && d > 0 ? d : 0; }
+  const pdi = pd / tr * 100, mdi = md / tr * 100, dx = Math.abs(pdi - mdi) / ((pdi + mdi) || 1) * 100, atr = tr / 14;
+  add('Yön gücü (DMI)', dx < 15 ? 0 : pdi > mdi ? 1 : -1, dx, dx < 15 ? 'Belirgin yön yok' : pdi > mdi ? 'Yukarı yönlü baskı' : 'Aşağı yönlü baskı');
+  const sd = Math.sqrt(c.slice(-20).reduce((s, x) => s + (x - s20) ** 2, 0) / 20), bu = s20 + 2 * sd, bl = s20 - 2 * sd;
+  add('Bollinger', p > bu ? 0 : p < bl ? 0 : p > s20 ? 1 : -1, (p - bl) / ((bu - bl) || 1) * 100, p > bu ? 'Üst bandın dışında: aşırı uzama' : p < bl ? 'Alt bandın dışında: aşırı düşüş' : p > s20 ? 'Orta bandın üstünde' : 'Orta bandın altında');
+  const roc = (p / c[Math.max(0, n - 29)] - 1) * 100; add('28 dönem getirisi', roc > 2 ? 1 : roc < -2 ? -1 : 0, roc, (roc >= 0 ? '+' : '−') + '%' + kzF(Math.abs(roc), 1));
+  let ob = 0; const O = []; for (let i = 1; i < n; i++) { ob += c[i] > c[i - 1] ? v[i] : c[i] < c[i - 1] ? -v[i] : 0; O.push(ob); }
+  const os = O[O.length - 1] - O[O.length - 11]; add('Hacim akışı (OBV)', os > 0 ? 1 : os < 0 ? -1 : 0, null, os > 0 ? 'Hacim yükselen mumlarda yoğun' : 'Hacim düşen mumlarda yoğun');
+  const rets = []; for (let i = n - 30; i < n; i++) rets.push(Math.log(c[i] / c[i - 1]));
+  const mu = rets.reduce((a, b) => a + b, 0) / rets.length, vol = Math.sqrt(rets.reduce((a, b) => a + (b - mu) ** 2, 0) / rets.length);
+  const lo = Math.min(...l.slice(-30)), hi = Math.max(...h.slice(-30));
+  return { I, p, atr, rsi, vol, lo, hi, s20, s50, s200, roc, c };
+}
+async function kzLoad() {
+  const box = $('#kzCard'); if (!box) return;
+  box.innerHTML = '<p class="note">Analiz hazırlanıyor…</p>'; kz.tx = false;
+  const a = await binance(`/api/v3/klines?symbol=${kz.c}USDT&interval=${kz.tf}&limit=260`).catch(() => null);
+  if (!Array.isArray(a) || a.length < 60) { box.innerHTML = '<p class="note">Bu coin için Binance’te yeterli mum verisi yok.</p>'; return; }
+  kz.k = kzInd(a.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] })));
+  kzRender();
+}
+function kzRender() {
+  const box = $('#kzCard'), k = kz.k; if (!box || !k) return;
+  const up = k.I.filter(x => x.s > 0).length, dn = k.I.filter(x => x.s < 0).length, nt = 12 - up - dn, sc = up - dn;
+  const lab = sc >= 5 ? ['Güçlü yükseliş trendi', 'up'] : sc >= 2 ? ['Yükseliş eğilimi', 'up'] : sc <= -5 ? ['Güçlü düşüş trendi', 'dn'] : sc <= -2 ? ['Düşüş eğilimi', 'dn'] : ['Yatay / kararsız', 'nt'];
+  const T = KZ_TF[kz.tf], seg = k.I.map((x, i) => { const a0 = i * 30 + 2, a1 = a0 + 26, r = x.s > 0 ? 46 : x.s < 0 ? 34 : 40, w = x.s ? 9 : 4, col = x.s > 0 ? '#22c55e' : x.s < 0 ? '#f43f5e' : '#94a3b8', P = a => [60 + r * Math.sin(a * Math.PI / 180), 60 - r * Math.cos(a * Math.PI / 180)].map(z => z.toFixed(1)).join(','); return `<path d="M${P(a0)} A${r} ${r} 0 0 1 ${P(a1)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"><title>${esc(x.nm)}: ${esc(x.why)}</title></path>`; }).join('');
+  const S = k.c.slice(-28), mn = Math.min(...S), mx = Math.max(...S), pts = S.map((v, i) => `${(i / 27 * 300).toFixed(1)},${(70 - (v - mn) / ((mx - mn) || 1) * 62).toFixed(1)}`).join(' '), ch = (S[27] / S[0] - 1) * 100;
+  const volY = k.vol * Math.sqrt(kz.tf === '4h' ? 2190 : kz.tf === '1d' ? 365 : 52) * 100;
+  box.innerHTML = `<div class="kz-h ${lab[1]}"><span class="kz-ar">${lab[1] === 'up' ? '↗' : lab[1] === 'dn' ? '↘' : '→'}</span><b>${lab[0]}</b><small>Son 28 ${T[2]}de ${ch >= 0 ? '+' : '−'}%${kzF(Math.abs(ch), 1)} · ${T[1]}</small></div>
+    <svg class="kz-sp ${ch >= 0 ? 'up' : 'dn'}" viewBox="0 0 300 74" preserveAspectRatio="none" role="img" aria-label="Son 28 mum"><polygon points="0,74 ${pts} 300,74"/><polyline points="${pts}"/></svg>
+    <div class="kz-g"><svg viewBox="0 0 120 120" class="kz-ring" role="img" aria-label="${up} yukarı, ${nt} nötr, ${dn} aşağı">${seg}<text x="60" y="58" text-anchor="middle" class="kz-rn">${Math.max(up, dn)}/12</text><text x="60" y="74" text-anchor="middle" class="kz-rl ${up >= dn ? 'up' : 'dn'}">${up >= dn ? 'yukarı' : 'aşağı'}</text></svg>
+      <div class="kz-c"><div class="dn"><span>↘ ${dn} aşağı</span><em><i style="width:${dn / 12 * 100}%"></i></em></div><div class="nt"><span>— ${nt} nötr</span><em><i style="width:${nt / 12 * 100}%"></i></em></div><div class="up"><span>↗ ${up} yukarı</span><em><i style="width:${up / 12 * 100}%"></i></em></div>
+      <p>${volY > 80 ? '● Yüksek oynaklık' : volY > 45 ? '● Orta oynaklık' : '● Düşük oynaklık'} · yıllık ~%${kzF(volY, 0)}</p></div></div>
+    <details class="kz-w"><summary>Neden böyle? 12 gösterge tek tek</summary><ul>${k.I.map(x => `<li class="${x.s > 0 ? 'up' : x.s < 0 ? 'dn' : 'nt'}"><b>${esc(x.nm)}</b><span>${esc(x.why)}${kz.mode === 'u' && x.val != null ? ' · ' + kzF(x.val, 2) : ''}</span></li>`).join('')}</ul></details>
+    <button type="button" class="btn kz-go" id="kzGo">✨ Analiz et</button><div class="kz-tx" id="kzTx"></div>`;
+  if (kz.tx) kzText();
+}
+function kzText() {
+  const k = kz.k, el = $('#kzTx'); if (!k || !el) return; kz.tx = true;
+  const up = k.I.filter(x => x.s > 0).length, dn = k.I.filter(x => x.s < 0).length, u = kz.mode === 'u', T = KZ_TF[kz.tf], f = v => '$' + kzF(v);
+  const sup = Math.max(k.lo, k.p - 2 * k.atr), res = Math.min(k.hi, k.p + 2 * k.atr), dir = up - dn;
+  const P = [];
+  P.push(`<h5>Genel görünüm</h5><p>${kz.c}, ${T[1].replace(' mum', '')} grafikte ${dir >= 2 ? 'yükseliş' : dir <= -2 ? 'düşüş' : 'yatay'} eğiliminde. 12 göstergenin ${up}’i yukarı, ${dn}’i aşağı işaret ediyor. ${k.s200 ? (k.p > k.s200 ? 'Fiyat uzun ortalamanın üstünde olduğu için ana trend hâlâ yukarı.' : 'Fiyat uzun ortalamanın altında; ana trend aşağı.') : ''} Son 28 ${T[2]}deki değişim ${k.roc >= 0 ? '+' : '−'}%${kzF(Math.abs(k.roc), 1)}.</p>`);
+  P.push(`<h5>Momentum</h5><p>${u ? `RSI ${kzF(k.rsi, 0)}. ` : ''}${k.rsi >= 70 ? 'Alım baskısı çok yüksek; kısa vadede soluklanma ya da düzeltme sık görülür.' : k.rsi <= 30 ? 'Satış baskısı aşırı; tepki yükselişleri sık görülür ama trend dönüşü için onay gerekir.' : k.rsi > 55 ? 'Alıcılar satıcılardan güçlü.' : k.rsi < 45 ? 'Satıcılar alıcılardan güçlü.' : 'Alıcılar ve satıcılar dengede; yön arayışı sürüyor.'}</p>`);
+  P.push(`<h5>Önemli seviyeler</h5><p>Yakın destek ${f(sup)}, yakın direnç ${f(res)}. Son 30 ${T[2]}ün dibi ${f(k.lo)}, zirvesi ${f(k.hi)}.${u ? ` Ortalama gerçek aralık (ATR) ${f(k.atr)}: bir ${T[2]}de ortalama bu kadar hareket ediyor.` : ''}</p>`);
+  P.push(`<h5>Senaryolar</h5><ul><li class="up"><b>Yukarı:</b> ${f(res)} üstünde kapanış olursa ${f(res + 2 * k.atr)} bölgesi gündeme gelir.</li><li class="dn"><b>Aşağı:</b> ${f(sup)} altında kapanış olursa ${f(Math.max(0, sup - 2 * k.atr))} bölgesine kadar sarkma görülebilir.</li></ul>`);
+  P.push(`<h5>Risk notu</h5><p>${k.vol * 100 > 4 ? 'Oynaklık yüksek; pozisyon küçük tutulmalı ve zarar-kes seviyesi önceden belirlenmeli.' : 'Oynaklık görece düşük; yine de kripto paralar kısa sürede sert hareket edebilir.'} Bu metin göstergelerden otomatik üretilir, yatırım tavsiyesi değildir.</p>`);
+  el.innerHTML = '<div class="kz-ai"><small>✨ Otomatik analiz · ' + esc(T[0]) + ' · ' + (u ? 'uzman' : 'sade') + ' anlatım</small>' + P.join('') + '</div>';
+}
+/* piyasa rejimi ve fırsat tarayıcı: TradingView kripto tarayıcısı (Binance USDT pariteleri) */
+async function kzScan() {
+  const cols = ['name', 'base_currency', 'close', 'change', 'relative_volume_10d_calc', 'RSI', 'SMA50', 'SMA200', 'Perf.W', '24h_vol|5', 'description'];
+  try {
+    const r = await fetch('https://scanner.tradingview.com/crypto/scan', { method: 'POST', body: JSON.stringify({ filter: [{ left: 'exchange', operation: 'equal', right: 'BINANCE' }, { left: 'currency', operation: 'equal', right: 'USDT' }, { left: '24h_vol|5', operation: 'greater', right: 3e6 }], columns: cols, sort: { sortBy: '24h_vol|5', sortOrder: 'desc' }, range: [0, 250] }) });
+    if (!r.ok) return null; const j = await r.json();
+    return j.data.map(x => { const o = {}; cols.forEach((c, i) => { o[c] = x.d[i]; }); o.b = o.base_currency || String(o.name).replace(/USDT$/, ''); return o; }).filter(o => o.close && !/^(USDC|FDUSD|TUSD|USDP|DAI|EUR|BUSD|USD1|XUSD)$/.test(o.b) && !/(UP|DOWN|BULL|BEAR)$/.test(o.b));
+  } catch { return null; }
+}
+function kzRej() {
+  const A = kz.scan, el = $('#kzRej'); if (!el || !A) return;
+  const top = A.slice(0, 100), a50 = top.filter(x => x.SMA50 && x.close > x.SMA50).length / top.length * 100, upD = top.filter(x => x.change > 0).length / top.length * 100;
+  const btc = A.find(x => x.b === 'BTC'), bt = btc ? (btc.close > (btc.SMA200 || 0) ? 1 : 0) + (btc.close > (btc.SMA50 || 0) ? 1 : 0) : 1;
+  const sc = Math.round(a50 * 0.45 + upD * 0.25 + bt * 15);
+  const lab = sc >= 65 ? ['Risk iştahı yüksek', 'up'] : sc >= 45 ? ['Dengeli / nötr', 'nt'] : sc >= 30 ? ['Temkinli', 'dn'] : ['Risk kaçışı', 'dn'];
+  el.innerHTML = `<div class="kz-rj ${lab[1]}"><span class="hp-sc" style="--v:${sc};--c:${hpCol(sc)}"><b>${sc}</b></span><div><small>Kripto piyasa rejimi</small><b>${lab[0]}</b></div></div>
+    <div class="kz-rk"><div><small>BTC trendi</small><b>${bt === 2 ? '↗ Yukarı' : bt === 1 ? '→ Karışık' : '↘ Aşağı'}</b></div><div><small>50 günlük ort. üstündeki coin</small><b>%${kzF(a50, 0)}</b></div><div><small>Bugün yükselen coin</small><b>%${kzF(upD, 0)}</b></div></div>`;
+}
+const KZ_S = { hv: ['🔊 Hacim patlaması', x => x.relative_volume_10d_calc >= 2, (a, b) => b.relative_volume_10d_calc - a.relative_volume_10d_calc], mo: ['🚀 Güçlü momentum', x => x['Perf.W'] > 10 && x.RSI > 55, (a, b) => b['Perf.W'] - a['Perf.W']], os: ['🧲 Aşırı satım (RSI < 30)', x => x.RSI && x.RSI < 30, (a, b) => a.RSI - b.RSI], ob: ['🔥 Aşırı alım (RSI > 75)', x => x.RSI > 75, (a, b) => b.RSI - a.RSI], tr: ['⤴ Trend başlangıcı', x => x.SMA50 && x.SMA200 && x.close > x.SMA50 && x.SMA50 > x.SMA200 && x['Perf.W'] > 0, (a, b) => b.change - a.change] };
+function kzScanR() {
+  const el = $('#kzSc'); if (!el || !kz.scan) return;
+  $('#kzScT').innerHTML = Object.entries(KZ_S).map(([k, v]) => `<button type="button" data-f="${k}" class="${k === kz.sf ? 'on' : ''}">${v[0]}</button>`).join('');
+  const D = KZ_S[kz.sf], L = kz.scan.filter(D[1]).sort(D[2]).slice(0, 20);
+  el.innerHTML = L.length ? L.map(x => `<button type="button" class="kz-r" data-c="${esc(x.b)}"><b>${esc(x.b)}</b><span>$${kzF(x.close)}</span><span class="${x.change > 0 ? 'up' : 'dn'}">${hpPc(x.change)}</span><small>RSI ${kzF(x.RSI, 0)} · hacim ×${kzF(x.relative_volume_10d_calc, 1)} · 1 hafta ${hpPc(x['Perf.W'])}</small></button>`).join('') : '<p class="note">Şu an bu kritere uyan coin yok.</p>';
+}
+/* sanal borsa: 100.000 $ sanal bakiye, uzun / kısa, kaldıraç, kâr al / zarar kes */
+const sb = { s: null, px: {} };
+const sbLoad = () => { try { sb.s = JSON.parse(localStorage.getItem('pvx.pt') || 'null'); } catch (_) { sb.s = null; } if (!sb.s) sb.s = { cash: 1e5, pos: [], hist: [] }; };
+const sbSave = () => { try { localStorage.setItem('pvx.pt', JSON.stringify(sb.s)); } catch (_) {} };
+const sbPnl = x => { const p = sb.px[x.c]; return p ? (p / x.e - 1) * (x.d === 'L' ? 1 : -1) * x.m * x.lv : 0; };
+async function sbPrices() {
+  const C = [...new Set([...sb.s.pos.map(x => x.c), kz.c])]; if (!C.length) return;
+  try { const r = await fetch('https://scanner.tradingview.com/crypto/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: C.map(c => 'BINANCE:' + c + 'USDT') }, columns: ['close'] }) }); const j = await r.json(); for (const x of j.data) sb.px[x.s.replace('BINANCE:', '').replace(/USDT$/, '')] = x.d[0]; } catch (_) {}
+  let ch = false;
+  for (const x of [...sb.s.pos]) { const p = sb.px[x.c]; if (!p) continue; const pl = sbPnl(x); let why = '';
+    if (pl <= -x.m * 0.9) why = 'Tasfiye'; else if (x.tp && (x.d === 'L' ? p >= x.tp : p <= x.tp)) why = 'Kâr al'; else if (x.sl && (x.d === 'L' ? p <= x.sl : p >= x.sl)) why = 'Zarar kes';
+    if (why) { sbClose(x.id, why, true); ch = true; } }
+  if (ch) sbSave(); sbRender();
+}
+function sbClose(id, why, quiet) {
+  const i = sb.s.pos.findIndex(x => x.id === id); if (i < 0) return; const x = sb.s.pos[i], pl = Math.max(-x.m, sbPnl(x));
+  sb.s.cash += x.m + pl; sb.s.pos.splice(i, 1); sb.s.hist.unshift({ c: x.c, d: x.d, lv: x.lv, m: x.m, e: x.e, x: sb.px[x.c], pl, why: why || 'Elle kapatıldı', t: Date.now() }); sb.s.hist = sb.s.hist.slice(0, 50);
+  if (!quiet) { sbSave(); sbRender(); }
+}
+function sbRender() {
+  const el = $('#ptBox'); if (!el || !sb.s) return;
+  const S = sb.s, open = S.pos.reduce((a, x) => a + x.m + sbPnl(x), 0), eq = S.cash + open, ret = (eq / 1e5 - 1) * 100, w = S.hist.filter(h => h.pl > 0).length;
+  el.querySelector('.pt-k').innerHTML = `<div><small>Toplam sanal varlık</small><b>$${kzF(eq, 2)}</b><i class="${ret >= 0 ? 'up' : 'dn'}">${hpPc(ret)}</i></div><div><small>Kullanılabilir</small><b>$${kzF(S.cash, 2)}</b></div><div><small>Açık pozisyon</small><b>${S.pos.length}</b></div><div><small>Kazanma oranı</small><b>${S.hist.length ? '%' + kzF(w / S.hist.length * 100, 0) + ' (' + w + '/' + S.hist.length + ')' : '—'}</b></div>`;
+  el.querySelector('.pt-px').textContent = sb.px[kz.c] ? `${kz.c}/USDT canlı: $${kzF(sb.px[kz.c])}` : '';
+  el.querySelector('.pt-o').innerHTML = S.pos.length ? S.pos.map(x => { const pl = sbPnl(x); return `<div class="pt-p ${x.d === 'L' ? 'L' : 'S'}"><div><b>${esc(x.c)}/USDT</b><span class="pt-tag">${x.d === 'L' ? 'UZUN' : 'KISA'} ${x.lv}x</span><b class="${pl >= 0 ? 'up' : 'dn'}">${pl >= 0 ? '+' : '−'}$${kzF(Math.abs(pl), 2)}</b></div><small>Teminat $${kzF(x.m, 0)} · giriş $${kzF(x.e)} · şimdi $${kzF(sb.px[x.c])}${x.tp ? ' · kâr al $' + kzF(x.tp) : ''}${x.sl ? ' · zarar kes $' + kzF(x.sl) : ''}</small><button type="button" class="btn rp-g" data-pc="${x.id}">Kapat</button></div>`; }).join('') : '<p class="note">Açık pozisyon yok.</p>';
+  el.querySelector('.pt-h').innerHTML = S.hist.length ? S.hist.slice(0, 10).map(h => `<li><b>${esc(h.c)}</b> ${h.d === 'L' ? 'uzun' : 'kısa'} ${h.lv}x · ${esc(h.why)}<span class="${h.pl >= 0 ? 'up' : 'dn'}">${h.pl >= 0 ? '+' : '−'}$${kzF(Math.abs(h.pl), 2)}</span></li>`).join('') : '<li class="note">Henüz kapanan işlem yok.</li>';
+}
+function sbOpen(d) {
+  const p = sb.px[kz.c], m = +($('#ptM').value || '').replace(/\D/g, ''), lv = +$('#ptL').value || 1, tp = +String($('#ptTp').value).replace(',', '.') || 0, sl = +String($('#ptSl').value).replace(',', '.') || 0, msg = $('#ptMsg');
+  if (!p) { msg.textContent = 'Canlı fiyat bekleniyor, birkaç saniye sonra tekrar deneyin.'; return; }
+  if (!m || m < 10) { msg.textContent = 'Teminat en az 10 $ olmalı.'; return; }
+  if (m > sb.s.cash) { msg.textContent = 'Kullanılabilir bakiye yetersiz.'; return; }
+  if (tp && (d === 'L' ? tp <= p : tp >= p)) { msg.textContent = 'Kâr al seviyesi ' + (d === 'L' ? 'fiyatın üstünde' : 'fiyatın altında') + ' olmalı.'; return; }
+  if (sl && (d === 'L' ? sl >= p : sl <= p)) { msg.textContent = 'Zarar kes seviyesi ' + (d === 'L' ? 'fiyatın altında' : 'fiyatın üstünde') + ' olmalı.'; return; }
+  sb.s.cash -= m; sb.s.pos.push({ id: Date.now().toString(36), c: kz.c, d, m, lv, e: p, tp, sl, t: Date.now() }); sbSave(); sbRender();
+  msg.textContent = `${kz.c} ${d === 'L' ? 'uzun' : 'kısa'} pozisyon açıldı: $${kzF(m, 0)} × ${lv}x, giriş $${kzF(p)}.`;
+}
+(() => {
+  const sec = document.getElementById('kripto-analiz'); if (!sec) return;
+  let started = false, iv = 0;
+  const start = () => {
+    if (started) return; started = true; sbLoad(); kzLoad(); sbRender();
+    kzScan().then(A => { if (A) { kz.scan = A; kzRej(); kzScanR(); $('#kzList').innerHTML = A.slice(0, 120).map(x => `<option value="${esc(x.b)}">`).join(''); } else $('#kzSc').innerHTML = '<p class="note">Tarama verisi alınamadı.</p>'; });
+    sbPrices(); iv = setInterval(() => { if (!document.hidden && sec.offsetParent) sbPrices(); }, 15e3);
+  };
+  new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) start(); }).observe(sec);
+  new MutationObserver(() => { if (sec.classList.contains('open')) start(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
+  const pick = c => { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/USDT$/, ''); if (!c) return; kz.c = c; $('#kzQ').value = c; $$('#kzPop [data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c)); kzLoad(); sbPrices(); };
+  $('#kzPop').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) pick(b.dataset.c); });
+  $('#kzQ').addEventListener('change', e => pick(e.target.value));
+  $('#kzTf').addEventListener('click', e => { const b = e.target.closest('[data-tf]'); if (!b) return; kz.tf = b.dataset.tf; $$('#kzTf [data-tf]').forEach(x => x.classList.toggle('on', x === b)); kzLoad(); });
+  $('#kzMd').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; kz.mode = b.dataset.m; $$('#kzMd [data-m]').forEach(x => x.classList.toggle('on', x === b)); kzRender(); });
+  $('#kzCard').addEventListener('click', e => { if (e.target.closest('#kzGo')) kzText(); });
+  $('#kzScT').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { kz.sf = b.dataset.f; kzScanR(); } });
+  $('#kzSc').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { pick(b.dataset.c); $('#kzCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+  $('#ptBox').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (b) sbOpen(b.dataset.pt); const c = e.target.closest('[data-pc]'); if (c) sbClose(c.dataset.pc); if (e.target.closest('#ptReset') && confirm('Sanal bakiye 100.000 $’a sıfırlansın mı? Tüm pozisyon ve geçmiş silinir.')) { sb.s = { cash: 1e5, pos: [], hist: [] }; sbSave(); sbRender(); } });
+  $('#ptBox').addEventListener('input', e => { if (e.target.id === 'ptL') $('#ptLv').textContent = e.target.value + 'x'; });
+})();
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -8930,6 +9084,7 @@ const HUB = [
   ['buyuk-yatirimcilar', '🐋', 'Büyük yatırımcılar', 'Buffett, Burry, Ackman, Dalio… ne aldılar, ne sattılar (13F)'],
   ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
+  ['kripto-analiz', '🪙', 'Kripto analiz ve sanal borsa', '12 gösterge, otomatik analiz, fırsat tarayıcı, 100.000 $ sanal bakiye'],
   ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
   ['kirilim-radari', '📡', 'Kırılım radarı', 'Canlı: zirve kıranlar, hacim patlamaları, aşağı kırılımlar · seans ekranı'],
   ['yesil', '🟢', 'Yeşil ışık algoritması', '8 teknik koşulun hepsi yeşil olan hisseler'],

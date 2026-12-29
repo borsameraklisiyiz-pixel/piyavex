@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=068eaf8f">
+<link rel="stylesheet" href="css/style.css?v=b0cbb454">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -85,6 +85,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div class="nav-dd-menu"><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin">1000 $ Yatırsaydım</a><a href="#portfoy">Portföy Oluştur</a></div>
       </div>
       <a href="#kripto" data-area="kripto">Kripto Paralar</a>
+      <a href="#kripto-analiz" data-area="kripto">Analiz ve sanal borsa</a>
       <a href="#alim-satim" data-area="kripto">Canlı İşlemler</a>
       <a href="#karsilastir" data-area="kripto">Karşılaştır</a>
       <a href="#haberler">Haberler</a>
@@ -1084,6 +1085,39 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band kzz cz" id="kripto-analiz" data-area="kripto bist">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Kripto analiz ve sanal borsa</h2>
+      <p>Bir coin seçin: 12 göstergenin oyu, trend, önemli seviyeler ve tek tuşla otomatik analiz metni. Kripto piyasasının genel havası, hacmi patlayan coinler ve 100.000 $ sanal bakiyeyle risksiz deneme borsası.</p>
+    </div>
+    <div class="kz-rejw" id="kzRej"></div>
+    <div class="kz-grid">
+      <div class="kz-main">
+        <div class="kz-pick"><input id="kzQ" list="kzList" value="BTC" aria-label="Coin seç" placeholder="Coin: BTC, ETH…"><datalist id="kzList"></datalist>
+          <div class="hp-ch" id="kzPop"><button type="button" data-c="BTC" class="on">BTC</button><button type="button" data-c="ETH">ETH</button><button type="button" data-c="SOL">SOL</button><button type="button" data-c="XRP">XRP</button><button type="button" data-c="BNB">BNB</button><button type="button" data-c="DOGE">DOGE</button><button type="button" data-c="AVAX">AVAX</button></div></div>
+        <div class="kz-opt"><div class="seg2" id="kzTf"><button type="button" data-tf="4h">Kısa</button><button type="button" data-tf="1d" class="on">Orta</button><button type="button" data-tf="1w">Uzun</button></div><div class="seg2" id="kzMd"><button type="button" data-m="s" class="on">Sade</button><button type="button" data-m="u">Uzman</button></div></div>
+        <div class="kz-card" id="kzCard"><p class="note">Yükleniyor…</p></div>
+      </div>
+      <div class="kz-side"><h3>Fırsat tarayıcı</h3><div class="hp-ch" id="kzScT"></div><div class="kz-sc" id="kzSc"><p class="note">Yükleniyor…</p></div></div>
+    </div>
+    <div class="pt" id="ptBox">
+      <div class="pt-hd"><h3>🎮 Sanal borsa</h3><small>Gerçek para yok · Binance canlı fiyatları · kaldıraçlı uzun / kısa deneme</small><button type="button" class="btn rp-g" id="ptReset">Sıfırla</button></div>
+      <div class="pt-k"></div>
+      <div class="pt-f"><span class="pt-px"></span>
+        <label>Teminat ($)<input id="ptM" inputmode="numeric" value="1000"></label>
+        <label>Kaldıraç <b id="ptLv">2x</b><input id="ptL" type="range" min="1" max="10" value="2"></label>
+        <label>Kâr al ($, isteğe bağlı)<input id="ptTp" inputmode="decimal"></label>
+        <label>Zarar kes ($, isteğe bağlı)<input id="ptSl" inputmode="decimal"></label>
+        <div class="pt-b"><button type="button" class="btn pt-l" data-pt="L">↗ Uzun (yükseliş)</button><button type="button" class="btn pt-s" data-pt="S">↘ Kısa (düşüş)</button></div>
+        <p class="pt-msg" id="ptMsg" role="status"></p></div>
+      <h4>Açık pozisyonlar</h4><div class="pt-o"></div>
+      <h4>Son işlemler</h4><ul class="pt-h"></ul>
+      <p class="note">Sanal borsa eğitim amaçlıdır; bakiye ve işlemler yalnızca bu cihazda saklanır. Kaldıraç kayıpları büyütür: teminatın %90’ı eridiğinde pozisyon tasfiye edilir. Otomatik analiz göstergelerden üretilir, yatırım tavsiyesi değildir.</p>
+    </div>
+  </div>
+</section>
+
 <section class="band cz" id="taramalar" data-area="bist us etf fon kripto forex">
   <div class="wrap">
     <div class="sec-head">
@@ -1906,7 +1940,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=9fddbaf7"></script>
+<script src="js/app.min.js?v=a1a3e708"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
