@@ -41,7 +41,8 @@ const fmtPct = p => (p > 0 ? '+' : '') + F[2].format(p) + '%';
 const hhmmss = t => new Date(t).toLocaleTimeString('tr-TR', { hour12: false });
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* depolama kapalı */ } }
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* depolama kapalı */ }
+    if (/^pvx\.pf(s|\.|$)/.test(k) && !store.quiet) { try { localStorage.setItem('pvx.pfT', String(Date.now())); } catch { /* yok */ } setTimeout(() => { try { fbSave(); } catch (_) { /* yok */ } }, 0); } }
 };
 $('#yr').textContent = new Date().getFullYear();
 
@@ -5957,6 +5958,26 @@ function ownCheck(u) {
     if (h === OWN_H && fbUser && fbUser.uid === u.uid) { try { localStorage.setItem('pvx.owner', '1'); localStorage.setItem('pvx.ownerUid', u.uid); } catch (_) {} ownApply(u.uid); }
   }).catch(() => {});
 }
+/* Portföy hesapla eşitlenir: tek bir 'p:' girdisi olarak saklanır (zaman damgalı; yeni olan kazanır) */
+function pfEntry() {
+  const L = pfs.L.map(x => x.id), d = {}; let any = false;
+  for (const id of L) { const v = store.get(pfKey(id), null); if (v) { d[id] = v.filter(h => !h.sample); if (d[id].length) any = true; } }
+  if (!any) return null;
+  return 'p:' + JSON.stringify({ t: +(localStorage.getItem('pvx.pfT') || 0), s: pfs, d });
+}
+function pfFromCloud(cloud) {
+  const e = cloud && cloud.find(k => typeof k === 'string' && k.startsWith('p:'));
+  let j = null; try { j = e ? JSON.parse(e.slice(2)) : null; } catch (_) { j = null; }
+  const lt = +(localStorage.getItem('pvx.pfT') || 0);
+  if (!j || !j.s || !Array.isArray(j.s.L) || !j.d) { if (pfEntry()) fbSave(true); return; }
+  const cn = Object.values(j.d).reduce((a, v) => a + (Array.isArray(v) ? v.length : 0), 0), local = !!pfEntry();
+  if (cn && (j.t > lt || !local)) {
+    store.quiet = true;
+    try { store.set('pvx.pfs', j.s); for (const x of j.s.L) store.set(pfKey(x.id), j.d[x.id] || []); localStorage.setItem('pvx.pfT', String(j.t)); } finally { store.quiet = false; }
+    pfs = j.s; if (!pfs.L.some(x => x.id === pfs.act)) pfs.act = pfs.L[0].id; pf = pfLoad(pfs.act);
+    try { pfTabsRender(); } catch (_) { /* yok */ } try { renderPortfolio(); } catch (_) { /* yok */ }
+  } else if (local && (lt > j.t || !cn)) fbSave(true);
+}
 function onUser(u) {
   fbUser = u; fbSync = null; renderAcct();
   try { if (u) localStorage.setItem('pvx-in', '1'); else localStorage.removeItem('pvx-in'); } catch (_) {}
@@ -5978,10 +5999,10 @@ function onUser(u) {
       else if (fhKey && cloud && !snap.metadata.hasPendingWrites) fbSave(true);   // bu cihazdaki anahtar hesaba
       if (first) {
         first = false;
-        if (cloud) { favSet(cloud); fbSyncSet(true); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
+        if (cloud) { favSet(cloud); fbSyncSet(true); pfFromCloud(cloud); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
         return;
       }
-      if (cloud && !snap.metadata.hasPendingWrites) favSet(cloud);   // başka cihazda yapılan değişiklik
+      if (cloud && !snap.metadata.hasPendingWrites) { favSet(cloud); pfFromCloud(cloud); }   // başka cihazda yapılan değişiklik
       fbSyncSet(true);
     }, e => { console.warn('Firestore', e); fbSyncSet(false, e); });
   });
@@ -5990,7 +6011,7 @@ function fbSave(now) {
   if (!fbUser || !fbP) return;
   clearTimeout(fbSaveT);
   fbSaveT = setTimeout(() => fbP.then(f => f && f.db.collection('users').doc(fbUser.uid)
-    .set({ favs: fhEntry() != null ? [...favs.slice(0, 199), fhEntry()] : favs, email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .set({ favs: [...favs.slice(0, 198), ...[fhEntry(), pfEntry()].filter(x => x != null)], email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .then(() => fbSyncSet(true), e => { console.warn('Firestore kayıt', e); fbSyncSet(false, e); })), now ? 0 : 600);
 }
 function favSet(list) {
