@@ -4559,14 +4559,15 @@ function renderMovers() {
   }
   const T = [
     ['b', 'Hisseler', nm(bi), 'Borsa İstanbul · bugün', ['#borsa', 'bist', 'Tüm hisseler']],
-    ['t', 'Fonlar', fo, (ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay') + (be.length < 4 ? ' · emeklilik (BES) fonlarının getirileri yalnızca TEFAS’ta' : ''), ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
+    ['t', 'Fonlar', fo, (ay ? `Yatırım fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Yatırım fonları · son 1 ay'), ['#tum-fonlar', 'fon', 'Tüm fonlar', 'Y']],
     ['e', 'BES', be, beY ? `Emeklilik fonları · ${beY} yılı getirisi · KAP performans sunum raporları` : ay ? `Emeklilik fonları · son 1 ay · ${ayAd(ay, true)} sonu raporu` : 'Emeklilik fonları', ['#tum-fonlar', 'fon', 'Tüm emeklilik fonları', 'E']],
     ['u', 'Yabancı Hisseler', nm(st), 'ABD borsası (Nasdaq, NYSE) · bugün', ['#borsa', 'us', 'Tüm ABD hisseleri']],
     ['f', 'ETF', nm(et), 'Büyük ve likit, kaldıraçsız ETF’ler · bugün', ['#borsa', 'etf', 'Tüm ETF’ler']],
     ['c', 'Kriptolar', cr, 'İlk 200 coin · son 24 saat', ['#kripto', 'kripto', 'Tüm kripto paralar']]
   ];
   // BES: emeklilik fonlarının getirisi yalnızca TEFAS'ta; okunabilen veri yoksa sekme gösterilmez
-  if (be.length < 4) T.splice(T.findIndex(t => t[0] === 'e'), 1);
+  // BES sekmesi kaldırıldı: günlük veri yok (yalnızca yıllık/aylık rapor)
+  T.splice(T.findIndex(t => t[0] === 'e'), 1);
   if (!mvT) mvT = { bist: 'b', fon: 't', us: 'u', etf: 'f', kripto: 'c' }[area] || 'b';
   if (!T.some(t => t[0] === mvT)) mvT = 't';
   { const AT = { bist: ['b'], fon: ['t', 'e'], us: ['u'], etf: ['f'], kripto: ['c'] }[area];
