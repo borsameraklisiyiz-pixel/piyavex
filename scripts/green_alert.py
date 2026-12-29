@@ -341,6 +341,9 @@ def main():
     if 'x' in MKS and os.environ.get('YS_SCHED') == '1' and st.get('xd') == xday:
         print('kısa vade raporu bugün gönderildi, atlandı')
         MKS = [m for m in MKS if m != 'x']
+    bdone = st.get('bd') == xday
+    if MKS == ['b'] and os.environ.get('YS_SCHED') == '1' and bdone:
+        print('BIST bildirimi bugün gönderildi, atlandı'); return
     xs = green_x() if 'x' in MKS else {}
     if 'x' in MKS:
         now['x'] = {k: v for k, v in xs.items() if v['g']}
@@ -474,7 +477,7 @@ def main():
     for mtxt in msgs:
         send(mtxt)
     (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
-                                               'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:], 'xd': xday if xs else st.get('xd')}))
+                                               'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:], 'xd': xday if xs else st.get('xd'), 'bd': xday if 'b' in MKS and now.get('b') is not None else st.get('bd')}))
     if csv:
         send_doc('algoritma_karnesi_' + today + '.pdf', csv, '\n'.join(kar))
 

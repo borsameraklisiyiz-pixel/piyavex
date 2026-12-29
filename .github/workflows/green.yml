@@ -2,6 +2,7 @@ name: Yeşil ışık bildirimi
 on:
   schedule:
     - cron: '47 15 * * 1-5'   # Borsa İstanbul kapanışından sonra (18:47 TSİ)
+    - cron: '29 17 * * 1-5'   # yedek BIST (20:29 TSİ; aynı gün ikinci kez gönderilmez)
     - cron: '5 23 * * 1-5'    # ABD kapanışından sonra: ABD + kripto (02:05 TSİ)
     - cron: '41 6 * * 1-5'    # gündüz: altın, gümüş, Nasdaq 100, BTC, ETH kısa vade (09:41 TSİ)
     - cron: '19 8 * * 1-5'    # yedek: GitHub 09:41'i atlarsa (aynı gün ikinci kez gönderilmez)
