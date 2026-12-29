@@ -3353,3 +3353,4 @@ body[data-home="1"] #piyasalar>.wrap>.sec-head,body[data-home="1"] #piyasalar .m
 body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]):not([data-area="fon"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
 body:not([data-home="1"]):not([data-area="bist"]):not([data-area="us"]) #yesil,body:not([data-home="1"]) #ysM{display:none!important}
 body[data-area="bist"]:not([data-home="1"]) [data-ysm="us"],body[data-area="us"]:not([data-home="1"]) [data-ysm="bist"]{display:none!important}
+.mt-fl.mt-img{background:none;padding:0;width:24px;height:18px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}.mt-fl.mt-img img{width:24px;height:18px;display:block;object-fit:cover}

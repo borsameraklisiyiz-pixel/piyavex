@@ -3861,6 +3861,7 @@ function mvTable(up, list, kind, fund) {
     <table class="mv2-t"><thead><tr><th></th><th>Sembol</th><th class="${fund ? '' : 'num'}">${fund ? 'Kurucu' : 'Fiyat'}</th><th class="num">Değişim</th></tr></thead>
     <tbody>${mvRows(list, kind, fund)}</tbody></table></div>`;
 }
+const FLAG_IMG = new Set('AE AI AL AR AU BB BR CA CH CN CZ DE DM EC EG ES EU FR GB GT HK HT HU IL IN IO JP KR MF MX OM PL PS QA RU SA SD TL TR TW US ZA'.split(' ')); // img/flags (flag-icons, MIT)
 function renderMovers() {
   const box = $('#mvGrid'); if (!box) return;
   const nm = l => l.filter(Boolean).map(x => Object.assign({}, x, { n: cleanCo(x.n) }));
@@ -3909,7 +3910,11 @@ function renderMovers() {
   if (cur[0] === 'e' && L.length < 4) { box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><p class="note">BES fonlarının günlük fiyat ve getirileri yalnızca TEFAS’ta yayımlanıyor; aylık raporu okunabilen yeterli emeklilik fonu henüz yok. <a href="https://www.tefas.gov.tr/FonKarsilastirma.aspx" target="_blank" rel="noopener">TEFAS’ta BES getirileri ↗</a></p>`; return; }
   if (L.length < 4) { box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><p class="note">Veriler yükleniyor…</p>`; return; }
   const up = L.filter(x => x.c > 0).sort((a, b) => b.c - a.c).slice(0, MV_N), dn = L.filter(x => x.c < 0).sort((a, b) => a.c - b.c).slice(0, MV_N);
-  box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><div class="mv2-grid">${mvTable(true, up, kind, fund)}${mvTable(false, dn, kind, fund)}</div>${lnk}`;
+  // BES yıllık getiride hepsi artıda olabilir: sağ sütun en az kazandıranlar
+  const yr = cur[0] === 'e' && /yılı getirisi/.test(cur[3]);
+  let dnH = mvTable(false, dn, kind, fund);
+  if (yr && dn.length < MV_N) { const upS = new Set(up.map(x => x.s)); dnH = mvTable(false, L.filter(x => !upS.has(x.s)).sort((a, b) => a.c - b.c).slice(0, MV_N), kind, fund).replace('Kaybedenler', 'En az kazandıranlar'); }
+  box.innerHTML = `<p class="mv2-sub">${esc(cur[3])}</p><div class="mv2-grid">${mvTable(true, up, kind, fund)}${dnH}</div>${lnk}`;
 }
 {
   const go = li => { const k = li.dataset.k, s = li.dataset.s; if (k === 'c') openChart(`BINANCE:${s}USDT`); else if (k === 't') openFund(s); else if (k === 'b') openBist(s); else openSym(s); };
@@ -9882,7 +9887,7 @@ async function blRender() {
     const pr = v => v == null || !isFinite(v) ? '—' : F[Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 1 ? 2 : 4].format(v);
     const pc = (v, plus) => v == null || !isFinite(v) ? '<span class="mute">—</span>' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${v > 0 ? '+' : ''}${F[2].format(v)}${plus === false ? '' : '%'}</span>`;
     // ülke kodu yerine bayrak (bölgesel gösterge harfleri; EU = Avrupa Birliği bayrağı)
-    const flag = c => /^[A-Z]{2}$/.test(c || '') ? `<span class="mt-fl mt-emo" title="${esc(c)}">${String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65))}</span>` : c ? `<span class="mt-fl">${esc(c)}</span>` : '<span class="mt-fl mt-fl0"></span>';
+    const flag = c => FLAG_IMG.has(c) ? `<span class="mt-fl mt-img" title="${esc(c)}"><img src="/img/flags/${c.toLowerCase()}.svg" alt="${esc(c)}" width="24" height="18" loading="lazy"></span>` : /^[A-Z]{2}$/.test(c || '') ? `<span class="mt-fl mt-emo" title="${esc(c)}">${String.fromCodePoint(...[...c].map(ch => 0x1F1E6 + ch.charCodeAt(0) - 65))}</span>` : c ? `<span class="mt-fl">${esc(c)}</span>` : '<span class="mt-fl mt-fl0"></span>';
     // ortak satır: {k, ad, alt, ulke, p, c, ca, h, l, m1, yb, ch(grafik), go}
     function wRow(k) {
       const w = (mkt.bist && mkt.bist.wx || {})[k], f = (mkt.bist && mkt.bist.fx || {})[k], meta = W[k] || [k, '', ''];
