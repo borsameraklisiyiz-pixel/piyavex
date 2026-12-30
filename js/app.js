@@ -8823,6 +8823,22 @@ document.addEventListener('click', e => {
   if (t && homeHides(t)) setHome(false);
   if (t && !visibleIn(t, area)) { const d = areaOf(t); if (d.length) setArea(d[0]); }
 }, true);
+// yedek: bağlantıya basıldıktan sonra hedef bölüm hâlâ görünmüyorsa (ana sayfa / alan uyuşmazlığı) görünür yap ve kaydır
+document.addEventListener('click', e => {
+  const l = e.target.closest('a[href^="#"]'); if (!l || l.dataset.mkt || l.dataset.go) return;
+  const t = document.getElementById(l.getAttribute('href').slice(1)); if (!t || !t.matches('section, section *')) return;
+  setTimeout(() => {
+    if (t.offsetParent !== null) return;
+    const sc = t.closest('section.band');
+    try {
+      if (document.body.dataset.home === '1') setHome(false);
+      else if (sc && HOME_SEC.has(sc.id) && !t.closest('[data-area]')) setHome(true);
+      if (t.offsetParent === null) { const d = areaOf(t); if (d.length) { setHome(false); setArea(d[0]); } }
+      if (t.offsetParent === null && sc && HOME_SEC.has(sc.id)) setHome(true);
+    } catch (_) { /* yok */ }
+    if (t.offsetParent !== null) t.scrollIntoView({ block: 'start' });
+  }, 90);
+});
 // sembole göre alan: grafik ya da hisse sayfası açılırken
 function areaForSym(sym) { return /^BIST:|TRY/i.test(sym) ? 'bist' : /^(BINANCE|OKX|COINBASE|BYBIT|CRYPTO):/i.test(sym) ? 'kripto' : 'us'; }
 function chartTabFor(sym) {
