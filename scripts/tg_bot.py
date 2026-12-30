@@ -273,6 +273,35 @@ def chart(r):
     return buf.getvalue(), sup, res
 
 
+def plan(d):
+    """Sitedeki İşlem planı ile aynı kural: giriş bölgesi (20G ort.), zarar kes (10 gün dibi ve 1,2 ATR), hedefler (eski zirve ya da riskin 2-3 katı)"""
+    c = d['c']; n = len(c)
+    if n < 60:
+        return None
+    h = [x if x is not None else c[i] for i, x in enumerate(d.get('h') or c)][-n:]
+    lo_ = [x if x is not None else c[i] for i, x in enumerate(d.get('l') or c)][-n:]
+    if len(h) != n or len(lo_) != n:
+        h, lo_ = c, c
+    e20 = c[0]
+    for x in c[1:]:
+        e20 = x * 2 / 21 + e20 * 19 / 21
+    atr = sum(max(h[i] - lo_[i], abs(h[i] - c[i - 1]), abs(lo_[i] - c[i - 1])) for i in range(n - 14, n)) / 14
+    p, s50, s50p = c[-1], sum(c[-50:]) / 50, sum(c[-55:-5]) / 50
+    if not (p > s50 and e20 > s50 and s50 >= s50p):
+        return {'ok': False, 'brk': max(h[-20:])}
+    if p - e20 <= 1.5 * atr:
+        lo, hi = max(e20, p - 0.6 * atr), p
+    else:
+        lo, hi = e20 - 0.2 * atr, e20 + 0.4 * atr
+    stop = min(min(lo_[-10:]) - 0.2 * atr, lo - 1.2 * atr)
+    if (lo - stop) / lo > 0.15:
+        stop = lo * 0.85
+    mid = (lo + hi) / 2; R = mid - stop
+    res = sorted(x for x in h[-120:] if x > hi + R)
+    t1 = max(res[0], mid + 1.5 * R) if res else mid + 2 * R
+    return {'ok': True, 'lo': lo, 'hi': hi, 'stop': stop, 't1': t1, 't2': max(t1 + R, mid + 3 * R), 'rr': (t1 - mid) / R}
+
+
 def caption(r, sup, res):
     c, cur = r['d']['c'], r['cur']; p = c[-1]
     ret = lambda k: f"%{fmt((p / c[-k - 1] - 1) * 100)}" if len(c) > k else '—'
@@ -284,8 +313,16 @@ def caption(r, sup, res):
          f"Trend: <b>{tr}</b> · 50G ort. {'üstünde ✅' if s50 and p > s50 else 'altında ❌'} · 200G ort. {'üstünde ✅' if s200 and p > s200 else 'altında ❌' if s200 else '—'}",
          f"RSI {fmt(rs, 0) if rs is not None else '—'}" + (' (aşırı alım)' if rs and rs > 70 else ' (aşırı satım)' if rs and rs < 30 else ''),
          f"🟥 Direnç {px(res, cur)} (%{fmt((res / p - 1) * 100)}) · 🟩 Destek {px(sup, cur)} (%{fmt((sup / p - 1) * 100)})",
-         '10 günün zirvesinde' if p >= hi10 else f"10 günlük zirveye %{fmt((hi10 / p - 1) * 100)} uzak", '',
-         f"{r['link']}", '<i>Yatırım tavsiyesi değildir.</i>']
+         '10 günün zirvesinde' if p >= hi10 else f"10 günlük zirveye %{fmt((hi10 / p - 1) * 100)} uzak", '']
+    P = plan(r['d'])
+    if P and P['ok']:
+        L += ['📋 <b>İşlem planı</b>', f"✅ Giriş: {px(P['lo'], cur)} – {px(P['hi'], cur)}",
+              f"🛑 Zarar kes: {px(P['stop'], cur)} altı (%{fmt((P['stop'] / p - 1) * 100)})",
+              f"🎯 Hedef 1: {px(P['t1'], cur)} (%{fmt((P['t1'] / p - 1) * 100)}) · Hedef 2: {px(P['t2'], cur)}",
+              f"Risk/ödül 1:{fmt(P['rr'], 1)}", '']
+    elif P:
+        L += [f"📋 İşlem planı: şimdilik yok (trend zayıf). İzlenecek seviye {px(P['brk'], cur)} üstü kapanış", '']
+    L += [f"{r['link']}", '<i>Yatırım tavsiyesi değildir.</i>']
     return '\n'.join(L)
 
 
