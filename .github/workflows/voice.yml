@@ -32,10 +32,8 @@ jobs:
         run: |
           pip install -q piper-tts==1.2.0
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          curl -fsSL "https://huggingface.co/api/models/rhasspy/piper-voices/tree/main/tr/tr_TR" | python3 -c "import json,sys;print([x['path'] for x in json.load(sys.stdin)])" || true
-          for v in fahrettin fettah dfki; do curl -fsSL "https://huggingface.co/api/models/rhasspy/piper-voices/tree/main/tr/tr_TR/$v" | python3 -c "import json,sys;print([x['path'] for x in json.load(sys.stdin)])" || true; done
           mkdir -p models
-          for v in fahrettin dfki fettah; do
+          for v in dfki; do
             for q in medium low high x_low; do
               f=models/tr_TR-$v-medium.onnx
               [ -s "$f" ] && break
@@ -49,7 +47,7 @@ jobs:
           mkdir -p live
           git fetch -q --depth 1 origin live && git archive FETCH_HEAD bist.json | tar -x -C live
       - name: Özeti seslendir
-        run: python3 -I scripts/voice_summary.py --live live --out ses --models models --voices tr_TR-fahrettin-medium,tr_TR-dfki-medium,tr_TR-fettah-medium
+        run: python3 -I scripts/voice_summary.py --live live --out ses --models models --voices tr_TR-dfki-medium
       - name: ses dalına yaz
         run: |
           cd ses

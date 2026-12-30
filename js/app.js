@@ -8235,7 +8235,7 @@ function anRender() {
   if (!an) return;
   const body = $('#anBody');
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
-  if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Telefonunuzun Türkçe sesiyle okunur, yaklaşık 1 dakika.</small></div>`);
+  if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Yapay ses, saatte bir güncellenir · yaklaşık 1 dakika.</small></div>`);
 }
 function anStart() {
   if (!an) an = { tab: 'ozet', h: 'pot', t: 'trend', n: 15 };
@@ -12716,8 +12716,19 @@ function spText() {
   P.push('Bu özet bilgi amaçlıdır, yatırım tavsiyesi değildir.');
   return P.join(' ').replace(/BIST/g, 'Bist').replace(/%/g, 'yüzde ');
 }
+/* önce sunucuda hazırlanan ses dosyası (Piper, saatte bir; ses dalı), olmazsa cihazın sesi */
+function spLbl(t) { $$('[data-speak]').forEach(b => { b.textContent = t; }); }
 function spSay() {
-  const S = window.speechSynthesis; if (!S) return;
+  const A = window.pvxAu;
+  if (A && !A.paused) { A.pause(); A.currentTime = 0; spLbl('🔊 Günün özetini sesli dinle'); return; }
+  if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); spLbl('🔊 Günün özetini sesli dinle'); return; }
+  const au = window.pvxAu = new Audio('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/ses/ozet_tr_TR-dfki-medium.mp3?v=' + Math.floor(Date.now() / 6e5));
+  au.onended = () => spLbl('🔊 Günün özetini sesli dinle');
+  spLbl('⏳ Yükleniyor…');
+  au.play().then(() => spLbl('⏹ Durdur')).catch(() => { window.pvxAu = null; spSay0(); });
+}
+function spSay0() {
+  const S = window.speechSynthesis; if (!S) { spLbl('🔊 Günün özetini sesli dinle'); return; }
   if (S.speaking) { S.cancel(); $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; }); return; }
   const u = new SpeechSynthesisUtterance(spText()); spTune(u);
   u.onend = u.onerror = () => $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; });
