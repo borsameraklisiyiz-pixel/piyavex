@@ -349,7 +349,14 @@ def sma_last(c, n=200):
 
 
 XL = [('XAUUSD', 'Altın ons (XAU/USD)', 'w', 'GOLD'), ('XAGUSD', 'Gümüş ons (XAG/USD)', 'w', 'SILVER'), ('NASDAQ', 'Nasdaq 100 endeksi (NDX)', 'n', 'NDX'),
-      ('BTC', 'Bitcoin', 'c', 'BTCUSDT'), ('ETH', 'Ethereum', 'c', 'ETHUSDT')]
+      ('BTC', 'Bitcoin', 'c', 'BTCUSDT'), ('ETH', 'Ethereum', 'c', 'ETHUSDT'), ('EURUSD', 'Euro/Dolar paritesi (EUR/USD)', 'f', 'EURUSD')]
+
+# kısa vade risk ölçüsü (%): limit payı, stop, hedef. Parite az oynadığı için dar tutulur.
+XR = {'EURUSD': (0.25, 1.0, 2.0)}
+
+
+def xr(s):
+    return XR.get(s, (1.0, 4.0, 8.0))
 
 
 XN = {k: n for k, n, *_ in XL}
@@ -360,8 +367,8 @@ def green_x():
     st = {}
     for key, name, src, sym in XL:
         try:
-            if src == 'w':  # OANDA günlük geçmişi (wh dalı) + bugünkü canlı fiyat
-                w = get(RAW.replace('/live/', '/wh/') + 'OANDA_' + key + '.json'); c = list(w['c']); h = c
+            if src in ('w', 'f'):  # günlük geçmiş (wh dalı) + bugünkü canlı fiyat
+                w = get(RAW.replace('/live/', '/wh/') + ('OANDA_' if src == 'w' else 'FX_') + key + '.json'); c = list(w['c']); h = c
                 last = w['d0'] + sum(w['dd']); today_d = int(time.time() // 86400)
                 try:
                     lp = get(RAW + 'bist.json')['fx'][sym][0]
@@ -403,8 +410,8 @@ def fmt(v):
     return f"{v:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
 
 
-MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$'), 'x': ('⭐ Altın · Gümüş · Nasdaq · BTC · ETH', '$')}
-XTV = {'XAUUSD': 'OANDA-XAUUSD', 'XAGUSD': 'OANDA-XAGUSD', 'NASDAQ': 'NASDAQ-NDX', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT'}
+MK = {'b': ('🇹🇷 Borsa İstanbul', '₺'), 'u': ('🇺🇸 ABD', '$'), 'c': ('🪙 Kripto', '$'), 'x': ('⭐ Altın · Gümüş · Nasdaq · BTC · ETH · EUR/USD', '$')}
+XTV = {'XAUUSD': 'OANDA-XAUUSD', 'XAGUSD': 'OANDA-XAGUSD', 'NASDAQ': 'NASDAQ-NDX', 'BTC': 'BINANCE-BTCUSDT', 'ETH': 'BINANCE-ETHUSDT', 'EURUSD': 'FX-EURUSD'}
 
 
 def px(v, cur):
@@ -498,7 +505,7 @@ def main():
         def close(why):
             closed.append({'k': key, 'e': t['e'], 'd': t['d'], 'x': p, 'xd': today, 'r': round(ch, 2), 'w': why})
             del track[key]
-        if m == 'x':  # kısa vade: %4 stop, EMA10 altında kapanış ya da 7 gün
+        if m == 'x':  # kısa vade: stop (%4; EUR/USD %1), EMA10 altında kapanış ya da 7 gün
             if not 0.5 < p / t['e'] < 2:  # birim değişti (eski QQQ kaydı → NDX puanı): kaydı sessizce bırak
                 del track[key]; continue
             e10 = xs.get(s, {}).get('e10')
@@ -544,8 +551,8 @@ def main():
         for s in new[:15]:
             d = now[m][s]; L = levels(d)
             if m == 'x':
-                p0 = d['p']
-                d['L'] = {'lim': p0 * 1.01, 'stop': p0 * 0.96, 'risk': 4.0, 'tgt': p0 * 1.08}
+                p0 = d['p']; lm, sp, tg = xr(s)
+                d['L'] = {'lim': p0 * (1 + lm / 100), 'stop': p0 * (1 - sp / 100), 'risk': sp, 'tgt': p0 * (1 + tg / 100)}
                 d['NB'] = '10 günün zirvesi kırıldı'
                 d['TX'] = 'Hedefte yarısını sat; kalanında kapanış 10 günlük ortalamanın altına inince ya da 1 hafta dolunca çık'
                 d['R'] = ['Fiyat 50 günlük ortalamanın üstünde: ana trend yukarı',
@@ -553,7 +560,7 @@ def main():
                           f"RSI {fmt(d['rsi'])}", f"Sat sinyali: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inerse"]
                 pics.append((chart_png(s, d, m), plan_caption(s, d, m)))
                 body += [f"🟢 <b>{d['name']}</b> · {px(p0, '$')} · işlem planı aşağıda 👇", '']
-                track[m + ':' + s] = {'e': p0, 'stop': p0 * 0.96, 'd': today, 'tgt': p0 * 1.08}
+                track[m + ':' + s] = {'e': p0, 'stop': p0 * (1 - sp / 100), 'd': today, 'tgt': p0 * (1 + tg / 100)}
                 continue
                 body += [f"🟢 <b>AL · {d['name']}</b> · {px(d['p'], '$')}\nAlım: en fazla {px(d['p'] * 1.01, '$')} (limit emir)\n🛑 Stop: {px(d['p'] * 0.96, '$')} altında kapanış (%4)\n🔻 Sat: kapanış 10 günlük ortalamanın ({px(d['e10'], '$')}) altına inince ya da 1 hafta dolunca\n{link(m, s)}", '']
                 track[m + ':' + s] = {'e': d['p'], 'stop': d['p'] * 0.96, 'd': today}
