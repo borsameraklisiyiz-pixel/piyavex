@@ -4208,3 +4208,5 @@ html[data-theme="dark"] .kf-hd.kfh-g{color:#6ee7b7}html[data-theme="dark"] .kf-h
 .sp-pg.on{background:#2563eb;color:#fff;border-color:#2563eb}
 body.sp-tap .sheet p,body.sp-tap .sheet li,body.sp-tap .sheet dd,body.sp-tap #detay p{cursor:pointer}
 .sp-hl{background:rgba(37,99,235,.12)!important;border-radius:6px;transition:background .3s}
+.sp-v{padding:6px 8px;border:1px solid var(--line,#d1d5db);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:.82rem;max-width:200px}
+.fs-mk{margin:0 0 10px;flex-wrap:wrap}

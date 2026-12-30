@@ -4,11 +4,16 @@
 İkili dip (W) / ikili tepe (M), üçlü dip / üçlü tepe, TOBO / OBO. Dönüş noktaları: 5 gün sağ-sol en yüksek/en düşük.
 Durum: "kırdı" = kapanış boyun çizgisini son 5 günde geçti; "oluşuyor" = son dip/tepe yapıldı, fiyat boyun çizgisine yaklaşıyor.
 Hedef = boyun ± formasyon yüksekliği; zarar kes = formasyonun ucu ∓ 0,5 ATR (kırıldıysa boyun ∓ 1 ATR). R/Ö bugünkü fiyata göre.
-Girdi live/bh/*.json, live/bist.json. Çıktı live/formasyon.json. Kullanım: python3 -I scripts/formations.py --out live"""
+Girdi live/bh/*.json, live/bist.json; ABD hisseleri, kripto, emtia/endeks/döviz için Yahoo günlük mumları (50 dakikada bir). Çıktı live/formasyon.json. Kullanım: python3 -I scripts/formations.py --out live"""
+import concurrent.futures as cf
 import datetime as dt
 import json
+import os
 import pathlib
 import sys
+import time
+import urllib.parse
+import urllib.request
 
 W = 5          # dönüş noktası penceresi
 LOOK = 140     # son kaç günde aranır
@@ -82,6 +87,8 @@ def find(O, H, L, C, V):
             # kırıldıktan sonra formasyonun ucunu geçtiyse geçersiz
             if (d > 0 and min(L[k:]) < extreme) or (d < 0 and max(H[k:]) > extreme):
                 return
+            if (d > 0 and C[last] < neck) or (d < 0 and C[last] > neck):
+                return  # kırdı ama geri döndü
             st = 'k'
         else:
             if last - i_last > 15 or last - i_last < 2:
@@ -166,6 +173,75 @@ def find(O, H, L, C, V):
     return list(best.values()), C[last], (C[last] / C[last - 1] - 1) * 100 if C[last - 1] else 0
 
 
+YH = 'https://query1.finance.yahoo.com/v8/finance/chart/'
+CR = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'DOGE', 'ADA', 'AVAX', 'LINK', 'DOT', 'LTC', 'TRX', 'BCH', 'XLM', 'ATOM', 'NEAR', 'UNI', 'ETC', 'FIL', 'AAVE']
+EMY = [('GC=F', 'OANDA:XAUUSD', 'Altın'), ('SI=F', 'OANDA:XAGUSD', 'Gümüş'), ('PL=F', 'OANDA:XPTUSD', 'Platin'), ('HG=F', 'OANDA:XCUUSD', 'Bakır'),
+       ('CL=F', 'OANDA:WTICOUSD', 'WTI petrol'), ('BZ=F', 'OANDA:BCOUSD', 'Brent petrol'), ('NG=F', 'OANDA:NATGASUSD', 'Doğalgaz'),
+       ('^GSPC', 'FOREXCOM:SPXUSD', 'S&P 500'), ('^NDX', 'FOREXCOM:NSXUSD', 'Nasdaq 100'), ('^DJI', 'FOREXCOM:DJI', 'Dow Jones'),
+       ('^GDAXI', 'OANDA:DE30EUR', 'DAX'), ('^FTSE', 'OANDA:UK100GBP', 'FTSE 100'), ('^N225', 'OANDA:JP225USD', 'Nikkei 225'),
+       ('DX-Y.NYB', 'CAPITALCOM:DXY', 'Dolar endeksi'), ('EURUSD=X', 'FX:EURUSD', 'EUR/USD'), ('USDTRY=X', 'FX_IDC:USDTRY', 'USD/TRY'),
+       ('GBPUSD=X', 'FX:GBPUSD', 'GBP/USD'), ('USDJPY=X', 'FX:USDJPY', 'USD/JPY')]
+
+
+def yget(ys):
+    url = YH + urllib.parse.quote(ys) + '?range=1y&interval=1d'
+    for k in range(3):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}), timeout=20) as r:
+                res = (json.loads(r.read()).get('chart') or {}).get('result') or []
+            if not res:
+                return None
+            q = ((res[0].get('indicators') or {}).get('quote') or [{}])[0]
+            O, H, L, C, V = [], [], [], [], []
+            for i in range(len(res[0].get('timestamp') or [])):
+                try:
+                    o, h, lo, c = (q[f][i] for f in ('open', 'high', 'low', 'close'))
+                except (IndexError, KeyError, TypeError):
+                    continue
+                if None in (o, h, lo, c) or c <= 0:
+                    continue
+                O.append(o); H.append(max(h, o, c)); L.append(min(lo, o, c)); C.append(c); V.append((q.get('volume') or [0] * (i + 1))[i] or None)
+            return (O, H, L, C, V) if len(C) >= 80 else None
+        except Exception:  # noqa: BLE001
+            time.sleep(2 * (k + 1))
+    return None
+
+
+def yahoo_scan(us_list):
+    items = []
+    try:
+        items += [('us', r[0], r[1], r[0].replace('.', '-'), 'NASDAQ:' + r[0] if r[2] == 'NASDAQ' else r[2] + ':' + r[0])
+                  for r in json.loads(us_list.read_text()) if r[3] == 'H'][:300]
+    except (OSError, ValueError, IndexError):
+        pass
+    items += [('cr', c, c, c + '-USD', 'BINANCE:' + c + 'USDT') for c in CR]
+    items += [('em', nm, nm, ys, tv) for ys, tv, nm in EMY]
+
+    def one(it):
+        mk, s, nm, ys, tv = it
+        d = yget(ys)
+        if not d:
+            return mk, []
+        try:
+            found, p, ch = find(*d)
+        except (ValueError, ZeroDivisionError, IndexError):
+            return mk, []
+        if mk == 'us' and (p < 3):
+            return mk, []
+        rd = lambda x: round(x, 6 if x < 1 else 4 if x < 20 else 2)  # noqa: E731
+        return mk, [[s, nm, r['f'], r['d'], r['s'], r['ago'], rd(p), rd(r['neck']), rd(r['stop']), rd(r['tgt']), round(r['rr'], 1),
+                     round(r['vr'], 1) if r['vr'] else None, round(ch, 2), tv] for r in found]
+    M = {'us': [], 'cr': [], 'em': []}
+    ok = 0
+    with cf.ThreadPoolExecutor(8) as ex:
+        for mk, rs in ex.map(one, items):
+            M[mk] += rs
+            ok += 1
+    for k in M:
+        M[k].sort(key=lambda x: (x[4] != 'k', x[5] if x[5] is not None else 9, -(x[11] or 0)))
+    return M if any(M.values()) else None
+
+
 def main(out):
     try:
         b = json.loads((out / 'bist.json').read_text())
@@ -200,7 +276,31 @@ def main(out):
                          round(r['rr'], 1), round(rv or r['vr'], 1) if (rv or r['vr']) else None, round(ch, 2)])
     rows.sort(key=lambda x: (x[4] != 'k', x[5] if x[5] is not None else 9, -(x[11] or 0)))
     now = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)
-    (out / 'formasyon.json').write_text(json.dumps({'t': now.strftime('%Y-%m-%dT%H:%M'), 'm': {'bist': rows}}, ensure_ascii=False, separators=(',', ':')))
+    M = {'bist': rows}
+    prev = {}
+    try:
+        prev = json.loads((out / 'formasyon.json').read_text())
+    except (OSError, ValueError):
+        pass
+    ty = prev.get('ty')
+    fresh = False
+    try:
+        fresh = (dt.datetime.now(dt.timezone.utc) - dt.datetime.strptime(ty, '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc)).total_seconds() < 50 * 60
+    except (TypeError, ValueError):
+        pass
+    if fresh and not os.environ.get('FS_FORCE'):
+        for k in ('us', 'cr', 'em'):
+            M[k] = (prev.get('m') or {}).get(k) or []
+    else:
+        y = yahoo_scan(pathlib.Path('data/us.json'))
+        if y:
+            M.update(y)
+            ty = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
+        else:
+            for k in ('us', 'cr', 'em'):
+                M[k] = (prev.get('m') or {}).get(k) or []
+    (out / 'formasyon.json').write_text(json.dumps({'t': now.strftime('%Y-%m-%dT%H:%M'), 'ty': ty, 'm': M}, ensure_ascii=False, separators=(',', ':')))
+    print('formasyon diğer:', {k: len(M.get(k) or []) for k in ('us', 'cr', 'em')}, 'önceki' if (fresh and not os.environ.get('FS_FORCE')) else 'yeni')
     print('formasyon:', len(rows), 'bulgu,', sum(r[3] > 0 for r in rows), 'LONG,', sum(r[3] < 0 for r in rows), 'SHORT')
 
 

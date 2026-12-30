@@ -8235,7 +8235,7 @@ function anRender() {
   if (!an) return;
   const body = $('#anBody');
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
-  if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button><small class="mute">Telefonunuzun Türkçe sesiyle okunur, yaklaşık 1 dakika.</small></div>`);
+  if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Telefonunuzun Türkçe sesiyle okunur, yaklaşık 1 dakika.</small></div>`);
 }
 function anStart() {
   if (!an) an = { tab: 'ozet', h: 'pot', t: 'trend', n: 15 };
@@ -12695,21 +12695,35 @@ function spText() {
 function spSay() {
   const S = window.speechSynthesis; if (!S) return;
   if (S.speaking) { S.cancel(); $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; }); return; }
-  const u = new SpeechSynthesisUtterance(spText()); u.lang = 'tr-TR'; u.rate = 1;
-  const v = S.getVoices().find(x => /^tr/i.test(x.lang)); if (v) u.voice = v;
+  const u = new SpeechSynthesisUtterance(spText()); spTune(u);
   u.onend = u.onerror = () => $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; });
   $$('[data-speak]').forEach(b => { b.textContent = '⏹ Durdur'; });
   S.speak(u);
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-speak]')) spSay(); });
+/* ses seçimi: cihazdaki Türkçe sesler; önce erkek sesi, sonra kaliteli (enhanced/premium/Google/neural) olan */
+function spVoices() { try { return speechSynthesis.getVoices().filter(x => /^tr/i.test(x.lang)); } catch (_) { return []; } }
+function spVoice() {
+  const V = spVoices(); if (!V.length) return null;
+  const pref = localStorage.getItem('pvx.voice'); const p = pref && V.find(x => x.name === pref); if (p) return p;
+  const sc = x => (/cem|tolga|ahmet|emre|male|erkek/i.test(x.name) ? 10 : 0) + (/enhanced|premium|geliştirilmiş|neural|natural|online|google/i.test(x.name) ? 5 : 0) + (x.localService ? 0 : 1);
+  return [...V].sort((a, b) => sc(b) - sc(a))[0];
+}
+function spTune(u) { u.lang = 'tr-TR'; const v = spVoice(); if (v) u.voice = v; u.rate = 1.04; u.pitch = /cem|tolga|ahmet|emre|male|erkek/i.test(v ? v.name : '') ? 0.95 : 1; }
+function spPick() {
+  const V = spVoices(); if (V.length < 2) return '';
+  const cur = (spVoice() || {}).name;
+  return `<select class="sp-v" aria-label="Ses seçimi">${V.map(x => `<option value="${esc(x.name)}"${x.name === cur ? ' selected' : ''}>${esc(x.name.replace(/\s*\(.*\)$/, ''))}</option>`).join('')}</select>`;
+}
+document.addEventListener('change', e => { if (e.target.matches('.sp-v')) { localStorage.setItem('pvx.voice', e.target.value); spOne('Merhaba, Sinanla Finans sesli özetine hoş geldiniz.'); } });
+try { speechSynthesis.onvoiceschanged = () => { $$('.sp-bar').forEach(b => { if (!b.querySelector('.sp-v')) b.querySelector('.sp-go')?.insertAdjacentHTML('afterend', spPick()); }); }; } catch (_) { /* yok */ }
 function spNorm(t) {
   return String(t || '').replace(/\s+/g, ' ').replace(/\+%\s?(\d)/g, 'artı yüzde $1').replace(/[−-]%\s?(\d)/g, 'eksi yüzde $1').replace(/%\s?(\d)/g, 'yüzde $1')
     .replace(/(\d)\s?%/g, '$1 yüzde').replace(/₺/g, ' lira').replace(/\$/g, ' dolar').replace(/−(\d)/g, 'eksi $1').replace(/[▲▼◷✓🔊⏹✦→←·•|]/g, ', ').replace(/\bF\/K\b/g, 'fiyat kazanç').replace(/\bPD\/DD\b/g, 'piyasa değeri defter değeri').replace(/\bR\/Ö\b/g, 'risk ödül').trim();
 }
 function spOne(t, btn) {
   const S = window.speechSynthesis; if (!S) return; S.cancel();
-  const u = new SpeechSynthesisUtterance(spNorm(t).slice(0, 3000)); u.lang = 'tr-TR';
-  const v = S.getVoices().find(x => /^tr/i.test(x.lang)); if (v) u.voice = v;
+  const u = new SpeechSynthesisUtterance(spNorm(t).slice(0, 3000)); spTune(u);
   u.onend = u.onerror = () => { $$('[data-spg]').forEach(b => b.classList.remove('on')); };
   if (btn) btn.classList.add('on');
   S.speak(u);
@@ -12787,28 +12801,30 @@ function psFill(en, sl, tp) {
 (() => { const sec = document.getElementById('pozisyon'); if (sec) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) psRender(); }, { rootMargin: '300px' }).observe(sec); })();
 
 /* ---- formasyon tarayıcı (live/formasyon.json; scripts/formations.py) ---- */
-const fsc = { d: null, ld: false, dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };
+const fsc = { d: null, ld: false, mk: 'bist', dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };
 const FS_IC = { 'İkili dip (W)': '2,4 8,18 14,8 20,18 26,2', 'İkili tepe (M)': '2,16 8,2 14,12 20,2 26,18', 'Üçlü dip': '1,4 5,18 9,8 13,18 17,8 21,18 27,2', 'Üçlü tepe': '1,16 5,2 9,12 13,2 17,12 21,2 27,18',
   'TOBO': '1,4 6,13 10,7 14,19 18,7 22,13 27,2', 'OBO': '1,16 6,7 10,13 14,1 18,13 22,7 27,18' };
 async function fsRender() {
   const box = $('#fsBox'); if (!box) return;
   if (!fsc.d) { if (fsc.ld) return; fsc.ld = true; fsc.d = await liveGet('formasyon.json', 6e5) || { m: {} }; }
-  const A = (fsc.d.m || {}).bist || [];
-  if (!A.length) { box.innerHTML = '<p class="note">Tarama hazırlanıyor, birazdan burada olacak.</p>'; return; }
+  const MM = fsc.d.m || {}, A = MM[fsc.mk] || [], CUR = { bist: ' ₺', us: ' $', cr: ' $', em: '' }[fsc.mk];
+  const MKS = [['bist', 'BIST'], ['us', 'ABD'], ['cr', 'Kripto'], ['em', 'Emtia · Endeks · Döviz']];
+  const mkBar = `<div class="seg2 fs-mk">${MKS.map(([k, l]) => `<button type="button" data-fsk="${k}" class="${fsc.mk === k ? 'on' : ''}">${l} <b>${(MM[k] || []).length}</b></button>`).join('')}</div>`;
+  if (!A.length) { box.innerHTML = mkBar + '<p class="note">' + (MM[fsc.mk] ? 'Bu piyasada şu an formasyon yok.' : 'Tarama hazırlanıyor, birazdan burada olacak.') + '</p>'; return; }
   const base = A.filter(r => (!fsc.dir || r[3] === fsc.dir) && (!fsc.st || r[4] === fsc.st) && (!fsc.vol || (r[11] || 0) >= 1.5) && (!fsc.rr || r[10] >= 2));
   const L = base.filter(r => !fsc.f || r[2] === fsc.f);
   const cnt = {}; base.forEach(r => { cnt[r[2]] = (cnt[r[2]] || 0) + 1; });
   const chip = (attr, v, on, t) => `<button type="button" ${attr}="${esc(String(v))}" class="${on ? 'on' : ''}">${t}</button>`;
   const nL = A.filter(r => r[3] > 0).length, nS = A.length - nL;
   const upd = fsc.d.t ? fsc.d.t.slice(8, 10) + '.' + fsc.d.t.slice(5, 7) + ' ' + fsc.d.t.slice(11, 16) : '';
-  box.innerHTML = `<div class="fs-bar"><div class="chips sm">${chip('data-fsd', 0, !fsc.dir, `Hepsi <b>${A.length}</b>`)}${chip('data-fsd', 1, fsc.dir === 1, `▲ LONG <b>${nL}</b>`)}${chip('data-fsd', -1, fsc.dir === -1, `▼ SHORT <b>${nS}</b>`)}</div>
+  box.innerHTML = mkBar + `<div class="fs-bar"><div class="chips sm">${chip('data-fsd', 0, !fsc.dir, `Hepsi <b>${A.length}</b>`)}${chip('data-fsd', 1, fsc.dir === 1, `▲ LONG <b>${nL}</b>`)}${chip('data-fsd', -1, fsc.dir === -1, `▼ SHORT <b>${nS}</b>`)}</div>
       <div class="chips sm">${chip('data-fss', '', !fsc.st, 'Tümü')}${chip('data-fss', 'k', fsc.st === 'k', 'Yeni kırdı')}${chip('data-fss', 'o', fsc.st === 'o', 'Oluşuyor')}${chip('data-fsv', 1, fsc.vol, 'Hacim ≥ 1,5×')}${chip('data-fsr', 1, fsc.rr, 'R/Ö ≥ 2')}</div></div>
     <div class="chips sm fs-f">${chip('data-fsf', '', !fsc.f, 'Tüm formasyonlar')}${Object.keys(FS_IC).filter(k => cnt[k]).map(k => chip('data-fsf', k, fsc.f === k, `${esc(k)} <b>${cnt[k]}</b>`)).join('')}</div>
     <ul class="fs-l">${L.slice(0, fsc.lim).map(r => { const up = r[3] > 0, c = up ? 'g' : 'r';
-      return `<li data-fsy="${esc(r[0])}" tabindex="0"><svg class="fs-ic fs-${c}" viewBox="0 0 28 20" aria-hidden="true"><polyline points="${FS_IC[r[2]] || ''}"/>${r[4] === 'k' ? `<line x1="0" x2="28" y1="${up ? 7 : 13}" y2="${up ? 7 : 13}"/>` : ''}</svg>
+      return `<li data-fsy="${esc(r[0])}" data-fst="${esc(r[13] || '')}" tabindex="0"><svg class="fs-ic fs-${c}" viewBox="0 0 28 20" aria-hidden="true"><polyline points="${FS_IC[r[2]] || ''}"/>${r[4] === 'k' ? `<line x1="0" x2="28" y1="${up ? 7 : 13}" y2="${up ? 7 : 13}"/>` : ''}</svg>
         <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}</small>
-          <small class="fs-lv">Boyun <b>${kzF(r[7], 2)}</b> · Zarar kes <b class="down-t">${kzF(r[8], 2)}</b> · Hedef <b class="up-t">${kzF(r[9], 2)}</b></small></span>
-        <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${kzF(r[6], 2)} ₺</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
+          <small class="fs-lv">Boyun <b>${fmtPx(r[7])}</b> · Zarar kes <b class="down-t">${fmtPx(r[8])}</b> · Hedef <b class="up-t">${fmtPx(r[9])}</b></small></span>
+        <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${fmtPx(r[6])}${CUR}</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
     ${L.length > fsc.lim ? '<button type="button" class="btn ghost-d small" data-fsm="1">Daha fazla göster</button>' : ''}
     <details class="gc-how"><summary>Nasıl bulunuyor?</summary><ul>
       <li><b>Dönüş noktaları</b> Sağında ve solunda 5 gün boyunca en düşük (dip) ya da en yüksek (tepe) olan günler.</li>
@@ -12816,18 +12832,19 @@ async function fsRender() {
       <li><b>TOBO / OBO</b> İki omuz birbirine yakın, ortadaki baş omuzlardan belirgin derin (yüksek).</li>
       <li><b>Yeni kırdı</b> Kapanış son 5 günde boyun çizgisini geçti. <b>Oluşuyor</b> Son dip/tepe yapıldı, fiyat boyun çizgisine yaklaşıyor; henüz kırmadı.</li>
       <li><b>Seviyeler</b> Hedef = boyun ± formasyon yüksekliği; zarar kes = formasyonun ucu ∓ 0,5 ATR (yeni kırdıysa boyun çizgisi ∓ 1 ATR); R/Ö bugünkü fiyata göre.</li></ul></details>
-    <p class="note">Günlük mumlar · güncelleme ${esc(upd)} · Formasyonlar kurallara göre otomatik bulunur, yanılabilir; kırılımlar geri dönebilir. <b>Yatırım tavsiyesi değildir.</b></p>`;
+    <p class="note">Günlük mumlar${fsc.mk === 'bist' ? '' : ' (Yahoo, yaklaşık 1 saatte bir)'} · güncelleme ${esc(upd)} · Formasyonlar kurallara göre otomatik bulunur, yanılabilir; kırılımlar geri dönebilir. <b>Yatırım tavsiyesi değildir.</b></p>`;
 }
 document.addEventListener('click', e => {
   const T = e.target; if (!T.closest('#formasyon-tarayici')) return;
   let b;
+  if ((b = T.closest('[data-fsk]'))) { fsc.mk = b.dataset.fsk; fsc.f = ''; fsc.lim = 30; fsRender(); return; }
   if ((b = T.closest('[data-fsd]'))) { fsc.dir = +b.dataset.fsd; fsc.lim = 30; fsRender(); return; }
   if ((b = T.closest('[data-fss]'))) { fsc.st = b.dataset.fss; fsc.lim = 30; fsRender(); return; }
   if ((b = T.closest('[data-fsf]'))) { fsc.f = b.dataset.fsf; fsc.lim = 30; fsRender(); return; }
   if (T.closest('[data-fsv]')) { fsc.vol = !fsc.vol; fsRender(); return; }
   if (T.closest('[data-fsr]')) { fsc.rr = !fsc.rr; fsRender(); return; }
   if (T.closest('[data-fsm]')) { fsc.lim += 40; fsRender(); return; }
-  const r = T.closest('[data-fsy]'); if (r) { try { openBist(r.dataset.fsy); } catch (_) { /* yok */ } }
+  const r = T.closest('[data-fsy]'); if (r) { try { if (fsc.mk === 'bist') openBist(r.dataset.fsy); else if (fsc.mk === 'us') openSym(r.dataset.fsy); else gwOpen(r.dataset.fst); } catch (_) { /* yok */ } }
 });
 (() => { const sec = document.getElementById('formasyon-tarayici'); if (sec) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) fsRender(); }, { rootMargin: '300px' }).observe(sec); })();
 
