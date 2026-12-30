@@ -34,13 +34,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Telegram grafik botu (yazılan sembollere cevap)
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
-        run: python scripts/tg_bot.py
       - name: Önceki veriyi al (live dalı)
         run: |
           mkdir -p live

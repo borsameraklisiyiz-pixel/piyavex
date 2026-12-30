@@ -19,8 +19,8 @@ _cache = {}
 
 
 def get(u, raw=False):
-    if u in _cache:
-        return _cache[u]
+    if u in _cache and time.time() - _cache[u][0] < 120:  # uzun çalışmada veri 2 dakikada bir tazelenir
+        return _cache[u][1]
     if 'raw.githubusercontent' in u:
         u2 = u + ('&' if '?' in u else '?') + 'v=' + str(int(time.time()))
     else:
@@ -28,7 +28,7 @@ def get(u, raw=False):
     with urllib.request.urlopen(urllib.request.Request(u2, headers={'User-Agent': 'pvx-bot'}), timeout=30) as r:
         b = r.read()
     v = b if raw else json.loads(b)
-    _cache[u] = v
+    _cache[u] = (time.time(), v)
     return v
 
 
@@ -43,7 +43,7 @@ def tg(method, data=None, files=None):
         req = urllib.request.Request(url, data=b''.join(parts), headers={'Content-Type': 'multipart/form-data; boundary=' + bd})
     else:
         req = urllib.request.Request(url, data=urllib.parse.urlencode(data or {}).encode())
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=90) as r:
         return json.loads(r.read())
 
 
@@ -291,38 +291,55 @@ HELP = ('Bir sembol yazın, grafiğini göndereyim. Örnekler:\n'
         'Birden fazla için virgülle ayırın (en fazla 5). Cevap 5–15 dakika içinde gelir.')
 
 
-def main():
+def answer(m):
+    txt = m['text'].strip()
+    if txt.startswith('/') or tr_low(txt) in ('yardım', 'help', 'merhaba', 'selam'):
+        tg('sendMessage', {'chat_id': CHAT, 'text': HELP}); return
+    for q in [x for x in re.split(r'[,;\n]+', txt) if x.strip()][:5]:
+        try:
+            r = resolve(q)
+        except Exception as e:  # noqa: BLE001
+            print('çözülemedi:', type(e).__name__); r = None
+        if not r or len(r['d']['c']) < 30:
+            tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” bulunamadı.\n\n' + HELP}); continue
+        try:
+            png, sup, res_ = chart(r)
+            tg('sendPhoto', {'chat_id': CHAT, 'caption': caption(r, sup, res_)[:1020], 'parse_mode': 'HTML'}, {'photo': ('grafik.png', png)})
+        except Exception as e:  # noqa: BLE001
+            print('grafik hatası:', type(e).__name__, e)
+            tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” grafiği çizilemedi, biraz sonra tekrar deneyin.'})
+
+
+def main(run_for=0):
+    """run_for > 0: o kadar saniye açık kalır ve Telegram'ı uzun beklemeyle dinler (mesaj birkaç saniyede cevaplanır)."""
     if not TOK or not CHAT:
         print('token yok'); return
-    try:
-        up = tg('getUpdates', {'timeout': 0, 'allowed_updates': '["message"]'})
-    except Exception as e:  # noqa: BLE001
-        print('getUpdates hatası:', type(e).__name__); return
-    res = up.get('result') or []
-    if not res:
-        print('yeni mesaj yok'); return
-    last = max(u['update_id'] for u in res)
-    msgs = [u['message'] for u in res if u.get('message') and str(u['message'].get('chat', {}).get('id')) == CHAT and u['message'].get('text')]
-    tg('getUpdates', {'offset': last + 1, 'timeout': 0})  # okundu say
-    print('mesaj:', len(msgs), 'toplam güncelleme:', len(res))
-    for m in msgs[-5:]:
-        txt = m['text'].strip()
-        if txt.startswith('/') or tr_low(txt) in ('yardım', 'help', 'merhaba', 'selam'):
-            tg('sendMessage', {'chat_id': CHAT, 'text': HELP}); continue
-        for q in [x for x in re.split(r'[,;\n]+', txt) if x.strip()][:5]:
-            try:
-                r = resolve(q)
-            except Exception as e:  # noqa: BLE001
-                print('çözülemedi:', type(e).__name__); r = None
-            if not r or len(r['d']['c']) < 30:
-                tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” bulunamadı.\n\n' + HELP}); continue
-            try:
-                png, sup, res_ = chart(r)
-                tg('sendPhoto', {'chat_id': CHAT, 'caption': caption(r, sup, res_)[:1020], 'parse_mode': 'HTML'}, {'photo': ('grafik.png', png)})
-            except Exception as e:  # noqa: BLE001
-                print('grafik hatası:', type(e).__name__, e)
-                tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” grafiği çizilemedi, biraz sonra tekrar deneyin.'})
-
+    end, off, n = time.time() + run_for, None, 0
+    while True:
+        wait = int(max(0, min(50, end - time.time()))) if run_for else 0
+        try:
+            d = {'timeout': wait, 'allowed_updates': '["message"]'}
+            if off:
+                d['offset'] = off
+            res = tg('getUpdates', d).get('result') or []
+        except Exception as e:  # noqa: BLE001
+            print('getUpdates hatası:', type(e).__name__); res = []
+            if run_for:
+                time.sleep(5)
+        if res:
+            off = max(u['update_id'] for u in res) + 1
+            msgs = [u['message'] for u in res if u.get('message') and str(u['message'].get('chat', {}).get('id')) == CHAT and u['message'].get('text')]
+            tg('getUpdates', {'offset': off, 'timeout': 0})  # okundu say
+            n += len(msgs)
+            print('mesaj:', len(msgs), 'toplam güncelleme:', len(res), flush=True)
+            for m in msgs[-5:]:
+                try:
+                    answer(m)
+                except Exception as e:  # noqa: BLE001
+                    print('cevap hatası:', type(e).__name__)
+        if not run_for or time.time() >= end - 2:
+            break
+    print('bitti, cevaplanan mesaj:', n)
 
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--test':  # yerel deneme: grafik dosyaya yazılır, Telegram'a gitmez
@@ -333,5 +350,7 @@ if __name__ == '__main__':
             png, sup, res_ = chart(r)
             open(f'bot_{re.sub(r"[^a-z0-9]", "_", tr_low(q))}.png', 'wb').write(png)
             print(caption(r, sup, res_)); print('---')
+    elif len(sys.argv) > 2 and sys.argv[1] == '--loop':
+        main(int(sys.argv[2]))
     else:
         main()
