@@ -3934,6 +3934,22 @@ html[data-theme="dark"] .tape-bist button,html[data-theme="dark"] .tape .ti,html
 .bsk-so button[data-d=up].on{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 3px 0 #15803d}
 .bsk-so button[data-d=dn].on{background:#dc2626;border-color:#dc2626;color:#fff;box-shadow:0 3px 0 #b91c1c}
 .bsk-so button:active{transform:translateY(2px)}
+/* oran kutuları ve fon bilgileri: yumuşak 3D kartlar */
+.rt-g{gap:10px}
+.rt-g div{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-radius:16px;padding:12px 14px 12px 16px;
+  background:linear-gradient(160deg,var(--card) 55%,color-mix(in srgb,var(--card) 86%,var(--ac,#3b82f6) 14%));
+  box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 -2px 0 rgba(15,23,42,.05) inset,0 8px 16px -12px rgba(15,23,42,.4);transition:transform .25s cubic-bezier(.2,.8,.3,1.4),box-shadow .25s}
+.rt-g div::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,color-mix(in srgb,var(--ac,#3b82f6) 60%,#fff),var(--ac,#3b82f6))}
+.rt-g div:hover,.rt-g div:active{transform:translateY(-3px);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 16px 22px -14px color-mix(in srgb,var(--ac,#3b82f6) 60%,rgba(15,23,42,.5))}
+.rt-g div:nth-child(6n+1){--ac:#3b82f6}.rt-g div:nth-child(6n+2){--ac:#8b5cf6}.rt-g div:nth-child(6n+3){--ac:#14b8a6}
+.rt-g div:nth-child(6n+4){--ac:#f59e0b}.rt-g div:nth-child(6n+5){--ac:#ec4899}.rt-g div:nth-child(6n){--ac:#22c55e}
+.rt-g b{font-size:18px;letter-spacing:-.01em}
+.fs-facts{gap:8px}
+.fs-facts div{border:1px solid color-mix(in srgb,var(--line) 85%,transparent)!important;border-radius:12px;padding:10px 12px;
+  background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 93%,#94a3b8 7%));box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 5px 10px -8px rgba(15,23,42,.35);transition:transform .2s,box-shadow .2s}
+.fs-facts div:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 12px 16px -12px rgba(15,23,42,.45)}
+.fs-facts dd{font-weight:700}
+html[data-theme="dark"] .rt-g div,html[data-theme="dark"] .fs-facts div{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 8px 16px -10px rgba(0,0,0,.7)}
 
 </style>
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
