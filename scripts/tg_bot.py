@@ -203,7 +203,12 @@ def rsi14(c):
 
 
 def chart(r):
-    import matplotlib
+    try:
+        import matplotlib
+    except ImportError:  # piyasa verisi işinde kurulu değil: gerektiğinde kur
+        import subprocess
+        subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'matplotlib'], check=True)
+        import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
