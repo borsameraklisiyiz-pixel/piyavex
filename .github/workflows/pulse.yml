@@ -1,0 +1,34 @@
+name: Zamanlayıcı (piyasa verisi ve gün içi bildirim)
+# GitHub'ın kendi zamanlayıcısı sık işleri saatlerce geciktirebiliyor. Bu iş ~5 saat 45 dakika açık kalır,
+# piyasa verisini 10 dakikada bir, gün içi Telegram takibini 20 dakikada bir elle başlatır.
+on:
+  schedule:
+    - cron: '43 * * * *'   # saatte bir yeni oturum sıraya girer; bittiği an devralır
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency: { group: pulse, cancel-in-progress: false }
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Düzenli başlat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          end=$(( $(date +%s) + 20400 )); lm=0; lg=0
+          while [ $(date +%s) -lt $end ]; do
+            now=$(date +%s); d=$(date -u +%u); h=$((10#$(date -u +%H)))
+            if [ "$d" -le 5 ] && [ "$h" -ge 6 ] && [ "$h" -le 21 ] && [ $((now - lm)) -ge 600 ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/market.yml/dispatches" -f ref=main -f 'inputs[mode]=tick' && echo "$(date -u +%H:%M) piyasa verisi" || echo "piyasa başlatılamadı"
+              lm=$now
+            fi
+            if [ "$d" -le 5 ] && [ "$h" -ge 6 ] && [ "$h" -le 20 ] && [ $((now - lg)) -ge 1200 ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/green.yml/dispatches" -f ref=main -f 'inputs[mk]=i' && echo "$(date -u +%H:%M) gün içi takip" || echo "takip başlatılamadı"
+              lg=$now
+            fi
+            sleep 30
+          done

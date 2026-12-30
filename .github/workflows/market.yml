@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'live, perf, both, bisthist, ushist, whist ya da news'
+        description: 'live, tick (zamanlayıcı yerine), perf, both, bisthist, ushist, whist ya da news'
         required: false
         default: 'both'
       limit:
@@ -49,7 +49,7 @@ jobs:
           args=""
           if [ "$MODE" = "news" ] || { [ -z "$MODE" ] && [ "$SCHED" = "21 * * * *" ]; }; then echo "yalnızca haberler"; exit 0; fi
           if [ -n "$MODE" ]; then
-            case "$MODE" in live) args="--live";; ushist) args="--live --us-hist";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
+            case "$MODE" in live|tick) args="--live";; ushist) args="--live --us-hist";; perf) args="--perf";; bisthist) args="--live --bist-hist";; *) args="--live --perf";; esac
           elif [ "$SCHED" = "37 22 * * 1-5" ]; then args="--live --perf --us-hist"
           elif [ "$SCHED" = "7 16 * * 1-5" ]; then args="--live --bist-hist"
           else args="--live"; fi
@@ -146,7 +146,7 @@ jobs:
           h=$((10#$(date -u +%H%M))); d=$(date -u +%u); age=25
           if [ "$d" -ge 6 ] || [ "$h" -lt 640 ] || [ "$h" -gt 1600 ]; then age=720; fi
           last=$(curl -fsS "https://raw.githubusercontent.com/${REPO}/gi/_ok.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['t'])" 2>/dev/null || echo 0)
-          if [ -z "$MODE" ] && [ $(( $(date +%s) - last )) -lt $(( age * 60 )) ]; then echo "gün içi veri yeni ($(( ($(date +%s) - last) / 60 )) dk), atlandı"; exit 0; fi
+          if { [ -z "$MODE" ] || [ "$MODE" = tick ]; } && [ $(( $(date +%s) - last )) -lt $(( age * 60 )) ]; then echo "gün içi veri yeni ($(( ($(date +%s) - last) / 60 )) dk), atlandı"; exit 0; fi
           mkdir -p gi
           python3 -I scripts/market_data.py --out live --intraday gi --intraday-age 0 || { echo "gün içi veri alınamadı"; exit 0; }
           cd gi
