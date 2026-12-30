@@ -74,6 +74,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python3 -I scripts/news_feed.py --out live
+      - name: Önemli haber bildirimi (Telegram)
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: python3 -I scripts/news_alert.py --out live
       - name: Radar (mum taraması)
         continue-on-error: true
         timeout-minutes: 8
