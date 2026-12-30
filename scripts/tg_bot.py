@@ -500,6 +500,21 @@ def main(run_for=0):
                 ch = m.get('chat') or {}
                 if ch.get('type') == 'channel' and str((m.get('from') or {}).get('id')) == CHAT and (m.get('new_chat_member') or {}).get('status') == 'administrator':
                     print('HABER_KANALI', ch.get('id'))
+                    try:  # kanal kimliğini tgcfg dalına yaz; haber bildirimi oradan okur
+                        import base64
+                        api = f"https://api.github.com/repos/{os.environ['GH_REPO']}/contents/news_chat.txt"
+                        hd = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
+                        sha = None
+                        try:
+                            sha = json.loads(urllib.request.urlopen(urllib.request.Request(api + '?ref=tgcfg', headers=hd), timeout=20).read())['sha']
+                        except Exception:  # noqa: BLE001
+                            pass
+                        body = {'message': 'haber kanalı', 'branch': 'tgcfg', 'content': base64.b64encode(str(ch.get('id')).encode()).decode()}
+                        if sha:
+                            body['sha'] = sha
+                        urllib.request.urlopen(urllib.request.Request(api, data=json.dumps(body).encode(), headers=hd, method='PUT'), timeout=20).read()
+                    except Exception as e:  # noqa: BLE001
+                        print('kanal kaydedilemedi:', type(e).__name__)
                     try:
                         tg('sendMessage', {'chat_id': CHAT, 'text': f"✅ Bot “{ch.get('title', 'kanal')}” kanalına eklendi. Önemli haberler kısa süre içinde oraya gönderilmeye başlayacak."})
                     except Exception:  # noqa: BLE001

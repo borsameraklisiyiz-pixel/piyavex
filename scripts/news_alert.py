@@ -43,8 +43,16 @@ def sim(a, b):
     return len(A & B) / max(1, min(len(A), len(B)))
 
 
+def news_chat():
+    """Bot kanala eklenince kanal kimliğini tgcfg dalına yazar."""
+    try:
+        return urllib.request.urlopen('https://raw.githubusercontent.com/' + os.environ.get('GITHUB_REPOSITORY', 'borsameraklisiyiz-pixel/piyavex') + '/tgcfg/news_chat.txt?t=' + str(int(time.time())), timeout=15).read().decode().strip()
+    except Exception:  # noqa: BLE001
+        return ''
+
+
 def send(text):
-    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_NEWS_CHAT') or '').strip()
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_NEWS_CHAT') or news_chat()).strip()
     if not tok or not chat:
         print('Haber kanalı ayarı yok; gönderilmedi.')
         return False

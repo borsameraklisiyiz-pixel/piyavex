@@ -4,7 +4,7 @@ on:
     - cron: '17 * * * *'   # saatte bir yeni oturum sıraya girer; her oturum ~5 saat 45 dakika açık kalır (aralıksız dinleme)
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency: { group: tg-bot, cancel-in-progress: false }
 jobs:
   bot:
@@ -20,4 +20,6 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: python scripts/tg_bot.py --loop 20400
