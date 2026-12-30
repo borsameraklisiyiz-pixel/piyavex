@@ -25,6 +25,7 @@ TOPICS = [
     ('Jeopolitik', '🌍', 1, r'savaş|saldır|füze|ateşkes|yaptırım|işgal|\bwar\b|strikes?\b|missile|ceasefire|sanction|invasion'),
     ('Ticaret / tarife', '📦', 2, r'tarife|gümrük vergi|tariff|trade war|ticaret savaş'),
     ('Türkiye ekonomi', '🇹🇷', 2, r'Şimşek|BDDK|SPK|kredi not|Moody|Fitch|S&P Global|asgari ücret|vergi paketi|kur korumal'),
+    ('Trump', '🇺🇸', 2, r'Trump|Beyaz Saray|White House'),
     ('Borsa', '📈', 1, r'Borsa İstanbul|BIST ?100|Wall Street|Nasdaq|S&P 500|Dow Jones|stocks?\b|borsa'),
 ]
 STOP = set('ve ile bir bu da de için olarak sonra gibi daha en çok the a an of to in on for and is as at by with from after over its says said new'.split())
