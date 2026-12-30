@@ -6970,7 +6970,7 @@ async function lwShow(box, sym, o) {
       <div class="lw-iv" role="group" aria-label="Periyot">${LW_IV.map(([k, l]) => `<button type="button" data-iv="${k}" title="${l}">${LW_IVS[k]}</button>`).join('')}</div>
       <label class="bc-type lw-type"><span class="sr-only">Grafik türü</span><select aria-label="Grafik türü">${LW_TYPES.map(([k, l]) => `<option value="${k}"${k === st.mode ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${st.tl ? `<div class="lw-cur" role="group" aria-label="Para birimi"><button type="button" data-cur="TL" title="Türk lirası">₺ TL</button><button type="button" data-cur="USD" title="Dolar: her mum o günün dolar kuruyla çevrilir">$ USD</button></div>` : ''}
-      ${bcIndMenu(st)}<span class="lw-gap"></span>
+      ${bcIndMenu(st)}<button type="button" class="lw-plan" title="Grafikten giriş, zarar kes ve hedef hesapla">✦ İşlem planı</button><span class="lw-gap"></span>
       <button type="button" class="lw-btn lw-alm" data-chalm="${esc(chKey(lwTv(sym)) || '')}" title="Fiyat alarmı kur" aria-label="Fiyat alarmı kur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -7433,6 +7433,7 @@ function lwdSetup(box, sym) {
 function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
 function lwFibPos(box) {
   lwStCloud(box); try { lwPat(box); } catch (e) { /* formasyon çizilemedi */ }
+  try { lwPlanDraw(box); } catch (e) { /* plan çizilemedi */ }
   const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
   const F = (box._fib || []).filter(f => !lwHid(f.k));
   if (!F.length) { if (lay) lay.innerHTML = ''; return; }
@@ -12414,6 +12415,88 @@ document.addEventListener('change', e => { if (e.target && e.target.id === 'flow
   const el = document.getElementById('kfBox'); if (!el) return;
   new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) kfGo(); }, { rootMargin: '200px' }).observe(el);
 })();
+/* ---- işlem planı: grafikteki mumlardan giriş bölgesi, zarar kes ve hedefler (kurallı, açıklamalı) ---- */
+function tpCalc(B) {
+  const n = B.length; if (n < 60) return null;
+  const C = B.map(b => b.close), Hh = B.map(b => b.high), Lo = B.map(b => b.low);
+  const sma = (k, i = n - 1) => i + 1 < k ? null : C.slice(i + 1 - k, i + 1).reduce((a, b) => a + b, 0) / k;
+  let e20 = C[0]; const ek = 2 / 21; for (let i = 1; i < n; i++) e20 = C[i] * ek + e20 * (1 - ek);
+  let atr = 0; for (let i = n - 14; i < n; i++) atr += Math.max(Hh[i] - Lo[i], Math.abs(Hh[i] - C[i - 1]), Math.abs(Lo[i] - C[i - 1])); atr /= 14;
+  const c = C[n - 1], s50 = sma(50), s200 = sma(200), s50p = sma(50, n - 6);
+  const up = s50 != null && c > s50 && e20 > s50 && (s50p == null || s50 >= s50p);
+  const lowN = k => Math.min(...Lo.slice(n - k)), highN = k => Math.max(...Hh.slice(n - k));
+  const why = [];
+  if (!up) {
+    const brk = highN(20);
+    return { ok: false, c, atr, e20, s50, s200, brk,
+      why: [`Fiyat ${s50 != null && c < s50 ? '50 mumluk ortalamanın altında' : 'trendi zayıf'}; yükseliş planı için uygun bir yapı yok.`,
+        `İzlenecek seviye: son 20 mumun zirvesi ${fmtPx(brk)}. Bunun üstünde kapanış olursa yapı değişir.`,
+        s200 != null ? `200 mumluk ortalama ${fmtPx(s200)} (${c > s200 ? 'fiyat üstünde' : 'fiyat altında'}).` : ''].filter(Boolean) };
+  }
+  // giriş bölgesi: fiyat 20'lik ortalamaya yakınsa şimdi, uzaksa geri çekilmede
+  let lo, hi;
+  if (c - e20 <= 1.5 * atr) { lo = Math.max(e20, c - 0.6 * atr); hi = c; why.push('Fiyat 20 mumluk ortalamaya yakın: giriş bölgesi son fiyatın hemen altı.'); }
+  else { lo = e20 - 0.2 * atr; hi = e20 + 0.4 * atr; why.push('Fiyat ortalamadan çok uzaklaşmış: kovalamak yerine 20 mumluk ortalamaya geri çekilme beklenir.'); }
+  const swing = lowN(10);
+  let stop = Math.min(swing - 0.2 * atr, lo - 1.2 * atr);
+  if ((lo - stop) / lo > 0.15) stop = lo * 0.85;
+  const mid = (lo + hi) / 2, R = mid - stop;
+  const res = Hh.slice(n - 120).filter(h => h > hi + R).sort((a, b) => a - b);
+  const t1 = res.length ? Math.max(res[0], mid + 1.5 * R) : mid + 2 * R, t2 = Math.max(t1 + R, mid + 3 * R);
+  why.push(`Zarar kes: son 10 mumun dibinin ve giriş bölgesinin 1,2 ATR altı (ATR ${fmtPx(atr)}: ortalama günlük oynaklık).`);
+  why.push(res.length ? 'Hedef 1: yukarıdaki ilk eski zirve (direnç). Hedef 2: riskin 3 katı.' : 'Yukarıda yakın direnç yok: hedefler riskin 2 ve 3 katı.');
+  if (s200 != null) why.push(`Trend: fiyat 50 mumluk ortalamanın üstünde${c > s200 ? ' ve 200 mumluğun da üstünde' : ', 200 mumluğun altında (dikkat)'}.`);
+  return { ok: true, c, lo, hi, stop, t1, t2, rr: (t1 - mid) / R, atr, why };
+}
+function tpPct(v, c) { const p = (v / c - 1) * 100; return (p >= 0 ? '+%' : '−%') + kzF(Math.abs(p), 1); }
+function tpOpen(box) {
+  const L = box._lw; if (!L || !L.plot) return;
+  let pop = L.plot.querySelector('.tp-pop'); if (pop) { pop.remove(); return; }
+  const P = L.bars && L.bars.length ? tpCalc(L.bars) : null;
+  pop = document.createElement('div'); pop.className = 'tp-pop';
+  if (!P) pop.innerHTML = '<div class="tp-h"><b>İşlem planı</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div><p class="note">Plan için en az 60 mum gerekiyor. Daha uzun bir dönem seçin.</p>';
+  else if (!P.ok) pop.innerHTML = `<div class="tp-h"><b>⏸ Şimdilik plan yok</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div><ul class="tp-w">${P.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="tp-n">Kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
+  else pop.innerHTML = `<div class="tp-h"><b><span class="tp-ok">✓</span> İşlem planı hazır</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div>
+    <div class="tp-g"><span>Giriş</span><b>${fmtPx(P.lo)} – ${fmtPx(P.hi)}</b></div>
+    <div class="tp-g"><span>Zarar kes</span><b class="down-t">${fmtPx(P.stop)} altı <small>${tpPct(P.stop, P.c)}</small></b></div>
+    <div class="tp-g"><span>Hedefler</span><b class="up-t">${fmtPx(P.t1)} · ${fmtPx(P.t2)} <small>${tpPct(P.t1, P.c)}</small></b></div>
+    <div class="tp-g"><span>Risk / ödül</span><b>1 : ${kzF(P.rr, 1)}</b></div>
+    <details class="tp-d"><summary>Neye göre?</summary><ul class="tp-w">${P.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>
+    <div class="tp-b"><button type="button" class="btn small tp-ap">${box._plan ? 'Grafikten kaldır' : 'Grafiğe uygula'}</button>${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-al">🔔 Zarar kese alarm</button>'}</div>
+    <p class="tp-n">Grafikteki periyoda göre kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
+  L.plot.appendChild(pop);
+  pop.addEventListener('click', e => {
+    if (e.target.closest('.tp-x')) { pop.remove(); return; }
+    if (e.target.closest('.tp-ap')) { box._plan = box._plan ? null : P; pop.remove(); lwPlanDraw(box); return; }
+    if (e.target.closest('.tp-al')) {
+      const k = (box.querySelector('.lw-alm') || {}).dataset; if (!k || !k.chalm) return;
+      almOpen(k.chalm); $('#almVal').value = String(+P.stop.toFixed(P.stop >= 100 ? 2 : P.stop >= 1 ? 4 : 6)); almOpSel = 'd'; almOpSet = true; almOpUi(); almDirTxt();
+    }
+  });
+}
+function lwPlanDraw(box) {
+  const L = box._lw; if (!L || !L.plot || !L.main) return;
+  let cv = L.plot.querySelector('.lw-tpc'); const P = box._plan;
+  if (!P) { if (cv) cv.remove(); return; }
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'lw-tpc'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(cv); }
+  const ts = L.chart.timeScale(), pn = L.chart.panes ? L.chart.panes()[0] : null;
+  const W = ts.width(), Hh = pn && pn.getHeight ? pn.getHeight() : L.plot.clientHeight - ts.height(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); cv.style.width = W + 'px'; cv.style.height = Hh + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+  const Y = v => L.main.priceToCoordinate(v), x0 = W * 0.55;
+  const ya = Y(P.hi), yb = Y(P.lo);
+  if (ya != null && yb != null) { g.fillStyle = 'rgba(41,98,255,.12)'; g.fillRect(x0, ya, W - x0, yb - ya); }
+  g.font = '700 11px Inter, system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = 'right';
+  const used = [];
+  const pill = (y, col, t, lf) => { const w = g.measureText(t).width + 12, h = 18, xl = lf ? Math.max(4, x0 - w - 6) : W - 8 - w; let yy = Math.max(2, Math.min(Hh - h - 2, y - h - 2)); for (let k = 0; k < 6 && used.some(u => Math.abs(u - yy) < h + 2); k++) yy += (y < Hh / 2 ? 1 : -1) * (h + 2); used.push(yy);
+    g.fillStyle = col; g.beginPath(); if (g.roundRect) g.roundRect(xl, yy, w, h, 5); else g.rect(xl, yy, w, h); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, xl + 6, yy + h / 2 + .5); };
+  const ln = (v, col, t) => { const y = Y(v); if (y == null || isNaN(y)) return;
+    if (y < 2) { pill(70, col, '↑ ' + t, 1); return; } if (y > Hh - 2) { pill(Hh - 4, col, '↓ ' + t, 1); return; }
+    g.setLineDash([6, 4]); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y); g.lineTo(W - 4, y); g.stroke(); g.setLineDash([]); pill(y, col, t); };
+  ln(P.t2, '#16a34a', `Hedef 2 ${fmtPx(P.t2)}`); ln(P.t1, '#16a34a', `Hedef 1 ${fmtPx(P.t1)}`);
+  ln(P.hi, '#2962ff', `Giriş ${fmtPx(P.lo)}–${fmtPx(P.hi)}`); ln(P.stop, '#e5484d', `Zarar kes ${fmtPx(P.stop)}`);
+}
+document.addEventListener('click', e => { const b = e.target.closest('.lw-plan'); if (!b) return; const box = b.closest('.lw') && b.closest('.lw').parentNode; if (box) tpOpen(box); });
 /* ---- güçlü görünenler: açık kurallı 0-100 puan (4 bileşen × 25) ---- */
 const GC_TABS = [['bist', 'Borsa İstanbul'], ['us', 'ABD'], ['etf', 'ETF'], ['kripto', 'Kripto'], ['fon', 'Fonlar'], ['bes', 'BES']];
 const GC_AREA = { bist: 'bist', us: 'us', etf: 'etf', kripto: 'kripto', fon: 'fon' };
