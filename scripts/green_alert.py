@@ -460,6 +460,79 @@ def entry_msg(s, d, m='b'):
             f"1 ay %{fmt(d['m1'])} · RSI {fmt(d['rsi'])}\n{link(m, s)}")
 
 
+def intraday(prev_p, out):
+    """Gün içi kontrol (seans açıkken 20 dakikada bir): takipteki işlemler stop, Hedef 1 ya da Hedef 2'ye değdi mi?
+    Yalnız haber verir; stop kuralı kapanışa göre olduğu için işlemi kapatmaz. Aynı seviye için günde bir kez yazar."""
+    st = json.loads(prev_p.read_text()) if prev_p.exists() else {}
+    track = st.get('tr2') or {}
+    if not track:
+        print('takipte işlem yok'); return
+    day = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3 * 3600))
+    src = {}
+    try:
+        src['b'] = get(RAW + 'bist.json')
+    except Exception as e:  # noqa: BLE001
+        print('bist.json alınamadı:', type(e).__name__)
+    try:
+        src['u'] = get(RAW + 'live.json')
+    except Exception as e:  # noqa: BLE001
+        print('live.json alınamadı:', type(e).__name__)
+    fx = (src.get('b') or {}).get('fx') or {}
+    xsym = {k: sym for k, _, _, sym in XL}
+
+    def bn(sym):
+        try:
+            return float(get(BN + 'ticker/price?symbol=' + sym)['price'])
+        except Exception:  # noqa: BLE001
+            return None
+
+    def live(m, s):
+        try:
+            if m == 'b':
+                return src['b']['q'][s][0]
+            if m == 'u':
+                return src['u']['q'][s][0]
+            if m == 'c':
+                return bn(s + 'USDT')
+            sym = xsym.get(s)
+            if s in ('BTC', 'ETH'):
+                return bn(sym)
+            return float(fx[sym][0])
+        except Exception:  # noqa: BLE001
+            return None
+    msgs = []
+    for key, t in track.items():
+        m, s = key.split(':', 1)
+        p = live(m, s)
+        if not p or not 0.5 < p / t['e'] < 2:
+            continue
+        cur = MK[m][1]; nm = XN.get(s, s) if m == 'x' else s; ch = (p / t['e'] - 1) * 100
+        ia = t.setdefault('ia', {})
+        hit = None
+        if tg2(t) and p >= tg2(t):
+            hit = ('h2', f"⚡🎯🎯 <b>Gün içi · {nm} HEDEF 2'ye ulaştı</b> · {px(p, cur)} (girişten %{fmt(ch)})\nKalanını satabilirsin.")
+        elif t.get('tgt') and not t.get('th') and p >= t['tgt']:
+            hit = ('h1', f"⚡🎯 <b>Gün içi · {nm} HEDEF 1'e ulaştı</b> · {px(p, cur)} (girişten %{fmt(ch)})\nYarısını satabilirsin; kalanında stopu giriş fiyatına çek.")
+        elif t.get('th') and t.get('tgt') and p < t['tgt'] and p >= t['stop']:
+            pk = max(t.get('pk') or p, p)
+            hit = ('bz', f"⚠️ <b>Gün içi · {nm} Hedef 2 yolunda bozulma</b> · {px(p, cur)}, Hedef 1'in ({px(t['tgt'], cur)}) altına geri düştü"
+                         + (f" (zirveden %{fmt((p / pk - 1) * 100)})" if pk > p else '') + "\nKârı korumak için kalanı satmayı düşün; stop girişte.")
+        elif p < t['stop']:
+            hit = ('st', f"⚠️ <b>Gün içi · {nm} stopun altında</b> · {px(p, cur)} (girişten %{fmt(ch)})\n"
+                         + ("Kapanış da altında olursa SAT kesinleşir ve ayrıca yazılır. Beklemeden çıkmak istersen şimdi." if m != 'x' else "Kısa vadede stop kesin: SAT."))
+        if t.get('th'):
+            t['pk'] = max(t.get('pk') or p, p)  # hedef 1 sonrası görülen en yüksek fiyat
+        if hit and ia.get(hit[0]) != day:
+            ia[hit[0]] = day
+            msgs.append(hit[1] + '\n' + lvl(t, cur))
+    for mt in msgs:
+        send(mt)
+    print('gün içi bildirim:', len(msgs))
+    st['tr2'] = track
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'state.json').write_text(json.dumps(st, ensure_ascii=False))
+
+
 def main():
     if os.environ.get('YS_DEMO') == '1':  # örnek mesajlar (gerçek sinyal değil)
         try:
@@ -473,6 +546,8 @@ def main():
             print('Örnek plan gönderilemedi:', type(e).__name__)
         return
     prev_p, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+    if (os.environ.get('YS_MK') or '').strip() == 'i':
+        return intraday(prev_p, out)
     st = json.loads(prev_p.read_text()) if prev_p.exists() else {}
     pg = st.get('gm') or ({'b': st['g']} if 'g' in st else {})  # pazar başına önceki yeşil liste
     track = st.get('tr2') or {('b:' + k): v for k, v in (st.get('tr') or {}).items()}
@@ -537,6 +612,9 @@ def main():
             elif t.get('tgt') and not t.get('th') and p >= t['tgt']:
                 t['th'] = today; t['stop'] = max(t['stop'], t['e'])
                 ex.append(f"🎯 <b>{nm} HEDEF 1 · YARISINI SAT</b> · {px(p, cur)} (girişten %{fmt(ch)}). Stop girişe çekildi.\n{lvl(t, cur)}")
+            elif t.get('th') and p < t['tgt'] and t.get('bzd') != today:
+                t['bzd'] = today
+                ex.append(f"⚠️ <b>{nm} Hedef 2 yolunda bozulma</b> · kapanış {px(p, cur)}, Hedef 1'in altına geri düştü (girişten %{fmt(ch)}). Kârı korumak için kalanı satmayı düşün.\n{lv0}")
             elif e10 and p < e10:
                 ex.append(f"🔻 <b>{nm} SAT</b> · kapanış {px(p, cur)}, 10 günlük ortalamanın altında (girişten %{fmt(ch)})\n{lv0}"); close('çıkış')
             elif age >= 7:
@@ -555,6 +633,9 @@ def main():
         elif t.get('tgt') and not t.get('th') and p >= t['tgt']:
             t['th'] = today; t['stop'] = max(t['stop'], t['e'])
             ex.append(f"🎯 <b>{s} HEDEF 1 · YARISINI SAT</b> ({MK[m][0]}) · {px(p, cur)} (girişten %{fmt(ch)}). Stop girişe çekildi.\n{lvl(t, cur)}")
+        elif t.get('th') and p < t['tgt'] and t.get('bzd') != today:
+            t['bzd'] = today
+            ex.append(f"⚠️ <b>{s} Hedef 2 yolunda bozulma</b> ({MK[m][0]}) · kapanış {px(p, cur)}, Hedef 1'in altına geri düştü (girişten %{fmt(ch)}). Kârı korumak için kalanı satmayı düşün.\n{lv0}")
         elif age >= 91:
             ex.append(f"⌛ <b>{s} SAT</b> ({MK[m][0]}) 3 ay doldu · {px(p, cur)} (girişten %{fmt(ch)})\n{lv0}"); close('süre')
     pics = []
