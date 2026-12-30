@@ -4069,8 +4069,8 @@ vpQ1('#pfdRng') && vpQ1('#pfdRng').addEventListener('click', e => { const b = e.
     el.innerHTML = p.a.map(([k, v]) => {
       const F = okD ? pick(k, st.kat) : [];
       return `<div class="rp-bk"><div class="rp-bh"><span>${esc(B[k][0])}</span><b>%${v}${st.amt ? ' · ' + esc(tlAmt(st.amt * v / 100)) : ''}</b></div><em><i style="width:${v}%"></i></em>
-        ${okD ? (F.length ? `<ul>${F.map(r => { const f = fonFee(r[0]), rk = tfRiskOf(r), A = tf.sum[r[0]][1]; return `<li><button type="button" class="rp-f" data-f="${esc(r[0])}"><b>${esc(r[0])}</b><span>${esc(sname(r[1]))}</span><small>${rk ? 'risk ' + rk + ' · ' : ''}${f != null ? 'ücret %' + F2(f) + ' · ' : ''}${esc(tlAmt(A))}</small></button></li>`; }).join('')}</ul>` : '<p class="rp-nf">Bu türde uygun fon bulunamadı.</p>') : '<p class="rp-nf">Fon listesi yükleniyor…</p>'}</div>`;
-    }).join('');
+        ${okD ? (F.length ? `<ul>${F.map(r => { const f = fonFee(r[0]), rk = tfRiskOf(r), A = tf.sum[r[0]][1]; return `<li><button type="button" class="rp-f" data-f="${esc(r[0])}"><b>${esc(r[0])}</b><span>${esc(sname(r[1]))}</span><small>${rk ? 'risk ' + rk + ' · ' : ''}${(() => { const m = tf.sum[r[0]][3]; return m != null && isFinite(m) ? `<em class="${m >= 0 ? 'up-t' : 'down-t'}">son 1 ay %${esc(F2(m))}</em> · ` : ''; })()}${f != null ? 'yıllık yönetim ücreti %' + F2(f) + ' · ' : ''}büyüklük ${esc(tlAmt(A))}</small></button></li>`; }).join('')}</ul>` : '<p class="rp-nf">Bu türde uygun fon bulunamadı.</p>') : '<p class="rp-nf">Fon listesi yükleniyor…</p>'}</div>`;
+    }).join('') + '<p class="rp-nf">Fon başına yazan yüzde <b>yıllık yönetim ücretidir</b> (fonun kestiği masraf), kazanç değildir. Getiri piyasaya göre değişir; geçmiş getiri geleceği göstermez. Bu liste yatırım tavsiyesi değildir.</p>';
   };
   const F2 = v => (Math.round(v * 100) / 100).toLocaleString('tr-TR');
   let i = 0, ans = [];
