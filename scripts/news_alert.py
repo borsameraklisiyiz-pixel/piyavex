@@ -44,9 +44,9 @@ def sim(a, b):
 
 
 def send(text):
-    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_NEWS_CHAT') or os.environ.get('TELEGRAM_CHAT') or '').strip()
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_NEWS_CHAT') or '').strip()
     if not tok or not chat:
-        print('Telegram ayarı yok; gönderilmedi.')
+        print('Haber kanalı ayarı yok; gönderilmedi.')
         return False
     data = urllib.parse.urlencode({'chat_id': chat, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'false'}).encode()
     urllib.request.urlopen('https://api.telegram.org/bot' + tok + '/sendMessage', data=data, timeout=30).read()

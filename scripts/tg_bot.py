@@ -485,7 +485,7 @@ def main(run_for=0):
     while True:
         wait = int(max(0, min(50, end - time.time()))) if run_for else 0
         try:
-            d = {'timeout': wait, 'allowed_updates': '["message"]'}
+            d = {'timeout': wait, 'allowed_updates': '["message","my_chat_member"]'}
             if off:
                 d['offset'] = off
             res = tg('getUpdates', d).get('result') or []
@@ -495,6 +495,15 @@ def main(run_for=0):
                 time.sleep(5)
         if res:
             off = max(u['update_id'] for u in res) + 1
+            for u in res:  # sahip botu bir kanala yönetici yaptıysa: haber kanalı olarak bildir
+                m = u.get('my_chat_member') or {}
+                ch = m.get('chat') or {}
+                if ch.get('type') == 'channel' and str((m.get('from') or {}).get('id')) == CHAT and (m.get('new_chat_member') or {}).get('status') == 'administrator':
+                    print('HABER_KANALI', ch.get('id'))
+                    try:
+                        tg('sendMessage', {'chat_id': CHAT, 'text': f"✅ Bot “{ch.get('title', 'kanal')}” kanalına eklendi. Önemli haberler kısa süre içinde oraya gönderilmeye başlayacak."})
+                    except Exception:  # noqa: BLE001
+                        pass
             msgs = [u['message'] for u in res if u.get('message') and str(u['message'].get('chat', {}).get('id')) == CHAT and u['message'].get('text')]
             tg('getUpdates', {'offset': off, 'timeout': 0})  # okundu say
             n += len(msgs)
