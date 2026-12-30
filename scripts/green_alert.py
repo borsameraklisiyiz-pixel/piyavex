@@ -456,7 +456,8 @@ def entry_msg(s, d, m='b'):
     return (f"🟢 <b>AL · {s}</b> · {px(d['p'], cur)}\n"
             f"Alım: en fazla {px(L['lim'], cur)} (limit emir)\n"
             f"🛑 Çıkış: kapanış {px(L['stop'], cur)} altına inerse (risk %{fmt(L['risk'])}{' ⚠️ yüksek, küçük pozisyon' if L['risk'] > 15 else ''})\n"
-            f"⏳ Hedef yok: trend sürdükçe tut, en fazla 3 ay\n"
+            f"🎯 Hedef 1: {px(L['tgt'], cur)} (%{fmt((L['tgt'] / d['p'] - 1) * 100)}) → yarısını sat, stopu girişe çek\n"
+            f"🎯 Hedef 2: {px(L['tgt2'], cur)} (%{fmt((L['tgt2'] / d['p'] - 1) * 100)}) → kalanını sat\n"
             f"1 ay %{fmt(d['m1'])} · RSI {fmt(d['rsi'])}\n{link(m, s)}")
 
 
