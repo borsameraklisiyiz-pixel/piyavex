@@ -9351,6 +9351,7 @@ const HUB = [
   ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
   ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
+  ['formasyon-tarayici', '〽️', 'Formasyon tarayıcı', 'İkili dip/tepe, TOBO/OBO: LONG ve SHORT, giriş-stop-hedef'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
   ['kredi', '🏦', 'Kredi hesaplama', 'Aylık taksit, toplam geri ödeme, KKDF ve BSMV dahil ödeme planı'],
@@ -9470,7 +9471,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#ucuz" class="side-only" data-side="trend">Değerinin altındakiler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#ucuz" class="side-only" data-side="trend">Değerinin altındakiler</a><a href="#formasyon-tarayici" class="side-only" data-side="trend">Formasyon tarayıcı</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12640,6 +12641,51 @@ async function adilShow(el, mk, sym, live, again) {
   B.hidden = false;
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const l = document.querySelector('#nav > a[href="#ucuz"]'); if (l) l.click(); else { const sec = $('#ucuz'); if (sec) sec.scrollIntoView({ behavior: 'smooth' }); } });
+
+/* ---- formasyon tarayıcı (live/formasyon.json; scripts/formations.py) ---- */
+const fsc = { d: null, ld: false, dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };
+const FS_IC = { 'İkili dip (W)': '2,4 8,18 14,8 20,18 26,2', 'İkili tepe (M)': '2,16 8,2 14,12 20,2 26,18', 'Üçlü dip': '1,4 5,18 9,8 13,18 17,8 21,18 27,2', 'Üçlü tepe': '1,16 5,2 9,12 13,2 17,12 21,2 27,18',
+  'TOBO': '1,4 6,13 10,7 14,19 18,7 22,13 27,2', 'OBO': '1,16 6,7 10,13 14,1 18,13 22,7 27,18' };
+async function fsRender() {
+  const box = $('#fsBox'); if (!box) return;
+  if (!fsc.d) { if (fsc.ld) return; fsc.ld = true; fsc.d = await liveGet('formasyon.json', 6e5) || { m: {} }; }
+  const A = (fsc.d.m || {}).bist || [];
+  if (!A.length) { box.innerHTML = '<p class="note">Tarama hazırlanıyor, birazdan burada olacak.</p>'; return; }
+  const base = A.filter(r => (!fsc.dir || r[3] === fsc.dir) && (!fsc.st || r[4] === fsc.st) && (!fsc.vol || (r[11] || 0) >= 1.5) && (!fsc.rr || r[10] >= 2));
+  const L = base.filter(r => !fsc.f || r[2] === fsc.f);
+  const cnt = {}; base.forEach(r => { cnt[r[2]] = (cnt[r[2]] || 0) + 1; });
+  const chip = (attr, v, on, t) => `<button type="button" ${attr}="${esc(String(v))}" class="${on ? 'on' : ''}">${t}</button>`;
+  const nL = A.filter(r => r[3] > 0).length, nS = A.length - nL;
+  const upd = fsc.d.t ? fsc.d.t.slice(8, 10) + '.' + fsc.d.t.slice(5, 7) + ' ' + fsc.d.t.slice(11, 16) : '';
+  box.innerHTML = `<div class="fs-bar"><div class="chips sm">${chip('data-fsd', 0, !fsc.dir, `Hepsi <b>${A.length}</b>`)}${chip('data-fsd', 1, fsc.dir === 1, `▲ LONG <b>${nL}</b>`)}${chip('data-fsd', -1, fsc.dir === -1, `▼ SHORT <b>${nS}</b>`)}</div>
+      <div class="chips sm">${chip('data-fss', '', !fsc.st, 'Tümü')}${chip('data-fss', 'k', fsc.st === 'k', 'Yeni kırdı')}${chip('data-fss', 'o', fsc.st === 'o', 'Oluşuyor')}${chip('data-fsv', 1, fsc.vol, 'Hacim ≥ 1,5×')}${chip('data-fsr', 1, fsc.rr, 'R/Ö ≥ 2')}</div></div>
+    <div class="chips sm fs-f">${chip('data-fsf', '', !fsc.f, 'Tüm formasyonlar')}${Object.keys(FS_IC).filter(k => cnt[k]).map(k => chip('data-fsf', k, fsc.f === k, `${esc(k)} <b>${cnt[k]}</b>`)).join('')}</div>
+    <ul class="fs-l">${L.slice(0, fsc.lim).map(r => { const up = r[3] > 0, c = up ? 'g' : 'r';
+      return `<li data-fsy="${esc(r[0])}" tabindex="0"><svg class="fs-ic fs-${c}" viewBox="0 0 28 20" aria-hidden="true"><polyline points="${FS_IC[r[2]] || ''}"/>${r[4] === 'k' ? `<line x1="0" x2="28" y1="${up ? 7 : 13}" y2="${up ? 7 : 13}"/>` : ''}</svg>
+        <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}</small>
+          <small class="fs-lv">Boyun <b>${kzF(r[7], 2)}</b> · Zarar kes <b class="down-t">${kzF(r[8], 2)}</b> · Hedef <b class="up-t">${kzF(r[9], 2)}</b></small></span>
+        <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${kzF(r[6], 2)} ₺</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
+    ${L.length > fsc.lim ? '<button type="button" class="btn ghost-d small" data-fsm="1">Daha fazla göster</button>' : ''}
+    <details class="gc-how"><summary>Nasıl bulunuyor?</summary><ul>
+      <li><b>Dönüş noktaları</b> Sağında ve solunda 5 gün boyunca en düşük (dip) ya da en yüksek (tepe) olan günler.</li>
+      <li><b>İkili / üçlü dip-tepe</b> 8–60 gün arayla birbirine yakın (1,2 ATR ya da %1,5 içinde) iki ya da üç dip/tepe; aradaki tepki en az 2,5 ATR.</li>
+      <li><b>TOBO / OBO</b> İki omuz birbirine yakın, ortadaki baş omuzlardan belirgin derin (yüksek).</li>
+      <li><b>Yeni kırdı</b> Kapanış son 5 günde boyun çizgisini geçti. <b>Oluşuyor</b> Son dip/tepe yapıldı, fiyat boyun çizgisine yaklaşıyor; henüz kırmadı.</li>
+      <li><b>Seviyeler</b> Hedef = boyun ± formasyon yüksekliği; zarar kes = formasyonun ucu ∓ 0,5 ATR (yeni kırdıysa boyun çizgisi ∓ 1 ATR); R/Ö bugünkü fiyata göre.</li></ul></details>
+    <p class="note">Günlük mumlar · güncelleme ${esc(upd)} · Formasyonlar kurallara göre otomatik bulunur, yanılabilir; kırılımlar geri dönebilir. <b>Yatırım tavsiyesi değildir.</b></p>`;
+}
+document.addEventListener('click', e => {
+  const T = e.target; if (!T.closest('#formasyon-tarayici')) return;
+  let b;
+  if ((b = T.closest('[data-fsd]'))) { fsc.dir = +b.dataset.fsd; fsc.lim = 30; fsRender(); return; }
+  if ((b = T.closest('[data-fss]'))) { fsc.st = b.dataset.fss; fsc.lim = 30; fsRender(); return; }
+  if ((b = T.closest('[data-fsf]'))) { fsc.f = b.dataset.fsf; fsc.lim = 30; fsRender(); return; }
+  if (T.closest('[data-fsv]')) { fsc.vol = !fsc.vol; fsRender(); return; }
+  if (T.closest('[data-fsr]')) { fsc.rr = !fsc.rr; fsRender(); return; }
+  if (T.closest('[data-fsm]')) { fsc.lim += 40; fsRender(); return; }
+  const r = T.closest('[data-fsy]'); if (r) { try { openBist(r.dataset.fsy); } catch (_) { /* yok */ } }
+});
+(() => { const sec = document.getElementById('formasyon-tarayici'); if (sec) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) fsRender(); }, { rootMargin: '300px' }).observe(sec); })();
 
 /* ---- değerinin altında işlem görenler (live/ucuz.json; scripts/value.py) ---- */
 const uc = { d: null, ld: false, k: '', lim: 15 };
