@@ -6023,6 +6023,20 @@ function pfEntry() {
   if (!any) return null;
   return 'p:' + JSON.stringify({ t: +(localStorage.getItem('pvx.pfT') || 0), s: pfs, d });
 }
+function vpEntry() {
+  const v = store.get('pvx.vport', null); if (!v || !Array.isArray(v.pos) || (!v.pos.length && !(v.hist || []).length)) return null;
+  return 'v:' + JSON.stringify({ t: +(localStorage.getItem('pvx.vportT') || 0), s: Object.assign({}, v, { hist: (v.hist || []).slice(-60) }) });
+}
+function vpFromCloud(cloud) {
+  const e = cloud && cloud.find(k => typeof k === 'string' && k.startsWith('v:'));
+  let j = null; try { j = e ? JSON.parse(e.slice(2)) : null; } catch (_) { j = null; }
+  const lt = +(localStorage.getItem('pvx.vportT') || 0), local = !!vpEntry();
+  if (!j || !j.s || !Array.isArray(j.s.pos)) { if (local) fbSave(true); return; }
+  if (j.t > lt || !local) {
+    store.quiet = true; try { store.set('pvx.vport', j.s); localStorage.setItem('pvx.vportT', String(j.t)); } finally { store.quiet = false; }
+    try { vpsLoad(); vpsRender(); } catch (_) { /* sanal portföy henüz hazır değil */ }
+  } else if (lt > j.t) fbSave(true);
+}
 function pfFromCloud(cloud) {
   const e = cloud && cloud.find(k => typeof k === 'string' && k.startsWith('p:'));
   let j = null; try { j = e ? JSON.parse(e.slice(2)) : null; } catch (_) { j = null; }
@@ -6057,10 +6071,10 @@ function onUser(u) {
       else if (fhKey && cloud && !snap.metadata.hasPendingWrites) fbSave(true);   // bu cihazdaki anahtar hesaba
       if (first) {
         first = false;
-        if (cloud) { favSet(cloud); fbSyncSet(true); pfFromCloud(cloud); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
+        if (cloud) { favSet(cloud); fbSyncSet(true); pfFromCloud(cloud); vpFromCloud(cloud); } else fbSave(true);       // ilk giriş: bu cihazdaki liste hesaba yüklenir
         return;
       }
-      if (cloud && !snap.metadata.hasPendingWrites) { favSet(cloud); pfFromCloud(cloud); }   // başka cihazda yapılan değişiklik
+      if (cloud && !snap.metadata.hasPendingWrites) { favSet(cloud); pfFromCloud(cloud); vpFromCloud(cloud); }   // başka cihazda yapılan değişiklik
       fbSyncSet(true);
     }, e => { console.warn('Firestore', e); fbSyncSet(false, e); });
   });
@@ -6069,7 +6083,7 @@ function fbSave(now) {
   if (!fbUser || !fbP) return;
   clearTimeout(fbSaveT);
   fbSaveT = setTimeout(() => fbP.then(f => f && f.db.collection('users').doc(fbUser.uid)
-    .set({ favs: [...favs.slice(0, 198), ...[fhEntry(), pfEntry()].filter(x => x != null)], email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+    .set({ favs: [...favs.slice(0, 197), ...[fhEntry(), pfEntry(), vpEntry()].filter(x => x != null)], email: fbUser.email || null, updated: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
     .then(() => fbSyncSet(true), e => { console.warn('Firestore kayıt', e); fbSyncSet(false, e); })), now ? 0 : 600);
 }
 function favSet(list) {
@@ -12714,7 +12728,7 @@ const VPM = {
   emt: ['Altın / emtia', 'altın, gümüş, ons altın, brent', '#d97706'], c: ['Kripto', 'Coin: BTC, ETH, SOL', '#f59e0b']
 };
 const vpsLoad = () => { vps.s = store.get('pvx.vport', null); if (!vps.s || !Array.isArray(vps.s.pos)) vps.s = { b0: VP0, cash: VP0, pos: [], hist: [], t0: Date.now() }; };
-const vpsSave = () => store.set('pvx.vport', vps.s);
+const vpsSave = () => { store.set('pvx.vport', vps.s); if (!store.quiet) { try { localStorage.setItem('pvx.vportT', String(Date.now())); } catch (_) { /* yok */ } setTimeout(() => { try { fbSave(); } catch (_) { /* yok */ } }, 0); } };
 const vpsUsd = () => { const f = mkt.bist && mkt.bist.fx && mkt.bist.fx.USDTRY; return f && f[0] ? f[0] : usdtry || null; };
 const vpsTl = v => { const u = vpsUsd(); return v && u ? v / u : null; };
 /* güncel fiyat, dolar olarak (fon/BES/altın TL fiyatı kurla dolara çevrilir) */
