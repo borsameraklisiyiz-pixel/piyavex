@@ -9317,6 +9317,7 @@ const HUB = [
   ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
   ['kripto-analiz', '🪙', 'Kripto analiz ve sanal borsa', '12 gösterge, otomatik analiz, fırsat tarayıcı, 10.000 $ sanal bakiye'],
+  ['guclu', '💪', 'Güçlü görünenler', 'Hisse, ETF, kripto, fon ve BES: açık kurallarla 100 üzerinden puan'],
   ['yilOzeti', '🏆', 'Yılın özeti', 'Borsa İstanbul, ABD, ETF, kripto, fon ve BES: yılın kazananları ve kaybedenleri'],
   ['sanal-portfoy', '🎮', 'Sanal portföy', '10.000 $ sanal parayla ABD, Borsa İstanbul ve kripto al-sat: risk yok'],
   ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
@@ -9445,7 +9446,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12257,6 +12258,64 @@ window.addEventListener('click', e => {
   const nv = $('#nav'); if (nv && nv.classList.contains('open') && $('#menuBtn')) $('#menuBtn').click();
 }, true);
 cmpAllMark();
+
+/* ---- güçlü görünenler: açık kurallı 0-100 puan (4 bileşen × 25) ---- */
+const GC_TABS = [['bist', 'Borsa İstanbul'], ['us', 'ABD'], ['etf', 'ETF'], ['kripto', 'Kripto'], ['fon', 'Fonlar'], ['bes', 'BES']];
+const GC_AREA = { bist: 'bist', us: 'us', etf: 'etf', kripto: 'kripto', fon: 'fon' };
+const GC_P = {
+  bist: [['Değerleme', 'F/K ve PD/DD düşük olan yüksek puan alır'], ['Kârlılık', 'Özsermaye kârlılığı ve net kâr marjı'], ['Büyüme', 'Satış ve hisse başı kâr büyümesi (son 12 ay, yıllık)'], ['Trend', 'Fiyat 200 günlük ortalamanın üstünde mi, 50 günlük 200 günlüğün üstünde mi, son 6 ay getirisi']],
+  etf: [['Trend', 'Fiyat 200 günlük ortalamanın üstünde mi, 50 günlük 200 günlüğün üstünde mi, son 6 ay getirisi'], ['Getiri', 'Son 1 yıl getirisi'], ['Düşük maliyet', 'Yıllık gider oranı düşük olan yüksek puan alır'], ['Büyüklük', 'Fon büyüklüğü (likidite ve güven)']],
+  kripto: [['Trend', 'Fiyat 200 günlük ortalamanın üstünde mi, 50 günlük 200 günlüğün üstünde mi'], ['6 ay', 'Son 6 ay getirisi'], ['1 yıl', 'Son 1 yıl getirisi'], ['Likidite', 'Günlük işlem hacmi / piyasa değeri']],
+  fon: [['1 yıl', 'Son 1 yıl getirisi'], ['İvme', 'Son 1 ay getirisi'], ['Düşük ücret', 'Yıllık yönetim ücreti düşük olan yüksek puan alır'], ['Büyüklük', 'Fon büyüklüğü']],
+  bes: [['Getiri', 'Yılbaşından bu yana getiri'], ['Düşük ücret', 'Yıllık yönetim ücreti düşük olan yüksek puan alır'], ['Düşük risk', 'Risk değeri (1–7) düşük olan yüksek puan alır'], ['İvme', 'Son günlük getiri']]
+};
+GC_P.us = GC_P.bist;
+const gc = { d: null, k: null, ld: false };
+const gcPc = v => v == null ? '—' : (v >= 0 ? '+' : '−') + '%' + kzF(Math.abs(v), Math.abs(v) >= 100 ? 0 : 1);
+function gcFacts(k, v, cur) {
+  const n = (x, d = 1) => x == null ? '—' : kzF(x, d), big = x => x == null ? '—' : x >= 1e9 ? kzF(x / 1e9, 1) + ' mr' : kzF(x / 1e6, 0) + ' mn';
+  if (k === 'bist' || k === 'us') return [['F/K', n(v.pe)], ['PD/DD', n(v.pb)], ['ROE', gcPc(v.roe)], ['Satış büy.', gcPc(v.rg)], ['1 yıl', gcPc(v.py)]];
+  if (k === 'etf') return [['1 yıl', gcPc(v.py)], ['6 ay', gcPc(v.p6)], ['Gider', v.er == null ? '—' : '%' + kzF(v.er, 2)], ['Büyüklük', big(v.aum) + ' $']];
+  if (k === 'kripto') return [['6 ay', gcPc(v.p6)], ['1 yıl', gcPc(v.py)], ['Hacim/değer', v.liq == null ? '—' : '%' + kzF(v.liq * 100, 1)]];
+  if (k === 'fon') return [['1 yıl', gcPc(v.y1)], ['1 ay', gcPc(v.m1)], ['Ücret', v.fee == null ? '—' : '%' + kzF(v.fee, 2)], ['Risk', v.rk == null ? '—' : String(v.rk)], ['Büyüklük', big(v.aum) + ' ₺']];
+  return [['Yılbaşı', gcPc(v.ytd)], ['Ücret', v.fee == null ? '—' : '%' + kzF(v.fee, 2)], ['Risk', v.rk == null ? '—' : String(v.rk)]];
+}
+async function gcRender() {
+  const box = $('#gcBox'); if (!box) return;
+  if (!gc.d) { if (gc.ld) return; gc.ld = true; gc.d = await liveGet('guclu.json', 9e5) || { m: {} }; }
+  if (!gc.k) gc.k = GC_AREA[document.body.dataset.area] || 'bist';
+  const M = gc.d.m || {}, tabs = GC_TABS.filter(t => M[t[0]]);
+  if (!tabs.length) { box.innerHTML = '<p class="note">Puanlar hazırlanıyor, birazdan burada olacak.</p>'; return; }
+  if (!M[gc.k]) gc.k = tabs[0][0];
+  const m = M[gc.k], P = GC_P[gc.k], now = new Date();
+  $('#gcTtl').textContent = now.getMonth() === 11 ? `${now.getFullYear() + 1}’${['a', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'][(now.getFullYear() + 1) % 10]} girerken güçlü görünenler` : 'Şu an güçlü görünenler';
+  const upd = gc.d.t ? gc.d.t.slice(8, 10) + '.' + gc.d.t.slice(5, 7) + '.' + gc.d.t.slice(0, 4) + ' ' + gc.d.t.slice(11, 16) : '';
+  box.innerHTML = `<div class="chips yo-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-gt="${t[0]}" class="${t[0] === gc.k ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <details class="gc-how" open><summary>Puan neye göre veriliyor?</summary><p>${esc(m.sub)} arasından (${m.N} tane). Her biri 25 puanlık 4 bileşen, toplam 100. Her bileşende o piyasadaki diğerleriyle sıralanır: en iyisi 25, en kötüsü 0 alır.</p>
+      <ul>${P.map(p => `<li><b>${esc(p[0])}</b> ${esc(p[1])}</li>`).join('')}</ul></details>
+    <ol class="gc-l">${m.L.map((x, i) => { const sc = x[2], cl = sc >= 75 ? 'g' : sc >= 60 ? 'm' : 'n'; return `<li data-gk="${gc.k}" data-gs="${esc(x[0])}" tabindex="0">
+      <span class="gc-r">${i + 1}</span><span class="gc-sc gc-${cl}"><b>${sc}</b><small>/100</small></span>
+      <span class="gc-body"><span class="gc-h"><b>${esc(x[0])}</b><small>${esc(x[1] && x[1] !== x[0] ? x[1] : '')}</small></span>
+        <span class="gc-bars">${P.map((p, j) => `<span title="${esc(p[1])}"><em>${esc(p[0])}</em><i><u style="width:${(x[3][j] / 25 * 100).toFixed(0)}%"></u></i><b>${kzF(x[3][j], 0)}</b></span>`).join('')}</span>
+        <span class="gc-f">${gcFacts(gc.k, x[4] || {}, m.cur).map(f => `<span>${esc(f[0])} <b>${esc(f[1])}</b></span>`).join('')}</span></span></li>`; }).join('')}</ol>
+    <p class="note">Güncelleme ${esc(upd)} · Kaynak: TradingView${gc.k === 'fon' ? ', KAP' : gc.k === 'bes' ? ', EGM' : ''}. Bu liste geçmiş verilere dayanan bir sıralamadır; geleceği tahmin etmez ve <b>yatırım tavsiyesi değildir</b>. Puan yüksek diye fiyat yükselecek demek değildir.</p>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#guclu [data-gt]'); if (t) { gc.k = t.dataset.gt; gcRender(); return; }
+  const r = e.target.closest('#guclu [data-gs]'); if (!r || e.target.closest('summary')) return;
+  const k = r.dataset.gk, s = r.dataset.gs;
+  try {
+    if (k === 'bist') openBist(s);
+    else if (k === 'fon' || k === 'bes') openFund(s);
+    else if (k === 'kripto') openChart(`BINANCE:${s}USDT`);
+    else usReady.then(() => openSym(s));
+  } catch (_) { /* açılamadı */ }
+});
+(() => {
+  const sec = document.getElementById('guclu'); if (!sec) return;
+  new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) gcRender(); }, { rootMargin: '300px' }).observe(sec);
+  new MutationObserver(() => { const k = GC_AREA[document.body.dataset.area]; if (k && gc.d && k !== gc.k) { gc.k = k; gcRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
+})();
 
 /* ---- yılın özeti: her piyasa için endeks eğrisi, en çok yükselen ve düşen 20 (her yıl arşivde kalır) ---- */
 const YO_TABS = [['bist', 'Borsa İstanbul'], ['ndx', 'Nasdaq-100'], ['spx', 'S&P 500'], ['etf', 'ETF'], ['kripto', 'Kripto'], ['fon', 'Fonlar'], ['bes', 'BES']];
