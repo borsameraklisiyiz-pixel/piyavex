@@ -4077,3 +4077,18 @@ html[data-theme="dark"] .yo-l.d .yo-v,html[data-theme="dark"] .yo-h.d,html[data-
 .gc-bars b{font-size:11.5px}
 .gc-f{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute,#64748b)}.gc-f b{color:var(--ink,#0f172a)}
 html[data-theme="dark"] .gc-f b{color:#e2e8f0}
+
+/* gündem */
+.gd{margin:0 0 18px}
+.gd-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 10px}.gd-h h3{margin:0;font-size:19px}.gd-h span{font-size:12.5px;color:var(--mute,#64748b)}
+.gd-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.gd-c{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line,rgba(100,116,139,.2));box-shadow:0 8px 20px -18px rgba(15,23,42,.6);transition:transform .15s,box-shadow .15s}
+.gd-c:hover,.gd-c:focus-visible{transform:translateY(-2px);box-shadow:0 14px 26px -18px rgba(15,23,42,.6)}
+.gd-c.on{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.25)}
+.gd-c:first-child{background:linear-gradient(150deg,rgba(37,99,235,.10),rgba(37,99,235,.02));border-color:rgba(37,99,235,.35)}
+.gd-t{display:flex;align-items:center;gap:7px;font-size:15px}.gd-r{font:800 12px inherit;color:#fff;background:#2563eb;border-radius:8px;min-width:20px;height:20px;display:grid;place-items:center}
+.gd-ic{font-size:18px}.gd-hot{font-style:normal;font-size:11px;font-weight:700;color:#dc2626;margin-left:auto;white-space:nowrap}
+.gd-heat{height:5px;border-radius:4px;background:rgba(100,116,139,.15);overflow:hidden}.gd-heat i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#f59e0b,#ef4444)}
+.gd-n{font-size:12px;color:var(--mute,#64748b)}.gd-m{font-size:12.5px;font-weight:600}
+.gd-x{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gd-x small{color:var(--mute,#64748b)}
+.gd-sw{display:inline-flex;padding:3px;border-radius:999px;background:rgba(100,116,139,.12)}.gd-sw button{all:unset;cursor:pointer;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--mute,#64748b)}.gd-sw button.on{background:#2563eb;color:#fff;box-shadow:0 4px 10px -6px rgba(37,99,235,.8)}

@@ -166,16 +166,25 @@ def news(out: Path):
     if not ok:
         print('hiçbir haber kaynağı açılmadı, news.json korunuyor', file=sys.stderr)
         return
+    # dünün gündemi için önceki dosyadaki son 50 saatin haberlerini de tut
+    try:
+        seen = {x['u'] for x in items}
+        lim = datetime.now(timezone.utc).timestamp() - 50 * 3600
+        for x in json.loads((out / 'news.json').read_text()).get('items') or []:
+            if x.get('u') and x['u'] not in seen and (x.get('d') or 0) > lim:
+                items.append(x); seen.add(x['u'])
+    except (OSError, ValueError):
+        pass
     items.sort(key=lambda x: -x['d'])
     # her alan için yeterli haber kalsın diye toplamı sınırla
     keep, cnt = [], {}
     for x in items:
         tags = x['a']
-        if len(keep) < 160 or any(cnt.get(k, 0) < 40 for k in tags):
+        if len(keep) < 420 or any(cnt.get(k, 0) < 40 for k in tags):
             keep.append(x)
             for k in tags:
                 cnt[k] = cnt.get(k, 0) + 1
-        if len(keep) >= 300:
+        if len(keep) >= 520:
             break
     (out / 'news.json').write_text(json.dumps({'t': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'items': keep}, ensure_ascii=False, separators=(',', ':')))
     print('haberler:', len(keep), {k: cnt[k] for k in sorted(cnt)}, file=sys.stderr)

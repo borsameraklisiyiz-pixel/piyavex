@@ -9511,6 +9511,60 @@ const NEWS_TP = [['Dünya basını', x => x.a.includes('w')], ['İngilizce kayna
   ['Enflasyon', /enflasyon|TÜFE|ÜFE\b/i], ['Dolar', /dolar|kur\b|döviz/i], ['Altın', /altın|gümüş/i], ['Petrol', /petrol|brent|akaryakıt|benzin|motorin|doğalgaz|doğal gaz/i],
   ['Borsa', /borsa|BIST|hisse/i], ['Halka arz', /halka arz/i], ['Temettü', /temettü|kâr payı|kar payı/i], ['Kripto', /kripto|bitcoin|BTC\b|ethereum/i],
   ['Konut', /konut|kira\b|gayrimenkul|emlak/i], ['Otomotiv', /otomobil|otomotiv|araç satış/i], ['Çip', /çip|yarı iletken|nvidia/i], ['Beyaz eşya', /beyaz eşya/i], ['Asgari ücret', /asgari ücret/i], ['Emekli', /emekli/i]];
+// gündem: yüzlerce başlık yerine bugün en çok konuşulan konular (Türkçe ve İngilizce kaynaklar birlikte sayılır)
+const GUNDEM = [
+  ['Fed ve ABD faizi', '🏦', /\bFed\b|FOMC|Powell|Treasury|rate (hike|cut)|interest rate|ABD.{0,30}faiz|faiz.{0,30}ABD/i, null],
+  ['TCMB ve faiz', '🏛️', /TCMB|Merkez Bankası|Karahan|politika faizi|\bPPK\b/i, null],
+  ['Enflasyon', '🧾', /enflasyon|TÜFE|\bÜFE\b|inflation|\bCPI\b/i, null],
+  ['Dolar ve kur', '💵', /dolar\/TL|dolar kuru|dolar(ın)? (yüksel|düş|rekor|güç)|döviz|\bkur\b|\bdollar\b/i, 'usd'],
+  ['Altın ve gümüş', '🥇', /altın|gümüş|\bgold\b|\bsilver\b/i, 'gold'],
+  ['Petrol ve enerji', '🛢️', /petrol|brent|OPEC|\boil\b|doğal ?gaz|akaryakıt|benzin|motorin/i, 'oil'],
+  ['Borsa İstanbul', '📈', /Borsa İstanbul|\bBIST\b|borsa gün/i, 'bist'],
+  ['Wall Street', '🇺🇸', /Wall Street|New York borsası|Nasdaq|S&P 500|Dow Jones|stock market|stocks/i, null],
+  ['Kripto', '🪙', /kripto|bitcoin|ethereum|\bBTC\b|crypto|token|blockchain/i, 'btc'],
+  ['Yapay zeka ve çip', '🤖', /yapay zeka|\bAI\b|OpenAI|Nvidia|(?:^|\s)[çÇ]ip(?![a-zçğıöşü])|yarı iletken|\bchips?\b|semiconductor/i, null],
+  ['Savaş ve jeopolitik', '🌍', /savaş|saldırı|füze|Küba|İran|İsrail|Ukrayna|Rusya|Gazze|\bwar\b|strikes?\b|missile|Cuba|Iran|Israel|Ukraine|Russia/i, null],
+  ['Trump', '🗽', /trump/i, null],
+  ['Çin', '🇨🇳', /(?:^|[\s"'(])Çin(?![a-zçğıöşü])|Pekin|China|Beijing/, null],
+  ['Maaş ve asgari ücret', '💼', /asgari ücret|emekli|memur maaş|\bzam\b|zamlı/i, null],
+  ['Vergi ve bütçe', '📑', /vergi|bütçe|Şimşek|\btax(es)?\b|budget/i, null],
+  ['Halka arz', '🔔', /halka arz|\bIPO\b/i, null],
+  ['Konut ve kira', '🏠', /konut|\bkira\b|gayrimenkul|housing|real estate/i, null]
+];
+function gdMkt(k) {
+  try {
+    const B = mkt.bist || {}, fx = B.fx || {}, q = B.q || {};
+    const f = (v, d, u) => v && v[0] != null ? `${u === '$' ? '$' : ''}${kzF(v[0], d)}${u === '₺' ? ' ₺' : ''} <b class="${(v[1] || 0) >= 0 ? 'up-t' : 'down-t'}">${hpPc(v[1] || 0)}</b>` : '';
+    if (k === 'usd') return fx.USDTRY ? 'Dolar/TL ' + f(fx.USDTRY, 2, '₺') : '';
+    if (k === 'gold') return fx.XAUTRYG ? 'Gram altın ' + f(fx.XAUTRYG, 0, '₺') : '';
+    if (k === 'oil') return fx.UKOIL ? 'Brent ' + f(fx.UKOIL, 2, '$') : '';
+    if (k === 'bist') return q.XU100 ? 'BIST 100 ' + f(q.XU100, 0) : '';
+    if (k === 'btc') return prices.BTC ? 'BTC ' + f([prices.BTC.p, prices.BTC.c], 0, '$') : '';
+  } catch (_) { /* yok */ }
+  return '';
+}
+function gdDay(items) { const now = Date.now() / 1000, o = (nws && nws.gday) ? 86400 : 0; return items.filter(x => now - x.d >= o && now - x.d < o + 86400); }
+function gdCalc(items) {
+  const now = Date.now() / 1000 - ((nws && nws.gday) ? 86400 : 0), day = gdDay(items);
+  return GUNDEM.map(([n, ic, re, mk]) => {
+    const L = day.filter(x => re.test(x.h)), src = new Set(L.map(x => x.s)).size, fresh = L.filter(x => now - x.d < 3 * 3600).length;
+    return { n, ic, re, mk, L, src, fresh, sc: L.length + 2 * src + 1.5 * fresh };
+  }).filter(t => t.L.length >= 3).sort((a, b) => b.sc - a.sc);
+}
+function renderGundem() {
+  const box = $('#gdBox'); if (!box || !nws || !nws.j) return;
+  const T = gdCalc(nws.j.items), top = T.slice(0, 5), y = !!nws.gday;
+  const day = gdDay(nws.j.items), mx = top.length ? top[0].sc : 1;
+  const sw = `<span class="gd-sw" role="tablist"><button type="button" data-gday="0" class="${y ? '' : 'on'}">Bugün</button><button type="button" data-gday="1" class="${y ? 'on' : ''}">Dün</button></span>`;
+  if (!top.length) { box.innerHTML = `<div class="gd-h"><h3>${y ? 'Dün neler oldu?' : 'Bugün ne konuşuluyor?'}</h3>${sw}</div><p class="note">Bu gün için yeterli haber yok.</p>`; return; }
+  box.innerHTML = `<div class="gd-h"><h3>${y ? 'Dün neler oldu?' : 'Bugün ne konuşuluyor?'}</h3>${sw}<span>${y ? '24–48 saat önce' : 'Son 24 saatte'} ${day.length} haber, ${new Set(day.map(x => x.s)).size} kaynak · en çok konuşulan ${top.length} konu</span></div>
+    <div class="gd-l">${top.map((t, i) => { const h = t.L.find(x => !x.a.includes('e')) || t.L[0], m = gdMkt(t.mk); return `<button type="button" class="gd-c${nws.gd === t.n ? ' on' : ''}" data-gdt="${esc(t.n)}">
+      <span class="gd-t"><span class="gd-r">${i + 1}</span><span class="gd-ic" aria-hidden="true">${t.ic}</span><b>${esc(t.n)}</b>${!y && t.fresh >= 3 ? '<em class="gd-hot">🔥 yükselişte</em>' : ''}</span>
+      <span class="gd-heat"><i style="width:${Math.max(8, t.sc / mx * 100).toFixed(0)}%"></i></span>
+      <span class="gd-n">${t.L.length} haber · ${t.src} kaynak${!y && t.fresh ? ` · son 3 saatte ${t.fresh}` : ''}</span>
+      ${m && !y ? `<span class="gd-m">${m}</span>` : ''}
+      <span class="gd-x">“${esc(h.h.length > 110 ? h.h.slice(0, 108) + '…' : h.h)}” <small>${esc(h.s)}</small></span></button>`; }).join('')}</div>`;
+}
 function renderNews() {
   if (!nws) return;
   const box = $('#newsGrid'); if (!box) return;
@@ -9523,6 +9577,8 @@ function renderNews() {
   if (nws.tp && !tps.some(([n]) => n === nws.tp)) nws.tp = '';
   $('#newsTp').innerHTML = tps.length ? [['', null]].concat(tps).map(([n, v]) => `<button type="button" data-ntp="${esc(n)}" class="${n === (nws.tp || '') ? 'on' : ''}">${n ? esc(n) + ` <small>${v.length}</small>` : 'Tümü'}</button>`).join('') : '';
   const T = $('#newsTtl'); if (!nws.tp && !nws.tt) T.textContent = hm ? 'Piyasa gündemi' : NEWS_CFG[a][0]; if (nws.tp) { if (!nws.tt) nws.tt = T.textContent; L = tps.find(([n]) => n === nws.tp)[1]; T.textContent = nws.tp + ' haberleri'; } else if (nws.tt) { T.textContent = nws.tt; nws.tt = ''; }
+  renderGundem();
+  if (nws.gd) { const g = gdCalc(j.items).find(t => t.n === nws.gd); if (g) { L = g.L; T.textContent = g.n + ' · ' + g.L.length + ' haber'; } else nws.gd = ''; }
   const fi = L.findIndex(x => x.i); const feat = fi >= 0 ? L[fi] : L[0];
   const rest = L.filter(x => x !== feat);
   const side = rest.slice(0, 4), list = rest.slice(4, 4 + nws.n);
@@ -9541,7 +9597,8 @@ document.addEventListener('error', e => {
   const t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.nw-img')) { const p = t.parentNode; t.remove(); p.innerHTML = '<span class="nw-ph">•</span>'; }
 }, true);
 $('#newsMore').addEventListener('click', () => { nws.n += 15; renderNews(); });
-$('#newsTp').addEventListener('click', e => { const b = e.target.closest('[data-ntp]'); if (!b) return; nws.tp = b.dataset.ntp; nws.n = 15; renderNews(); });
+document.addEventListener('click', e => { const b = e.target.closest('#gdBox [data-gdt]'); if (b) { nws.gd = nws.gd === b.dataset.gdt ? '' : b.dataset.gdt; } else { const d = e.target.closest('#gdBox [data-gday]'); if (!d) return; nws.gday = +d.dataset.gday; nws.gd = ''; } if (!b && !nws.gd) { nws.tp = ''; renderNews(); return; } nws.tp = ''; nws.n = 15; renderNews(); if (nws.gd) $('#newsTtl').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('#newsTp').addEventListener('click', e => { const b = e.target.closest('[data-ntp]'); if (!b) return; nws.gd = ''; nws.tp = b.dataset.ntp; nws.n = 15; renderNews(); });
 nws = { j: null, n: 15, err: false };
 function loadNews() {
   liveGet('news.json', 3e5).then(j => {
