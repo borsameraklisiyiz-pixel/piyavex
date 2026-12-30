@@ -1074,6 +1074,7 @@ function selectUS(sym, scroll) {
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
+  try { usSimRender(r); } catch (_) { /* yok */ }
   if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); usFin(r[0]); divShow('dDiv', 'u', r[0], () => us.sel === r[0]); }, 0); else { $('#dRat').hidden = true; $('#dFin').hidden = true; $('#dDiv').hidden = true; }
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
@@ -4484,6 +4485,31 @@ function sbOpen(d) {
   let h = false; try { h = localStorage.getItem('pvx.pfh') === '1'; } catch (_) { /* yok */ }
   set(h); b.addEventListener('click', () => set(!document.body.classList.contains('pf-hide')));
 })();
+/* Benzer hisseler: aynı sektördeki en büyük şirketler (hisse sayfalarının en altında) */
+const simCard = (sym, name, logoH, px, ch, sub, attr) => `<button type="button" class="sim-c" ${attr}><span class="sim-t">${logoH}<span><b>${esc(sym)}</b><small>${esc(name || '')}</small></span></span><span class="sim-p"><b>${px}</b>${ch == null ? '' : `<em class="${ch >= 0 ? 'up-t' : 'down-t'}">${ch >= 0 ? '▲' : '▼'} %${esc(F[2].format(Math.abs(ch)))}</em>`}</span>${sub ? `<small class="sim-s">${sub}</small>` : ''}</button>`;
+function bSimRender(x) {
+  const box = document.getElementById('bSim'); if (!box) return;
+  const L = (mkt.brows || []).filter(r => r.t === 'H' && r.sec && r.sec === x.sec && r.s !== x.s).sort((a, b) => (b.cap || 0) - (a.cap || 0)).slice(0, 8);
+  if (!x.sec || !L.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const all = (mkt.brows || []).filter(r => r.t === 'H' && r.sec === x.sec && r.c != null), avg = all.length ? all.reduce((a, r) => a + r.c, 0) / all.length : null;
+  const sc = s => { try { const v = hp && hp.j && hp.j.s && hp.j.s[s]; return v ? `Puan <b>${v[1]}</b>` : ''; } catch (_) { return ''; } };
+  box.hidden = false;
+  box.innerHTML = `<h3>Benzer hisseler</h3><p class="mute sim-h">${esc(SECTOR_TR[x.sec] || x.sec)} sektöründeki en büyük şirketler${avg != null ? ` · sektör bugün <span class="${avg >= 0 ? 'up-t' : 'down-t'}">%${esc(F[2].format(avg))}</span>, ${esc(x.s)} <span class="${(x.c || 0) >= 0 ? 'up-t' : 'down-t'}">%${esc(F[2].format(x.c || 0))}</span>` : ''}</p>
+    <div class="sim-g">${L.map(r => simCard(r.s, r.n, rowLogo(r), esc(fmtPx(r.p)) + ' ₺', r.c, [r.cap ? 'Piyasa değeri ' + esc(r.cap >= 1e6 ? F[2].format(r.cap / 1e6) + ' tn ₺' : F[1].format(r.cap / 1e3) + ' mr ₺') : '', sc(r.s)].filter(Boolean).join(' · '), `data-bs="${esc(r.s)}"`)).join('')}</div>`;
+}
+document.getElementById('bSim')?.addEventListener('click', e => { const b = e.target.closest('[data-bs]'); if (b) { openBist(b.dataset.bs); try { document.getElementById('bTitle')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { /* yok */ } } });
+function usSimRender(r0) {
+  const box = document.getElementById('dSim'); if (!box) return;
+  const etf = r0[3] === 'E', q = s => mkt.live?.q?.[s];
+  let L = [];
+  const co = n => String(n || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').split(' ').slice(0, 2).join(' ');
+  if (!etf && r0[4]) { const seen = new Set([co(r0[1])]); L = us.data.filter(r => r[3] !== 'E' && r[4] === r0[4] && r[0] !== r0[0]).sort((a, b) => (b[5] || 0) - (a[5] || 0)).filter(r => { const k = co(r[1]); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8); }
+  if (!L.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = `<h4>Benzer hisseler</h4><p class="mute sim-h">${esc(SECTOR_TR[r0[4]] || r0[4])} sektöründeki en büyük ABD şirketleri</p>
+    <div class="sim-g">${L.map(r => { const v = q(r[0]); return simCard(r[0], r[1], logo(r[0], true, 'sm'), v ? '$' + esc(fmtPx(v[0])) : '—', v ? v[1] : null, r[5] ? 'Piyasa değeri ' + esc(fmtCap(r[5]).replace(/\u00a0/g, ' ')) : '', `data-us="${esc(r[0])}"`); }).join('')}</div>`;
+}
+document.getElementById('dSim')?.addEventListener('click', e => { const b = e.target.closest('[data-us]'); if (b) { selectUS(b.dataset.us, false); document.querySelector('.us-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 /* ---- temettü geçmişi (Yahoo Finance; brüt, bölünmelere göre düzeltilmiş) ---- */
 let divP = null;
 const divLoad = () => divP || (divP = fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/dv/div.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).catch(() => null));
@@ -4980,7 +5006,7 @@ function openBist(s) {
   $('#bAlm').innerHTML = almBtn(favKey(x));
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
   bSheet.hidden = false; bSheet.style.zIndex = String(++sheetZ);
-  bFonPos(x); bTekRender(x); kapStock(x); try { hpCard(x.s); } catch (_) { /* yok */ }
+  bFonPos(x); bTekRender(x); kapStock(x); try { hpCard(x.s); } catch (_) { /* yok */ } try { bSimRender(x); } catch (_) { /* yok */ }
   bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x); divShow('bDiv', 'b', x.s, () => bSym === x.s);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
   document.body.classList.add('noscroll');
@@ -10564,9 +10590,10 @@ function fundHtml(r, d, fp) {
     if (d.denetim) facts.push(['Bağımsız denetim', esc(d.denetim)]);
   }
   facts.push(['Yatırımcı', r[5] ? 'Yalnızca nitelikli yatırımcı (serbest fon)' : 'Herkese açık']);
-  const same = tf.j.f.filter(x => x[2] === r[2] && x[0] !== r[0] && x[6] === r[6] && (r[5] || !x[5]) && x[4] === r[4]).slice(0, 12);
-  const kat = tf.j.f.filter(x => x[4] === r[4] && x[2] !== r[2] && x[6] === r[6] && !x[5]).slice(0, 12);
-  const chips = L2 => L2.map(x => `<button type="button" class="fs-chip" data-f="${esc(x[0])}" title="${esc(x[1])}"><b>${esc(x[0])}</b>${esc(kurShort(tfKur(x)))}</button>`).join('');
+  const SZ = x => ((tf.sum || {})[x[0]] || [])[1] || 0, bySz = (a, b) => SZ(b) - SZ(a);
+  const same = tf.j.f.filter(x => x[2] === r[2] && x[0] !== r[0] && x[6] === r[6] && (r[5] || !x[5]) && x[4] === r[4]).sort(bySz).slice(0, 12);
+  const kat = tf.j.f.filter(x => x[4] === r[4] && x[2] !== r[2] && x[6] === r[6] && !x[5]).sort(bySz).slice(0, 12);
+  const chips = L2 => L2.map(x => `<button type="button" class="fs-chip" data-f="${esc(x[0])}" title="${esc(x[1])}"><b>${esc(x[0])}</b>${esc(kurShort(tfKur(x)))}${(() => { const m = ((tf.sum || {})[x[0]] || [])[3]; return m != null && isFinite(m) ? `<em class="${m >= 0 ? 'up-t' : 'down-t'}">1 ay %${esc(F[1].format(m))}</em>` : ''; })()}</button>`).join('');
   const card = (t, inner, cls = '') => `<section class="panel fs-card ${cls}"><h3>${t}</h3>${inner}</section>`;
   let main = '';
   // fiyat ve getiri

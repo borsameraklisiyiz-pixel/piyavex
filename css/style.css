@@ -3839,3 +3839,15 @@ body.pf-hide #pfPL{background:none!important}
 .pf-form.bes .pf-cost2 > label:nth-child(2),.pf-form.bes :is(#fPx,#fDate,#fFx){display:none}
 .pf-form.bes label:has(> #fPx),.pf-form.bes label:has(> #fDate),.pf-form.bes label:has(> #fFx){display:none}
 .pf-form.bes .pf-cost2{display:block}.pf-form.bes .pf-cost2>label{display:block;width:100%}.pf-form.bes .pf-cost2>label:nth-child(2){display:none}
+/* benzer hisseler */
+.sim-h{margin:-4px 0 12px;font-size:14px}
+.sim-us{margin-top:18px}.sim-us h4{margin:0 0 6px}
+.sim-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.sim-c{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 10px 22px -18px rgba(15,23,42,.45);transition:transform .2s,box-shadow .2s}
+.sim-c:hover{transform:translateY(-2px);box-shadow:0 16px 28px -18px rgba(15,23,42,.55)}
+.sim-t{display:flex;align-items:center;gap:10px;min-width:0}.sim-t>span{display:flex;flex-direction:column;min-width:0}
+.sim-t small{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sim-p{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.sim-p b{font-size:17px}.sim-p em{font-style:normal;font-weight:700;font-size:13.5px}
+.sim-s{color:var(--mute);font-size:12.5px}.sim-s b{color:var(--ink)}
+@media (max-width:640px){.sim-g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.sim-c{flex:0 0 72%;scroll-snap-align:start}}
+.fs-chip em{display:block;font-style:normal;font-size:12px;font-weight:600}
