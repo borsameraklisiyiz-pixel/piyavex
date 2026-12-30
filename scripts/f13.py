@@ -158,6 +158,7 @@ def main():
             pass
     TM = ticker_map()
     tick = lambda n: TM.get(norm(n))  # noqa: E731
+    NW = []
     L, agg = [], {}
     for mid, name, desc, cik, need in MANAGERS:
         try:
@@ -190,16 +191,18 @@ def main():
         for c, p in prev.items():
             if c not in cur:
                 agg.setdefault(c, {'n': p['n'], 't': tick(p['n']), 'b': [], 's': []})['s'].append(mid)
+        NW.extend([r[0], r[1], mid, r[2], r[4], r[6], r[5], fl[0][1]] for r in rows if (r[6] == 'y' or (r[6] == 'a' and (r[5] or 0) >= 10)) and r[2] >= 5e6)
         rec = {'id': mid, 'n': name, 'd': desc, 'date': fl[0][1], 'prev': fl[1][1] if len(fl) > 1 else None, 'tot': round(tot), 'h': rows[:300], 'sold': sold[:100]}
         (OUT / f'{mid}.json').write_text(json.dumps(rec, ensure_ascii=False, separators=(',', ':')))
         L.append({'id': mid, 'n': name, 'd': desc, 'date': rec['date'], 'prev': rec['prev'], 'tot': rec['tot'], 'cnt': len(rows),
                   'nb': sum(r[6] == 'y' for r in rows), 'ns': len(sold), 'top': [[r[0], r[1], r[4]] for r in rows[:5]]})
         print('13F:', name, fl[0][1], len(rows), 'hisse', file=sys.stderr)
+    nw = sorted(NW, key=lambda r: -(r[3] if r[5] == 'y' else r[3] * r[6] / (100 + r[6])))[:80]  # eklenen tutara göre
     buy = sorted(agg.values(), key=lambda g: -len(g['b']))
     sell = sorted(agg.values(), key=lambda g: -len(g['s']))
     lp.write_text(json.dumps({'t': dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'm': L,
                               'buy': [[g['n'], g['t'], g['b']] for g in buy if len(g['b']) >= 2][:25],
-                              'sell': [[g['n'], g['t'], g['s']] for g in sell if len(g['s']) >= 2][:25]}, ensure_ascii=False, separators=(',', ':')))
+                              'sell': [[g['n'], g['t'], g['s']] for g in sell if len(g['s']) >= 2][:25], 'nw': nw}, ensure_ascii=False, separators=(',', ':')))
 
 
 if __name__ == '__main__':

@@ -9831,7 +9831,39 @@ async function f13Load() {
   if (!f13.j) f13.j = await repoGet('data/f13/_list.json').catch(() => null) || { m: [] };
   f13Render();
 }
+/* Kim neyi ekledi: milyarder fonlar (13F, çeyreklik) + CEO ve yöneticiler (Form 4, son 30 gün) */
+const nfd = { t: 'f', lim: 15, ins: undefined };
+const nfRole = r => String(r || '').replace(/10% Owner/gi, '%10+ ortak').replace(/\bDirector\b/gi, 'Yönetim kurulu üyesi').replace(/Chief Executive Officer|\bCEO\b/gi, 'CEO').replace(/Chief Financial Officer|\bCFO\b/gi, 'Finans direktörü (CFO)').replace(/\bPresident\b/gi, 'Başkan').replace(/Co-Founder/gi, 'Kurucu ortak').replace(/\bChairman\b/gi, 'YK başkanı').replace(/See Remarks/gi, 'Yönetici');
+const nfWho = n => (/\(([^)]+)\)/.exec(n) || [0, n])[1];
+async function nfRender() {
+  const B = $('#f13Feed'), j = f13.j; if (!B || !j) return;
+  if (nfd.t === 'c' && nfd.ins === undefined) { nfd.ins = null; repoGet('data/insider/_son.json').then(x => { nfd.ins = x || null; nfRender(); }).catch(() => {}); }
+  const nm = id => nfWho((j.m.find(m => m.id === id) || {}).n || id);
+  let rows = '', n = 0;
+  if (nfd.t === 'f') {
+    const L = j.nw || []; n = L.length;
+    rows = L.slice(0, nfd.lim).map(r => `<tr data-nfs="${esc(r[1] || '')}"><td><b class="nf-who">${esc(nm(r[2]))}</b></td><td class="f13-n">${f13Nm(r[0], r[1])}</td>
+      <td>${r[5] === 'y' ? '<span class="f13-st p">Yeni aldı</span>' : `<span class="f13-st p">Artırdı +%${F[0].format(r[6])}</span>`}</td>
+      <td class="num">${f13Money(r[3])}</td><td class="num hide-s">%${F[2].format(r[4])}</td><td class="mute hide-s">${esc(f13Date(r[7]))}</td></tr>`).join('');
+  } else {
+    const L = ((nfd.ins || {}).buys || []).filter(r => r[6] > 0); n = L.length;
+    rows = nfd.ins === null ? '<tr><td class="note">Yükleniyor…</td></tr>' : L.slice(0, nfd.lim).map(r => `<tr data-nfs="${esc(r[0])}"><td><b class="nf-who">${esc(r[2])}</b><small class="mute">${esc(nfRole(r[3]))}</small></td>
+      <td class="f13-n"><b class="f13-t">${esc(r[0])}</b></td><td><span class="f13-st p">Hisse aldı</span></td>
+      <td class="num">${f13Money(r[6])}</td><td class="num hide-s">${r[5] ? '$' + F[2].format(r[5]) : '—'}</td><td class="mute hide-s">${esc(f13Date(r[1]))}</td></tr>`).join('');
+  }
+  B.innerHTML = `<div class="nf-h"><h3>🆕 Kim, hangi hisseyi portföyüne ekledi?</h3>
+    <div class="chips sm"><button type="button" data-nft="f" class="${nfd.t === 'f' ? 'on' : ''}">🐋 Milyarder fonlar</button><button type="button" data-nft="c" class="${nfd.t === 'c' ? 'on' : ''}">👔 CEO ve yöneticiler</button></div></div>
+    <p class="mute nf-n">${nfd.t === 'f' ? 'Son çeyrek raporunda yeni aldıkları ya da en az %10 artırdıkları hisseler, eklenen tutara göre. Kaynak: SEC 13F (çeyrek bitiminden ~45 gün sonra açıklanır).' : 'Son 30 günde kendi şirketinin hissesini piyasadan alan CEO, yönetici ve büyük ortaklar. Kaynak: SEC Form 4 (2 iş günü içinde bildirilir).'}</p>
+    <div class="scroll"><table class="pf-table nf-tbl"><thead><tr><th>Kim</th><th>Hisse</th><th>Hareket</th><th class="num">Tutar</th><th class="num hide-s">${nfd.t === 'f' ? 'Portföy payı' : 'Fiyat'}</th><th class="hide-s">Tarih</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${n > nfd.lim ? '<button type="button" class="btn ghost-d small" data-nfm="1">Daha fazla göster</button>' : ''}`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#f13Feed [data-nft]'); if (t) { nfd.t = t.dataset.nft; nfd.lim = 15; nfRender(); return; }
+  if (e.target.closest('#f13Feed [data-nfm]')) { nfd.lim += 25; nfRender(); return; }
+  const r = e.target.closest('#f13Feed tr[data-nfs]'); if (r && r.dataset.nfs) { e.stopImmediatePropagation(); openChart(r.dataset.nfs); }
+});
 function f13Render() {
+  nfRender();
   const j = f13.j, G = $('#f13G'); if (!G || !j) return;
   if (!j.m || !j.m.length) { G.innerHTML = '<p class="note">Portföy verisi SEC’ten ilk çekimde gelecek (SEC veri işi her iş günü çalışır).</p>'; $('#f13Cons').innerHTML = ''; return; }
   const nm = id => (j.m.find(m => m.id === id) || {}).n || id, who = L => L.map(id => nm(id).replace(/^.*\((.*)\)$/, '$1')).join(', ');
