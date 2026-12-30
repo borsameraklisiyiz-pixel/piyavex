@@ -1,7 +1,7 @@
 """Yeşil ışık bildirimi: Borsa İstanbul'da 8 koşulun hepsi yeşile YENİ dönen hisseleri Telegram'a gönderir.
 Koşullar sitedeki (yalnız sahibine görünen) Yeşil ışık bölümüyle aynıdır. Önceki liste state.json'da tutulur.
 Kullanım: green_alert.py <önceki state.json veya yok> <çıktı klasörü>   (TELEGRAM_TOKEN, TELEGRAM_CHAT ortam değişkenleri)"""
-import json, os, pathlib, sys, time, urllib.parse, urllib.request
+import json, os, pathlib, sys, time, urllib.error, urllib.parse, urllib.request
 
 RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/live/'
 
@@ -208,7 +208,14 @@ def send_doc(name, data, caption=''):
     parts.append(f'--{bd}--\r\n'.encode())
     req = urllib.request.Request('https://api.telegram.org/bot' + tok + '/sendDocument', data=b''.join(parts),
                                  headers={'Content-Type': 'multipart/form-data; boundary=' + bd})
-    urllib.request.urlopen(req, timeout=60).read()
+    for k in range(4):  # Telegram bağlantısı ara sıra kopuyor: tekrar dene; olmazsa rapor atlanır, iş düşmez
+        try:
+            urllib.request.urlopen(req, timeout=60).read()
+            return
+        except (urllib.error.URLError, OSError) as e:
+            print('PDF gönderilemedi, tekrar denenecek:', type(e).__name__)
+            time.sleep(5 * (k + 1))
+    print('PDF raporu bu sefer gönderilemedi.')
 
 
 def send(text):
@@ -217,7 +224,17 @@ def send(text):
         print('Telegram ayarı yok; mesaj gönderilmedi.')
         return
     data = urllib.parse.urlencode({'chat_id': chat, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true'}).encode()
-    urllib.request.urlopen('https://api.telegram.org/bot' + tok + '/sendMessage', data=data, timeout=30).read()
+    for k in range(4):
+        try:
+            urllib.request.urlopen('https://api.telegram.org/bot' + tok + '/sendMessage', data=data, timeout=30).read()
+            return
+        except urllib.error.HTTPError:
+            raise
+        except (urllib.error.URLError, OSError) as e:
+            if k == 3:
+                raise
+            print('Mesaj gönderilemedi, tekrar denenecek:', type(e).__name__)
+            time.sleep(5 * (k + 1))
 
 
 def levels(d):

@@ -1,0 +1,57 @@
+name: Sesli günlük özet
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6-20 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voice
+  cancel-in-progress: false
+
+jobs:
+  ses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Ses modelleri (önbellek)
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: piper-tr-v1
+      - name: Piper kur ve modelleri indir
+        run: |
+          pip install -q piper-tts==1.2.0
+          mkdir -p models
+          for v in fahrettin dfki fettah; do
+            f=models/tr_TR-$v-medium.onnx
+            if [ ! -s "$f" ]; then
+              curl -fsSL -o "$f" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/medium/tr_TR-$v-medium.onnx" || rm -f "$f"
+              curl -fsSL -o "$f.json" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/medium/tr_TR-$v-medium.onnx.json" || rm -f "$f.json"
+            fi
+          done
+          ls -la models
+      - name: Güncel piyasa verisi (live dalı)
+        run: |
+          mkdir -p live
+          git fetch -q --depth 1 origin live && git archive FETCH_HEAD bist.json | tar -x -C live
+      - name: Özeti seslendir
+        run: python3 -I scripts/voice_summary.py --live live --out ses --models models --voices tr_TR-fahrettin-medium,tr_TR-dfki-medium,tr_TR-fettah-medium
+      - name: ses dalına yaz
+        run: |
+          cd ses
+          git init -q -b ses
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Sesli özet $(date -u +%FT%H:%MZ)"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:ses
