@@ -89,6 +89,10 @@ for k in list(ALIAS):
         _last = ALIAS[k]
 
 
+# bilinen kripto kodları: ABD'de aynı kodlu fon/hisse olsa da önce kripto (ABD için başına "abd" yazılır)
+CRYPTO = set('BTC ETH SOL XRP BNB DOGE ADA AVAX LINK TON TRX DOT LTC BCH SHIB SUI XLM HBAR NEAR APT ARB OP POL MATIC UNI AAVE ATOM ETC FIL ICP INJ RENDER TIA SEI PEPE WIF BONK FET TAO ONDO ENA JUP PYTH STX IMX SAND MANA AXS GALA ALGO VET XMR ZEC KAS RUNE CRV LDO MKR TRUMP WLD'.split())
+
+
 def live_val(key):
     """canlı fiyat ve günlük değişim (%)"""
     try:
@@ -119,10 +123,13 @@ def hist(path):
 def resolve(q):
     """kullanıcının yazdığını bir sembole çevir: (ad, birim, veri, sitedeki bağlantı)"""
     t = tr_low(q.strip())
-    force_us = False
+    force_us = force_c = False
     if t.startswith('abd ') or t.endswith(' abd'):
         force_us = True
-        t = t.replace('abd', '').strip()
+        t = t.replace('abd', '').strip(); q = t
+    if t.startswith('kripto ') or t.endswith(' kripto'):
+        force_c = True
+        t = t.replace('kripto', '').strip(); q = t
     a = ALIAS.get(t)
     if a:
         kind, f, lk, name, cur = a
@@ -143,6 +150,10 @@ def resolve(q):
         v = b['q'][S]
         nm = (b.get('n', {}).get(S) or [S])[0]
         return finish(f"{S} · {nm}", '₺', d, (float(v[0]), float(v[1] or 0)), SITE + '?h=' + S)
+    if not force_us and (S in CRYPTO or force_c):
+        r = crypto(re.sub(r'USDT$', '', S), S)
+        if r:
+            return r
     if re.fullmatch(r'[A-Z]{6}', S):
         try:
             d = hist(WH + 'FX_' + S + '.json')
@@ -276,7 +287,7 @@ def caption(r, sup, res):
 
 HELP = ('Bir sembol yazın, grafiğini göndereyim. Örnekler:\n'
         '• Borsa İstanbul: THYAO, ASELS, BIST100\n• ABD: AAPL, NVDA, SPY (aynı kod BIST’te de varsa başına “abd” yazın: abd FLY)\n'
-        '• Emtia ve döviz: altın, gram altın, gümüş, brent, dolar, euro, EURUSD\n• Endeks: nasdaq, sp500, dow, dxy, vix\n• Kripto: BTC, ETH, SOL\n'
+        '• Kripto önce gelir (ABD’deki aynı kodlu fon için: abd BTC)\n• Emtia ve döviz: altın, gram altın, gümüş, brent, dolar, euro, EURUSD\n• Endeks: nasdaq, sp500, dow, dxy, vix\n• Kripto: BTC, ETH, SOL\n'
         'Birden fazla için virgülle ayırın (en fazla 5). Cevap 5–15 dakika içinde gelir.')
 
 
