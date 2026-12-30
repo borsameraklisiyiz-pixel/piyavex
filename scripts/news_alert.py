@@ -112,6 +112,13 @@ def main(out, dry=False):
         cand.append((w * 10 + srcs * 3 + len(hit), key, rep, hit, srcs, X))
     cand.sort(key=lambda c: -c[0])
     n_sent = 0
+    ch = (os.environ.get('TELEGRAM_NEWS_CHAT') or news_chat()).strip()
+    if ch and st.get('w') != ch and not dry:  # kanal yeni bağlandı: bir kez hoş geldin
+        try:
+            if send('📰 <b>Sinanla Finans · Önemli haberler</b>\n\nPiyasayı etkileyebilecek haberler (faiz kararları, merkez bankaları, altın, Bitcoin, kuantum, sert hareketler, jeopolitik) birkaç kaynak teyit ettikçe buraya düşecek.\n\nhttps://sinanlafinans.web.app\n<i>Yatırım tavsiyesi değildir.</i>'):
+                st['w'] = ch
+        except Exception as e:  # noqa: BLE001
+            print('hoş geldin gönderilemedi:', type(e).__name__)
     for sc, key, rep, hit, srcs, X in cand:
         for x in X:  # kümedeki tüm başlıklar bir daha gönderilmesin
             sent[hashlib.sha1(' '.join(sorted(set(norm(x['h'])))[:12]).encode()).hexdigest()[:12]] = now if not first else 0
@@ -132,7 +139,7 @@ def main(out, dry=False):
                 n_sent += 1
         except Exception as e:  # noqa: BLE001
             print('gönderilemedi:', type(e).__name__)
-    sf.write_text(json.dumps({'t': int(now), 's': sent}, separators=(',', ':')))
+    sf.write_text(json.dumps({'t': int(now), 's': sent, 'w': st.get('w')}, separators=(',', ':')))
     print(f'önemli haber: {len(cand)} aday, {n_sent} gönderildi' + (' (ilk çalışma: yalnız işaretlendi)' if first else ''))
 
 
