@@ -239,7 +239,7 @@ def chart(r):
         ax.plot([x, x], [l, h], color=col, lw=0.8, zorder=2)
         ax.add_patch(Rectangle((x - 0.33, min(o, cc)), 0.66, max(abs(cc - o), (h - l) * 0.02 or 1e-9), color=col, zorder=3))
         lo_all.append(l); hi_all.append(h)
-    for per, col, lab in ((20, '#f59e0b', '20G ort.'), (50, '#60a5fa', '50G ort.'), (200, '#a78bfa', '200G ort.')):
+    for per, col, lab in ((20, '#facc15', '20G ort.'), (50, '#3b82f6', '50G ort.'), (200, '#ef4444', '200G ort.')):
         if n >= per:
             ma = [sum(c[i - per + 1:i + 1]) / per for i in range(max(per - 1, s0), n)]
             ax.plot(range(max(per - 1, s0) - s0, N), ma, color=col, lw=1.3, alpha=.9, zorder=1, label=lab)
