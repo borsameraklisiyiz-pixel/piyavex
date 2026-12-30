@@ -12304,28 +12304,57 @@ function vpsRender() {
     : '<p class="note">Henüz bir şey almadınız. Sağdan piyasayı seçip sembol ve tutar yazın.</p>';
   $('#vpsH').innerHTML = S.hist.length ? S.hist.slice(0, 10).map(h => `<li><b>${esc(vpsNm(h.m, h.s))}</b> ${h.k === 'A' ? 'alındı' : 'satıldı'} · ${$f(h.v)} @ ${$p(h.p)}${h.k === 'S' ? ` <span class="${h.pl >= 0 ? 'up-t' : 'down-t'}">${h.pl >= 0 ? '+' : '−'}${$f(Math.abs(h.pl))}</span>` : ''}</li>`).join('') : '<li class="note">Henüz işlem yok.</li>';
 }
-function vpsMk() { const m = $('#vpsM').value; $('#vpsS').placeholder = VPM[m][1]; $$('#vpsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+const VPS_C = new Set('BTC ETH SOL XRP BNB DOGE ADA AVAX LINK TON TRX DOT LTC BCH SHIB SUI XLM HBAR NEAR APT ARB OP POL UNI AAVE ATOM ETC FIL ICP INJ RENDER TIA SEI PEPE WIF BONK FET TAO ONDO ENA JUP STX IMX SAND MANA ALGO VET XMR KAS RUNE CRV LDO TRUMP WLD'.split(' '));
+const vpsNorm = raw => String(raw || '').trim().toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/[^A-Z0-9.]/g, '').replace(/USDT$/, '');
+/* yazılan sembolün hangi piyasada olduğunu bul: öncelik sırasıyla adaylar */
+async function vpsFind(raw) {
+  const out = [], e = emtSym(raw); if (e && EMT[e]) out.push({ m: 'emt', s: e });
+  const S = vpsNorm(raw); if (!S) return out;
+  if (mkt.bist && mkt.bist.q && mkt.bist.q[S] && mkt.bist.q[S][0]) out.push({ m: 'bist', s: S });
+  if (VPS_C.has(S) || prices[S]) out.push({ m: 'c', s: S });
+  try { await tfInit(); const r = tf.by.get(S); if (r) out.push({ m: r[6] === 'E' ? 'bes' : 'fon', s: S }); } catch (_) { /* yok */ }
+  if (!(mkt.live && mkt.live.q)) await loadLive().catch(() => null);
+  if (mkt.live && mkt.live.q && mkt.live.q[S]) out.push({ m: 'us', s: S });
+  if (!out.length && /^[A-Z0-9]{2,10}$/.test(S)) out.push({ m: 'c', s: S, maybe: 1 });
+  return out;
+}
+const vpsLbl = x => `${vpsNm(x.m, x.s)} · ${VPM[x.m][0]}${x.m === 'fon' || x.m === 'bes' || x.m === 'bist' ? ' · ' + vpsSub(x.m, x.s) : ''}`;
+let vpsFT = 0;
+function vpsHint() {
+  clearTimeout(vpsFT); const raw = $('#vpsS').value; vps.pick = null;
+  if (!raw.trim()) { $('#vpsHit').innerHTML = ''; return; }
+  vpsFT = setTimeout(async () => {
+    const C = (await vpsFind(raw)).filter(x => !x.maybe); if (raw !== $('#vpsS').value) return;
+    vps.cands = C; vps.pick = C[0] || null; vps.pickRaw = raw.trim();
+    $('#vpsHit').innerHTML = !C.length ? '' : C.length === 1 ? `<span class="vps-hit1"><i class="vps-dot" style="background:${VPM[C[0].m][2]}"></i>${esc(vpsLbl(C[0]))}</span>`
+      : `<span class="mute">Hangisi?</span> ${C.map((x, i) => `<button type="button" class="vps-alt${i ? '' : ' on'}" data-vi="${i}"><i class="vps-dot" style="background:${VPM[x.m][2]}"></i>${esc(vpsNm(x.m, x.s))} · ${esc(VPM[x.m][0])}</button>`).join('')}`;
+  }, 250);
+}
 async function vpsBuy() {
-  const msg = $('#vpsMsg'), m = $('#vpsM').value, raw = String($('#vpsS').value || '').trim(), amt = parseFloat(String($('#vpsA').value).replace(/\./g, '').replace(',', '.'));
-  let s = m === 'emt' ? emtSym(raw) : raw.toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/[^A-Z0-9.]/g, '').replace(/USDT$/, '');
+  const msg = $('#vpsMsg'), raw = String($('#vpsS').value || '').trim(), amt = parseFloat(String($('#vpsA').value).replace(/\./g, '').replace(',', '.'));
   msg.textContent = '';
-  if (!s) { msg.textContent = m === 'emt' ? 'Şunlardan birini yazın: altın, gümüş, ons altın, ons gümüş, platin, brent.' : 'Bir sembol yazın: ' + VPM[m][1].split(': ')[1] + '.'; return; }
+  if (!raw) { msg.textContent = 'Ne almak istediğinizi yazın: THYAO, AAPL, TTE, AGA, altın, BTC…'; return; }
+  msg.textContent = 'Aranıyor…';
+  const pk = vps.pick && vps.pickRaw === raw ? vps.pick : (await vpsFind(raw))[0];
+  if (!pk) { msg.textContent = `“${raw}” bulunamadı. Örnek: THYAO, AAPL, TTE (fon), AGA (BES), altın, BTC.`; return; }
+  const m = pk.m, s = pk.s;
+  msg.textContent = '';
   if (!(amt >= 1)) { msg.textContent = 'Tutar en az 1 $ olmalı.'; return; }
   if (amt > vps.s.cash + 1e-9) { msg.textContent = `Nakit yetersiz: en fazla $${kzF(vps.s.cash, 2)} alabilirsiniz.`; return; }
   msg.textContent = 'Fiyat alınıyor…';
   if (m === 'fon' || m === 'bes') {
     await tfInit(); const r = tf.by.get(s);
-    if (!r || (m === 'bes') !== (r[6] === 'E')) { msg.textContent = !r ? `${s} fon listesinde bulunamadı.` : m === 'bes' ? `${s} bir BES fonu değil; "Fon (TEFAS)" seçin.` : `${s} bir BES fonu; "BES fonu" seçin.`; return; }
+    if (!r) { msg.textContent = `${s} fon listesinde bulunamadı.`; return; }
     if (m === 'fon') await vpsFon(s); else { besLoad(); await besP; }
   }
   if (m === 'c' || m === 'emt') { const P = vps.s.pos; P.push({ m, s, tmp: 1 }); await vpsFetch(); vps.s.pos = P.filter(x => !x.tmp); }
   if (m === 'us' && !(mkt.live && mkt.live.q)) await loadLive().catch(() => null);
   const p = vpsPx(m, s);
-  if (!p) { msg.textContent = m === 'c' ? `${s} için kripto fiyatı bulunamadı.` : m === 'bist' ? `${s} Borsa İstanbul listesinde bulunamadı.` : m === 'us' ? `${s} ABD listesinde bulunamadı.` : `${vpsNm(m, s)} için fiyat alınamadı, biraz sonra tekrar deneyin.`; return; }
+  if (!p) { msg.textContent = m === 'c' ? `“${raw}” bulunamadı. Örnek: THYAO, AAPL, TTE (fon), AGA (BES), altın, BTC.` : m === 'bist' ? `${s} Borsa İstanbul listesinde bulunamadı.` : m === 'us' ? `${s} ABD listesinde bulunamadı.` : `${vpsNm(m, s)} için fiyat alınamadı, biraz sonra tekrar deneyin.`; return; }
   const q = amt / p, ex = vps.s.pos.find(x => x.m === m && x.s === s);
   if (ex) { ex.e = (ex.q * ex.e + amt) / (ex.q + q); ex.q += q; } else vps.s.pos.push({ id: Date.now().toString(36), m, s, q, e: p, t: Date.now() });
   vps.s.cash -= amt; vps.s.hist.unshift({ k: 'A', m, s, v: amt, p, t: Date.now() }); vps.s.hist = vps.s.hist.slice(0, 50);
-  vpsSave(); vpsRender(); msg.textContent = `${vpsNm(m, s)} alındı: $${kzF(amt, 2)} (${kzF(q, 4)} ${m === 'emt' && EMT[s] ? EMT[s].u : m === 'fon' || m === 'bes' ? 'pay' : 'adet'}, $${kzF(p)}).`; $('#vpsA').value = ''; $('#vpsS').value = '';
+  vpsSave(); vpsRender(); msg.textContent = `${vpsNm(m, s)} alındı: $${kzF(amt, 2)} (${kzF(q, 4)} ${m === 'emt' && EMT[s] ? EMT[s].u : m === 'fon' || m === 'bes' ? 'pay' : 'adet'}, $${kzF(p)}).`; $('#vpsA').value = ''; $('#vpsS').value = ''; $('#vpsHit').innerHTML = ''; vps.pick = null;
 }
 function vpsSell(id) {
   const i = vps.s.pos.findIndex(x => x.id === id); if (i < 0) return;
@@ -12346,7 +12375,8 @@ function vpsSell(id) {
   new MutationObserver(() => { if (sec.classList.contains('open')) start(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('pvx:live', () => { if (vps.on) vpsRender(); });
   document.addEventListener('pvx:bist', () => { if (vps.on) vpsRender(); });
-  $('#vpsSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { $('#vpsM').value = b.dataset.m; vpsMk(); $('#vpsS').focus(); } });
+  $('#vpsS').addEventListener('input', () => { vpsHint(); });
+  $('#vpsHit').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (!b) return; vps.pick = vps.cands[+b.dataset.vi]; vps.pickRaw = $('#vpsS').value.trim(); $$('#vpsHit .vps-alt').forEach(x => x.classList.toggle('on', x === b)); });
   $('#vpsF').addEventListener('submit', e => { e.preventDefault(); vpsBuy(); });
   $('#vpsF').addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) { $('#vpsA').value = b.dataset.va === 'all' ? Math.floor(vps.s.cash) : b.dataset.va; } });
   $('#vpsP').addEventListener('click', e => { const b = e.target.closest('[data-vsell]'); if (b) vpsSell(b.dataset.vsell); });
