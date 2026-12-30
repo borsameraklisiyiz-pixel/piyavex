@@ -12725,7 +12725,7 @@ function spSay() {
   const au = window.pvxAu = new Audio('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/ses/ozet_tr_TR-dfki-medium.mp3?v=' + Math.floor(Date.now() / 6e5));
   au.onended = () => spLbl('🔊 Günün özetini sesli dinle');
   spLbl('⏳ Yükleniyor…');
-  au.play().then(() => spLbl('⏹ Durdur')).catch(() => { window.pvxAu = null; spSay0(); });
+  au.play().then(() => spLbl('⏹ Durdur · yapay ses')).catch(e => { console.warn('ses dosyası çalınamadı', e && e.name); window.pvxAu = null; spSay0(); setTimeout(() => { if (speechSynthesis.speaking) spLbl('⏹ Durdur · telefon sesi'); }, 300); });
 }
 function spSay0() {
   const S = window.speechSynthesis; if (!S) { spLbl('🔊 Günün özetini sesli dinle'); return; }
