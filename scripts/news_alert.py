@@ -44,7 +44,7 @@ def sim(a, b):
 
 
 def send(text):
-    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_CHAT') or '').strip()
+    tok, chat = (os.environ.get('TELEGRAM_TOKEN') or '').strip(), (os.environ.get('TELEGRAM_NEWS_CHAT') or os.environ.get('TELEGRAM_CHAT') or '').strip()
     if not tok or not chat:
         print('Telegram ayarı yok; gönderilmedi.')
         return False
