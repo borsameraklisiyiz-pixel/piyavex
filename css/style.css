@@ -3995,3 +3995,23 @@ html[data-theme="dark"] .vps-k div{background:linear-gradient(180deg,#1b2230,#14
     background:linear-gradient(145deg,var(--c1,#60a5fa),var(--c2,#2563eb));box-shadow:0 6px 12px -6px var(--c2,#2563eb),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18)}
   .nav.open>a.on .side-ic,.nav.open .nav-dd.open .side-ic{transform:translateY(-2px);box-shadow:0 10px 14px -8px var(--c2,#2563eb),inset 0 1px 0 rgba(255,255,255,.5)}
 }
+
+/* sanal portföy: Portföyüm düzeni */
+.vps .pf-top{align-items:stretch}
+.vps-tl{margin:2px 0 8px;color:var(--mute,#64748b);font-weight:600}
+.vps-seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.vps-seg button{padding:7px 11px;border-radius:999px;border:1px solid var(--line,rgba(100,116,139,.3));background:var(--card,#fff);color:inherit;font:600 13px inherit;cursor:pointer}
+.vps-seg button.on{background:var(--bord,#1d4ed8);border-color:transparent;color:#fff;box-shadow:0 6px 14px -8px var(--bord,#1d4ed8)}
+.vps-f label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;margin-bottom:8px}
+.vps-f .vps-q{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.vps-pp{margin-top:16px}
+.vps-t td small.vps-sub{display:block;color:var(--mute,#64748b);font-size:11.5px;font-weight:500;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vps-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.vps-sell{padding:6px 14px;border-radius:9px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;font:700 13px inherit;cursor:pointer}
+.vps-sell:hover{background:#dc2626;color:#fff;border-color:#dc2626}
+html[data-theme="dark"] .vps-sell{background:rgba(220,38,38,.15);color:#fca5a5;border-color:rgba(220,38,38,.4)}
+.vps-f input{height:auto!important;min-height:0!important;padding:10px 12px!important;font:500 15px inherit;border-radius:10px;border:1px solid var(--line,rgba(100,116,139,.35));background:var(--card,#fff);color:inherit;width:100%;box-sizing:border-box}
+.vps-f label{width:100%}
+.vps-rs{margin-left:6px}
+.vps-f.pf-form{display:block}
+.vps-f #vpsS,.vps-f #vpsA{flex:none}

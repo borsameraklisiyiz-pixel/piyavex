@@ -12257,50 +12257,75 @@ window.addEventListener('click', e => {
 }, true);
 cmpAllMark();
 
-/* ---- sanal portföy: 10.000 $ sanal parayla ABD hissesi / ETF, Borsa İstanbul ve kripto al-sat ---- */
+/* ---- sanal portföy: 10.000 $ sanal parayla ABD, Borsa İstanbul, fon, BES, altın/emtia ve kripto al-sat ---- */
 const VP0 = 10000;
 const vps = { s: null, cpx: {}, on: false };
+const VPM = {
+  us: ['ABD hisse / ETF', 'Sembol: AAPL, NVDA, SPY', '#2563eb'], bist: ['Borsa İstanbul', 'Hisse: THYAO, ASELS, BIMAS', '#dc2626'],
+  fon: ['Fon (TEFAS)', 'Fon kodu: TTE, AFT, IPB', '#7c3aed'], bes: ['BES fonu', 'BES fon kodu: AGA, VVM, AEA', '#0d9488'],
+  emt: ['Altın / emtia', 'altın, gümüş, ons altın, brent', '#d97706'], c: ['Kripto', 'Coin: BTC, ETH, SOL', '#f59e0b']
+};
 const vpsLoad = () => { vps.s = store.get('pvx.vport', null); if (!vps.s || !Array.isArray(vps.s.pos)) vps.s = { b0: VP0, cash: VP0, pos: [], hist: [], t0: Date.now() }; };
 const vpsSave = () => store.set('pvx.vport', vps.s);
-const vpsUsd = () => { const f = mkt.bist && mkt.bist.fx && mkt.bist.fx.USDTRY; return f && f[0] ? f[0] : null; };
-/* güncel fiyat, dolar olarak */
+const vpsUsd = () => { const f = mkt.bist && mkt.bist.fx && mkt.bist.fx.USDTRY; return f && f[0] ? f[0] : usdtry || null; };
+const vpsTl = v => { const u = vpsUsd(); return v && u ? v / u : null; };
+/* güncel fiyat, dolar olarak (fon/BES/altın TL fiyatı kurla dolara çevrilir) */
 function vpsPx(m, s) {
   if (m === 'c') return vps.cpx[s] || null;
-  if (m === 'bist') { const v = mkt.bist && mkt.bist.q && mkt.bist.q[s], u = vpsUsd(); return v && v[0] && u ? v[0] / u : null; }
-  const v = mkt.live && mkt.live.q && mkt.live.q[s]; return v && v[0] ? v[0] : null;
+  if (m === 'bist') { const v = (bistLive[s] && bistLive[s][0]) || (mkt.bist && mkt.bist.q && mkt.bist.q[s] && mkt.bist.q[s][0]); return vpsTl(v); }
+  if (m === 'fon') return vpsTl(fonPx[s]);
+  if (m === 'bes') return vpsTl(besPx(s));
+  if (m === 'emt') { const e = EMT[s], p = emtPx(s); return e && p ? (e.tl ? vpsTl(p) : p) : null; }
+  const v = (usLive[s] && usLive[s][0]) || (mkt.live && mkt.live.q && mkt.live.q[s] && mkt.live.q[s][0]); return v || null;
 }
-const vpsNm = (m, s) => m === 'c' ? s + ' (kripto)' : m === 'bist' ? s + ' (BIST)' : s;
-async function vpsCrypto(list) {
-  const C = [...new Set(list)].filter(Boolean); if (!C.length) return;
-  try {
-    const r = await fetch('https://scanner.tradingview.com/crypto/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: C.map(c => 'BINANCE:' + c + 'USDT') }, columns: ['close'] }) });
-    const j = await r.json(); for (const x of j.data || []) vps.cpx[x.s.replace('BINANCE:', '').replace(/USDT$/, '')] = x.d[0];
-  } catch (_) { /* fiyat alınamadı */ }
+const vpsNm = (m, s) => m === 'emt' ? ((EMT[s] && EMT[s].n) || s) : s;
+const vpsSub = (m, s) => m === 'fon' || m === 'bes' ? ((tf && tf.by && tf.by.get(s) || [])[1] || VPM[m][0]) : m === 'bist' ? (((mkt.bist && mkt.bist.n && mkt.bist.n[s]) || [])[0] || 'Borsa İstanbul') : VPM[m] ? VPM[m][0] : '';
+async function vpsFetch() {
+  const P = vps.s.pos, C = [...new Set(P.filter(x => x.m === 'c').map(x => x.s))], T = [...new Set(P.filter(x => x.m === 'emt' && EMT[x.s]).map(x => EMT[x.s].tk))];
+  const J = (u, b) => fetch(u, { method: 'POST', body: JSON.stringify(b) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [a, b] = await Promise.all([C.length ? J('https://scanner.tradingview.com/crypto/scan', { symbols: { tickers: C.map(c => 'BINANCE:' + c + 'USDT') }, columns: ['close'] }) : null,
+    T.length ? J('https://scanner.tradingview.com/global/scan', { symbols: { tickers: T }, columns: ['close', 'change'] }) : null]);
+  for (const x of (a && a.data) || []) vps.cpx[x.s.replace('BINANCE:', '').replace(/USDT$/, '')] = x.d[0];
+  for (const x of (b && b.data) || []) if (x.d && x.d[0] > 0) emtLive[x.s] = [x.d[0], x.d[1]];
+  await Promise.all(P.filter(x => x.m === 'fon' && fonPx[x.s] == null).map(x => vpsFon(x.s)));
 }
+async function vpsFon(s) { try { const R = fpRows(await loadFP(s)), L = R[R.length - 1]; if (L && L[3] > 0) fonPx[s] = +L[3]; } catch (_) { /* yok */ } return fonPx[s] || null; }
 function vpsRender() {
   if (!$('#vpsK') || !vps.s) return;
-  const S = vps.s; let inv = 0, val = 0;
-  const rows = S.pos.map(x => { const p = vpsPx(x.m, x.s), v = p ? x.q * p : x.q * x.e; inv += x.q * x.e; val += v; return { x, p, v, pl: v - x.q * x.e }; });
-  const eq = S.cash + val, ret = (eq / S.b0 - 1) * 100, $f = v => '$' + kzF(v, 2);
-  $('#vpsK').innerHTML = `<div><small>Toplam değer</small><b>${$f(eq)}</b><i class="${ret >= 0 ? 'up-t' : 'down-t'}">${hpPc(ret)}</i></div><div><small>Nakit</small><b>${$f(S.cash)}</b></div><div><small>Yatırımda</small><b>${$f(val)}</b></div><div><small>Başlangıç</small><b>${$f(S.b0)}</b></div>`;
-  $('#vpsP').innerHTML = rows.length ? `<table class="mf-t"><thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Şimdi</th><th class="r">Değer</th><th class="r">Kâr / zarar</th><th></th></tr></thead><tbody>${rows.map(({ x, p, v, pl }) => `<tr><td><b>${esc(vpsNm(x.m, x.s))}</b></td><td class="num">${kzF(x.q, x.q >= 100 ? 0 : 4)}</td><td class="num">${$f(x.e)}</td><td class="num">${p ? $f(p) : '<span class="mute">—</span>'}</td><td class="num">${$f(v)}</td><td class="num"><span class="${pl >= 0 ? 'up-t' : 'down-t'}">${pl >= 0 ? '+' : '−'}${$f(Math.abs(pl)).slice(0)} (${hpPc((v / (x.q * x.e) - 1) * 100)})</span></td><td class="r"><button type="button" class="btn small ghost" data-vsell="${esc(x.id)}">Sat</button></td></tr>`).join('')}</tbody></table>`
-    : '<p class="note">Henüz bir şey almadınız. Yukarıdan piyasayı seçip sembol ve tutar yazın.</p>';
-  $('#vpsH').innerHTML = S.hist.length ? S.hist.slice(0, 10).map(h => `<li><b>${esc(vpsNm(h.m, h.s))}</b> ${h.k === 'A' ? 'alındı' : 'satıldı'} · ${$f(h.v)} @ ${$f(h.p)}${h.k === 'S' ? ` <span class="${h.pl >= 0 ? 'up-t' : 'down-t'}">${h.pl >= 0 ? '+' : '−'}${$f(Math.abs(h.pl))}</span>` : ''}</li>`).join('') : '<li class="note">Henüz işlem yok.</li>';
+  const S = vps.s; let val = 0;
+  const rows = S.pos.map(x => { const p = vpsPx(x.m, x.s), v = p ? x.q * p : x.q * x.e; val += v; return { x, p, v, pl: v - x.q * x.e }; });
+  const eq = S.cash + val, ret = (eq / S.b0 - 1) * 100, $f = v => '$' + kzF(v, 2), $p = v => '$' + kzF(v, v < 1 ? 5 : v < 10 ? 4 : 2), u = vpsUsd();
+  $('#vpsK').innerHTML = `<small>Toplam değer</small><div class="pf-tw"><strong>${$f(eq)}</strong></div>${u ? `<p class="vps-tl">≈ ₺${kzF(eq * u, 0)}</p>` : ''}
+    <div class="pf-pl"><span>Kâr / zarar</span><b class="${ret >= 0 ? 'up-t' : 'down-t'}">${eq - S.b0 >= 0 ? '+' : '−'}${$f(Math.abs(eq - S.b0))} (${hpPc(ret)})</b></div>
+    <div class="pf-pl"><span>Nakit</span><b>${$f(S.cash)}</b></div><div class="pf-pl"><span>Yatırımda</span><b>${$f(val)}</b></div>`;
+  const parts = rows.map(r => ({ v: r.v, c: VPM[r.x.m][2], t: vpsNm(r.x.m, r.x.s) })).concat(S.cash > 0.5 ? [{ v: S.cash, c: '#94a3b8', t: 'Nakit' }] : []).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+  $('#vpsD').innerHTML = rows.length ? `<div class="pf-donut">${pfPieSvg(parts, { r: 46 })}</div><ul class="legend">${parts.slice(0, 8).map(p => `<li><i style="background:${p.c}"></i><span class="pf-lsym">${esc(p.t)}</span><b>${hpPc(p.v / eq * 100).replace('+', '')}</b></li>`).join('')}</ul>` : '';
+  $('#vpsP').innerHTML = rows.length ? `<table class="mf-t vps-t"><thead><tr><th>Varlık</th><th class="r">Adet</th><th class="r">Alış</th><th class="r">Şimdi</th><th class="r">Değer</th><th class="r">Kâr / zarar</th><th></th></tr></thead><tbody>${rows.map(({ x, p, v, pl }) => `<tr><td><i class="vps-dot" style="background:${VPM[x.m][2]}"></i><b>${esc(vpsNm(x.m, x.s))}</b><small class="vps-sub">${esc(vpsSub(x.m, x.s))}</small></td><td class="num">${kzF(x.q, x.q >= 100 ? 0 : 4)}</td><td class="num">${$p(x.e)}</td><td class="num">${p ? $p(p) : '<span class="mute">—</span>'}</td><td class="num">${$f(v)}</td><td class="num"><span class="${pl >= 0 ? 'up-t' : 'down-t'}">${pl >= 0 ? '+' : '−'}${$f(Math.abs(pl))} (${hpPc((v / (x.q * x.e) - 1) * 100)})</span></td><td class="r"><button type="button" class="vps-sell" data-vsell="${esc(x.id)}">Sat</button></td></tr>`).join('')}</tbody></table>`
+    : '<p class="note">Henüz bir şey almadınız. Sağdan piyasayı seçip sembol ve tutar yazın.</p>';
+  $('#vpsH').innerHTML = S.hist.length ? S.hist.slice(0, 10).map(h => `<li><b>${esc(vpsNm(h.m, h.s))}</b> ${h.k === 'A' ? 'alındı' : 'satıldı'} · ${$f(h.v)} @ ${$p(h.p)}${h.k === 'S' ? ` <span class="${h.pl >= 0 ? 'up-t' : 'down-t'}">${h.pl >= 0 ? '+' : '−'}${$f(Math.abs(h.pl))}</span>` : ''}</li>`).join('') : '<li class="note">Henüz işlem yok.</li>';
 }
+function vpsMk() { const m = $('#vpsM').value; $('#vpsS').placeholder = VPM[m][1]; $$('#vpsSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
 async function vpsBuy() {
-  const msg = $('#vpsMsg'), m = $('#vpsM').value, s = String($('#vpsS').value || '').toUpperCase().replace(/[^A-Z0-9.]/g, '').replace(/USDT$/, ''), amt = parseFloat(String($('#vpsA').value).replace(/\./g, '').replace(',', '.'));
+  const msg = $('#vpsMsg'), m = $('#vpsM').value, raw = String($('#vpsS').value || '').trim(), amt = parseFloat(String($('#vpsA').value).replace(/\./g, '').replace(',', '.'));
+  let s = m === 'emt' ? emtSym(raw) : raw.toLocaleUpperCase('tr').replace(/İ/g, 'I').replace(/[^A-Z0-9.]/g, '').replace(/USDT$/, '');
   msg.textContent = '';
-  if (!s) { msg.textContent = 'Bir sembol yazın: örn. AAPL, THYAO, BTC.'; return; }
+  if (!s) { msg.textContent = m === 'emt' ? 'Şunlardan birini yazın: altın, gümüş, ons altın, ons gümüş, platin, brent.' : 'Bir sembol yazın: ' + VPM[m][1].split(': ')[1] + '.'; return; }
   if (!(amt >= 1)) { msg.textContent = 'Tutar en az 1 $ olmalı.'; return; }
   if (amt > vps.s.cash + 1e-9) { msg.textContent = `Nakit yetersiz: en fazla $${kzF(vps.s.cash, 2)} alabilirsiniz.`; return; }
-  if (m === 'c') await vpsCrypto([s]);
+  msg.textContent = 'Fiyat alınıyor…';
+  if (m === 'fon' || m === 'bes') {
+    await tfInit(); const r = tf.by.get(s);
+    if (!r || (m === 'bes') !== (r[6] === 'E')) { msg.textContent = !r ? `${s} fon listesinde bulunamadı.` : m === 'bes' ? `${s} bir BES fonu değil; "Fon (TEFAS)" seçin.` : `${s} bir BES fonu; "BES fonu" seçin.`; return; }
+    if (m === 'fon') await vpsFon(s); else { besLoad(); await besP; }
+  }
+  if (m === 'c' || m === 'emt') { const P = vps.s.pos; P.push({ m, s, tmp: 1 }); await vpsFetch(); vps.s.pos = P.filter(x => !x.tmp); }
   if (m === 'us' && !(mkt.live && mkt.live.q)) await loadLive().catch(() => null);
   const p = vpsPx(m, s);
-  if (!p) { msg.textContent = m === 'c' ? `${s} için kripto fiyatı bulunamadı.` : m === 'bist' ? `${s} Borsa İstanbul listesinde bulunamadı.` : `${s} ABD listesinde bulunamadı.`; return; }
+  if (!p) { msg.textContent = m === 'c' ? `${s} için kripto fiyatı bulunamadı.` : m === 'bist' ? `${s} Borsa İstanbul listesinde bulunamadı.` : m === 'us' ? `${s} ABD listesinde bulunamadı.` : `${vpsNm(m, s)} için fiyat alınamadı, biraz sonra tekrar deneyin.`; return; }
   const q = amt / p, ex = vps.s.pos.find(x => x.m === m && x.s === s);
   if (ex) { ex.e = (ex.q * ex.e + amt) / (ex.q + q); ex.q += q; } else vps.s.pos.push({ id: Date.now().toString(36), m, s, q, e: p, t: Date.now() });
   vps.s.cash -= amt; vps.s.hist.unshift({ k: 'A', m, s, v: amt, p, t: Date.now() }); vps.s.hist = vps.s.hist.slice(0, 50);
-  vpsSave(); vpsRender(); msg.textContent = `${vpsNm(m, s)} alındı: $${kzF(amt, 2)} (${kzF(q, 4)} adet, $${kzF(p)}).`; $('#vpsA').value = '';
+  vpsSave(); vpsRender(); msg.textContent = `${vpsNm(m, s)} alındı: $${kzF(amt, 2)} (${kzF(q, 4)} ${m === 'emt' && EMT[s] ? EMT[s].u : m === 'fon' || m === 'bes' ? 'pay' : 'adet'}, $${kzF(p)}).`; $('#vpsA').value = ''; $('#vpsS').value = '';
 }
 function vpsSell(id) {
   const i = vps.s.pos.findIndex(x => x.id === id); if (i < 0) return;
@@ -12313,13 +12338,15 @@ function vpsSell(id) {
   const sec = document.getElementById('sanal-portfoy'); if (!sec) return;
   const start = () => {
     if (vps.on) return; vps.on = true; vpsLoad(); if (!(mkt.live && mkt.live.q)) loadLive().catch(() => null);
-    const tick = () => vpsCrypto(vps.s.pos.filter(x => x.m === 'c').map(x => x.s)).then(vpsRender);
-    tick(); setInterval(() => { if (!document.hidden && sec.offsetParent) tick(); }, 20e3);
+    if (vps.s.pos.some(x => x.m === 'fon' || x.m === 'bes')) { tfInit(); besLoad(); }
+    const tick = () => vpsFetch().then(vpsRender);
+    vpsRender(); tick(); setInterval(() => { if (!document.hidden && sec.offsetParent) tick(); }, 20e3);
   };
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) start(); }).observe(sec);
   new MutationObserver(() => { if (sec.classList.contains('open')) start(); }).observe(sec, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('pvx:live', () => { if (vps.on) vpsRender(); });
   document.addEventListener('pvx:bist', () => { if (vps.on) vpsRender(); });
+  $('#vpsSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { $('#vpsM').value = b.dataset.m; vpsMk(); $('#vpsS').focus(); } });
   $('#vpsF').addEventListener('submit', e => { e.preventDefault(); vpsBuy(); });
   $('#vpsF').addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) { $('#vpsA').value = b.dataset.va === 'all' ? Math.floor(vps.s.cash) : b.dataset.va; } });
   $('#vpsP').addEventListener('click', e => { const b = e.target.closest('[data-vsell]'); if (b) vpsSell(b.dataset.vsell); });
