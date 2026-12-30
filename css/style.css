@@ -3893,3 +3893,8 @@ html[data-theme="dark"] .tape-row{box-shadow:inset 0 -6px 10px -8px rgba(0,0,0,.
 html[data-theme="dark"] .tape-bist button,html[data-theme="dark"] .tape .ti,html[data-theme="dark"] .area-sw button:not(.on){box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 4px 8px -5px rgba(0,0,0,.7)}
 @media (max-width:640px){.tape-row{height:48px}.tape-bist button,.tape .ti{height:34px!important;margin:7px 3px;padding:0 10px!important}}
 .tape .my-track{align-items:center}
+.bsk-so{display:flex;gap:6px;margin:2px 0 8px}
+.bsk-so button{flex:1;padding:7px 8px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 90%,#94a3b8 10%));font:600 13px "Plus Jakarta Sans",sans-serif;color:var(--mute);cursor:pointer;box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 3px 6px -4px rgba(15,23,42,.35)}
+.bsk-so button[data-d=up].on{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 3px 0 #15803d}
+.bsk-so button[data-d=dn].on{background:#dc2626;border-color:#dc2626;color:#fff;box-shadow:0 3px 0 #b91c1c}
+.bsk-so button:active{transform:translateY(2px)}

@@ -2868,7 +2868,7 @@ const BSK = [
   ['INFRA', 'Altyapı, depolama ve oracle', 'Veri, depolama, oracle ve ağ altyapısı', ['LINK', 'FIL', 'AR', 'PYTH', 'BAND', 'API3', 'STORJ', 'HNT', 'IOTX', 'QNT', 'TRB', 'FLUX', 'ANKR', 'W', 'TIA', 'EIGEN', 'JASMY', 'IOTA', 'VET']],
   ['CEX', 'Borsa tokenları', 'Kripto borsalarının kendi tokenları', ['BNB', 'OKB', 'CRO', 'LEO', 'KCS', 'GT', 'BGB', 'MX', 'HT', 'WOO']],
   ['PRIV', 'Gizlilik coinleri', 'İşlemleri gizli tutmaya odaklanan ağlar', ['XMR', 'ZEC', 'DASH', 'ROSE', 'SCRT', 'ZEN', 'DCR', 'ARRR', 'BEAM', 'FIRO']] ];
-var bsk = { p: 'c', open: new Set() };
+var bsk = { p: 'c', open: new Set(), dn: new Set() };
 const bskHas = s => (prices[s] && prices[s].p) || (cgMeta[s] && cgMeta[s].cp);
 function bskRender() {
   const box = $('#bskG'); if (!box) return;
@@ -2877,10 +2877,11 @@ function bskRender() {
     const C = L.filter(bskHas), op = bsk.open.has(tag), N = 10;
     if (C.length < 2) return '';
     const v = C.map(val).filter(x => x != null && isFinite(x)), avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-    const srt = C.slice().sort((a, b) => (val(b) ?? -1e9) - (val(a) ?? -1e9)), mx = Math.max(...v.map(Math.abs), 1);
+    const dn = bsk.dn.has(tag), srt = C.slice().sort((a, b) => dn ? (val(a) ?? 1e9) - (val(b) ?? 1e9) : (val(b) ?? -1e9) - (val(a) ?? -1e9)), mx = Math.max(...v.map(Math.abs), 1);
     const up = v.filter(x => x > 0).length;
     return `<div class="bsk-c ${avg == null ? '' : avg >= 0 ? 'up' : 'dn'}">
       <div class="bsk-h"><span class="bsk-t">${tag}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="bsk-a">${avg == null ? '—' : pctSpan(avg)}</span></div>
+      <div class="bsk-so" role="group" aria-label="Sıralama"><button type="button" data-bsks="${tag}" data-d="up" class="${dn ? '' : 'on'}">▲ En çok kazanan</button><button type="button" data-bsks="${tag}" data-d="dn" class="${dn ? 'on' : ''}">▼ En çok düşen</button></div>
       <div class="bsk-l">${(op ? srt : srt.slice(0, N)).map(s => { const x = val(s); return `<button type="button" class="bsk-r" data-bsk="${s}">${logo(s, true, 'sm')}<b>${esc(s)}</b><i style="--w:${x == null ? 0 : (Math.abs(x) / mx * 50).toFixed(1)}%" class="${x >= 0 ? 'p' : 'n'}"></i>${x == null ? '<span class="mute">—</span>' : pctSpan(x)}</button>`; }).join('')}${srt.length > N ? `<button type="button" class="bsk-more" data-bskmore="${tag}">${op ? 'Daha az göster' : `Tümünü göster (${srt.length} coin)`}</button>` : ''}</div>
       <div class="bsk-f"><small>${up}/${v.length} coin artıda</small><button type="button" class="bsk-fav" data-bskfav="${tag}">☆ Favorilere ekle</button></div></div>`;
   }).join('');
@@ -2888,6 +2889,7 @@ function bskRender() {
 }
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-bsk]'); if (r) { openChart('BINANCE:' + r.dataset.bsk + 'USDT'); return; }
+  const so = e.target.closest('[data-bsks]'); if (so) { const t = so.dataset.bsks; so.dataset.d === 'dn' ? bsk.dn.add(t) : bsk.dn.delete(t); bskRender(); return; }
   const mo = e.target.closest('[data-bskmore]'); if (mo) { const t = mo.dataset.bskmore; bsk.open.has(t) ? bsk.open.delete(t) : bsk.open.add(t); bskRender(); return; }
   const f = e.target.closest('[data-bskfav]');
   if (f) { const g = BSK.find(b => b[0] === f.dataset.bskfav); g[3].filter(bskHas).forEach(s => { if (!favs.includes('c:' + s)) favToggle('c:' + s); }); f.textContent = '★ Favorilere eklendi'; return; }
