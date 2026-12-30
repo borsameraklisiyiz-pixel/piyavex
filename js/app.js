@@ -1075,6 +1075,7 @@ function selectUS(sym, scroll) {
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
   try { usSimRender(r); } catch (_) { /* yok */ }
+  if (r[3] !== 'E') adilShow('#dAdil', 'us', r[0], 0); else { const ab = $('#dAdil'); if (ab) ab.hidden = true; }
   if (r[3] !== 'E') setTimeout(() => { usIdxTag(r[0]); usRat(r[0]); usFin(r[0]); divShow('dDiv', 'u', r[0], () => us.sel === r[0]); }, 0); else { $('#dRat').hidden = true; $('#dFin').hidden = true; $('#dDiv').hidden = true; }
   { const ts = tvSym(r), s0 = r[0]; chartInto('tvDet', ts, () => ({ autosize: true, symbol: ts, interval: 'D', timezone: 'Europe/Istanbul', theme: THM(), style: '1', allow_symbol_change: false, hide_side_toolbar: false, calendar: false, support_host: 'https://www.tradingview.com' }), () => us.sel === s0); }
   const etf = r[3] === 'E';
@@ -5018,6 +5019,7 @@ function openBist(s) {
   $('#bKind').textContent = 'Borsa İstanbul · ' + kindTr;
   $('#bTitle').innerHTML = rowLogo(x, 'lg-big') + esc(s);
   $('#bName').textContent = cleanCo(x.n);
+  if (x.t === 'H') adilShow('#bAdil', 'bist', s, x.p); else { const ab = $('#bAdil'); if (ab) ab.hidden = true; }
   const facts = [['Fiyat', fmtPx(x.p) + (x.sub === 'X' ? '' : ' ₺')], ['Günlük değişim', pctSpan(x.c)]];
   const add = (l, k) => { const v = bvVal(x, k); if (v != null) facts.push([l, fmtMet(k, v, x)]); };
   if (x.t === 'H') { add('Piyasa değeri', 'cap'); add('F/K', 'pe'); add('PD/DD', 'pb'); add('FD/FAVÖK', 'evebitda'); add('Özkaynak karlılığı', 'roe'); add('Fiili dolaşım', 'float'); add('Temettü verimi', 'dy'); }
@@ -12607,6 +12609,37 @@ document.addEventListener('click', e => {
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) gcRender(); }, { rootMargin: '300px' }).observe(sec);
   new MutationObserver(() => { const k = GC_AREA[document.body.dataset.area]; if (k && gc.d && k !== gc.k) { gc.k = k; gcRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
 })();
+
+/* ---- hisse sayfası: adil değer kutusu (live/adil.json; scripts/value.py) ---- */
+function adSt() { return window.pvxAd || (window.pvxAd = { d: null, p: null }); }  /* sayfa erken açılırsa da çalışsın diye const değil */
+function adilLoad() { const ad = adSt(); if (!ad.p) ad.p = liveGet('adil.json', 9e5).then(j => { ad.d = j || { m: {} }; if (!j) ad.p = null; return ad.d; }).catch(() => { ad.p = null; return (ad.d = { m: {} }); }); return ad.p; }
+async function adilShow(el, mk, sym, live, again) {
+  const B = $(el); if (!B) return;
+  B.hidden = true; await adilLoad();
+  if (!Object.keys(adSt().d.m || {}).length && !again) { setTimeout(() => adilShow(el, mk, sym, live, 1), 2500); return; }
+  const x = ((adSt().d.m || {})[mk] || {})[sym]; if (!x) return;
+  const cur = mk === 'us' ? '$' : '₺', px = v => v == null ? '—' : (cur === '$' ? '$' + kzF(v, 2) : kzF(v, 2) + ' ₺');
+  const [g, sv, a, na, pe, pb, roe, mpe, mpb, st, p0] = x, p = live > 0 ? live : p0;
+  const head = `<div class="ad-h"><b>⚖️ Adil değer</b><small>3 yöntemin ortancası · <a href="#ucuz" data-adgo="1">nasıl hesaplanıyor?</a></small></div>`;
+  if (st) { B.innerHTML = head + `<p class="ad-na">${st === 'z' ? 'Hesaplanamaz: şirket son 12 ayda <b>zarar</b> etti. Kâra dayalı değer yöntemleri zararda çalışmaz.' : st === 'o' ? 'Hesaplanamaz: şirketin özsermayesi eksi.' : 'Bu şirket için yeterli veri yok.'}${a ? ` Analistlerin ortalama hedefi: <b>${px(a)}</b> (${na} analist).` : ''}</p>`; B.hidden = false; return; }
+  const sc = p0 > 0 ? p / p0 : 1, M = [g, sv, a].filter(v => v > 0);
+  if (M.length < 2) { B.innerHTML = head + `<p class="ad-na">Yeterli yöntem yok (en az 2 gerekli).${a ? ` Analist hedefi: <b>${px(a)}</b>.` : ''}</p>`; B.hidden = false; return; }
+  M.sort((u, v) => u - v);
+  let fair = M.length % 2 ? M[(M.length - 1) / 2] : (M[M.length / 2 - 1] + M[M.length / 2]) / 2;
+  if (a) fair = Math.min(fair, a * 1.25);
+  const up = (fair / p - 1) * 100, cl = up >= 15 ? 'g' : up <= -15 ? 'r' : 'n';
+  const verdict = up >= 15 ? 'Değerinin altında görünüyor' : up <= -15 ? 'Değerinin üstünde görünüyor' : 'Adil değere yakın';
+  const pos = Math.max(3, Math.min(97, 50 + Math.max(-100, Math.min(100, up)) / 2));
+  const m = (t, v, tip, live2) => { if (v == null) return `<span class="uc-m no" title="${esc(tip)}">${t} <b>yok</b></span>`; const vv = live2 ? v : v; const d = (vv / p - 1) * 100; return `<span class="uc-m ${d >= 15 ? 'ok' : d <= -15 ? 'bad' : ''}" title="${esc(tip)}">${t} <b>${px(vv)}</b> <small>${d >= 0 ? '+' : '−'}%${kzF(Math.abs(d), 0)}</small></span>`; };
+  B.innerHTML = head + `<div class="ad-main ad-${cl}"><div><span class="ad-v">${px(fair)}</span><span class="ad-t">${verdict}</span></div>
+      <div class="ad-up"><b>${up >= 0 ? '+' : '−'}%${kzF(Math.abs(up), 0)}</b><small>fiyat ${px(p)}</small></div></div>
+    <div class="ad-bar" title="Solda pahalı, sağda ucuz"><i style="left:${pos}%"></i><span>Pahalı</span><span>Adil</span><span>Ucuz</span></div>
+    <div class="uc-ms">${m('Graham', g, 'Graham değeri: √(22,5 × hisse başı kâr × hisse başı özsermaye)')}${m('Sektör', sv, 'Sektörün ortanca F/K ve PD/DD’siyle fiyatlansaydı')}${m('Analist', a, `Analistlerin ortalama hedefi${na ? ' (' + na + ' analist)' : ''}`)}</div>
+    <p class="ad-f">F/K <b>${kzF(pe, 1)}</b>${mpe ? ` (sektör ${kzF(mpe, 1)})` : ''} · PD/DD <b>${kzF(pb, 2)}</b>${mpb ? ` (sektör ${kzF(mpb, 2)})` : ''}${roe != null ? ` · Özsermaye kârlılığı <b>%${kzF(roe, 1)}</b>` : ''}${roe != null && roe < 5 ? ' <small class="down-t">(zayıf)</small>' : ''}</p>
+    <p class="ad-note">Yöntemler birbirinden çok farklı sonuç verebilir; büyüme şirketlerinde Graham düşük çıkar. Tahmindir, <b>yatırım tavsiyesi değildir</b>.</p>`;
+  B.hidden = false;
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const l = document.querySelector('#nav > a[href="#ucuz"]'); if (l) l.click(); else { const sec = $('#ucuz'); if (sec) sec.scrollIntoView({ behavior: 'smooth' }); } });
 
 /* ---- değerinin altında işlem görenler (live/ucuz.json; scripts/value.py) ---- */
 const uc = { d: null, ld: false, k: '', lim: 15 };

@@ -72,16 +72,41 @@ def value(rows, min_cap, nmap=None):
             best[key] = x
     out = list(best.values())
     out.sort(key=lambda x: (-x[5], -min(x[4], 150)))
-    return out[:N_OUT], len(R)
+    return out[:N_OUT], len(R), med
+
+
+def fmap(rows, med):
+    """Hisse sayfası için her şirketin adil değer bileşenleri: SYM -> [graham, sektör, analist, analist sayısı, F/K, PD/DD, ROE, sektör F/K, sektör PD/DD, durum, fiyat].
+    durum: '' hesaplandı, 'z' zarar ediyor, 'o' özsermaye eksi, 'v' veri yok. Değerler tarama anındaki fiyata göre mutlak tutardır."""
+    M = {}
+    for r in rows:
+        p, pe, pb = r.get('close'), r.get('price_earnings_ttm'), r.get('price_book_fq')
+        if not ok(p) or p <= 0:
+            continue
+        a = r['price_target_average'] if ok(r.get('price_target_average')) and (r.get('recommendation_total') or 0) >= 3 else None
+        mpe, mpb, n = med.get(r.get('sector') or '-', (None, None, 0))
+        st, g, sv = '', None, None
+        if not ok(pb) or pb <= 0:
+            st = 'o' if ok(pb) else 'v'
+        elif not ok(pe) or pe <= 0:
+            st = 'z' if ok(r.get('earnings_per_share_basic_ttm')) and r['earnings_per_share_basic_ttm'] < 0 else 'v'
+        else:
+            g = p * math.sqrt(22.5 / (pe * pb))
+            if n >= 5:
+                sv = p * (mpe / pe + mpb / pb) / 2
+        M[r['name']] = [r2(g), r2(sv), r2(a), r.get('recommendation_total') or 0, r2(pe, 1), r2(pb, 2), r2(r.get('return_on_equity'), 1),
+                        r2(mpe, 1) if n >= 5 else None, r2(mpb, 2) if n >= 5 else None, st, r2(p)]
+    return M
 
 
 def main(out):
-    res = {}
+    res, adil = {}, {}
     try:
         b = json.loads((out / 'bist.json').read_text())
         syms = [s for s, v in (b.get('q') or {}).items() if v and v[0] is not None and not s.startswith('X')]
         rows = scan('turkey', {'columns': COLS, 'symbols': {'tickers': ['BIST:' + s for s in syms]}})
-        L, n = value(rows, 10e9, b.get('n') or {})
+        L, n, med = value(rows, 10e9, b.get('n') or {})
+        adil['bist'] = fmap(rows, med)
         res['bist'] = {'n': 'Borsa İstanbul', 'cur': '₺', 'N': n, 'L': L}
     except Exception as e:  # noqa: BLE001
         print('bist:', type(e).__name__, e, file=sys.stderr)
@@ -92,13 +117,15 @@ def main(out):
         for r in rows:
             if r['name'] not in seen and any(isinstance(e, dict) and e.get('proname') == 'SP:SPX' for e in (r.get('indexes') or [])):
                 seen.add(r['name']); R.append(r)
-        L, n = value(R, 0)
+        L, n, med = value(R, 0)
+        adil['us'] = fmap(rows, med)
         res['us'] = {'n': 'ABD (S&P 500)', 'cur': '$', 'N': n, 'L': L}
     except Exception as e:  # noqa: BLE001
         print('abd:', type(e).__name__, e, file=sys.stderr)
     if not res:
         print('değer taraması: veri yok'); return
     now = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)
+    (out / 'adil.json').write_text(json.dumps({'t': now.strftime('%Y-%m-%dT%H:%M'), 'm': adil}, ensure_ascii=False, separators=(',', ':')))
     (out / 'ucuz.json').write_text(json.dumps({'t': now.strftime('%Y-%m-%dT%H:%M'), 'm': res}, ensure_ascii=False, separators=(',', ':')))
     print('değer taraması yazıldı:', ', '.join(f'{k} {len(v["L"])}/{v["N"]}' for k, v in res.items()))
 

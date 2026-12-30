@@ -4151,3 +4151,22 @@ html[data-theme="dark"] .kf-hd.kfh-g{color:#6ee7b7}html[data-theme="dark"] .kf-h
 [data-theme="dark"] .uc-l>li{background:transparent}
 [data-theme="dark"] .uc-m{background:#1e293b;color:#cbd5e1}[data-theme="dark"] .uc-m.ok,[data-theme="dark"] .uc-k3{background:#14532d;color:#bbf7d0}
 [data-theme="dark"] .uc-k{background:#1e1b4b;color:#c7d2fe}
+
+.ad{margin:12px 0;padding:14px 16px;border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff)}
+.ad-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;justify-content:space-between;margin-bottom:8px}
+.ad-h small{font-size:.75rem;opacity:.75}
+.ad-main{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f1f5f9}
+.ad-main.ad-g{background:rgba(22,163,74,.1)}.ad-main.ad-r{background:rgba(220,38,38,.08)}
+.ad-v{display:block;font-size:1.5rem;font-weight:800}
+.ad-t{display:block;font-size:.85rem;font-weight:600}
+.ad-g .ad-t,.ad-g .ad-up b{color:#15803d}.ad-r .ad-t,.ad-r .ad-up b{color:#b91c1c}
+.ad-up{text-align:right}.ad-up b{display:block;font-size:1.3rem}.ad-up small{font-size:.75rem;opacity:.75}
+.ad-bar{position:relative;height:8px;margin:14px 2px 22px;border-radius:999px;background:linear-gradient(90deg,#ef4444,#e5e7eb 50%,#22c55e)}
+.ad-bar i{position:absolute;top:-4px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#0f172a}
+.ad-bar span{position:absolute;top:12px;font-size:.68rem;opacity:.7}
+.ad-bar span:nth-of-type(1){left:0}.ad-bar span:nth-of-type(2){left:50%;transform:translateX(-50%)}.ad-bar span:nth-of-type(3){right:0}
+.uc-m.bad{background:#fee2e2;color:#991b1b}
+.ad-f{margin:8px 0 0;font-size:.82rem}.ad-na{margin:4px 0 0;font-size:.88rem}.ad-note{margin:6px 0 0;font-size:.72rem;opacity:.7}
+[data-theme="dark"] .ad{background:transparent}[data-theme="dark"] .ad-main{background:#1e293b}
+[data-theme="dark"] .ad-main.ad-g{background:rgba(22,163,74,.18)}[data-theme="dark"] .ad-main.ad-r{background:rgba(220,38,38,.18)}
+[data-theme="dark"] .ad-bar i{background:#f8fafc}[data-theme="dark"] .uc-m.bad{background:#450a0a;color:#fecaca}
