@@ -542,8 +542,17 @@ def main():
             png = chart_png('THYAO', dd, 'b'); cap = '🧪 <b>ÖRNEK</b> (gerçek sinyal değildir: yeni işlem planı formatı)\n\n' + plan_caption('THYAO', dd, 'b')
             if not (png and send_photo(png, cap)):
                 send(cap)
+            L0 = levels(dd); e0 = dd['p']; R = L0['tgt'] - e0
+            t = {'e': e0, 'stop': L0['stop'], 'tgt': L0['tgt'], 'tgt2': L0['tgt2']}
+            ex = '🧪 <b>ÖRNEK</b> (gerçek değildir) · '
+            send(ex + f"⚡🎯 <b>Gün içi · THYAO HEDEF 1'e ulaştı</b> · {px(L0['tgt'], '₺')} (girişten %{fmt((L0['tgt'] / e0 - 1) * 100)})\nYarısını satabilirsin; kalanında stopu giriş fiyatına çek.\n" + lvl(t, '₺'))
+            t['th'] = '1'; t['stop'] = e0; pk = L0['tgt'] + R * 0.6; dn = L0['tgt'] - R * 0.15
+            send(ex + f"⚠️ <b>Gün içi · THYAO Hedef 2 yolunda bozulma</b> · {px(dn, '₺')}, Hedef 1'in ({px(L0['tgt'], '₺')}) altına geri düştü (zirveden %{fmt((dn / pk - 1) * 100)})\nKârı korumak için kalanı satmayı düşün; stop girişte.\n" + lvl(t, '₺'))
+            send(ex + f"⚡🎯🎯 <b>Gün içi · THYAO HEDEF 2'ye ulaştı</b> · {px(L0['tgt2'], '₺')} (girişten %{fmt((L0['tgt2'] / e0 - 1) * 100)})\nKalanını satabilirsin.\n" + lvl(t, '₺'))
+            t2 = {'e': e0, 'stop': L0['stop'], 'tgt': L0['tgt'], 'tgt2': L0['tgt2']}; sp = L0['stop'] * 0.99
+            send(ex + f"⚠️ <b>Gün içi · THYAO stopun altında</b> · {px(sp, '₺')} (girişten %{fmt((sp / e0 - 1) * 100)})\nKapanış da altında olursa SAT kesinleşir ve ayrıca yazılır. Beklemeden çıkmak istersen şimdi.\n" + lvl(t2, '₺'))
         except Exception as e:  # noqa: BLE001
-            print('Örnek plan gönderilemedi:', type(e).__name__)
+            print('Örnek plan gönderilemedi:', type(e).__name__, e)
         return
     prev_p, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
     if (os.environ.get('YS_MK') or '').strip() == 'i':
