@@ -6998,8 +6998,8 @@ async function lwShow(box, sym, o) {
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
-    <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span></div>
+    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinanla Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
+    <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span><a class="lw-cr" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener" title="Grafik kütüphanesi: TradingView Lightweight Charts™">Grafik<span class="lw-crl">: TradingView Lightweight Charts™</span><span class="lw-crs">: TradingView</span></a></div>
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
   { const ck = $('.lw-clk', box), tick = () => { if (!ck.isConnected) { clearInterval(box._clk); return; } ck.textContent = new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' UTC+3'; }; clearInterval(box._clk); tick(); box._clk = setInterval(tick, 1000); }
@@ -7122,7 +7122,7 @@ async function lwDraw(box) {
   const vKey = [st.sym, st.iv, st.rng, st.cur, cmpS.join(','), bars.length].join('|'), keepR = L && L.vKey === vKey ? L.chart.timeScale().getVisibleLogicalRange() : null;
   const opts = {
     autoSize: true,
-    layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 12, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: true, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
+    layout: { background: { type: 'solid', color: C.bg }, textColor: C.text, fontSize: 12, fontFamily: '"Plus Jakarta Sans", Inter, system-ui, sans-serif', attributionLogo: false, panes: { separatorColor: C.line, separatorHoverColor: lwA(C.up, 0.15), enableResize: true } },
     grid: { vertLines: { color: C.line, visible: C.grid }, horzLines: { color: C.line, visible: C.grid } },
     crosshair: { mode: 0, vertLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' }, horzLine: { color: C.cross, labelBackgroundColor: C.dk ? '#363a45' : '#131722' } },
     rightPriceScale: { borderVisible: false, mode: pct ? 2 : 0, scaleMargins: { top: 0.1, bottom: 0.2 } },
