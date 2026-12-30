@@ -9360,7 +9360,7 @@ const HUB = [
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
   const hmH = document.body.dataset.home === '1';
-  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && (id !== 'yesil' || document.documentElement.classList.contains('own')); })
+  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz') || document.documentElement.classList.contains('own')); })
     .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
 }
 function czOpen(id, quiet) {

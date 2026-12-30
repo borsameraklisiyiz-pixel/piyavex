@@ -3316,6 +3316,7 @@ html[data-theme="dark"] .ys-big.g{background:#0f2e22;color:#7ee0b0}html[data-the
 .ys-list b{font-size:13.5px}.ys-list small{font-size:11.5px;color:var(--mute)}
 
 html:not(.own) #yesil,html:not(.own) a[href="#yesil"],html:not(.own) #bYes{display:none!important}
+html:not(.own) #ucuz,html:not(.own) a[href="#ucuz"],html:not(.own) [data-hub="ucuz"],html:not(.own) #bAdil,html:not(.own) #dAdil{display:none!important}
 
 .ys-bt{margin-top:14px}.ys-bt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:6px 0 8px}
 .ys-bt-g>div{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
