@@ -912,7 +912,7 @@ function startUS() {
   Object.assign(ust, { rows: [], last: null, buy: 0, sell: 0 });
   renderUSFlow();
   if (!fhKey) return;
-  const sym = $('#usSym').value;
+  const inp = $('#usSym'), sym = (inp.value || '').trim().toUpperCase().replace(/[^A-Z0-9.\-]/g, '') || 'NVDA'; inp.value = sym;
   usSock = new WebSocket('wss://ws.finnhub.io?token=' + encodeURIComponent(fhKey));
   usSock.onopen = () => usSock.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
   usSock.onmessage = e => {

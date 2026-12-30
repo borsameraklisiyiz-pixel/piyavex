@@ -1559,10 +1559,9 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="panel us-flow" hidden>
       <div class="us-head">
         <h3>Nasdaq hisselerinde canlı işlem bandı</h3>
-        <label>Hisse
-          <select id="usSym">
-            <option>NVDA</option><option>AAPL</option><option>MSFT</option><option>TSLA</option><option>AMZN</option><option>META</option><option>GOOGL</option><option>AMD</option>
-          </select>
+        <label>Hisse (istediğinizi yazın)
+          <input id="usSym" list="usSymL" value="NVDA" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Örn. AAPL" style="text-transform:uppercase;width:110px">
+          <datalist id="usSymL"><option value="NVDA"><option value="AAPL"><option value="MSFT"><option value="TSLA"><option value="AMZN"><option value="META"><option value="GOOGL"><option value="GOOG"><option value="AMD"><option value="AVGO"><option value="NFLX"><option value="PLTR"><option value="COIN"><option value="MSTR"><option value="INTC"><option value="QCOM"><option value="ADBE"><option value="CRM"><option value="ORCL"><option value="CSCO"><option value="PEP"><option value="COST"><option value="ASML"><option value="MU"><option value="ARM"><option value="SMCI"><option value="PYPL"><option value="UBER"><option value="ABNB"><option value="SHOP"><option value="HOOD"><option value="SOFI"><option value="RIVN"><option value="LCID"><option value="MARA"><option value="RIOT"><option value="JPM"><option value="BAC"><option value="V"><option value="MA"><option value="WMT"><option value="KO"><option value="DIS"><option value="BA"><option value="XOM"><option value="CVX"><option value="LLY"><option value="UNH"><option value="JNJ"><option value="PFE"><option value="NKE"><option value="IBM"><option value="QQQ"><option value="SPY"></datalist>
         </label>
       </div>
       <div id="usFlow"></div>
@@ -2045,7 +2044,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=793e0347"></script>
+<script src="js/app.min.js?v=10efa508"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
