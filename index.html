@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1f4af2be">
+<link rel="stylesheet" href="css/style.css?v=d3409a37">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -313,6 +313,14 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <div class="seg2" id="hmBy" role="group" aria-label="Kutu büyüklüğü"><button type="button" data-b="cap" class="on">Piyasa değeri</button><button type="button" data-b="tv">İşlem hacmi</button></div></div>
         <div class="bhm" id="bistHeat"></div>
         <p class="note">En büyük 100 hisse, sektörlere göre. Kutunun büyüklüğü seçtiğiniz ölçüye, rengi günlük değişime göre (koyu yeşil +%5 ve üstü, koyu kırmızı −%5 ve altı). Kutuya tıklayın, hissenin sayfası açılsın.</p>
+      </div>
+    </div>
+    <div class="mk-grid one" id="endeks-katki" data-area="bist">
+      <div class="panel ixc">
+        <div class="hm-head"><h3>Endekse katkı: bugün endeksi kim çekti?</h3>
+          <div class="seg2" id="ixcK" role="group" aria-label="Endeks"><button type="button" data-k="XU100" class="on">BIST 100</button><button type="button" data-k="XU030">BIST 30</button><button type="button" data-k="XU050">BIST 50</button></div></div>
+        <div id="ixcBox"><p class="note">Yükleniyor…</p></div>
+        <p class="note">Her hissenin endekse puan katkısı, halka açık piyasa değeri ağırlığı ve günlük değişimiyle hesaplanan tahmindir; Borsa İstanbul'un resmî hesabından biraz farklı olabilir. Hisseye tıklayınca sayfası açılır.</p>
       </div>
     </div>
     <details class="tp" id="sablon" open>
@@ -1170,6 +1178,45 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 
 
 <!-- BIST KARŞILAŞTIRMA -->
+<section class="band cmp cz" id="fon-karsilastir" data-area="fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Fon Karşılaştır</h2>
+      <p>2 ile 5 arasında TEFAS fonu seçin: getiriler, risk, yönetim ücreti, büyüklük ve vergi yan yana. Her satırda en iyi değer vurgulanır.</p>
+    </div>
+    <div class="panel">
+      <form class="cmp-add" id="tfcForm" autocomplete="off">
+        <input id="tfcIn" list="tfcList" placeholder="Fon kodu ekle: TTE, AFT, IPB…" aria-label="Karşılaştırmaya fon ekle" maxlength="20" autocapitalize="characters" spellcheck="false">
+        <datalist id="tfcList"></datalist>
+        <button class="btn small" type="submit">Ekle</button>
+        <span class="note" id="tfcMsg"></span>
+      </form>
+      <div class="chips cmp-sel" id="tfcSel"></div>
+      <div class="scroll"><table class="cmp-table" id="tfcTable"></table></div>
+      <p class="note">Getiriler fonların KAP'a verdiği son aylık rapora göredir ve yönetim ücreti düşülmüş net getiridir. Geçmiş getiri geleceği garanti etmez.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band mfc" id="mevduat-fon" data-area="fon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Mevduat mı, para piyasası fonu mu?</h2>
+      <p>Aynı parayı aynı süre için bankada mı, para piyasası fonunda mı tutsanız elinize ne geçer? Vergi (stopaj) düşülmüş net kazanç.</p>
+    </div>
+    <div class="panel">
+      <form class="mf-f" id="mfForm" autocomplete="off">
+        <label>Tutar (₺)<input name="a" type="number" min="0" step="1000" inputmode="numeric"></label>
+        <label>Vade (gün)<input name="d" type="number" min="1" max="3650" step="1" inputmode="numeric"></label>
+        <label>Bankanın yıllık faizi (%)<input name="r" type="text" inputmode="decimal" placeholder="örn. 40"></label>
+        <label>Mevduat stopajı (%)<input name="ms" type="text" inputmode="decimal"></label>
+      </form>
+      <div id="mfOut"><p class="note">Yükleniyor…</p></div>
+      <p class="note">Fon tarafı en büyük para piyasası fonlarının son 1 aylık gerçek getirisiyle, aynı hızda devam ederse diye hesaplanır; getiri değişebilir. Fonda stopaj %17,5 alınmıştır. Mevduat stopajı vadeye ve döneme göre değişir; bankanızdan güncel oranı kontrol edin. Yatırım tavsiyesi değildir.</p>
+    </div>
+  </div>
+</section>
+
 <section class="band cmp cz" id="bist-karsilastir" data-area="bist fon">
   <div class="wrap">
     <div class="sec-head">
@@ -1943,7 +1990,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=cf68a9e8"></script>
+<script src="js/app.min.js?v=74181a48"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

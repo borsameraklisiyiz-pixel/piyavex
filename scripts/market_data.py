@@ -446,8 +446,23 @@ def tv_bist(out, now):
     sp = {s: [x for x in a if x is not None][-8:] for s, a in h['c'].items()}
     sp = {s: a for s, a in sp.items() if len(a) >= 2}
     tl = {d['name']: round(d['Value.Traded'] / 1e6, 2) for _, d in rows if d.get('name') in q and d.get('Value.Traded')}
+    # endeks üyeliği ve halka açık pay sayısı: "endekse katkı" hesabı için (halka açık piyasa değeri ağırlığı, tahmini)
+    ix = {}
+    try:
+        for _, d in tv_scan('turkey', {'columns': ['name', 'indexes', 'float_shares_outstanding'], 'range': [0, 3000],
+                                       'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']}]}):
+            fs = d.get('float_shares_outstanding')
+            if d.get('name') not in q or not isinstance(fs, (int, float)) or fs <= 0:
+                continue
+            for e in d.get('indexes') or []:
+                k = (e.get('proname') or '').replace('BIST:', '') if isinstance(e, dict) else ''
+                if k in ('XU100', 'XU030', 'XU050'):
+                    ix.setdefault(k, {})[d['name']] = round(fs / 1e6, 3)
+        print('endeks üyeliği:', {k: len(v) for k, v in ix.items()}, file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print('endeks üyeliği alınamadı:', e, file=sys.stderr)
     (out / 'bist.json').write_text(json.dumps({'t': now, 'src': 'TradingView', 'q': q, 'n': n, 'tv': tl, 'periods': [k for k, _ in PF],
-                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx, 'wx': wx, 'hl': hl, 'op': op}, separators=(',', ':')))
+                                               'pf': pf, 'av': av, 'sp': sp, 'fx': fx, 'wx': wx, 'hl': hl, 'op': op, 'ix': ix}, separators=(',', ':')))
     (out / 'bist_fund.json').write_text(json.dumps(dict(fund, t=now), separators=(',', ':')))
 
 

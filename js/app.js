@@ -1480,9 +1480,11 @@ function renderCmp(full) {
     const r = s => us.bySym.get(s) || [s, '', '', '', '', 0];
     rows = [['Ad', s => esc(r(s)[1])], ['Borsa', s => esc(r(s)[2] || '—')]];
     if (cmp.k === 'H') {
+      if (!cmp.fl) { cmp.fl = 1; loadFund('us').then(() => renderCmp()).catch(() => null); }
       const f = s => etfData?.idx.SPX.find(x => x[0] === s)?.[3] || etfData?.idx.NDX.find(x => x[0] === s)?.[3];
       rows.push(['Sektör', s => esc(SECTOR_TR[r(s)[4]] || r(s)[4] || '—')], ['Piyasa değeri', s => esc(fmtCap(r(s)[5]) || '—')],
         ['Kuruluş yılı', s => esc(f(s) || '—')], ['Endeks üyeliği', s => esc(idxOf(s))],
+        ...[['F/K', 'pe'], ['PD/DD', 'pb'], ['F/Satışlar', 'ps'], ['FD/FAVÖK', 'evebitda'], ['Özkaynak kârlılığı', 'roe'], ['Net kâr marjı', 'nm'], ['Net borç', 'ndebt'], ['Temettü verimi', 'dy']].map(([l, k]) => [l, s => rtCell({ m: 'us', s, t: 'H' }, k)]),
         ['Fiyat (Finnhub)', s => usQuote[s] ? '$' + esc(fmtPx(usQuote[s].c)) + ` <span class="${usQuote[s].dp >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(usQuote[s].dp))}</span>` : '<span class="mute">yukarıda canlı</span>']);
     } else {
       const m = s => ETF_META[s];
@@ -3574,6 +3576,16 @@ function rtGrade(k, v, m, cap, fin) {
   if (k === 'ndebt') return v <= 0 ? G('g', 'net nakit var') : cap && v / cap < 0.25 ? G('n', 'borç makul') : G('b', 'borç yüksek');
   if (k === 'de') return v < 0.5 ? G('g', 'az borç') : v <= 1.5 ? G('n', 'orta') : G('b', 'borç çok');
   return null;
+}
+/* karşılaştırma tablosu hücresi: oran + renkli değerlendirme */
+function rtCell(x, k) {
+  const v = x.m === 'bist' ? bvVal(x, k) : fundOf(x, k);
+  if (v == null || !isFinite(v)) return '<span class="mute">—</span>';
+  const d = RT_DEF.find(r => r[0] === k), f = d ? d[3] : 'x', cur = x.m === 'bist' ? '₺' : '$', u = us.bySym && us.bySym.get(x.s);
+  const t = f === 'm' ? fmtBig(v) + ' ' + cur : f === '%' ? '%' + F[2].format(v) : F[2].format(v);
+  const cap = x.m === 'bist' ? (x.cap != null ? x.cap * 1e6 : null) : (fundOf(x, 'cap') || (u && u[5]) || null);
+  const g = rtGrade(k, v, x.m, cap, /financ|bank/i.test(x.m === 'bist' ? (x.sec || '') : ((u && u[4]) || '')));
+  return `<span class="rtc${g ? ' rtc-' + g[0] : ''}">${esc(t)}${g ? `<em>${g[0] === 'g' ? '▲' : g[0] === 'b' ? '▼' : '•'} ${esc(g[1])}</em>` : ''}</span>`;
 }
 async function rtHtml(m, s) {
   await loadFund(m).catch(() => null);
@@ -8921,6 +8933,7 @@ function areaExtra(a) {
   });
   if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
+  try { ixcRender(); tfcRender(); mfRender(); } catch (_) { /* yükleme sırasında henüz tanımlı değil */ }
 }
 // menüdeki "Emtia & döviz": alanı değiştirmeden ana grafikte açar
 document.addEventListener('click', e => {
@@ -8993,7 +9006,7 @@ function bcmpRender() {
   if (!bcmp.fund) { bcmp.fund = true; loadFund('bist').then(bcmpRender); }
   if (bcmp.list !== ar) {
     bcmp.list = ar;
-    $('#bcmpTtl').textContent = fon ? 'Fon Karşılaştır' : 'Hisse Karşılaştır';
+    $('#bcmpTtl').textContent = fon ? 'Borsa Fonu (BYF) Karşılaştır' : 'Hisse Karşılaştır';
     $('#bcmpLead').textContent = fon ? '2 ile 5 arasında borsa yatırım fonu seçin: getirileri, fon büyüklüğü ve gider oranları yan yana.' : '2 ile 5 arasında Borsa İstanbul hissesi ya da endeksi seçin: getirileri aynı grafikte, F/K, PD/DD ve diğer göstergeleri yan yana görün.';
     $('#bcmpIn').placeholder = fon ? 'Fon ekle: GLDTR, GMSTR, USDTR…' : 'Hisse ekle: THYAO, ASELS, XU100…';
     $('#bcmpList').innerHTML = mkt.brows.filter(x => fon ? x.t === 'E' : x.t !== 'E').sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 700).map(x => `<option value="${esc(x.s)}">${esc(cleanCo(x.n))}</option>`).join('');
@@ -9007,7 +9020,7 @@ function bcmpRender() {
   const M = [['Fiyat', x => fmtPx(x.p) + (x.sub === 'X' ? '' : ' ₺')], ['Günlük', x => pctSpan(x.c)],
     ['1 ay', x => pctSpan(rowPer(x, '1A'))], ['6 ay', x => pctSpan(rowPer(x, '6A'))], ['1 yıl', x => pctSpan(rowPer(x, '1Y'))], ['5 yıl', x => pctSpan(rowPer(x, '5Y'))],
     ...(fon ? [['Fon büyüklüğü', met('aum')], ['Gider oranı', met('er')], ['Para girişi (1 ay)', met('f1m')], ['Para girişi (1 yıl)', met('f1y')]]
-      : [['Piyasa değeri', met('cap')], ['F/K', met('pe')], ['PD/DD', met('pb')], ['FD/FAVÖK', met('evebitda')], ['Özkaynak kârlılığı', met('roe')], ['Temettü verimi', met('dy')]]),
+      : [['Piyasa değeri', met('cap')], ['F/K', x => rtCell(x, 'pe')], ['PD/DD', x => rtCell(x, 'pb')], ['FD/FAVÖK', x => rtCell(x, 'evebitda')], ['Özkaynak kârlılığı', x => rtCell(x, 'roe')], ['Net kâr marjı', x => rtCell(x, 'nm')], ['Net borç', x => rtCell(x, 'ndebt')], ['Temettü verimi', x => rtCell(x, 'dy')]]),
     ['İşlem değeri', met('tv')], ['Sektör', x => esc(x.sec ? secTr(x) : x.sub === 'X' ? 'Endeks' : x.t === 'E' ? 'Borsa yatırım fonu' : '—')]];
   $('#bcmpTable').innerHTML = rows.length ? `<thead><tr><th></th>${rows.map(x => `<th class="r"><span class="cmp-th">${rowLogo(x)}${esc(x.s)}</span></th>`).join('')}</tr></thead><tbody>${M.map(([k, f]) => `<tr><th scope="row">${esc(k)}</th>${rows.map(x => `<td class="num">${f(x)}</td>`).join('')}</tr>`).join('')}</tbody>` : '';
 }
@@ -9415,6 +9428,7 @@ const SIDE_IC = {
   bank: '<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/>',
+  cmp: '<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
   tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'
 };
 const sideIc = k => `<svg class="side-ic si-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_IC[k] || SIDE_IC.list}</svg>`;
@@ -9428,7 +9442,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#bist-karsilastir" class="side-only" data-side="cmp" data-to="bist">Hisse karşılaştır</a><a href="#fon-karsilastir" class="side-only" data-side="cmp" data-to="fon">Fon karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12097,6 +12111,116 @@ $('#fhMore').addEventListener('click', () => { fh.lim += 50; fhRender(); });
   $('#fhBody').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-s]'); if (tr && e.key === 'Enter') go(tr); });
   new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); fhStart(); } }, { rootMargin: '600px 0px' }).observe($('#fon-hisse'));
 }
+
+/* ---- endekse katkı: hangi hisse endeksi kaç puan çekti (halka açık piyasa değeri ağırlığıyla tahmini) ---- */
+const IXC_N = { XU100: 'BIST 100', XU030: 'BIST 30', XU050: 'BIST 50' };
+const ixc = { k: 'XU100' };
+const ixN1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function ixcRender() {
+  const box = $('#ixcBox'); if (!box || document.body.dataset.area !== 'bist') return;
+  const b = mkt.bist, M = b && b.ix && b.ix[ixc.k], iq = b && b.q && b.q[ixc.k];
+  if (!M || !iq || iq[0] == null || iq[1] == null) { box.innerHTML = '<p class="note">Endeks bileşenleri bir sonraki veri güncellemesinde gelecek.</p>'; return; }
+  const L = [];
+  for (const s in M) { const v = b.q[s]; if (!v || v[0] == null || v[1] == null) continue; L.push({ s, w: v[0] / (1 + v[1] / 100) * M[s], c: v[1] }); }
+  const T = L.reduce((a, x) => a + x.w, 0); if (!T) { box.innerHTML = ''; return; }
+  const prev = iq[0] / (1 + iq[1] / 100), dPt = iq[0] - prev;
+  L.forEach(x => { x.pt = prev * x.w / T * x.c / 100; x.wp = x.w / T * 100; });
+  const up = L.filter(x => x.pt > 0).sort((a, c) => c.pt - a.pt), dn = L.filter(x => x.pt < 0).sort((a, c) => a.pt - c.pt);
+  const U = up.slice(0, 10), D = dn.slice(0, 10), mx = Math.max(0.01, ...U.concat(D).map(x => Math.abs(x.pt)));
+  const sumU = up.reduce((a, x) => a + x.pt, 0), sumD = dn.reduce((a, x) => a + x.pt, 0);
+  const row = x => `<button type="button" class="ixc-r" data-s="${esc(x.s)}" title="${esc(x.s)} · endeks ağırlığı yaklaşık %${F[2].format(x.wp)}"><span class="ixc-s">${esc(x.s)}</span><span class="ixc-bar"><i style="width:${Math.max(3, Math.abs(x.pt) / mx * 100).toFixed(1)}%"></i></span><b>${ixN1(x.pt)}</b><small class="${x.c >= 0 ? 'up-t' : 'down-t'}">${esc(fmtPct(x.c))}</small></button>`;
+  $$('#ixcK button').forEach(e => e.classList.toggle('on', e.dataset.k === ixc.k));
+  box.innerHTML = `<div class="ixc-sum"><div><span>${IXC_N[ixc.k]}</span><b class="${dPt >= 0 ? 'up-t' : 'down-t'}">${ixN1(dPt)} puan</b><small>${esc(fmtPct(iq[1]))} · ${up.length} hisse yukarı, ${dn.length} hisse aşağı çekti</small></div>
+    <div class="ixc-tug" aria-hidden="true"><i class="u" style="flex:${Math.max(sumU, 0.01)}"></i><i class="d" style="flex:${Math.max(-sumD, 0.01)}"></i></div>
+    <div class="ixc-tl"><span class="up-t">▲ ${ixN1(sumU)} puan</span><span class="down-t">▼ ${ixN1(sumD)} puan</span></div></div>
+    <div class="ixc-g"><div class="ixc-c up"><h4>▲ Endeksi en çok yukarı çekenler</h4>${U.map(row).join('') || '<p class="note">Bugün yukarı çeken yok.</p>'}</div>
+    <div class="ixc-c dn"><h4>▼ Endeksi en çok aşağı çekenler</h4>${D.map(row).join('') || '<p class="note">Bugün aşağı çeken yok.</p>'}</div></div>`;
+}
+$('#ixcK').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t) { ixc.k = t.dataset.k; ixcRender(); } });
+$('#ixcBox').addEventListener('click', e => { const t = e.target.closest('.ixc-r'); if (t) openBist(t.dataset.s); });
+document.addEventListener('pvx:bist', ixcRender);
+
+/* ---- TEFAS fon karşılaştırma: 2-5 fon yan yana ---- */
+const tfc = { sel: store.get('pvx.tfc', []), on: false, dl: false };
+const tfcSave = () => store.set('pvx.tfc', tfc.sel);
+function tfcRender() {
+  const tb = $('#tfcTable'); if (!tb || document.body.dataset.area !== 'fon') return;
+  if (!tfc.on) { tfc.on = true; tfInit().catch(() => null); fgtLoad('tefas').then(() => { fgt.map = null; tfcRender(); mfRender(); }).catch(() => null); }
+  if (!tf || !tf.j) { tb.innerHTML = '<tbody><tr><td class="note">Fon listesi yükleniyor…</td></tr></tbody>'; return; }
+  const S = tf.sum || {};
+  if (!tfc.dl) { tfc.dl = true; $('#tfcList').innerHTML = tf.j.f.filter(r => S[r[0]]).sort((a, c) => ((S[c[0]] || [])[1] || 0) - ((S[a[0]] || [])[1] || 0)).slice(0, 1500).map(r => `<option value="${esc(r[0])}">${esc(kurShort(String(r[1])))}</option>`).join(''); }
+  const X0 = fgtMap();
+  if (!tfc.sel.length && Object.keys(X0).length) {
+    tfc.sel = tf.j.f.filter(r => r[6] === 'Y' && r[4] === 'Hisse Senedi' && X0[r[0]] && X0[r[0]].tl[4] != null && S[r[0]] && S[r[0]][1]).sort((a, c) => S[c[0]][1] - S[a[0]][1]).slice(0, 3).map(r => r[0]);
+    tfcSave();
+  }
+  const rows = tfc.sel.map(c => tf.by.get(c)).filter(Boolean);
+  $('#tfcSel').innerHTML = rows.map(r => `<span class="chip-x">${esc(r[0])}<button type="button" data-x="${esc(r[0])}" aria-label="${esc(r[0])} çıkar">×</button></span>`).join('') + (rows.length < 2 ? '<span class="note">Karşılaştırmak için en az 2 fon ekleyin.</span>' : '');
+  if (!rows.length) { tb.innerHTML = ''; return; }
+  const X = fgtMap(), fd = tf.fd || {};
+  const ret = (c, i, k) => { const x = X[c]; let v = x ? x[k || 'tl'][i] : null; if (v == null && !k && S[c]) v = i === 0 ? S[c][3] : i === 3 ? S[c][4] : i === 4 ? S[c][5] : null; return v == null || !isFinite(v) ? null : v; };
+  const best = (f, hi) => { const v = rows.map(r => f(r[0])).filter(x => x != null); return v.length > 1 ? (hi ? Math.max(...v) : Math.min(...v)) : null; };
+  const cell = (v, txt, b) => v == null ? '<span class="mute">—</span>' : `<span class="${b != null && v === b ? 'tfc-best' : ''}">${txt}</span>`;
+  const M = [['Fon', r => `<span class="tfc-n">${esc(kurShort(String(r[1])))}</span>`], ['Tür', r => esc(r[4] || r[3] || '—')]];
+  M.push(['Fon büyüklüğü', r => { const v = (S[r[0]] || [])[1]; return v ? fmtNum(v) + ' ₺' : '<span class="mute">—</span>'; }]);
+  M.push(['Risk (1–7)', r => { const x = X[r[0]], f0 = fd[r[0]], v = x && x.rk != null ? x.rk : f0 && +f0[3] >= 1 && +f0[3] <= 7 ? +f0[3] : null; return v == null ? '<span class="mute">—</span>' : `<span class="tfc-rk rk${v}">${v}</span>`; }]);
+  { const b = best(c => { const v = fd[c] && fd[c][0]; return v != null ? +v : null; }, false);
+    M.push(['Yıllık yönetim ücreti', r => { const v = fd[r[0]] && fd[r[0]][0] != null ? +fd[r[0]][0] : null; return cell(v, '%' + (v != null ? F[2].format(v) : ''), b); }]); }
+  M.push(['Stopaj', r => esc(fonTax(r)[0])]);
+  FGT_P.slice(0, 7).forEach(([t], i) => { const b = best(c => ret(c, i), true); M.push([`${t} getiri`, r => { const v = ret(r[0], i); return cell(v, pctSpan(v), b); }]); });
+  { const b = best(c => ret(c, 4, 'us'), true); M.push(['1 yıl dolar bazında', r => { const v = ret(r[0], 4, 'us'); return cell(v, pctSpan(v), b); }]); }
+  M.push(['Rapor ayı', r => { const k = (S[r[0]] || [])[0]; return k ? esc(tfuMon(k)) : '—'; }]);
+  tb.innerHTML = `<thead><tr><th></th>${rows.map(r => `<th class="r"><button type="button" class="tfc-h" data-fgo="${esc(r[0])}">${esc(r[0])}</button></th>`).join('')}</tr></thead><tbody>${M.map(([k, f]) => `<tr><th scope="row">${esc(k)}</th>${rows.map(r => `<td class="num">${f(r)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+$('#tfcForm').addEventListener('submit', e => {
+  e.preventDefault(); const msg = $('#tfcMsg'); msg.textContent = '';
+  for (const s of $('#tfcIn').value.toUpperCase().split(/[\s,;]+/).filter(Boolean)) {
+    if (!tf || !tf.by.has(s)) { msg.textContent = `${s} fon listesinde bulunamadı.`; continue; }
+    if (tfc.sel.includes(s)) { msg.textContent = `${s} zaten listede.`; continue; }
+    if (tfc.sel.length >= 5) { msg.textContent = 'En fazla 5 fon karşılaştırılabilir. Önce birini çıkarın.'; break; }
+    tfc.sel.push(s);
+  }
+  $('#tfcIn').value = ''; tfcSave(); tfcRender();
+});
+$('#tfcSel').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; tfc.sel = tfc.sel.filter(s => s !== b.dataset.x); tfcSave(); tfcRender(); });
+$('#tfcTable').addEventListener('click', e => { const b = e.target.closest('[data-fgo]'); if (b) openFund(b.dataset.fgo); });
+
+/* ---- mevduat mı, para piyasası fonu mu: aynı tutar ve vadede net kazanç ---- */
+const mf = store.get('pvx.mf', { a: 100000, d: 32, r: '', ms: 17.5 });
+function mfRender() {
+  const out = $('#mfOut'); if (!out || document.body.dataset.area !== 'fon') return;
+  if (!tfc.on) { tfcRender(); }
+  const a = +mf.a || 0, d = +mf.d || 32, r = parseFloat(String(mf.r).replace(',', '.')), ms = parseFloat(String(mf.ms).replace(',', '.'));
+  const tl = v => Math.round(v).toLocaleString('tr-TR') + ' ₺';
+  let dep = '';
+  if (a > 0 && isFinite(r) && r > 0) {
+    const g = a * r / 100 * d / 365, net = g * (1 - (isFinite(ms) ? ms : 0) / 100);
+    mf.dn = net;
+    dep = `<div class="mf-dep"><span>Mevduat (%${F[2].format(r)} faiz, ${d} gün)</span><b>${tl(net)}</b><small>Brüt ${tl(g)} · stopaj %${F[2].format(ms || 0)}</small></div>`;
+  } else { mf.dn = null; dep = '<div class="mf-dep mute"><span>Mevduat</span><b>—</b><small>Bankanızın verdiği yıllık faizi yazın, karşılaştırma çıksın.</small></div>'; }
+  const X = fgtMap(), S = (tf && tf.sum) || {};
+  if (!tf || !tf.j || !Object.keys(X).length) { out.innerHTML = dep + '<p class="note">Fon getirileri yükleniyor…</p>'; return; }
+  const L = tf.j.f.filter(r => r[6] === 'Y' && r[4] === 'Para Piyasası' && X[r[0]] && X[r[0]].tl[0] != null && S[r[0]] && S[r[0]][1])
+    .sort((x, y) => S[y[0]][1] - S[x[0]][1]).slice(0, 8);
+  const fr = L.map(row => {
+    const m1 = X[row[0]].tl[0], y = (Math.pow(1 + m1 / 100, 12) - 1) * 100, g = a * (Math.pow(1 + m1 / 100, d / 30.4) - 1), net = g * (1 - 0.175);
+    return { row, m1, y, g, net };
+  });
+  const bestNet = Math.max(...fr.map(x => x.net));
+  out.innerHTML = dep + `<div class="scroll"><table class="mf-t"><thead><tr><th>Para piyasası fonu</th><th class="r">Son 1 ay</th><th class="r">Yıllık karşılığı</th><th class="r">${d} günde net kazanç</th><th class="r">Mevduata göre</th></tr></thead><tbody>${fr.map(x => {
+    const df = mf.dn != null ? x.net - mf.dn : null;
+    return `<tr><td><button type="button" class="tfc-h" data-fgo="${esc(x.row[0])}">${esc(x.row[0])}</button> <small class="mute">${esc(kurShort(String(x.row[1])))}</small></td><td class="num">${pctSpan(x.m1)}</td><td class="num">%${F[2].format(x.y)}</td><td class="num"><b class="${x.net === bestNet ? 'tfc-best' : ''}">${tl(x.net)}</b></td><td class="num">${df == null ? '<span class="mute">—</span>' : `<span class="${df >= 0 ? 'up-t' : 'down-t'}">${df >= 0 ? '+' : '−'}${tl(Math.abs(df))}</span>`}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+$('#mfForm').addEventListener('input', e => {
+  const t = e.target; if (!t.name) return;
+  mf[t.name] = t.name === 'r' || t.name === 'ms' ? t.value : +t.value;
+  store.set('pvx.mf', { a: mf.a, d: mf.d, r: mf.r, ms: mf.ms }); mfRender();
+});
+$('#mfForm').addEventListener('submit', e => e.preventDefault());
+$('#mfOut').addEventListener('click', e => { const b = e.target.closest('[data-fgo]'); if (b) openFund(b.dataset.fgo); });
+(() => { const f = $('#mfForm'); f.a.value = mf.a; f.d.value = mf.d; f.r.value = mf.r; f.ms.value = mf.ms; })();
+try { ixcRender(); tfcRender(); mfRender(); } catch (_) { /* yok */ }
 }
 
 
@@ -12214,4 +12338,3 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
   const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'svg' || n.tagName === 'SVG') { if (n.getAttribute('role') === 'img' || n.classList.contains('fch-svg')) animV(n); } else if (n.querySelectorAll) n.querySelectorAll('svg[role="img"]').forEach(animV); };
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true });
 })();
-
