@@ -3560,6 +3560,21 @@ const RT_DEF = [
   ['float', 'Halka açıklık', 'Fiili dolaşımdaki pay oranı', '%'], ['dy', 'Temettü verimi', 'Son 12 ay', '%'],
   ['roe', 'Özsermaye kârlılığı', 'ROE', '%'], ['nm', 'Net kâr marjı', '', '%'], ['de', 'Borç / özsermaye', '', 'x'], ['beta', 'Beta (1 yıl)', 'Piyasaya göre oynaklık', 'x'],
 ];
+/* oranın kaba değerlendirmesi: g iyi, n normal, b zayıf (genel kural; sektöre göre değişir) */
+function rtGrade(k, v, m, cap, fin) {
+  const G = (c, t) => [c, t];
+  if (k === 'pe') return v <= 0 ? G('b', 'zarar ediyor') : v < 12 ? G('g', 'ucuz') : v <= 25 ? G('n', 'makul') : G('b', 'pahalı');
+  if (k === 'pb') return v <= 0 ? G('b', 'özsermaye eksi') : v < 1.5 ? G('g', 'ucuz') : v <= 4 ? G('n', 'makul') : G('b', 'pahalı');
+  if (k === 'ps') return v < 2 ? G('g', 'ucuz') : v <= 6 ? G('n', 'makul') : G('b', 'pahalı');
+  if (k === 'dy') return v >= 4 ? G('g', 'yüksek temettü') : v > 0 ? G('n', 'temettü var') : G('n', 'temettü yok');
+  if (k === 'roe') { const [a, b] = m === 'bist' ? [25, 10] : [15, 5]; return v >= a ? G('g', 'çok kârlı') : v >= b ? G('n', 'orta') : G('b', v < 0 ? 'zarar' : 'kârlılık zayıf'); }
+  if (k === 'nm') return v >= 15 ? G('g', 'yüksek marj') : v >= 5 ? G('n', 'orta') : G('b', v < 0 ? 'zarar' : 'düşük marj');
+  if (fin) return null; /* bankalarda borç ve FAVÖK oranları farklı okunur */
+  if (k === 'evebitda') return v <= 0 ? G('b', 'FAVÖK eksi') : v < 8 ? G('g', 'ucuz') : v <= 15 ? G('n', 'makul') : G('b', 'pahalı');
+  if (k === 'ndebt') return v <= 0 ? G('g', 'net nakit var') : cap && v / cap < 0.25 ? G('n', 'borç makul') : G('b', 'borç yüksek');
+  if (k === 'de') return v < 0.5 ? G('g', 'az borç') : v <= 1.5 ? G('n', 'orta') : G('b', 'borç çok');
+  return null;
+}
 async function rtHtml(m, s) {
   await loadFund(m).catch(() => null);
   const x = { m, s, t: 'H' }, cur = m === 'bist' ? '₺' : '$';
@@ -3568,10 +3583,12 @@ async function rtHtml(m, s) {
     let v = k === 'cap' ? (row?.cap != null ? row.cap * 1e6 : null) : fundOf(x, k);
     if (v == null || !isFinite(v)) return '';
     const t = f === 'm' ? (Math.abs(v) >= 1e12 ? (v / 1e12).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' tn' : fmtBig(v)) + ' ' + cur : f === '%' ? '%' + Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-    const cls = k === 'ndebt' ? (v > 0 ? 'down-t' : 'up-t') : '';
-    return `<div title="${esc(h)}"><span>${l}</span><b class="${cls}">${esc(t)}</b></div>`;
+    const capV = row?.cap != null ? row.cap * 1e6 : (fundOf(x, 'cap') || null);
+    const fin = /financ|bank/i.test((row && (row.sec || row.sector)) || (us.bySym.get(s) || [])[4] || '');
+    const gr = rtGrade(k, v, m, capV, fin);
+    return `<div title="${esc(h)}" class="${gr ? 'rt-' + ({ g: 'ok', b: 'bad', n: 'mid' })[gr[0]] : ''}"><span>${l}</span><b>${esc(t)}</b>${gr ? `<em>${gr[0] === 'g' ? '▲' : gr[0] === 'b' ? '▼' : '•'} ${esc(gr[1])}</em>` : ''}</div>`;
   }).filter(Boolean);
-  return it.length ? `<h4 class="kp-h">Değerleme ve oranlar</h4><div class="rt-g">${it.join('')}</div>` : '';
+  return it.length ? `<h4 class="kp-h">Değerleme ve oranlar</h4><div class="rt-g">${it.join('')}</div><p class="note rt-n">Yeşil iyi, kırmızı zayıf, gri normal. Renkler genel bir kuraldır; sektöre göre değişir. Yatırım tavsiyesi değildir.</p>` : '';
 }
 async function usRat(sym) {
   const el = $('#dRat'); if (!el) return; el.hidden = true;

@@ -3914,3 +3914,11 @@ html[data-theme="dark"] .tape-bist button,html[data-theme="dark"] .tape .ti,html
 .fs-facts div:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 12px 16px -12px rgba(15,23,42,.45)}
 .fs-facts dd{font-weight:700}
 html[data-theme="dark"] .rt-g div,html[data-theme="dark"] .fs-facts div{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 8px 16px -10px rgba(0,0,0,.7)}
+/* oran renkleri: yeşil iyi, kırmızı zayıf, gri normal */
+.rt-g div.rt-ok{--ac:#16a34a!important}.rt-g div.rt-bad{--ac:#dc2626!important}.rt-g div.rt-mid{--ac:#94a3b8!important}
+.rt-g div.rt-ok b{color:#15803d}.rt-g div.rt-bad b{color:#b91c1c}
+.rt-g em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:700;color:var(--mute)}
+.rt-g div.rt-ok em{color:#16a34a}.rt-g div.rt-bad em{color:#dc2626}
+html[data-theme="dark"] .rt-g div.rt-ok b{color:#4ade80}html[data-theme="dark"] .rt-g div.rt-bad b{color:#f87171}
+.rt-n{margin:4px 0 10px;font-size:12px}
+.rt-g div:not([class]),.rt-g div[class=""]{--ac:#cbd5e1!important}
