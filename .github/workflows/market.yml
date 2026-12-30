@@ -70,6 +70,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 4
         run: python3 -I scripts/value.py --out live
+      - name: Formasyon karnesi (günde bir, son 2 yıl)
+        if: github.event.schedule == '37 22 * * 1-5' || !hashFiles('live/formasyon_karne.json')
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python3 -I scripts/formations_bt.py --live live --out live/formasyon_karne.json
       - name: Formasyon tarayıcı (ikili dip/tepe, TOBO/OBO)
         continue-on-error: true
         timeout-minutes: 3

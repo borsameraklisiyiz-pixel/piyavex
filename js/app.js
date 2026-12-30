@@ -2345,7 +2345,7 @@ function renderIns() {
     return `<tr><td class="nw"><a href="${link}" target="_blank" rel="noopener" title="SEC bildirimini aç">${esc(trDate(r[0]))}</a></td>
       <td class="who"><b>${esc(r[1])}</b><small>${esc(roleTR(r[2]))}${r[10] ? ' · dolaylı (aile, vakıf ya da şirketi üzerinden)' : ''}</small></td>
       <td class="${r[4] === 'A' ? 'up-t' : 'down-t'}">${esc(codeTR(r[3], r[4]))}${r[8] && r[3] === 'S' ? ' <span class="tag" title="10b5-1: önceden planlanmış otomatik satış">planlı</span>' : ''}${r[7] != null ? `<small class="sub">sonra elinde ${esc(adet(r[7]))} hisse</small>` : ''}</td>
-      <td class="num">${r[6] ? esc(usd(r[5] * r[6])) : esc(adet(r[5])) + ' adet'}${r[6] ? `<small class="sub">${esc(adet(r[5]))} × $${esc(fmtPx(r[6]))}</small>` : ''}</td></tr>`;
+      <td class="num">${r[6] ? esc(usd(r[5] * r[6])) : esc(adet(r[5])) + ' adet'}${r[6] ? `<small class="sub">${esc(adet(r[5]))} × $${esc(FP(r[6]))}</small>` : ''}</td></tr>`;
   }).join('')}</tbody>` : '<tbody><tr><td class="note">Son 12 ayda bu türde işlem yok.</td></tr></tbody>';
   $('#kaInsMore').hidden = rows.length <= ka.lim;
 }
@@ -12625,7 +12625,7 @@ async function adilShow(el, mk, sym, live, again) {
   const x = ((adSt().d.m || {})[mk] || {})[sym]; if (!x) return;
   const cur = mk === 'us' ? '$' : '₺', px = v => v == null ? '—' : (cur === '$' ? '$' + kzF(v, 2) : kzF(v, 2) + ' ₺');
   const [g, sv, a, na, pe, pb, roe, mpe, mpb, st, p0] = x, p = live > 0 ? live : p0;
-  const head = `<div class="ad-h"><b>⚖️ Adil değer</b><small>3 yöntemin ortancası · <a href="#ucuz" data-adgo="1">nasıl hesaplanıyor?</a></small></div>`;
+  const head = `<div class="ad-h"><b>⚖️ Adil değer</b><small>3 yöntemin ortancası · <a href="#" data-adgo="1">nasıl hesaplanıyor?</a></small></div>`;
   if (st) { B.innerHTML = head + `<p class="ad-na">${st === 'z' ? 'Hesaplanamaz: şirket son 12 ayda <b>zarar</b> etti. Kâra dayalı değer yöntemleri zararda çalışmaz.' : st === 'o' ? 'Hesaplanamaz: şirketin özsermayesi eksi.' : 'Bu şirket için yeterli veri yok.'}${a ? ` Analistlerin ortalama hedefi: <b>${px(a)}</b> (${na} analist).` : ''}</p>`; B.hidden = false; return; }
   const sc = p0 > 0 ? p / p0 : 1, M = [g, sv, a].filter(v => v > 0);
   if (M.length < 2) { B.innerHTML = head + `<p class="ad-na">Yeterli yöntem yok (en az 2 gerekli).${a ? ` Analist hedefi: <b>${px(a)}</b>.` : ''}</p>`; B.hidden = false; return; }
@@ -12644,7 +12644,15 @@ async function adilShow(el, mk, sym, live, again) {
     <p class="ad-note">Yöntemler birbirinden çok farklı sonuç verebilir; büyüme şirketlerinde Graham düşük çıkar. Tahmindir, <b>yatırım tavsiyesi değildir</b>.</p>`;
   B.hidden = false;
 }
-document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const l = document.querySelector('#nav > a[href="#ucuz"]'); if (l) l.click(); else { const sec = $('#ucuz'); if (sec) sec.scrollIntoView({ behavior: 'smooth' }); } });
+document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const box = a.closest('.ad'); if (!box) return; let h = box.querySelector('.ad-how');
+  if (h) { h.remove(); return; }
+  a.closest('.ad-h').insertAdjacentHTML('afterend', `<div class="ad-how"><b>Adil değer nasıl hesaplanıyor?</b><ul>
+    <li><b>Graham</b> Benjamin Graham’ın formülü: √(22,5 × hisse başı kâr × hisse başı özsermaye). Kârlı ve özsermayesi güçlü şirketin olması gereken fiyatı.</li>
+    <li><b>Sektör</b> Hissenin F/K ve PD/DD oranları, aynı sektördeki şirketlerin ortanca oranlarına çekilseydi fiyat ne olurdu (en az 5 şirketli sektörlerde).</li>
+    <li><b>Analist</b> Kurumların ortalama hedef fiyatı (en az 3 analist varsa).</li>
+    <li><b>Adil değer</b> Bu yöntemlerin ortancası. Analist hedefi varsa onun 1,25 katını geçmez.</li>
+    <li><b>Karar</b> Adil değer fiyatın %15+ üstündeyse “değerinin altında”, %15+ altındaysa “değerinin üstünde”.</li>
+    <li><b>Dikkat</b> PD/DD çok düşük şirketlerde (ör. 0,2–0,3) Graham ve sektör yöntemi çok yüksek çıkar; özsermaye kârlılığı zayıfsa piyasa bunu bilerek ucuz fiyatlıyor olabilir.</li></ul></div>`); });
 
 /* ---- hisse sayfası: mevsimsellik (son 10 yılda her ayın getirisi; live/bh günlük kapanışlar) ---- */
 async function seasShow(sym) {
@@ -12801,14 +12809,26 @@ function psFill(en, sl, tp) {
 (() => { const sec = document.getElementById('pozisyon'); if (sec) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) psRender(); }, { rootMargin: '300px' }).observe(sec); })();
 
 /* ---- formasyon tarayıcı (live/formasyon.json; scripts/formations.py) ---- */
+function fsKarne(K) {
+  if (!K) return '';
+  const row = (l, q) => q ? `<tr><th>${l}</th><td>${kzF(q.n, 0)}</td><td class="up-t">%${q.h}</td><td class="down-t">%${q.s}</td><td>%${q.z}</td><td class="${q.r >= 0 ? 'up-t' : 'down-t'}">${q.r >= 0 ? '+' : '−'}%${kzF(Math.abs(q.r), 2)}</td></tr>` : '';
+  const a = K['Tümü|A'], L = K['Tümü|L'], S = K['Tümü|S'];
+  if (!a) return '';
+  const fs = Object.keys(K).filter(k => !/^Tümü/.test(k) && K[k].n >= 10).sort((x, y) => K[y].n - K[x].n);
+  return `<details class="fs-k"><summary><b>📊 Geçmiş karne</b> son 2 yıl · ${kzF(a.n, 0)} kırılım · hedefe ulaşan <b class="up-t">%${a.h}</b> · zarar kese değen <b class="down-t">%${a.s}</b> · işlem başı ortalama <b class="${a.r >= 0 ? 'up-t' : 'down-t'}">${a.r >= 0 ? '+' : '−'}%${kzF(Math.abs(a.r), 2)}</b></summary>
+    <div class="tbl-wrap"><table class="fs-kt"><thead><tr><th></th><th>İşlem</th><th>Hedef</th><th>Zarar kes</th><th>40 günde ikisi de yok</th><th>Ort. getiri</th></tr></thead><tbody>
+    ${row('▲ LONG hepsi', L)}${row('▼ SHORT hepsi', S)}${fs.map(k => row(esc(k.replace('|L', ' ▲').replace('|S', ' ▼')), K[k])).join('')}</tbody></table></div>
+    <p class="note">Her gün o güne kadarki mumlarla tarama yapıldı; boyun çizgisini o gün kıranlar kapanıştan alındı. Sonraki 40 günde önce hedef mi zarar kes mi geldi diye bakıldı; aynı gün ikisi de görülürse zarar sayıldı. Komisyon ve kayma dahil değildir. Geçmiş sonuç geleceği garanti etmez.</p></details>`;
+}
+
 const fsc = { d: null, ld: false, mk: 'bist', dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };
 const FS_IC = { 'İkili dip (W)': '2,4 8,18 14,8 20,18 26,2', 'İkili tepe (M)': '2,16 8,2 14,12 20,2 26,18', 'Üçlü dip': '1,4 5,18 9,8 13,18 17,8 21,18 27,2', 'Üçlü tepe': '1,16 5,2 9,12 13,2 17,12 21,2 27,18',
   'TOBO': '1,4 6,13 10,7 14,19 18,7 22,13 27,2', 'OBO': '1,16 6,7 10,13 14,1 18,13 22,7 27,18' };
 async function fsRender() {
   const box = $('#fsBox'); if (!box) return;
-  if (!fsc.d) { if (fsc.ld) return; fsc.ld = true; fsc.d = await liveGet('formasyon.json', 6e5) || { m: {} }; }
-  const MM = fsc.d.m || {}, A = MM[fsc.mk] || [], CUR = { bist: ' ₺', us: ' $', cr: ' $', em: '' }[fsc.mk];
-  const MKS = [['bist', 'BIST'], ['us', 'ABD'], ['cr', 'Kripto'], ['em', 'Emtia · Endeks · Döviz']];
+  if (!fsc.d) { if (fsc.ld) return; fsc.ld = true; const [d, k] = await Promise.all([liveGet('formasyon.json', 6e5), liveGet('formasyon_karne.json', 36e5).then(x => x || repoGet('data/formasyon_karne.json')).catch(() => null)]); fsc.d = d || { m: {} }; fsc.k = k || null; }
+  const MM = fsc.d.m || {}, A = MM[fsc.mk] || [], CUR = { bist: ' ₺', us: ' $', cr: ' $', em: '', fx: '' }[fsc.mk]; const FP = v => (fsc.mk === 'fx' || fsc.mk === 'cr') && v < 1000 ? fmtPx(v) : kzF(v, 2);
+  const MKS = [['bist', 'BIST'], ['us', 'ABD'], ['fx', 'Forex'], ['cr', 'Kripto'], ['em', 'Emtia · Endeks']];
   const mkBar = `<div class="seg2 fs-mk">${MKS.map(([k, l]) => `<button type="button" data-fsk="${k}" class="${fsc.mk === k ? 'on' : ''}">${l} <b>${(MM[k] || []).length}</b></button>`).join('')}</div>`;
   if (!A.length) { box.innerHTML = mkBar + '<p class="note">' + (MM[fsc.mk] ? 'Bu piyasada şu an formasyon yok.' : 'Tarama hazırlanıyor, birazdan burada olacak.') + '</p>'; return; }
   const base = A.filter(r => (!fsc.dir || r[3] === fsc.dir) && (!fsc.st || r[4] === fsc.st) && (!fsc.vol || (r[11] || 0) >= 1.5) && (!fsc.rr || r[10] >= 2));
@@ -12817,14 +12837,15 @@ async function fsRender() {
   const chip = (attr, v, on, t) => `<button type="button" ${attr}="${esc(String(v))}" class="${on ? 'on' : ''}">${t}</button>`;
   const nL = A.filter(r => r[3] > 0).length, nS = A.length - nL;
   const upd = fsc.d.t ? fsc.d.t.slice(8, 10) + '.' + fsc.d.t.slice(5, 7) + ' ' + fsc.d.t.slice(11, 16) : '';
-  box.innerHTML = mkBar + `<div class="fs-bar"><div class="chips sm">${chip('data-fsd', 0, !fsc.dir, `Hepsi <b>${A.length}</b>`)}${chip('data-fsd', 1, fsc.dir === 1, `▲ LONG <b>${nL}</b>`)}${chip('data-fsd', -1, fsc.dir === -1, `▼ SHORT <b>${nS}</b>`)}</div>
+  const KR = fsc.k && fsc.k.m && fsc.k.m[fsc.mk];
+  box.innerHTML = mkBar + fsKarne(KR) + `<div class="fs-bar"><div class="chips sm">${chip('data-fsd', 0, !fsc.dir, `Hepsi <b>${A.length}</b>`)}${chip('data-fsd', 1, fsc.dir === 1, `▲ LONG <b>${nL}</b>`)}${chip('data-fsd', -1, fsc.dir === -1, `▼ SHORT <b>${nS}</b>`)}</div>
       <div class="chips sm">${chip('data-fss', '', !fsc.st, 'Tümü')}${chip('data-fss', 'k', fsc.st === 'k', 'Yeni kırdı')}${chip('data-fss', 'o', fsc.st === 'o', 'Oluşuyor')}${chip('data-fsv', 1, fsc.vol, 'Hacim ≥ 1,5×')}${chip('data-fsr', 1, fsc.rr, 'R/Ö ≥ 2')}</div></div>
     <div class="chips sm fs-f">${chip('data-fsf', '', !fsc.f, 'Tüm formasyonlar')}${Object.keys(FS_IC).filter(k => cnt[k]).map(k => chip('data-fsf', k, fsc.f === k, `${esc(k)} <b>${cnt[k]}</b>`)).join('')}</div>
     <ul class="fs-l">${L.slice(0, fsc.lim).map(r => { const up = r[3] > 0, c = up ? 'g' : 'r';
       return `<li data-fsy="${esc(r[0])}" data-fst="${esc(r[13] || '')}" tabindex="0"><svg class="fs-ic fs-${c}" viewBox="0 0 28 20" aria-hidden="true"><polyline points="${FS_IC[r[2]] || ''}"/>${r[4] === 'k' ? `<line x1="0" x2="28" y1="${up ? 7 : 13}" y2="${up ? 7 : 13}"/>` : ''}</svg>
-        <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}</small>
-          <small class="fs-lv">Boyun <b>${fmtPx(r[7])}</b> · Zarar kes <b class="down-t">${fmtPx(r[8])}</b> · Hedef <b class="up-t">${fmtPx(r[9])}</b></small></span>
-        <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${fmtPx(r[6])}${CUR}</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
+        <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}${(() => { const q = KR && KR[r[2] + '|' + (r[3] > 0 ? 'L' : 'S')]; return q && q.n >= 15 ? ` · <span class="fs-hr" title="Son 2 yılda ${q.n} benzer kırılım">geçmişte %${q.h} hedef</span>` : ''; })()}</small>
+          <small class="fs-lv">Boyun <b>${FP(r[7])}</b> · Zarar kes <b class="down-t">${FP(r[8])}</b> · Hedef <b class="up-t">${FP(r[9])}</b></small></span>
+        <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${FP(r[6])}${CUR}</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
     ${L.length > fsc.lim ? '<button type="button" class="btn ghost-d small" data-fsm="1">Daha fazla göster</button>' : ''}
     <details class="gc-how"><summary>Nasıl bulunuyor?</summary><ul>
       <li><b>Dönüş noktaları</b> Sağında ve solunda 5 gün boyunca en düşük (dip) ya da en yüksek (tepe) olan günler.</li>

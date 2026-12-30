@@ -179,8 +179,9 @@ EMY = [('GC=F', 'OANDA:XAUUSD', 'Altın'), ('SI=F', 'OANDA:XAGUSD', 'Gümüş'),
        ('CL=F', 'OANDA:WTICOUSD', 'WTI petrol'), ('BZ=F', 'OANDA:BCOUSD', 'Brent petrol'), ('NG=F', 'OANDA:NATGASUSD', 'Doğalgaz'),
        ('^GSPC', 'FOREXCOM:SPXUSD', 'S&P 500'), ('^NDX', 'FOREXCOM:NSXUSD', 'Nasdaq 100'), ('^DJI', 'FOREXCOM:DJI', 'Dow Jones'),
        ('^GDAXI', 'OANDA:DE30EUR', 'DAX'), ('^FTSE', 'OANDA:UK100GBP', 'FTSE 100'), ('^N225', 'OANDA:JP225USD', 'Nikkei 225'),
-       ('DX-Y.NYB', 'CAPITALCOM:DXY', 'Dolar endeksi'), ('EURUSD=X', 'FX:EURUSD', 'EUR/USD'), ('USDTRY=X', 'FX_IDC:USDTRY', 'USD/TRY'),
-       ('GBPUSD=X', 'FX:GBPUSD', 'GBP/USD'), ('USDJPY=X', 'FX:USDJPY', 'USD/JPY')]
+       ('DX-Y.NYB', 'CAPITALCOM:DXY', 'Dolar endeksi')]
+FXY = ['EURUSD', 'EURTRY', 'USDTRY', 'EURGBP', 'EURJPY', 'EURCHF', 'EURAUD', 'EURCAD', 'GBPUSD', 'USDJPY', 'USDCHF', 'AUDUSD', 'USDCAD',
+       'NZDUSD', 'GBPJPY', 'GBPTRY', 'XAUUSD', 'XAGUSD']
 
 
 def yget(ys):
@@ -216,6 +217,7 @@ def yahoo_scan(us_list):
         pass
     items += [('cr', c, c, c + '-USD', 'BINANCE:' + c + 'USDT') for c in CR]
     items += [('em', nm, nm, ys, tv) for ys, tv, nm in EMY]
+    items += [('fx', f[:3] + '/' + f[3:], f[:3] + '/' + f[3:], {'XAUUSD': 'GC=F', 'XAGUSD': 'SI=F'}.get(f, f + '=X'), ('OANDA:' if f[:3] in ('XAU', 'XAG') else 'FX_IDC:' if 'TRY' in f else 'FX:') + f) for f in FXY]
 
     def one(it):
         mk, s, nm, ys, tv = it
@@ -231,7 +233,7 @@ def yahoo_scan(us_list):
         rd = lambda x: round(x, 6 if x < 1 else 4 if x < 20 else 2)  # noqa: E731
         return mk, [[s, nm, r['f'], r['d'], r['s'], r['ago'], rd(p), rd(r['neck']), rd(r['stop']), rd(r['tgt']), round(r['rr'], 1),
                      round(r['vr'], 1) if r['vr'] else None, round(ch, 2), tv] for r in found]
-    M = {'us': [], 'cr': [], 'em': []}
+    M = {'us': [], 'cr': [], 'em': [], 'fx': []}
     ok = 0
     with cf.ThreadPoolExecutor(8) as ex:
         for mk, rs in ex.map(one, items):
@@ -288,8 +290,9 @@ def main(out):
         fresh = (dt.datetime.now(dt.timezone.utc) - dt.datetime.strptime(ty, '%Y-%m-%dT%H:%MZ').replace(tzinfo=dt.timezone.utc)).total_seconds() < 50 * 60
     except (TypeError, ValueError):
         pass
+    fresh = fresh and 'fx' in (prev.get('m') or {})
     if fresh and not os.environ.get('FS_FORCE'):
-        for k in ('us', 'cr', 'em'):
+        for k in ('us', 'cr', 'em', 'fx'):
             M[k] = (prev.get('m') or {}).get(k) or []
     else:
         y = yahoo_scan(pathlib.Path('data/us.json'))
@@ -297,7 +300,7 @@ def main(out):
             M.update(y)
             ty = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')
         else:
-            for k in ('us', 'cr', 'em'):
+            for k in ('us', 'cr', 'em', 'fx'):
                 M[k] = (prev.get('m') or {}).get(k) or []
     (out / 'formasyon.json').write_text(json.dumps({'t': now.strftime('%Y-%m-%dT%H:%M'), 'ty': ty, 'm': M}, ensure_ascii=False, separators=(',', ':')))
     print('formasyon diğer:', {k: len(M.get(k) or []) for k in ('us', 'cr', 'em')}, 'önceki' if (fresh and not os.environ.get('FS_FORCE')) else 'yeni')

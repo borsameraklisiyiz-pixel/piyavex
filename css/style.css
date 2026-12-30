@@ -4210,3 +4210,8 @@ body.sp-tap .sheet p,body.sp-tap .sheet li,body.sp-tap .sheet dd,body.sp-tap #de
 .sp-hl{background:rgba(37,99,235,.12)!important;border-radius:6px;transition:background .3s}
 .sp-v{padding:6px 8px;border:1px solid var(--line,#d1d5db);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:.82rem;max-width:200px}
 .fs-mk{margin:0 0 10px;flex-wrap:wrap}
+.fs-k{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;font-size:.84rem}
+.fs-k summary{cursor:pointer;line-height:1.6}.fs-kt{width:100%;border-collapse:collapse;margin-top:8px;font-size:.8rem}
+.fs-kt th,.fs-kt td{padding:5px 8px;border-top:1px solid var(--line,#e5e7eb);text-align:right;white-space:nowrap}.fs-kt th:first-child{text-align:left}
+.fs-hr{font-weight:600;color:#2563eb}
+.ad-how{margin:8px 0;padding:10px 12px;border-radius:10px;background:rgba(37,99,235,.06);font-size:.82rem;line-height:1.5}.ad-how ul{margin:6px 0 0;padding-left:18px}.ad-how li{margin:3px 0}
