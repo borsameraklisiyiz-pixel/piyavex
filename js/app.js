@@ -5020,6 +5020,7 @@ function openBist(s) {
   $('#bTitle').innerHTML = rowLogo(x, 'lg-big') + esc(s);
   $('#bName').textContent = cleanCo(x.n);
   if (x.t === 'H') adilShow('#bAdil', 'bist', s, x.p); else { const ab = $('#bAdil'); if (ab) ab.hidden = true; }
+  try { seasShow(x.t === 'H' || x.t === 'X' ? s : null); } catch (_) { /* yok */ }
   const facts = [['Fiyat', fmtPx(x.p) + (x.sub === 'X' ? '' : ' ₺')], ['Günlük değişim', pctSpan(x.c)]];
   const add = (l, k) => { const v = bvVal(x, k); if (v != null) facts.push([l, fmtMet(k, v, x)]); };
   if (x.t === 'H') { add('Piyasa değeri', 'cap'); add('F/K', 'pe'); add('PD/DD', 'pb'); add('FD/FAVÖK', 'evebitda'); add('Özkaynak karlılığı', 'roe'); add('Fiili dolaşım', 'float'); add('Temettü verimi', 'dy'); }
@@ -8234,6 +8235,7 @@ function anRender() {
   if (!an) return;
   const body = $('#anBody');
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
+  if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button><small class="mute">Telefonunuzun Türkçe sesiyle okunur, yaklaşık 1 dakika.</small></div>`);
 }
 function anStart() {
   if (!an) an = { tab: 'ozet', h: 'pot', t: 'trend', n: 15 };
@@ -8719,7 +8721,7 @@ function mvPos() {
 mvPos();
 document.addEventListener('pvx:area', () => { mvPos(); setTimeout(nbLock, 0); try { hubRender(); } catch { /* yok */ } });
 /* Ana sayfa: hiçbir piyasa seçili değil; yalnız genel bölümler görünür, gerisi kendi piyasasında */
-const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yesil', 'yukselen-dusen', 'one-cikanlar', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
+const HOME_SEC = new Set(['ana-sayfa', 'piyasalar', 'nabiz', 'yesil', 'formasyon-tarayici', 'yukselen-dusen', 'one-cikanlar', 'gunun-grafikleri', 'araclar', 'haberler', 'iletisim']);
 const HOME_LEAD = 'Borsa İstanbul, ABD borsaları, fonlar, döviz, altın ve kripto tek yerde. Yukarıdan bir piyasa seçin; o piyasaya ait her şey orada açılır.';
 function setHome(on) {
   const was = document.body.dataset.home === '1';
@@ -9347,13 +9349,14 @@ const HUB = [
   ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
   ['kirilim-radari', '📡', 'Kırılım radarı', 'Canlı: zirve kıranlar, hacim patlamaları, aşağı kırılımlar · seans ekranı'],
   ['yesil', '🟢', 'Yeşil ışık algoritması', '8 teknik koşulun hepsi yeşil olan hisseler'],
+  ['formasyon-tarayici', '〽️', 'Formasyon tarayıcı', 'İkili dip/tepe, TOBO/OBO: LONG ve SHORT, giriş-stop-hedef'],
   ['detay', '🔬', 'Detaylı hisse analizi', 'Kod yazın: destek bölgesi, her gelişte ne oldu, RSI ve MACD'],
   ['formasyonlar', '🕯️', 'Mum ve formasyon rehberi', 'Doji, çekiç, yutan, ikili tepe/dip: anlamı ve BIST’te sonra ne olmuş'],
   ['izleme', '👁️', 'İzleme listelerim', 'Fon, ETF, ABD, BIST, kripto: ayrı listeler, performans ve temettü'],
   ['notlar', '📝', 'Notlarım', 'Her sembole not: o günün fiyatı ve bu yana değişim'],
-  ['formasyon-tarayici', '〽️', 'Formasyon tarayıcı', 'İkili dip/tepe, TOBO/OBO: LONG ve SHORT, giriş-stop-hedef'],
   ['radar', '📡', 'Radar', 'Sıkışan, direnci kıran, dipte dönen, hacmi patlayan: 15 dk – günlük'],
   ['uzmanlar', '🎙️', 'Ünlülerin analizleri', 'Türk analistler ve dünyaca ünlü yatırımcıların son videoları'],
+  ['pozisyon', '🎯', 'Pozisyon ve risk hesaplayıcı', 'Riske göre kaç lot alınır, zarar kes ve hedefte ne olur'],
   ['kredi', '🏦', 'Kredi hesaplama', 'Aylık taksit, toplam geri ödeme, KKDF ve BSMV dahil ödeme planı'],
   ['emeklilik', '🌅', 'Emeklilik hesaplama', 'BES ve birikim: emeklilikte ne kadar paranız olur'],
   ['videolar', '▶️', 'Videolar', 'YouTube kanalındaki son videolar']
@@ -9361,7 +9364,7 @@ const HUB = [
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
   const hmH = document.body.dataset.home === '1';
-  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz') || document.documentElement.classList.contains('own')); })
+  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })
     .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
 }
 function czOpen(id, quiet) {
@@ -9470,8 +9473,8 @@ function sideNav() {
   const nv = $('#nav'); if (!nv) return;
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
-    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#ucuz" class="side-only" data-side="trend">Değerinin altındakiler</a><a href="#formasyon-tarayici" class="side-only" data-side="trend">Formasyon tarayıcı</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#formasyon-tarayici" class="side-only side-ys" data-side="chart">〽️ Formasyon tarayıcı</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#ucuz" class="side-only" data-side="trend">Değerinin altındakiler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12518,12 +12521,13 @@ function tpOpen(box) {
     <div class="tp-g"><span>Hedefler</span><b class="up-t">${fmtPx(P.t1)} · ${fmtPx(P.t2)} <small>${tpPct(P.t1, P.c)}</small></b></div>
     <div class="tp-g"><span>Risk / ödül</span><b>1 : ${kzF(P.rr, 1)}</b></div>
     <details class="tp-d"><summary>Neye göre?</summary><ul class="tp-w">${P.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>
-    <div class="tp-b"><button type="button" class="btn small tp-ap">${box._plan ? 'Grafikten kaldır' : 'Grafiğe uygula'}</button>${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-al">🔔 Zarar kese alarm</button>'}</div>
+    <div class="tp-b"><button type="button" class="btn small tp-ap">${box._plan ? 'Grafikten kaldır' : 'Grafiğe uygula'}</button>${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-al">🔔 Zarar kese alarm</button>'}${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-ps">🎯 Pozisyon hesapla</button>'}</div>
     <p class="tp-n">Grafikteki periyoda göre kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
   L.plot.appendChild(pop);
   pop.addEventListener('click', e => {
     if (e.target.closest('.tp-x')) { pop.remove(); return; }
     if (e.target.closest('.tp-ap')) { box._plan = box._plan ? null : P; pop.remove(); lwPlanDraw(box); return; }
+    if (e.target.closest('.tp-ps')) { pop.remove(); psFill((P.lo + P.hi) / 2, P.stop, P.t1); return; }
     if (e.target.closest('.tp-al')) {
       const k = (box.querySelector('.lw-alm') || {}).dataset; if (!k || !k.chalm) return;
       almOpen(k.chalm); $('#almVal').value = String(+P.stop.toFixed(P.stop >= 100 ? 2 : P.stop >= 1 ? 4 : 6)); almOpSel = 'd'; almOpSet = true; almOpUi(); almDirTxt();
@@ -12641,6 +12645,146 @@ async function adilShow(el, mk, sym, live, again) {
   B.hidden = false;
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const l = document.querySelector('#nav > a[href="#ucuz"]'); if (l) l.click(); else { const sec = $('#ucuz'); if (sec) sec.scrollIntoView({ behavior: 'smooth' }); } });
+
+/* ---- hisse sayfası: mevsimsellik (son 10 yılda her ayın getirisi; live/bh günlük kapanışlar) ---- */
+async function seasShow(sym) {
+  const B = $('#bSeas'); if (!B) return; B.hidden = true; if (!sym) return;
+  const h = await loadBH(sym).catch(() => null); if (!h || !h.c || h.c.length < 300 || bSym !== sym) return;
+  const last = {};  /* ay sonu kapanışları: yyyy-mm -> kapanış */
+  h.t.forEach((d, i) => { const dt = new Date(d * 864e5), k = dt.getUTCFullYear() * 12 + dt.getUTCMonth(); last[k] = h.c[i]; });
+  const ks = Object.keys(last).map(Number).sort((a, b) => a - b), nowK = (() => { const d = new Date(); return d.getUTCFullYear() * 12 + d.getUTCMonth(); })();
+  const M = Array.from({ length: 12 }, () => []);
+  for (let i = 1; i < ks.length; i++) {
+    const k = ks[i]; if (k !== ks[i - 1] + 1 || k >= nowK || k < nowK - 120) continue;  /* bitmiş aylar, son 10 yıl */
+    const r = (last[k] / last[ks[i - 1]] - 1) * 100; if (!isFinite(r) || Math.abs(r) > 80) continue;
+    M[k % 12].push(r);
+  }
+  const yrs = Math.max(...M.map(a => a.length)); if (yrs < 3) return;
+  const st = M.map(a => { if (!a.length) return null; const s2 = [...a].sort((x, y) => x - y), md = s2.length % 2 ? s2[(s2.length - 1) / 2] : (s2[s2.length / 2 - 1] + s2[s2.length / 2]) / 2; return { md, win: a.filter(v => v > 0).length / a.length * 100, n: a.length }; });
+  const mx = Math.max(...st.filter(Boolean).map(x => Math.abs(x.md)), 1), cm = new Date().getMonth();
+  const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const best = st.map((x, i) => [x, i]).filter(z => z[0]).sort((a, b) => b[0].md - a[0].md);
+  B.innerHTML = `<div class="ad-h"><b>🗓️ Mevsimsellik</b><small>Son ${yrs} yılda her ayın ortanca getirisi ve yükseldiği yılların oranı</small></div>
+    <div class="ms-g">${st.map((x, i) => x ? `<div class="ms-c${i === cm ? ' on' : ''}" title="${AY[i]}: ortanca %${kzF(x.md, 1)} · ${x.n} yılın ${Math.round(x.win * x.n / 100)}’inde yükseldi">
+      <div class="ms-b"><i class="${x.md >= 0 ? 'p' : 'n'}" style="height:${Math.max(4, Math.abs(x.md) / mx * 100).toFixed(0)}%"></i></div>
+      <b class="${x.md >= 0 ? 'up-t' : 'down-t'}">${x.md >= 0 ? '+' : '−'}${kzF(Math.abs(x.md), 1)}</b><small>%${Math.round(x.win)}</small><span>${AY[i]}</span></div>` : `<div class="ms-c"><div class="ms-b"></div><b>—</b><small></small><span>${AY[i]}</span></div>`).join('')}</div>
+    <p class="ad-f">Tarihsel olarak en iyi ay <b>${AY[best[0][1]]}</b> (ortanca +%${kzF(best[0][0].md, 1)}), en zayıf ay <b>${AY[best[best.length - 1][1]]}</b> (${best[best.length - 1][0].md >= 0 ? '+' : '−'}%${kzF(Math.abs(best[best.length - 1][0].md), 1)}). Bu ay: <b>${AY[cm]}</b>${st[cm] ? `, yılların %${Math.round(st[cm].win)}’inde yükselmiş` : ''}.</p>
+    <p class="ad-note">Alt satır: o ay yükseldiği yılların oranı. Fiyat getirisidir (temettü hariç); geçmiş, geleceğin garantisi değildir.</p>`;
+  B.hidden = false;
+}
+
+/* ---- sesli günlük özet (tarayıcının kendi Türkçe sesi; dışarıya veri gitmez) ---- */
+function spText() {
+  const R = mkt.brows || [], by = s => R.find(x => x.s === s), x = by('XU100'), fx = (mkt.bist || {}).fx || {};
+  const sg = v => v == null ? '' : v >= 0 ? `yüzde ${kzF(v, 2)} yükselişle` : `yüzde ${kzF(-v, 2)} düşüşle`;
+  const P = [`Sinanla Finans günlük özet. ${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}.`];
+  if (x) P.push(`BIST 100 endeksi ${sg(x.c)} ${kzF(x.p, 0)} puanda.`);
+  const st = anStock(), up = st.filter(z => z.c > 0).length, dn = st.filter(z => z.c < 0).length;
+  if (st.length) P.push(`${st.length} hisseden ${up} tanesi yükseldi, ${dn} tanesi düştü.`);
+  const big = st.filter(z => (z.tv || 0) > 0).sort((a, b) => (b.tv || 0) - (a.tv || 0)).slice(0, 60);
+  const gu = [...big].sort((a, b) => b.c - a.c).slice(0, 3), ls = [...big].sort((a, b) => a.c - b.c).slice(0, 3);
+  if (gu.length) P.push(`İşlem hacmi yüksek hisselerde en çok yükselenler: ${gu.map(z => `${z.s}, yüzde ${kzF(z.c, 1)}`).join('; ')}.`);
+  if (ls.length && ls[0].c < 0) P.push(`En çok düşenler: ${ls.map(z => `${z.s}, eksi yüzde ${kzF(-z.c, 1)}`).join('; ')}.`);
+  const u = fx.USDTRY, g = fx.XAUTRYG;
+  if (u) P.push(`Dolar ${kzF(u[0], 2)} lira${u[1] != null ? ', ' + (u[1] >= 0 ? 'yüzde ' + kzF(u[1], 2) + ' artışta' : 'yüzde ' + kzF(-u[1], 2) + ' düşüşte') : ''}.`);
+  if (g) P.push(`Gram altın ${kzF(g[0], 0)} lira.`);
+  try { if (prices.BTC && prices.BTC.p) P.push(`Bitcoin ${kzF(prices.BTC.p, 0)} dolar${prices.BTC.c != null ? ', 24 saatte ' + (prices.BTC.c >= 0 ? 'yüzde ' + kzF(prices.BTC.c, 1) + ' yukarıda' : 'yüzde ' + kzF(-prices.BTC.c, 1) + ' aşağıda') : ''}.`); } catch (_) { /* yok */ }
+  P.push('Bu özet bilgi amaçlıdır, yatırım tavsiyesi değildir.');
+  return P.join(' ').replace(/BIST/g, 'Bist').replace(/%/g, 'yüzde ');
+}
+function spSay() {
+  const S = window.speechSynthesis; if (!S) return;
+  if (S.speaking) { S.cancel(); $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; }); return; }
+  const u = new SpeechSynthesisUtterance(spText()); u.lang = 'tr-TR'; u.rate = 1;
+  const v = S.getVoices().find(x => /^tr/i.test(x.lang)); if (v) u.voice = v;
+  u.onend = u.onerror = () => $$('[data-speak]').forEach(b => { b.textContent = '🔊 Günün özetini sesli dinle'; });
+  $$('[data-speak]').forEach(b => { b.textContent = '⏹ Durdur'; });
+  S.speak(u);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-speak]')) spSay(); });
+function spNorm(t) {
+  return String(t || '').replace(/\s+/g, ' ').replace(/\+%\s?(\d)/g, 'artı yüzde $1').replace(/[−-]%\s?(\d)/g, 'eksi yüzde $1').replace(/%\s?(\d)/g, 'yüzde $1')
+    .replace(/(\d)\s?%/g, '$1 yüzde').replace(/₺/g, ' lira').replace(/\$/g, ' dolar').replace(/−(\d)/g, 'eksi $1').replace(/[▲▼◷✓🔊⏹✦→←·•|]/g, ', ').replace(/\bF\/K\b/g, 'fiyat kazanç').replace(/\bPD\/DD\b/g, 'piyasa değeri defter değeri').replace(/\bR\/Ö\b/g, 'risk ödül').trim();
+}
+function spOne(t, btn) {
+  const S = window.speechSynthesis; if (!S) return; S.cancel();
+  const u = new SpeechSynthesisUtterance(spNorm(t).slice(0, 3000)); u.lang = 'tr-TR';
+  const v = S.getVoices().find(x => /^tr/i.test(x.lang)); if (v) u.voice = v;
+  u.onend = u.onerror = () => { $$('[data-spg]').forEach(b => b.classList.remove('on')); };
+  if (btn) btn.classList.add('on');
+  S.speak(u);
+}
+function spPage(btn) {
+  const sh = btn.closest('.sheet') || btn.closest('#detay') || document;
+  if (document.body.classList.contains('sp-tap') && speechSynthesis.speaking) { speechSynthesis.cancel(); document.body.classList.remove('sp-tap'); btn.classList.remove('on'); return; }
+  const q = sel => { const el = sh.querySelector(sel); return el && el.offsetParent !== null ? el.innerText : ''; };
+  const T = [q('#bTitle') || q('#dSym') || q('h2'), q('#bName') || q('#dName')];
+  const fx = sh.querySelector('#bFacts, .e-facts, dl');
+  if (fx && fx.offsetParent !== null) fx.querySelectorAll('dt').forEach(dt => { const dd = dt.nextElementSibling; if (dd) T.push(dt.innerText + ': ' + dd.innerText); });
+  ['.ad-v', '.ad-f'].forEach(c => { sh.querySelectorAll(c).forEach(el => { if (el.offsetParent !== null) T.push(el.innerText); }); });
+  T.push('Diğer bölümleri dinlemek için metnin üzerine dokunun.');
+  document.body.classList.add('sp-tap');
+  spOne(T.filter(Boolean).join('. '), btn);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-spg]'); if (b) { e.preventDefault(); spPage(b); return; }
+  if (!document.body.classList.contains('sp-tap') || !e.target.closest('.sheet, #detay')) return;
+  if (e.target.closest('button, a, input, select, textarea, label, canvas, svg, .tv-box, [data-fsy]')) return;
+  const el = e.target.closest('dt, dd, p, li, h3, h4, td, th, .tp-g, .ps-k, .ms-c'); if (!el) return;
+  let t = el.innerText;
+  if (el.tagName === 'DT' && el.nextElementSibling) t += ': ' + el.nextElementSibling.innerText;
+  if (el.tagName === 'DD' && el.previousElementSibling) t = el.previousElementSibling.innerText + ': ' + t;
+  if (el.tagName === 'TD' || el.tagName === 'TH') { const tr = el.closest('tr'); if (tr) t = [...tr.children].map(c => c.innerText).join(', '); }
+  if (el.tagName === 'H3' || el.tagName === 'H4') { const pn = el.closest('.panel'); if (pn) t = pn.innerText.slice(0, 1200); }
+  if (t && t.trim()) { el.classList.add('sp-hl'); setTimeout(() => el.classList.remove('sp-hl'), 1500); spOne(t, $('.sheet:not([hidden]) [data-spg]') || $('#detay [data-spg]')); }
+});
+document.addEventListener('click', e => { if (e.target.closest('#bClose, #fClose')) { try { speechSynthesis.cancel(); } catch (_) { /* yok */ } document.body.classList.remove('sp-tap'); } }, true);
+
+
+/* ---- pozisyon ve risk hesaplayıcı ---- */
+const ps = Object.assign({ cap: 100000, risk: 2, en: '', sl: '', tp: '', cm: 0.04 }, store.get('pvx.ps', {}));
+function psRender() {
+  const B = $('#psBox'); if (!B) return;
+  if (!B.dataset.ok) {
+    B.dataset.ok = '1';
+    const f = (id, l, v, st, hint) => `<label class="ps-f"><span>${l}</span><input type="number" inputmode="decimal" step="${st}" id="${id}" value="${esc(String(v))}">${hint ? `<small>${hint}</small>` : ''}</label>`;
+    B.innerHTML = `<div class="ps-in">${f('psCap', 'Sermaye (₺)', ps.cap, 1000)}${f('psRisk', 'Tek işlemde risk (%)', ps.risk, 0.5, 'Çoğu yatırımcı %1–2 kullanır')}
+      ${f('psEn', 'Giriş fiyatı', ps.en, 0.01)}${f('psSl', 'Zarar kes', ps.sl, 0.01)}${f('psTp', 'Hedef (isteğe bağlı)', ps.tp, 0.01)}${f('psCm', 'Komisyon (% , tek yön)', ps.cm, 0.01)}</div>
+      <div id="psOut" class="ps-out"></div>
+      <p class="note">Hisse sayfasındaki grafikte <b>✦ İşlem planı</b> → <b>Pozisyon hesapla</b> ile giriş, zarar kes ve hedef buraya otomatik gelir. Hesaplama bilgi amaçlıdır, yatırım tavsiyesi değildir.</p>`;
+    B.addEventListener('input', psCalc);
+  }
+  psCalc();
+}
+function psCalc() {
+  const g = id => parseFloat(String(($('#' + id) || {}).value || '').replace(',', '.'));
+  const cap = g('psCap'), rk = g('psRisk'), en = g('psEn'), sl = g('psSl'), tp = g('psTp'), cm = g('psCm') || 0;
+  Object.assign(ps, { cap: cap || '', risk: rk || '', en: en || '', sl: sl || '', tp: tp || '', cm }); store.set('pvx.ps', ps);
+  const O = $('#psOut'); if (!O) return;
+  if (!(cap > 0 && rk > 0 && en > 0 && sl > 0) || en === sl) { O.innerHTML = '<p class="note">Sermaye, risk, giriş ve zarar kes fiyatını girin.</p>'; return; }
+  const long = sl < en, per = Math.abs(en - sl) + en * cm / 100 * 2, maxL = cap * rk / 100;
+  let lot = Math.floor(maxL / per); const capLot = Math.floor(cap / (en * (1 + cm / 100)));
+  const lim = lot > capLot; if (lim) lot = capLot;
+  const cost = lot * en, loss = lot * per, rr = tp > 0 ? Math.abs(tp - en) / Math.abs(en - sl) : null, gain = tp > 0 ? lot * (Math.abs(tp - en) - (en + tp) * cm / 100) : null;
+  const badTp = tp > 0 && (long ? tp <= en : tp >= en);
+  const box = (l, v, c, sub) => `<div class="ps-k"><span>${l}</span><b class="${c || ''}">${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  O.innerHTML = `<div class="ps-g">${box('Alınacak lot', kzF(lot, 0), '', `${long ? 'Alış (LONG)' : 'Açığa satış (SHORT)'}`)}${box('Pozisyon tutarı', kzF(cost, 0) + ' ₺', '', `sermayenin %${kzF(cost / cap * 100, 1)}’i`)}
+    ${box('Zarar keste kayıp', '−' + kzF(loss, 0) + ' ₺', 'down-t', `sermayenin %${kzF(loss / cap * 100, 2)}’si`)}${rr != null && !badTp ? box('Hedefte kazanç', '+' + kzF(gain, 0) + ' ₺', 'up-t', `risk/ödül 1 : ${kzF(rr, 1)}`) : box('Zarar kes mesafesi', '%' + kzF(Math.abs(en - sl) / en * 100, 2), '', '')}</div>
+    ${lim ? '<p class="ps-w">⚠️ Riske göre daha fazla lot çıkıyordu; sermaye yetmediği için tüm sermayeyle sınırlandı. Zarar kes daha yakın olabilir.</p>' : ''}
+    ${badTp ? '<p class="ps-w">⚠️ Hedef, işlem yönüyle ters tarafta.</p>' : ''}
+    ${rr != null && !badTp && rr < 1.5 ? '<p class="ps-w">⚠️ Risk/ödül 1,5’in altında: kazanç, alınan riske göre küçük.</p>' : ''}
+    ${lot === 0 ? '<p class="ps-w">⚠️ Bu riskle 1 lot bile alınamıyor: riski artırın ya da zarar kesi yaklaştırın.</p>' : ''}`;
+}
+function psFill(en, sl, tp) {
+  ps.en = +en.toFixed(en >= 100 ? 2 : 4); ps.sl = +sl.toFixed(sl >= 100 ? 2 : 4); ps.tp = tp ? +tp.toFixed(tp >= 100 ? 2 : 4) : ''; store.set('pvx.ps', ps);
+  const B = $('#psBox'); if (B) { delete B.dataset.ok; }
+  const l = document.querySelector('#nav > a[href="#pozisyon"]') || document.querySelector('a[href="#pozisyon"]');
+  const go = () => { psRender(); const sec = $('#pozisyon'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  try { if (document.body.dataset.home === '1') { document.body.dataset.home = ''; setHome(false); } } catch (_) { /* yok */ }
+  try { const g = $('#gw'); if (g && !g.hidden) { const x = g.querySelector('.gw-x, [data-gwx], .gw-close'); if (x) x.click(); } } catch (_) { /* yok */ }
+  setTimeout(go, 200);
+}
+(() => { const sec = document.getElementById('pozisyon'); if (sec) new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) psRender(); }, { rootMargin: '300px' }).observe(sec); })();
 
 /* ---- formasyon tarayıcı (live/formasyon.json; scripts/formations.py) ---- */
 const fsc = { d: null, ld: false, dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };

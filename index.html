@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8bc2395d">
+<link rel="stylesheet" href="css/style.css?v=1c86b582">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -526,6 +526,15 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <p class="note">Kurallar gün içi oynamalara değil, birkaç haftalık eğilime bakar; liste günde bir değişir. Örnek kullanım: yeşile dönünce gir, fiyat 50 günlük ortalamanın altında kapanırsa çık. Sadece işlem hacmi yeterli hisseler taranır. Bu bir sinyal listesidir, yatırım tavsiyesi değildir; giriş yapmadan önce kendi stop seviyenizi belirleyin.</p>
   </div>
 </section>
+<section class="band fs cz" id="formasyon-tarayici">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Formasyon tarayıcı</h2>
+      <p>Borsa İstanbul’daki tüm hisselerde günlük grafikte ikili dip/tepe, üçlü dip/tepe, TOBO ve OBO. Boyun çizgisini yeni kıranlar ve oluşmakta olanlar; giriş, zarar kes ve hedef seviyeleriyle.</p>
+    </div>
+    <div class="panel" id="fsBox"><p class="note">Yükleniyor…</p></div>
+  </div>
+</section>
 <section class="band cz" id="detay" data-area="bist">
   <div class="wrap">
     <div class="sec-head">
@@ -593,15 +602,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <p class="note" id="rdrN">Eğitim ve analiz amaçlıdır, yatırım tavsiyesi değildir. Sinyaller son mumdan hesaplanır, mum kapanmadan değişebilir.</p>
   </div>
 </section>
-<section class="band fs cz" id="formasyon-tarayici" data-area="bist">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Formasyon tarayıcı</h2>
-      <p>Borsa İstanbul’daki tüm hisselerde günlük grafikte ikili dip/tepe, üçlü dip/tepe, TOBO ve OBO. Boyun çizgisini yeni kıranlar ve oluşmakta olanlar; giriş, zarar kes ve hedef seviyeleriyle.</p>
-    </div>
-    <div class="panel" id="fsBox"><p class="note">Yükleniyor…</p></div>
-  </div>
-</section>
+
 
 <section class="band rp cz" id="risk-profili">
   <div class="wrap">
@@ -762,6 +763,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     <div class="uz-ppl" id="uzPpl"></div>
     <div class="uz-grid" id="uzGrid"><p class="note">Yükleniyor…</p></div>
     <div class="uz-fix" id="uzFix"></div>
+  </div>
+</section>
+
+<section class="band ps cz" id="pozisyon">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Pozisyon ve risk hesaplayıcı</h2>
+      <p>Sermayenizin yüzde kaçını riske atacağınızı seçin; giriş ve zarar kes fiyatına göre kaç lot alabileceğinizi, en kötü durumda ne kaybedeceğinizi ve hedefte ne kazanacağınızı görün.</p>
+    </div>
+    <div class="panel" id="psBox"></div>
   </div>
 </section>
 
@@ -1284,7 +1295,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="panel us-detail">
         <div class="det-head">
-          <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span><span id="dAlm"></span></div><p id="dName">Apple Inc.</p></div>
+          <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span><span id="dAlm"></span><button type="button" class="btn ghost-d small sp-pg" data-spg aria-label="Sesli dinle">🔊 Dinle</button></div><p id="dName">Apple Inc.</p></div>
           <div class="det-btns"><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
         </div>
         <div class="tv-box info" id="tvInfo"></div>
@@ -1796,7 +1807,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <!-- FON SAYFASI -->
 <div class="sheet" id="fundSheet" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
   <div class="sheet-in">
-    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="fClose" type="button">← Geri</button><span>Fon sayfası</span><button class="btn small" id="fPf" type="button">Portföye ekle</button></div>
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="fClose" type="button">← Geri</button><button type="button" class="btn ghost-d small sp-pg" data-spg aria-label="Sesli dinle">🔊 Dinle</button><span>Fon sayfası</span><button class="btn small" id="fPf" type="button">Portföye ekle</button></div>
     <div class="wrap" id="fBody"></div>
   </div>
 </div>
@@ -1841,13 +1852,14 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 
 <div class="sheet" id="bSheet" hidden role="dialog" aria-modal="true" aria-labelledby="bTitle">
   <div class="sheet-in">
-    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="bClose" type="button">← Geri</button><span id="bKind">Borsa İstanbul</span><span id="bFav"></span><span id="bAlm"></span><button class="btn small" id="bPf" type="button">Portföye ekle</button></div>
+    <div class="sheet-bar wrap"><button class="btn ghost-d small" id="bClose" type="button">← Geri</button><button type="button" class="btn ghost-d small sp-pg" data-spg aria-label="Sesli dinle">🔊 Dinle</button><span id="bKind">Borsa İstanbul</span><span id="bFav"></span><span id="bAlm"></span><button class="btn small" id="bPf" type="button">Portföye ekle</button></div>
     <div class="wrap">
       <header class="e-head">
         <div><h2 id="bTitle"></h2><p id="bName"></p></div>
         <dl class="e-facts" id="bFacts"></dl>
       </header>
       <div id="bAdil" class="ad" hidden></div>
+      <div id="bSeas" class="ms" hidden></div>
       <div class="panel b-panel">
         <h3>Getiri karşılaştırması</h3>
         <div id="bRet"></div>
@@ -2066,7 +2078,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=23e5a0aa"></script>
+<script src="js/app.min.js?v=166ae561"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
