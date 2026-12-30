@@ -9338,6 +9338,7 @@ const HUB = [
   ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
   ['kripto-analiz', '🪙', 'Kripto analiz ve sanal borsa', '12 gösterge, otomatik analiz, fırsat tarayıcı, 10.000 $ sanal bakiye'],
+  ['ucuz', '🏷️', 'Değerinin altındakiler', 'Graham, sektör çarpanları ve analist hedefine göre iskontolu hisseler'],
   ['guclu', '💪', 'Güçlü görünenler', 'Hisse, ETF, kripto, fon ve BES: açık kurallarla 100 üzerinden puan'],
   ['yilOzeti', '🏆', 'Yılın özeti', 'Borsa İstanbul, ABD, ETF, kripto, fon ve BES: yılın kazananları ve kaybedenleri'],
   ['sanal-portfoy', '🎮', 'Sanal portföy', '10.000 $ sanal parayla ABD, Borsa İstanbul ve kripto al-sat: risk yok'],
@@ -9467,7 +9468,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#ucuz" class="side-only" data-side="trend">Değerinin altındakiler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12605,6 +12606,46 @@ document.addEventListener('click', e => {
   const sec = document.getElementById('guclu'); if (!sec) return;
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) gcRender(); }, { rootMargin: '300px' }).observe(sec);
   new MutationObserver(() => { const k = GC_AREA[document.body.dataset.area]; if (k && gc.d && k !== gc.k) { gc.k = k; gcRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
+})();
+
+/* ---- değerinin altında işlem görenler (live/ucuz.json; scripts/value.py) ---- */
+const uc = { d: null, ld: false, k: '', lim: 15 };
+async function ucRender() {
+  const box = $('#ucBox'); if (!box) return;
+  if (!uc.d) { if (uc.ld) return; uc.ld = true; uc.d = await liveGet('ucuz.json', 9e5) || { m: {} }; }
+  const M = uc.d.m || {}, tabs = [['bist', 'Borsa İstanbul'], ['us', 'ABD (S&P 500)']].filter(t => M[t[0]]);
+  if (!tabs.length) { box.innerHTML = '<p class="note">Tarama hazırlanıyor, birazdan burada olacak.</p>'; return; }
+  if (!uc.k) uc.k = document.body.dataset.area === 'us' || document.body.dataset.area === 'etf' ? 'us' : 'bist';
+  if (!M[uc.k]) uc.k = tabs[0][0];
+  const m = M[uc.k], c = m.cur, px = v => v == null ? '—' : (c === '$' ? '$' + kzF(v, 2) : kzF(v, 2) + ' ₺');
+  const upd = uc.d.t ? uc.d.t.slice(8, 10) + '.' + uc.d.t.slice(5, 7) + '.' + uc.d.t.slice(0, 4) + ' ' + uc.d.t.slice(11, 16) : '';
+  const meth = (t, v, p, tip) => v == null ? `<span class="uc-m no" title="${esc(tip)}">${t} <b>yok</b></span>` : `<span class="uc-m ${(v / p - 1) * 100 >= 15 ? 'ok' : ''}" title="${esc(tip)}">${t} <b>${px(v)}</b></span>`;
+  box.innerHTML = `<div class="chips yo-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-ut="${t[0]}" class="${t[0] === uc.k ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <details class="gc-how"><summary>Neye göre? (3 yöntem)</summary><ul>
+      <li><b>Graham değeri</b> √(22,5 × hisse başı kâr × hisse başı özsermaye). Benjamin Graham’ın klasik formülü; düşük F/K ve düşük PD/DD birlikte olunca yüksek çıkar.</li>
+      <li><b>Sektör çarpanları</b> Şirket, kendi sektörünün ortanca F/K ve PD/DD’siyle fiyatlansaydı fiyatı ne olurdu? (en az 5 şirketli sektörlerde)</li>
+      <li><b>Analist hedefi</b> En az 3 analistin ortalama hedef fiyatı.</li>
+      <li><b>Adil değer</b> Bu yöntemlerin ortancası; analist hedefi varsa en fazla onun %25 üstü (temkin). Listeye girmek için en az 2 yöntemin %15+ iskonto görmesi gerekir. Yeşil yöntem = %15+ iskonto görüyor.</li>
+      <li><b>Elenenler</b> Zarar edenler, F/K’sı 3’ün altında olanlar (tek seferlik kâr şüphesi), özsermaye kârlılığı %5’in altındakiler${uc.k === 'bist' ? ', piyasa değeri 10 milyar ₺ altı' : ''} ve analistlerin fiyatın altında hedef verdiği şirketler.</li></ul></details>
+    <ol class="uc-l">${m.L.slice(0, uc.lim).map((x, i) => `<li data-us="${esc(x[0])}" tabindex="0">
+      <span class="gc-r">${i + 1}</span>
+      <span class="uc-up" title="Fiyatın adil değere ulaşması için gereken yükseliş"><b>+%${kzF(x[4], 0)}</b><small>adil değere</small></span>
+      <span class="gc-body"><span class="gc-h"><b>${esc(x[0])}</b><small>${esc(x[1] && x[1] !== x[0] ? x[1] : '')}</small><em class="uc-k uc-k${x[5]}">${x[5]}/${x[6]} yöntem</em></span>
+        <span class="uc-p">Fiyat <b>${px(x[2])}</b> → adil değer <b class="up-t">${px(x[3])}</b></span>
+        <span class="uc-ms">${meth('Graham', x[7], x[2], 'Graham değeri')}${meth('Sektör', x[8], x[2], 'Sektör ortanca çarpanlarına göre')}${meth('Analist', x[9], x[2], 'Analistlerin ortalama hedefi')}</span>
+        <span class="gc-f"><span>F/K <b>${kzF(x[10], 1)}</b>${x[15] ? ` <small>(sektör ${kzF(x[15], 1)})</small>` : ''}</span><span>PD/DD <b>${kzF(x[11], 2)}</b>${x[16] ? ` <small>(sektör ${kzF(x[16], 2)})</small>` : ''}</span><span>Özsermaye kârlılığı <b>%${kzF(x[12], 1)}</b></span>${x[13] ? `<span>Temettü <b>%${kzF(x[13], 1)}</b></span>` : ''}</span></span></li>`).join('')}</ol>
+    ${m.L.length > uc.lim ? '<button type="button" class="btn ghost-d small" data-um="1">Daha fazla göster</button>' : ''}
+    <p class="note">${m.N} kâr eden şirket tarandı, ${m.L.length} tanesi listede · Güncelleme ${esc(upd)} · Kaynak: TradingView. Ucuz görünmek her zaman fırsat demek değildir: şirketin sorunu fiyata yansımış olabilir (değer tuzağı). Bu bir tarama sonucudur, <b>yatırım tavsiyesi değildir</b>.</p>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#ucuz [data-ut]'); if (t) { uc.k = t.dataset.ut; uc.lim = 15; ucRender(); return; }
+  if (e.target.closest('#ucuz [data-um]')) { uc.lim += 25; ucRender(); return; }
+  const r = e.target.closest('#ucuz [data-us]'); if (!r || e.target.closest('summary')) return;
+  try { if (uc.k === 'bist') openBist(r.dataset.us); else usReady.then(() => openSym(r.dataset.us)); } catch (_) { /* açılamadı */ }
+});
+(() => {
+  const sec = document.getElementById('ucuz'); if (!sec) return;
+  new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) ucRender(); }, { rootMargin: '300px' }).observe(sec);
 })();
 
 /* ---- yılın özeti: her piyasa için endeks eğrisi, en çok yükselen ve düşen 20 (her yıl arşivde kalır) ---- */
