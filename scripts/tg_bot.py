@@ -239,17 +239,19 @@ def chart(r):
         ax.plot([x, x], [l, h], color=col, lw=0.8, zorder=2)
         ax.add_patch(Rectangle((x - 0.33, min(o, cc)), 0.66, max(abs(cc - o), (h - l) * 0.02 or 1e-9), color=col, zorder=3))
         lo_all.append(l); hi_all.append(h)
-    for per, col, lab in ((20, '#facc15', '20G ort.'), (50, '#3b82f6', '50G ort.'), (200, '#ef4444', '200G ort.')):
+    for per, col, lab in ((20, '#facc15', '20 günlük ortalama'), (50, '#3b82f6', '50 günlük ortalama'), (200, '#ef4444', '200 günlük ortalama')):
         if n >= per:
             ma = [sum(c[i - per + 1:i + 1]) / per for i in range(max(per - 1, s0), n)]
             ax.plot(range(max(per - 1, s0) - s0, N), ma, color=col, lw=1.3, alpha=.9, zorder=1, label=lab)
     w = min(60, N)
     res, sup = max(hi_all[-w:]), min(lo_all[-min(20, N):])  # direnç: son 60 günün tepesi, destek: son 20 günün dibi
-    for y, lab, col in ((res, 'Direnç', dn), (sup, 'Destek', up)):
-        ax.axhline(y, color=col, lw=1.2, ls='--', alpha=.8, zorder=1)
-        ax.annotate(f" {lab} {px(y, cur)} ", (N + 1, y), va='center', ha='left', fontsize=9, fontweight='bold', color='white',
-                    bbox=dict(boxstyle='round,pad=0.25', fc=col, ec='none'), zorder=6, annotation_clip=False)
     p = c[-1]
+    gap = (max(hi_all) - min(lo_all)) * 0.065  # fiyat etiketiyle çakışmasın: yakınsa yukarı/aşağı kaydır
+    for y, lab, col, sg in ((res, 'Direnç', dn, 1), (sup, 'Destek', up, -1)):
+        ax.axhline(y, color=col, lw=1.2, ls='--', alpha=.8, zorder=1)
+        yl = p + sg * gap if abs(y - p) < gap else y
+        ax.annotate(f" {lab} {px(y, cur)} ", (N + 1, y), xytext=(N + 1, yl), va='center', ha='left', fontsize=9, fontweight='bold', color='white',
+                    bbox=dict(boxstyle='round,pad=0.25', fc=col, ec='none'), zorder=6, annotation_clip=False)
     ax.annotate(f" {px(p, cur)} ", (N + 1, p), va='center', ha='left', fontsize=10, fontweight='bold', color='#0b1220',
                 bbox=dict(boxstyle='round,pad=0.3', fc='#e2e8f0', ec='none'), zorder=7, annotation_clip=False)
     ax.set_xlim(-1, N + 1)
@@ -259,7 +261,9 @@ def chart(r):
     for sp in ax.spines.values():
         sp.set_color(grid)
     ax.yaxis.tick_right()
-    leg = ax.legend(loc='upper left', fontsize=8, facecolor=bg, edgecolor=grid)
+    from matplotlib.lines import Line2D
+    hs = [Line2D([], [], ls='none', marker='o', ms=7, color=l.get_color(), label=l.get_label()) for l in ax.get_lines() if not l.get_label().startswith('_')]
+    leg = ax.legend(handles=hs, loc='upper left', fontsize=8.5, facecolor=bg, edgecolor=grid, handletextpad=0.3)
     for t in leg.get_texts():
         t.set_color('#cbd5e1')
     chs = f"{'+' if r['ch'] >= 0 else ''}{fmt(r['ch'])}%"
