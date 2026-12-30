@@ -1,0 +1,321 @@
+"""Telegram botu: sahibinin yazdığı sembolün grafiğini çizip gönderir (GitHub Actions ile 5 dakikada bir).
+Yalnız TELEGRAM_CHAT sohbetine cevap verir. Örnek: THYAO, AAPL, altın, gram altın, dolar, EURUSD, BTC."""
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+RAW = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/'
+LIVE, WH = RAW + 'live/', RAW + 'wh/'
+BN = 'https://data-api.binance.vision/api/v3/'
+SITE = 'https://sinanlafinans.web.app/'
+TOK = (os.environ.get('TELEGRAM_TOKEN') or '').strip()
+CHAT = (os.environ.get('TELEGRAM_CHAT') or '').strip()
+_cache = {}
+
+
+def get(u, raw=False):
+    if u in _cache:
+        return _cache[u]
+    if 'raw.githubusercontent' in u:
+        u2 = u + ('&' if '?' in u else '?') + 'v=' + str(int(time.time()))
+    else:
+        u2 = u
+    with urllib.request.urlopen(urllib.request.Request(u2, headers={'User-Agent': 'pvx-bot'}), timeout=30) as r:
+        b = r.read()
+    v = b if raw else json.loads(b)
+    _cache[u] = v
+    return v
+
+
+def tg(method, data=None, files=None):
+    url = f'https://api.telegram.org/bot{TOK}/{method}'
+    if files:
+        bd = '----pvx' + str(int(time.time() * 1000))
+        parts = [f'--{bd}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in data.items()]
+        for k, (fn, b) in files.items():
+            parts.append(f'--{bd}\r\nContent-Disposition: form-data; name="{k}"; filename="{fn}"\r\nContent-Type: image/png\r\n\r\n'.encode() + b + b'\r\n')
+        parts.append(f'--{bd}--\r\n'.encode())
+        req = urllib.request.Request(url, data=b''.join(parts), headers={'Content-Type': 'multipart/form-data; boundary=' + bd})
+    else:
+        req = urllib.request.Request(url, data=urllib.parse.urlencode(data or {}).encode())
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read())
+
+
+def fmt(v, d=2):
+    return f"{v:,.{d}f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+
+def px(v, cur=''):
+    d = 2 if abs(v) >= 10 else 4 if abs(v) >= 0.1 else 6
+    t = fmt(v, d)
+    return ('$' + t) if cur == '$' else (t + ' ₺') if cur == '₺' else t
+
+
+def tr_low(s):
+    return s.replace('I', 'ı').replace('İ', 'i').lower()
+
+
+# takma adlar: (kaynak, dosya, canlı anahtar, ad, birim)
+ALIAS = {
+    'altın': ('w', 'OANDA_XAUUSD', 'fx:GOLD', 'Altın (ons)', '$'), 'altin': None, 'ons': None, 'xau': None, 'xauusd': None, 'gold': None,
+    'gram altın': ('g', 'bh/XAUTRY', 'fx:XAUTRYG', 'Gram altın', '₺'), 'gram altin': None, 'gram': None, 'gramaltın': None,
+    'gümüş': ('w', 'OANDA_XAGUSD', 'fx:SILVER', 'Gümüş (ons)', '$'), 'gumus': None, 'silver': None, 'xag': None, 'xagusd': None,
+    'brent': ('w', 'OANDA_BCOUSD', 'wx:UKOIL', 'Brent petrol', '$'), 'petrol': None,
+    'wti': ('w', 'OANDA_WTICOUSD', 'wx:USOIL', 'WTI petrol', '$'),
+    'platin': ('w', 'OANDA_XPTUSD', 'wx:PLATINUM', 'Platin', '$'), 'bakır': ('w', 'OANDA_XCUUSD', 'wx:HG1!', 'Bakır', '$'),
+    'doğalgaz': ('w', 'OANDA_NATGASUSD', 'wx:NG1!', 'Doğal gaz', '$'),
+    'dolar': ('l', 'bh/USDTRY', 'fx:USDTRY', 'Dolar/TL', '₺'), 'usd': None, 'usdtry': None,
+    'euro': ('l', 'bh/EURTRY', 'fx:EURTRY', 'Euro/TL', '₺'), 'eur': None, 'eurtry': None, 'avro': None,
+    'bist': ('l', 'bh/XU100', 'q:XU100', 'BIST 100', ''), 'bist100': None, 'bist 100': None, 'xu100': None,
+    'bist30': ('l', 'bh/XU030', 'q:XU030', 'BIST 30', ''), 'bist 30': None, 'xu030': None,
+    'nasdaq': ('w', 'FOREXCOM_NSXUSD', 'wx:NDX', 'Nasdaq 100', ''), 'ndx': None, 'nasdaq100': None,
+    's&p': ('w', 'FOREXCOM_SPXUSD', 'wx:SPX', 'S&P 500', ''), 'sp500': None, 's&p500': None, 'spx': None, 's&p 500': None,
+    'dow': ('w', 'FOREXCOM_DJI', 'wx:DJI', 'Dow Jones', ''), 'dow jones': None, 'dji': None,
+    'dxy': ('w', 'CAPITALCOM_DXY', 'wx:DXY', 'Dolar endeksi', ''), 'dolar endeksi': None,
+    'vix': ('w', 'CAPITALCOM_VIX', 'wx:VIX', 'VIX (korku endeksi)', ''),
+    'bitcoin': ('c', 'BTCUSDT', '', 'Bitcoin', '$'), 'ethereum': ('c', 'ETHUSDT', '', 'Ethereum', '$'), 'solana': ('c', 'SOLUSDT', '', 'Solana', '$'),
+}
+_last = None
+for k in list(ALIAS):
+    if ALIAS[k] is None:
+        ALIAS[k] = _last
+    else:
+        _last = ALIAS[k]
+
+
+def live_val(key):
+    """canlı fiyat ve günlük değişim (%)"""
+    try:
+        if not key:
+            return None
+        src, s = key.split(':', 1)
+        b = get(LIVE + 'bist.json')
+        v = (b.get(src) or {}).get(s) if src in ('fx', 'wx', 'q') else None
+        if src == 'wx' and not v:
+            v = (b.get('fx') or {}).get(s)
+        if src == 'u':
+            v = get(LIVE + 'live.json')['q'].get(s)
+        return (float(v[0]), float(v[1] or 0)) if v and v[0] is not None else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def hist(path):
+    j = get(path)
+    c = [float(x) for x in j['c']]
+    n = len(c)
+    ok = lambda a: [float(x) if x is not None else None for x in a] if a and len(a) == n else None
+    o, h, l = ok(j.get('o')), ok(j.get('h')), ok(j.get('l'))
+    last_day = j['d0'] + sum(j['dd'])
+    return {'c': c, 'o': o, 'h': h, 'l': l, 'last': last_day}
+
+
+def resolve(q):
+    """kullanıcının yazdığını bir sembole çevir: (ad, birim, veri, sitedeki bağlantı)"""
+    t = tr_low(q.strip())
+    force_us = False
+    if t.startswith('abd ') or t.endswith(' abd'):
+        force_us = True
+        t = t.replace('abd', '').strip()
+    a = ALIAS.get(t)
+    if a:
+        kind, f, lk, name, cur = a
+        if kind == 'c':
+            return crypto(f[:-4], name)
+        d = hist((LIVE if kind in ('l', 'g') else WH) + f + '.json')
+        if kind == 'g':
+            for k in ('c', 'o', 'h', 'l'):
+                if d[k]:
+                    d[k] = [x / 31.1035 if x is not None else None for x in d[k]]
+        return finish(name, cur, d, live_val(lk), SITE)
+    S = re.sub(r'[^A-Z0-9.]', '', q.strip().upper().replace('İ', 'I'))
+    if not S:
+        return None
+    b = get(LIVE + 'bist.json')
+    if not force_us and S in b['q'] and b['q'][S] and b['q'][S][0] is not None:
+        d = hist(LIVE + 'bh/' + S + '.json')
+        v = b['q'][S]
+        nm = (b.get('n', {}).get(S) or [S])[0]
+        return finish(f"{S} · {nm}", '₺', d, (float(v[0]), float(v[1] or 0)), SITE + '?h=' + S)
+    if re.fullmatch(r'[A-Z]{6}', S):
+        try:
+            d = hist(WH + 'FX_' + S + '.json')
+            return finish(S[:3] + '/' + S[3:], '', d, live_val('wx:' + S), SITE)
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        d = hist(WH + S + '.json')
+        return finish(f"{S} (ABD)", '$', d, live_val('u:' + S), SITE)
+    except Exception:  # noqa: BLE001
+        pass
+    return None if force_us else crypto(re.sub(r'USDT$', '', S), S)
+
+
+def crypto(sym, name):
+    try:
+        k = get(BN + 'klines?symbol=' + sym + 'USDT&interval=1d&limit=400')
+    except Exception:  # noqa: BLE001
+        return None
+    if not k:
+        return None
+    d = {'o': [float(x[1]) for x in k], 'h': [float(x[2]) for x in k], 'l': [float(x[3]) for x in k], 'c': [float(x[4]) for x in k], 'last': None}
+    p = d['c'][-1]; ch = (p / d['c'][-2] - 1) * 100 if len(d['c']) > 1 else 0
+    return finish(f"{name} ({sym})" if name != sym else sym, '$', d, (p, ch), SITE + '#kripto', live_today=True)
+
+
+def finish(name, cur, d, lv, link, live_today=False):
+    c = d['c']
+    if lv and not live_today:
+        today = int(time.time() // 86400)
+        p0 = lv[0]
+        if d['last'] is not None and d['last'] < today and 0.5 < p0 / c[-1] < 2:
+            for k in ('o', 'h', 'l'):
+                if d[k]:
+                    d[k].append(c[-1] if k == 'o' else p0)
+            c.append(p0)
+        elif 0.5 < p0 / c[-1] < 2:
+            c[-1] = p0
+    return {'name': name, 'cur': cur, 'd': d, 'ch': lv[1] if lv else ((c[-1] / c[-2] - 1) * 100 if len(c) > 1 else 0), 'link': link}
+
+
+def sma(c, n):
+    return sum(c[-n:]) / n if len(c) >= n else None
+
+
+def rsi14(c):
+    if len(c) < 16:
+        return None
+    g = l = 0.0
+    for i in range(1, 15):
+        x = c[i] - c[i - 1]
+        g += max(x, 0); l += max(-x, 0)
+    g /= 14; l /= 14
+    for i in range(15, len(c)):
+        x = c[i] - c[i - 1]
+        g = (g * 13 + max(x, 0)) / 14; l = (l * 13 + max(-x, 0)) / 14
+    return 100 if l == 0 else 100 - 100 / (1 + g / l)
+
+
+def chart(r):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+    d, cur = r['d'], r['cur']
+    c = d['c']; n = len(c); N = min(130, n); s0 = n - N
+    O = d['o'] or [c[i - 1] if i else c[i] for i in range(n)]
+    H = d['h'] or [max(c[i], O[i]) for i in range(n)]
+    L = d['l'] or [min(c[i], O[i]) for i in range(n)]
+    bg, grid, up, dn = '#0b1220', '#1e293b', '#22c55e', '#ef4444'
+    fig, ax = plt.subplots(figsize=(8.4, 5.2), dpi=130)
+    fig.patch.set_facecolor(bg); ax.set_facecolor(bg)
+    lo_all, hi_all = [], []
+    for i in range(s0, n):
+        o, h, l, cc = O[i] if O[i] is not None else c[i], H[i] if H[i] is not None else c[i], L[i] if L[i] is not None else c[i], c[i]
+        h, l = max(h, o, cc), min(l, o, cc)
+        x = i - s0; col = up if cc >= o else dn
+        ax.plot([x, x], [l, h], color=col, lw=0.8, zorder=2)
+        ax.add_patch(Rectangle((x - 0.33, min(o, cc)), 0.66, max(abs(cc - o), (h - l) * 0.02 or 1e-9), color=col, zorder=3))
+        lo_all.append(l); hi_all.append(h)
+    for per, col, lab in ((20, '#f59e0b', '20G ort.'), (50, '#60a5fa', '50G ort.'), (200, '#a78bfa', '200G ort.')):
+        if n >= per:
+            ma = [sum(c[i - per + 1:i + 1]) / per for i in range(max(per - 1, s0), n)]
+            ax.plot(range(max(per - 1, s0) - s0, N), ma, color=col, lw=1.3, alpha=.9, zorder=1, label=lab)
+    w = min(60, N)
+    res, sup = max(hi_all[-w:]), min(lo_all[-min(20, N):])  # direnç: son 60 günün tepesi, destek: son 20 günün dibi
+    for y, lab, col in ((res, 'Direnç', dn), (sup, 'Destek', up)):
+        ax.axhline(y, color=col, lw=1.2, ls='--', alpha=.8, zorder=1)
+        ax.annotate(f" {lab} {px(y, cur)} ", (N + 1, y), va='center', ha='left', fontsize=9, fontweight='bold', color='white',
+                    bbox=dict(boxstyle='round,pad=0.25', fc=col, ec='none'), zorder=6, annotation_clip=False)
+    p = c[-1]
+    ax.annotate(f" {px(p, cur)} ", (N + 1, p), va='center', ha='left', fontsize=10, fontweight='bold', color='#0b1220',
+                bbox=dict(boxstyle='round,pad=0.3', fc='#e2e8f0', ec='none'), zorder=7, annotation_clip=False)
+    ax.set_xlim(-1, N + 1)
+    pad = (max(hi_all) - min(lo_all)) * 0.05
+    ax.set_ylim(min(lo_all) - pad, max(hi_all) + pad)
+    ax.grid(color=grid, lw=0.6); ax.tick_params(colors='#94a3b8', labelsize=8); ax.set_xticks([])
+    for sp in ax.spines.values():
+        sp.set_color(grid)
+    ax.yaxis.tick_right()
+    leg = ax.legend(loc='upper left', fontsize=8, facecolor=bg, edgecolor=grid)
+    for t in leg.get_texts():
+        t.set_color('#cbd5e1')
+    chs = f"{'+' if r['ch'] >= 0 else ''}{fmt(r['ch'])}%"
+    ax.set_title(f"{r['name']}  ·  {px(p, cur)}  ({chs})", color='white', fontsize=13, fontweight='bold', loc='left', pad=10)
+    ax.text(0.01, 0.02, 'Sinanla Finans · son ~6 ay günlük · yatırım tavsiyesi değildir', transform=ax.transAxes, color='#64748b', fontsize=7.5)
+    buf = io.BytesIO(); fig.savefig(buf, format='png', facecolor=bg, bbox_inches='tight'); plt.close(fig)
+    return buf.getvalue(), sup, res
+
+
+def caption(r, sup, res):
+    c, cur = r['d']['c'], r['cur']; p = c[-1]
+    ret = lambda k: f"%{fmt((p / c[-k - 1] - 1) * 100)}" if len(c) > k else '—'
+    s50, s200, rs = sma(c, 50), sma(c, 200), rsi14(c)
+    tr = 'yukarı' if s50 and s200 and p > s50 > s200 else 'aşağı' if s50 and s200 and p < s50 < s200 else 'kararsız'
+    hi10 = max(c[-10:])
+    L = [f"📈 <b>{r['name']}</b> · {px(p, cur)} ({'+' if r['ch'] >= 0 else ''}{fmt(r['ch'])}% bugün)", '',
+         f"1 ay {ret(21)} · 3 ay {ret(63)} · 1 yıl {ret(252)}",
+         f"Trend: <b>{tr}</b> · 50G ort. {'üstünde ✅' if s50 and p > s50 else 'altında ❌'} · 200G ort. {'üstünde ✅' if s200 and p > s200 else 'altında ❌' if s200 else '—'}",
+         f"RSI {fmt(rs, 0) if rs is not None else '—'}" + (' (aşırı alım)' if rs and rs > 70 else ' (aşırı satım)' if rs and rs < 30 else ''),
+         f"🟥 Direnç {px(res, cur)} (%{fmt((res / p - 1) * 100)}) · 🟩 Destek {px(sup, cur)} (%{fmt((sup / p - 1) * 100)})",
+         '10 günün zirvesinde' if p >= hi10 else f"10 günlük zirveye %{fmt((hi10 / p - 1) * 100)} uzak", '',
+         f"{r['link']}", '<i>Yatırım tavsiyesi değildir.</i>']
+    return '\n'.join(L)
+
+
+HELP = ('Bir sembol yazın, grafiğini göndereyim. Örnekler:\n'
+        '• Borsa İstanbul: THYAO, ASELS, BIST100\n• ABD: AAPL, NVDA, SPY (aynı kod BIST’te de varsa başına “abd” yazın: abd FLY)\n'
+        '• Emtia ve döviz: altın, gram altın, gümüş, brent, dolar, euro, EURUSD\n• Endeks: nasdaq, sp500, dow, dxy, vix\n• Kripto: BTC, ETH, SOL\n'
+        'Birden fazla için virgülle ayırın (en fazla 5). Cevap 5–15 dakika içinde gelir.')
+
+
+def main():
+    if not TOK or not CHAT:
+        print('token yok'); return
+    try:
+        up = tg('getUpdates', {'timeout': 0, 'allowed_updates': '["message"]'})
+    except Exception as e:  # noqa: BLE001
+        print('getUpdates hatası:', type(e).__name__); return
+    res = up.get('result') or []
+    if not res:
+        print('yeni mesaj yok'); return
+    last = max(u['update_id'] for u in res)
+    msgs = [u['message'] for u in res if u.get('message') and str(u['message'].get('chat', {}).get('id')) == CHAT and u['message'].get('text')]
+    tg('getUpdates', {'offset': last + 1, 'timeout': 0})  # okundu say
+    print('mesaj:', len(msgs), 'toplam güncelleme:', len(res))
+    for m in msgs[-5:]:
+        txt = m['text'].strip()
+        if txt.startswith('/') or tr_low(txt) in ('yardım', 'help', 'merhaba', 'selam'):
+            tg('sendMessage', {'chat_id': CHAT, 'text': HELP}); continue
+        for q in [x for x in re.split(r'[,;\n]+', txt) if x.strip()][:5]:
+            try:
+                r = resolve(q)
+            except Exception as e:  # noqa: BLE001
+                print('çözülemedi:', type(e).__name__); r = None
+            if not r or len(r['d']['c']) < 30:
+                tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” bulunamadı.\n\n' + HELP}); continue
+            try:
+                png, sup, res_ = chart(r)
+                tg('sendPhoto', {'chat_id': CHAT, 'caption': caption(r, sup, res_)[:1020], 'parse_mode': 'HTML'}, {'photo': ('grafik.png', png)})
+            except Exception as e:  # noqa: BLE001
+                print('grafik hatası:', type(e).__name__, e)
+                tg('sendMessage', {'chat_id': CHAT, 'text': f'“{q.strip()[:30]}” grafiği çizilemedi, biraz sonra tekrar deneyin.'})
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--test':  # yerel deneme: grafik dosyaya yazılır, Telegram'a gitmez
+        for q in sys.argv[2:]:
+            r = resolve(q)
+            if not r:
+                print(q, 'bulunamadı'); continue
+            png, sup, res_ = chart(r)
+            open(f'bot_{re.sub(r"[^a-z0-9]", "_", tr_low(q))}.png', 'wb').write(png)
+            print(caption(r, sup, res_)); print('---')
+    else:
+        main()

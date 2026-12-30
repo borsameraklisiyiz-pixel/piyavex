@@ -1,0 +1,23 @@
+name: Telegram grafik botu
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # 5 dakikada bir: Telegram'a yazılan sembollerin grafiğini gönder
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: tg-bot, cancel-in-progress: false }
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: scripts }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q matplotlib
+      - name: Mesajlara cevap ver
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: python scripts/tg_bot.py
