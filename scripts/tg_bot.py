@@ -292,11 +292,136 @@ def caption(r, sup, res):
 HELP = ('Bir sembol yazın, grafiğini göndereyim. Örnekler:\n'
         '• Borsa İstanbul: THYAO, ASELS, BIST100\n• ABD: AAPL, NVDA, SPY (aynı kod BIST’te de varsa başına “abd” yazın: abd FLY)\n'
         '• Kripto önce gelir (ABD’deki aynı kodlu fon için: abd BTC)\n• Emtia ve döviz: altın, gram altın, gümüş, brent, dolar, euro, EURUSD\n• Endeks: nasdaq, sp500, dow, dxy, vix\n• Kripto: BTC, ETH, SOL\n'
-        'Birden fazla için virgülle ayırın (en fazla 5). Cevap 5–15 dakika içinde gelir.')
+        'Birden fazla için virgülle ayırın (en fazla 5).\n\n'
+        '🔔 Fiyat alarmı: alarm THYAO 350 · alarm altın 4000 · alarm BTC 100000\n'
+        'Fiyat o seviyeye gelince grafikle haber veririm. Liste: alarmlar · Silmek: alarm sil 1')
+
+
+# ---- fiyat alarmları: liste, sohbetteki sabitlenmiş mesajda durur (repo herkese açık; listeyi oraya yazmayız) ----
+AL_HEAD = '🔔 Alarm listem (bot bu mesajı günceller, silmeyin)'
+AL_RE = re.compile(r'^• (.+?) (↑|↓) ([0-9]+(?:[.,][0-9]+)?)', re.M)
+_al = {'id': None, 'list': None, 'chk': 0}
+
+
+def num(t):
+    t = t.strip()
+    if ',' in t and '.' in t:
+        t = t.replace('.', '').replace(',', '.')
+    elif '.' in t and re.fullmatch(r'[0-9]{1,3}(\.[0-9]{3})+', t):  # 1.000 / 100.000 = binlik ayıracı
+        t = t.replace('.', '')
+    else:
+        t = t.replace(',', '.')
+    return float(t)
+
+
+def al_load():
+    if _al['list'] is not None:
+        return _al['list']
+    _al['list'] = []
+    try:
+        pm = (tg('getChat', {'chat_id': CHAT}).get('result') or {}).get('pinned_message') or {}
+        if (pm.get('text') or '').startswith(AL_HEAD):
+            _al['id'] = pm['message_id']
+            _al['list'] = [[q, d, num(v)] for q, d, v in AL_RE.findall(pm['text'])]
+    except Exception as e:  # noqa: BLE001
+        print('alarm listesi okunamadı:', type(e).__name__)
+    return _al['list']
+
+
+def al_text():
+    L = _al['list']
+    return AL_HEAD + '\n\n' + ('\n'.join(f'• {q} {d} {("%.8f" % v).rstrip("0").rstrip(".")}' for q, d, v in L) if L else '(alarm yok)')
+
+
+def al_save():
+    t = al_text()
+    if _al['id']:
+        try:
+            tg('editMessageText', {'chat_id': CHAT, 'message_id': _al['id'], 'text': t}); return
+        except Exception as e:  # noqa: BLE001
+            if 'not modified' in str(getattr(e, 'read', lambda: b'')()):
+                return
+    r = tg('sendMessage', {'chat_id': CHAT, 'text': t, 'disable_notification': 'true'})
+    _al['id'] = r['result']['message_id']
+    try:
+        tg('pinChatMessage', {'chat_id': CHAT, 'message_id': _al['id'], 'disable_notification': 'true'})
+    except Exception as e:  # noqa: BLE001
+        print('sabitlenemedi:', type(e).__name__)
+
+
+def price_of(q):
+    r = resolve(q)
+    return (r['d']['c'][-1], r) if r else (None, None)
+
+
+def al_cmd(txt):
+    """alarm THYAO 350 · alarmlar · alarm sil THYAO / alarm sil 2"""
+    t = tr_low(txt).strip()
+    L = al_load()
+    if t in ('alarmlar', 'alarm', 'alarmlarım', 'alarm listesi'):
+        if not L:
+            return 'Kurulu alarm yok. Kurmak için örnek: alarm THYAO 350'
+        out = []
+        for i, (q, d, v) in enumerate(L, 1):
+            p, r = price_of(q)
+            cur = r['cur'] if r else ''
+            out.append(f'{i}. {q} {"yukarı" if d == "↑" else "aşağı"} {px(v, cur)}' + (f' · şimdi {px(p, cur)} (%{fmt((v / p - 1) * 100)} uzak)' if p else ''))
+        return '🔔 Alarmlarınız:\n' + '\n'.join(out) + '\n\nSilmek için: alarm sil 1'
+    m = re.match(r'^alarm (?:sil|kaldır|iptal) (.+)$', t)
+    if m:
+        k = m.group(1).strip()
+        if k in ('hepsi', 'tümü', 'hepsini'):
+            n = len(L); L.clear(); al_save(); return f'{n} alarm silindi.'
+        idx = int(k) - 1 if k.isdigit() else next((i for i, a in enumerate(L) if tr_low(a[0]) == k), -1)
+        if not 0 <= idx < len(L):
+            return 'Bu alarm bulunamadı. Liste için: alarmlar'
+        a = L.pop(idx); al_save(); return f'Silindi: {a[0]} {a[1]} {fmt(a[2])}'
+    m = re.match(r'^alarm (.+?) ([0-9]+(?:[.,][0-9]+)*)$', t)
+    if not m:
+        return None
+    q, v = m.group(1).strip().upper(), num(m.group(2))
+    p, r = price_of(q)
+    if not p:
+        return f'“{q}” bulunamadı. Örnek: alarm THYAO 350 · alarm altın 4000 · alarm BTC 100000'
+    if len(L) >= 30:
+        return 'En fazla 30 alarm kurulabilir. Önce birini silin: alarmlar'
+    d = '↑' if v > p else '↓'
+    L.append([q, d, v]); al_save()
+    return (f'✅ Alarm kuruldu: {r["name"]} {px(v, r["cur"])} {"üstüne çıkınca" if d == "↑" else "altına inince"} haber vereceğim.\n'
+            f'Şimdi {px(p, r["cur"])} (%{fmt((v / p - 1) * 100)} uzak). Liste: alarmlar')
+
+
+def al_check():
+    if time.time() - _al['chk'] < 60:
+        return
+    _al['chk'] = time.time()
+    L = al_load()
+    hit = []
+    for a in list(L):
+        try:
+            p, r = price_of(a[0])
+        except Exception:  # noqa: BLE001
+            continue
+        if p and ((a[1] == '↑' and p >= a[2]) or (a[1] == '↓' and p <= a[2])):
+            hit.append((a, p, r)); L.remove(a)
+    if not hit:
+        return
+    al_save()
+    for a, p, r in hit:
+        head = f'🔔 <b>ALARM</b>: {r["name"]} {px(a[2], r["cur"])} {"üstüne çıktı" if a[1] == "↑" else "altına indi"}. Şimdi {px(p, r["cur"])}.\n\n'
+        try:
+            png, sup, res_ = chart(r)
+            tg('sendPhoto', {'chat_id': CHAT, 'caption': (head + caption(r, sup, res_))[:1020], 'parse_mode': 'HTML'}, {'photo': ('grafik.png', png)})
+        except Exception:  # noqa: BLE001
+            tg('sendMessage', {'chat_id': CHAT, 'text': head, 'parse_mode': 'HTML'})
 
 
 def answer(m):
     txt = m['text'].strip()
+    if tr_low(txt).startswith('alarm'):
+        a = al_cmd(txt)
+        if a:
+            tg('sendMessage', {'chat_id': CHAT, 'text': a}); return
     if txt.startswith('/') or tr_low(txt) in ('yardım', 'help', 'merhaba', 'selam'):
         tg('sendMessage', {'chat_id': CHAT, 'text': HELP}); return
     for q in [x for x in re.split(r'[,;\n]+', txt) if x.strip()][:5]:
@@ -341,6 +466,10 @@ def main(run_for=0):
                     answer(m)
                 except Exception as e:  # noqa: BLE001
                     print('cevap hatası:', type(e).__name__)
+        try:
+            al_check()
+        except Exception as e:  # noqa: BLE001
+            print('alarm kontrol hatası:', type(e).__name__)
         if not run_for or time.time() >= end - 2:
             break
     print('bitti, cevaplanan mesaj:', n)
