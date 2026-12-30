@@ -8567,6 +8567,54 @@ let area = 'bist'; // site her açılışta ana sayfadan başlar; kayıtlı alan
 let tapeArea = '';
 const areaOf = el => (el.closest('[data-area]')?.dataset.area || '').split(/\s+/).filter(Boolean);
 const visibleIn = (el, a) => { for (let n = el; n && n !== document.body; n = n.parentElement) { const d = n.dataset?.area; if (d && !d.split(/\s+/).includes(a)) return false; } return true; };
+/* Kendi kayan şeridimiz (ABD, ETF, Forex, Kripto): 3D kartlar; veriler live.json, bist.json ve kripto akışından */
+const MY_TAPE = {
+  us: [['F', 'SPX', 'S&P 500', 'FOREXCOM:SPXUSD'], ['F', 'NDX', 'Nasdaq 100', 'FOREXCOM:NSXUSD'], ['F', 'DJI', 'Dow Jones', 'FOREXCOM:DJI'], ['F', 'DXY', 'Dolar endeksi', 'CAPITALCOM:DXY'], ['F', 'US10Y', 'ABD 10 yıllık faiz', 'TVC:US10Y'], ['F', 'VIX', 'VIX (korku)', 'TVC:VIX'],
+    ['L', 'AAPL', 'Apple', 'NASDAQ:AAPL'], ['L', 'NVDA', 'Nvidia', 'NASDAQ:NVDA'], ['L', 'MSFT', 'Microsoft', 'NASDAQ:MSFT'], ['L', 'AMZN', 'Amazon', 'NASDAQ:AMZN'], ['L', 'GOOGL', 'Alphabet', 'NASDAQ:GOOGL'], ['L', 'META', 'Meta', 'NASDAQ:META'], ['L', 'TSLA', 'Tesla', 'NASDAQ:TSLA'],
+    ['F', 'GOLD', 'Altın (ons)', 'OANDA:XAUUSD'], ['F', 'USOIL', 'WTI petrol', 'OANDA:WTICOUSD']],
+  etf: [['L', 'SPY', 'SPY · S&P 500', 'AMEX:SPY'], ['L', 'QQQ', 'QQQ · Nasdaq 100', 'NASDAQ:QQQ'], ['L', 'VOO', 'VOO', 'AMEX:VOO'], ['L', 'IWM', 'IWM · Russell 2000', 'AMEX:IWM'], ['L', 'DIA', 'DIA · Dow Jones', 'AMEX:DIA'], ['L', 'GLD', 'GLD · Altın', 'AMEX:GLD'], ['L', 'SLV', 'SLV · Gümüş', 'AMEX:SLV'],
+    ['L', 'TLT', 'TLT · ABD tahvili', 'NASDAQ:TLT'], ['L', 'XLK', 'XLK · Teknoloji', 'AMEX:XLK'], ['L', 'XLF', 'XLF · Finans', 'AMEX:XLF'], ['L', 'XLE', 'XLE · Enerji', 'AMEX:XLE'], ['L', 'SCHD', 'SCHD · Temettü', 'AMEX:SCHD'], ['L', 'TQQQ', 'TQQQ', 'NASDAQ:TQQQ'], ['L', 'ARKK', 'ARKK', 'AMEX:ARKK']],
+  forex: [['F', 'EURUSD', 'EUR/USD', 'FX:EURUSD'], ['F', 'GBPUSD', 'GBP/USD', 'FX:GBPUSD'], ['F', 'USDJPY', 'USD/JPY', 'FX:USDJPY'], ['F', 'USDCHF', 'USD/CHF', 'FX:USDCHF'], ['F', 'AUDUSD', 'AUD/USD', 'FX:AUDUSD'], ['F', 'USDCAD', 'USD/CAD', 'FX:USDCAD'],
+    ['F', 'USDTRY', 'USD/TRY', 'FX_IDC:USDTRY'], ['F', 'EURTRY', 'EUR/TRY', 'FX_IDC:EURTRY'], ['F', 'GBPTRY', 'GBP/TRY', 'FX_IDC:GBPTRY'], ['F', 'DXY', 'Dolar endeksi', 'CAPITALCOM:DXY'], ['F', 'GOLD', 'Altın (ons)', 'OANDA:XAUUSD']],
+  kripto: [['C', 'BTC', 'Bitcoin', 'BINANCE:BTCUSDT'], ['C', 'ETH', 'Ethereum', 'BINANCE:ETHUSDT'], ['C', 'SOL', 'Solana', 'BINANCE:SOLUSDT'], ['C', 'XRP', 'XRP', 'BINANCE:XRPUSDT'], ['C', 'BNB', 'BNB', 'BINANCE:BNBUSDT'], ['C', 'DOGE', 'Dogecoin', 'BINANCE:DOGEUSDT'],
+    ['C', 'ADA', 'Cardano', 'BINANCE:ADAUSDT'], ['C', 'AVAX', 'Avalanche', 'BINANCE:AVAXUSDT'], ['C', 'LINK', 'Chainlink', 'BINANCE:LINKUSDT'], ['C', 'TON', 'Toncoin', 'BINANCE:TONUSDT']]
+};
+function myTapeVal(k, s) {
+  try {
+    if (k === 'L') { const v = mkt.live?.q?.[s]; return v ? [v[0], v[1]] : null; }
+    if (k === 'F') { const b = mkt.bist || {}, v = b.wx?.[s] || b.fx?.[s]; return v && v[0] != null ? [v[0], v[1] ?? 0] : null; }
+    const v = prices[s]; if (v && v.p) return [v.p, v.c ?? 0];
+    const m = cgMeta[s]; return m && m.cp ? [m.cp, m.cc ?? 0] : null;
+  } catch (_) { return null; }
+}
+const myTapePx = (k, s, p) => (k === 'F' && /^US\d/.test(s) ? '%' + F[2].format(p) : k === 'F' && p < 10 ? F[4].format(p) : (k !== 'F' || /^(GOLD|USOIL)$/.test(s) ? '$' : '') + fmtPx(p));
+function myTapeItem([k, s, n, t]) {
+  const v = myTapeVal(k, s);
+  return `<button type="button" class="ti" data-ts="${esc(t)}" data-k="${k}" data-s="${esc(s)}"><b>${esc(n)}</b><span class="p${v ? '' : ' mute'}">${v ? esc(myTapePx(k, s, v[0])) : '—'}</span><em class="c ${v ? (v[1] >= 0 ? 'up-t' : 'down-t') : ''}">${v ? esc(fmtPct(v[1])) : ''}</em></button>`;
+}
+function myTape(a) {
+  const t = $('#tape'); if (!t) return;
+  delete t.dataset.tvOn; t.dataset.my = a;
+  try { tvPending.delete('tape'); if (tvObs) tvObs.unobserve(t); } catch (_) { /* yok */ }
+  const h = MY_TAPE[a].map(myTapeItem).join('');
+  t.innerHTML = `<div class="tape-track my-track">${h}<span class="tb-dup" aria-hidden="true" style="display:contents">${h}</span></div>`;
+}
+function myTapeUpd() {
+  const t = $('#tape'); if (!t || !t.dataset.my || tapeArea !== t.dataset.my) return;
+  $$('button[data-s]', t).forEach(b => {
+    const v = myTapeVal(b.dataset.k, b.dataset.s); if (!v) return;
+    const sp = b.children[1], em = b.children[2], tx = myTapePx(b.dataset.k, b.dataset.s, v[0]);
+    if (sp.textContent !== tx) { sp.textContent = tx; sp.className = 'p'; }
+    em.textContent = fmtPct(v[1]); em.className = 'c ' + (v[1] >= 0 ? 'up-t' : 'down-t');
+  });
+}
+document.addEventListener('pvx:live', myTapeUpd);
+setInterval(myTapeUpd, 4000);
+$('#tape').addEventListener('click', e => {
+  const b = e.target.closest('button[data-ts]'); if (!b) return;
+  setHome(false); chart(b.dataset.ts);
+  setTimeout(() => { const el = $('#piyasalar'); if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 60, behavior: 'smooth' }); }, 150);
+});
 function setArea(a, opts = {}) {
   if (!AREAS.includes(a)) return;
   const changed = a !== area;
@@ -8581,8 +8629,9 @@ function setArea(a, opts = {}) {
   if ($('#heroLead')) $('#heroLead').textContent = hm ? HOME_LEAD : AREA_LEAD[a];
   // tek paneli kalan iki sütunlu ızgaralar tam genişlik olsun
   $$('.mk-grid').forEach(g => g.classList.toggle('one', [...g.children].filter(c => visibleIn(c, a)).length === 1));
-  if (tapeArea !== a && AREA_TAPE[a]) {
-    tapeArea = a; const t = $('#tape'); delete t.dataset.tvOn;
+  if (tapeArea !== a && MY_TAPE[a]) { tapeArea = a; myTape(a); }
+  else if (tapeArea !== a && AREA_TAPE[a]) {
+    tapeArea = a; const t = $('#tape'); delete t.dataset.tvOn; delete t.dataset.my;
     tv('tape', 'ticker-tape', { symbols: AREA_TAPE[a].map(([proName, title]) => ({ proName, title })), showSymbolLogo: true, isTransparent: true, displayMode: 'adaptive', colorTheme: THM(), locale: 'tr' });
   }
   if (!opts.keepChart) {

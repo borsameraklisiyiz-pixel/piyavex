@@ -3892,3 +3892,4 @@ body.pf-hide #pfPL{background:none!important}
 html[data-theme="dark"] .tape-row{box-shadow:inset 0 -6px 10px -8px rgba(0,0,0,.6)}
 html[data-theme="dark"] .tape-bist button,html[data-theme="dark"] .tape .ti,html[data-theme="dark"] .area-sw button:not(.on){box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 4px 8px -5px rgba(0,0,0,.7)}
 @media (max-width:640px){.tape-row{height:48px}.tape-bist button,.tape .ti{height:34px!important;margin:7px 3px;padding:0 10px!important}}
+.tape .my-track{align-items:center}
