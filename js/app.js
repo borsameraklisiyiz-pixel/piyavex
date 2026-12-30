@@ -12316,6 +12316,104 @@ window.addEventListener('click', e => {
 }, true);
 cmpAllMark();
 
+/* ---- kim alıyor, kim satıyor: Binance açık verisiyle akış özeti ---- */
+const KF_P = [[4, '4 saat'], [24, '24 saat'], [168, '7 gün']];
+const kf = { h: 24, s: null, d: null, busy: false, t: 0 };
+const FAPI = 'https://fapi.binance.com';
+const kfJ = u => fetchT(u, 12000).then(r => r.ok ? r.json() : null).catch(() => null);
+async function kfLoad(S) {
+  const [sp, fu, oi, ls, pi] = await Promise.all([
+    binance(`/api/v3/klines?symbol=${S}&interval=1h&limit=720`).catch(() => null),
+    kfJ(`${FAPI}/fapi/v1/klines?symbol=${S}&interval=1h&limit=720`),
+    kfJ(`${FAPI}/futures/data/openInterestHist?symbol=${S}&period=1h&limit=500`),
+    kfJ(`${FAPI}/futures/data/globalLongShortAccountRatio?symbol=${S}&period=1h&limit=48`),
+    kfJ(`${FAPI}/fapi/v1/premiumIndex?symbol=${S}`)]);
+  const net = k => Array.isArray(k) ? k.map(r => ({ t: +r[0], c: +r[4], n: 2 * +r[9] - +r[5] })) : null;
+  return { sp: net(sp), fu: net(fu), oi: Array.isArray(oi) ? oi.map(r => ({ t: +r.timestamp, v: +r.sumOpenInterest })) : null,
+    ls: Array.isArray(ls) && ls.length ? +ls[ls.length - 1].longShortRatio : null, fr: pi && pi.lastFundingRate != null ? +pi.lastFundingRate : null };
+}
+/* son h saatin toplamı ve bunun son 30 gündeki h saatlik toplamlar içindeki yeri (0..1) */
+function kfWin(A, h, f) {
+  if (!A || A.length < h + 24) return null;
+  const v = A.map(f), sums = [];
+  let s = 0;
+  for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= h) s -= v[i - h]; if (i >= h - 1) sums.push(s); }
+  const cur = sums[sums.length - 1], pct = sums.filter(x => x < cur).length / Math.max(1, sums.length - 1);
+  return { cur, pct };
+}
+function kfOi(A, h) {
+  if (!A || A.length < h + 24) return null;
+  const ch = []; for (let i = h; i < A.length; i++) ch.push(A[i].v - A[i - h].v);
+  const cur = ch[ch.length - 1]; return { cur, pct: ch.filter(x => x < cur).length / Math.max(1, ch.length - 1), last: A[A.length - 1].v };
+}
+const kfLbl = p => p == null ? '' : p >= 0.9 ? 'Güçlü alım' : p >= 0.7 ? 'Alım ağır basıyor' : p <= 0.1 ? 'Güçlü satış' : p <= 0.3 ? 'Satış ağır basıyor' : 'Normal';
+const kfQ = (v, b) => (v >= 0 ? '+' : '−') + kzF(Math.abs(v), Math.abs(v) >= 100 ? 0 : 2) + ' ' + b;
+const kfUsd = v => '≈ ' + (Math.abs(v) >= 1e9 ? kzF(Math.abs(v) / 1e9, 2) + ' mr $' : Math.abs(v) >= 1e6 ? kzF(Math.abs(v) / 1e6, 1) + ' mn $' : kzF(Math.abs(v) / 1e3, 0) + ' bin $');
+function kfSpark(A, col, h) {
+  if (!A || A.length < 2) return '';
+  const L = A.slice(-h), mn = Math.min(...L), mx = Math.max(...L), W = 300, H = 46, d = mx - mn || 1;
+  const pts = L.map((v, i) => `${(i / (L.length - 1) * W).toFixed(1)},${(H - 3 - (v - mn) / d * (H - 6)).toFixed(1)}`).join(' ');
+  const z = mn < 0 && mx > 0 ? `<line x1="0" x2="${W}" y1="${(H - 3 - (0 - mn) / d * (H - 6)).toFixed(1)}" y2="${(H - 3 - (0 - mn) / d * (H - 6)).toFixed(1)}" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 3"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="kf-sp">${z}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+const kfCum = (A, h) => { if (!A) return null; let s = 0; return A.slice(-h).map(x => (s += x.n)); };
+function kfRender() {
+  const box = $('#kfBox'); if (!box) return;
+  const S = kf.s, b = S.replace(/USDT$/, ''), d = kf.d, h = kf.h;
+  const tabs = `<div class="kf-top"><div class="chips" role="tablist">${KF_P.map(([v, n]) => `<button type="button" data-kfh="${v}" class="${v === h ? 'on' : ''}">${n}</button>`).join('')}</div></div>`;
+  if (!d) { box.innerHTML = tabs + `<p class="note">${kf.busy ? 'Akış verisi yükleniyor…' : 'Binance verisine şu an ulaşılamıyor. Biraz sonra tekrar deneyin.'}</p>`; return; }
+  const sp = kfWin(d.sp, h, x => x.n), fu = kfWin(d.fu, h, x => x.n), oi = kfOi(d.oi, h);
+  const px = d.sp && d.sp.length > h ? (d.sp[d.sp.length - 1].c / d.sp[d.sp.length - 1 - h].c - 1) * 100 : null, last = d.sp ? d.sp[d.sp.length - 1].c : 0;
+  const flow = [sp, fu].filter(Boolean), fp = flow.length ? flow.reduce((a, x) => a + x.pct, 0) / flow.length : null;
+  let head = 'Akış verisi eksik', cls = 'n';
+  if (px != null && fp != null) {
+    const up = px >= 0;
+    if (up && fp >= 0.6) { head = 'Yükseliş var, alımlar destekliyor'; cls = 'g'; }
+    else if (up) { head = 'Yükseliş var, arkasında güçlü alım yok'; cls = 'y'; }
+    else if (fp <= 0.4) { head = 'Düşüş var, satış baskısı belirgin'; cls = 'r'; }
+    else if (fp >= 0.6) { head = 'Fiyat düşüyor ama alımlar güçlü'; cls = 'y'; }
+    else { head = 'Düşüş var, ama satış baskısı zayıf'; cls = 'y'; }
+  }
+  const per = KF_P.find(x => x[0] === h)[1];
+  const row = (n, sub, w, val, usd, help) => {
+    const p = w ? w.pct : null, pos = p == null ? 50 : p * 100;
+    return `<div class="kf-r"><div class="kf-rh"><span><b>${n}</b><small>${sub}</small></span><span class="kf-v"><b class="${w && w.cur >= 0 ? 'up-t' : 'down-t'}">${val}</b><small>${usd || ''}</small></span></div>
+      <div class="kf-g"><i class="kf-m"></i><u style="left:${Math.min(pos, 50)}%;width:${Math.abs(pos - 50)}%" class="${pos >= 50 ? 'b' : 's'}"></u><em style="left:${pos}%"></em></div>
+      <details class="kf-d"><summary>${kfLbl(p)} <span>Ne demek?</span></summary><p>${help}</p></details></div>`;
+  };
+  const rows = [
+    sp && row('Spot alım-satım', 'Binance · ' + b + '/USDT', sp, kfQ(sp.cur, b), kfUsd(sp.cur * last) + (sp.cur >= 0 ? ' · net alım' : ' · net satış'),
+      `Piyasa fiyatından alanların hacmi eksi piyasa fiyatından satanların hacmi (son ${per}). Artı: alıcılar daha istekli. İğne, bu değerin son 30 gündeki ${per}lik dönemler arasında nerede durduğunu gösterir.`),
+    fu && row('Vadeli işlemler', 'Binance · kaldıraçlı, sürekli kontrat', fu, kfQ(fu.cur, b), kfUsd(fu.cur * last) + (fu.cur >= 0 ? ' · net alım' : ' · net satış'),
+      'Kaldıraçlı işlemlerde piyasadan alan ile satan arasındaki fark. Spot ile aynı yönde ise hareket daha sağlam; ters yönde ise yükseliş/düşüş çoğu zaman kaldıraçla taşınıyordur.'),
+    oi && row('Açık pozisyon', 'Vadelide açık kontrat miktarı', oi, kfQ(oi.cur, b), 'Toplam ' + kzF(oi.last, 0) + ' ' + b,
+      'Vadelide açık duran pozisyonların değişimi. Fiyatla birlikte artıyorsa yeni para giriyor; fiyat yükselirken azalıyorsa yükseliş daha çok kapanan short’lardan geliyor olabilir.')
+  ].filter(Boolean).join('');
+  const chips = [d.fr != null && [`Fonlama oranı`, (d.fr >= 0 ? '+' : '−') + '%' + kzF(Math.abs(d.fr * 100), 4), d.fr > 0.0003 ? 'Long’lar pahalı ödüyor' : d.fr < 0 ? 'Short’lar ödüyor' : 'Normal', 'Vadelide 8 saatte bir long ile short arasında ödenen ücret. Yüksek artı değer: piyasa fazla iyimser.'],
+    d.ls != null && ['Long/short hesap oranı', kzF(d.ls, 2), d.ls > 2 ? 'Hesapların çoğu long' : d.ls < 1 ? 'Short’lar çoğunlukta' : 'Dengeye yakın', 'Binance vadelide long pozisyondaki hesap sayısının short olanlara oranı. Kalabalığın tarafını gösterir.']].filter(Boolean);
+  box.innerHTML = tabs + `<div class="kf-hd kfh-${cls}"><b>${head}</b><span>Son ${per} · fiyat ${px == null ? '—' : hpPc(px)}</span></div>
+    <div class="kf-rs">${rows}</div>
+    ${chips.length ? `<div class="kf-c">${chips.map(c => `<div title="${esc(c[3])}"><small>${c[0]}</small><b>${c[1]}</b><span>${c[2]}</span></div>`).join('')}</div>` : ''}
+    <div class="kf-ch"><h4>Fiyat ve akış aynı zaman ekseninde · son ${per}</h4>
+      <div><small>Fiyat</small>${kfSpark(d.sp && d.sp.map(x => x.c), '#64748b', Math.max(h, 24))}</div>
+      ${d.sp ? `<div><small>Spot net alım (birikimli)</small>${kfSpark(kfCum(d.sp, Math.max(h, 24)), '#2563eb', Math.max(h, 24))}</div>` : ''}
+      ${d.fu ? `<div><small>Vadeli net alım (birikimli)</small>${kfSpark(kfCum(d.fu, Math.max(h, 24)), '#f59e0b', Math.max(h, 24))}</div>` : ''}
+      ${d.oi ? `<div><small>Açık pozisyon</small>${kfSpark(d.oi.map(x => x.v), '#10b981', Math.max(h, 24))}</div>` : ''}</div>
+    <p class="note">Kaynak: Binance açık verisi (saatlik). Balina emirleri ve tasfiye verisi ücretsiz açık kaynakta düzenli yayınlanmadığı için burada yok. Yatırım tavsiyesi değildir.</p>`;
+}
+async function kfGo() {
+  const sel = $('#flowSym'), S = ((sel && sel.value) || 'btcusdt').toUpperCase();
+  if (kf.busy || (kf.s === S && kf.d && Date.now() - kf.t < 3e5)) { kfRender(); return; }
+  kf.s = S; kf.busy = true; kf.d = null; kfRender();
+  try { const d = await kfLoad(S); kf.d = d.sp || d.fu ? d : null; kf.t = Date.now(); } finally { kf.busy = false; }
+  if (kf.s === S) kfRender();
+}
+document.addEventListener('click', e => { const b = e.target.closest('#kfBox [data-kfh]'); if (b) { kf.h = +b.dataset.kfh; kfRender(); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'flowSym' && $('#kfBox')) { kf.t = 0; kfGo(); } });
+(() => {
+  const el = document.getElementById('kfBox'); if (!el) return;
+  new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) kfGo(); }, { rootMargin: '200px' }).observe(el);
+})();
 /* ---- güçlü görünenler: açık kurallı 0-100 puan (4 bileşen × 25) ---- */
 const GC_TABS = [['bist', 'Borsa İstanbul'], ['us', 'ABD'], ['etf', 'ETF'], ['kripto', 'Kripto'], ['fon', 'Fonlar'], ['bes', 'BES']];
 const GC_AREA = { bist: 'bist', us: 'us', etf: 'etf', kripto: 'kripto', fon: 'fon' };
