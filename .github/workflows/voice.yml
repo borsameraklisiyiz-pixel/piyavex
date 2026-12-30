@@ -27,17 +27,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: models
-          key: piper-tr-v1
+          key: piper-tr-v2
       - name: Piper kur ve modelleri indir
         run: |
           pip install -q piper-tts==1.2.0
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          curl -fsSL "https://huggingface.co/api/models/rhasspy/piper-voices/tree/main/tr/tr_TR" | python3 -c "import json,sys;print([x['path'] for x in json.load(sys.stdin)])" || true
+          for v in fahrettin fettah dfki; do curl -fsSL "https://huggingface.co/api/models/rhasspy/piper-voices/tree/main/tr/tr_TR/$v" | python3 -c "import json,sys;print([x['path'] for x in json.load(sys.stdin)])" || true; done
           mkdir -p models
           for v in fahrettin dfki fettah; do
-            f=models/tr_TR-$v-medium.onnx
-            if [ ! -s "$f" ]; then
-              curl -fsSL -o "$f" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/medium/tr_TR-$v-medium.onnx" || rm -f "$f"
-              curl -fsSL -o "$f.json" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/medium/tr_TR-$v-medium.onnx.json" || rm -f "$f.json"
-            fi
+            for q in medium low high x_low; do
+              f=models/tr_TR-$v-medium.onnx
+              [ -s "$f" ] && break
+              curl -fsSL -o "$f" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/$q/tr_TR-$v-$q.onnx" || { rm -f "$f"; continue; }
+              curl -fsSL -o "$f.json" "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/$v/$q/tr_TR-$v-$q.onnx.json" || rm -f "$f" "$f.json"
+            done
           done
           ls -la models
       - name: Güncel piyasa verisi (live dalı)
