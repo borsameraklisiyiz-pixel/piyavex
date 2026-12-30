@@ -9349,7 +9349,7 @@ const SIDE_IC = {
   news: '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/>',
   tool: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'
 };
-const sideIc = k => `<svg class="side-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_IC[k] || SIDE_IC.list}</svg>`;
+const sideIc = k => `<svg class="side-ic si-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIDE_IC[k] || SIDE_IC.list}</svg>`;
 function sideIcFor(t) {
   t = t.toLocaleLowerCase('tr');
   return /ana sayfa/.test(t) ? 'home' : /izleme|favori/.test(t) ? 'star' : /piyasa/.test(t) ? 'bars' : /emtia|döviz/.test(t) ? 'coin' : /hisse/.test(t) ? 'list' : /analiz/.test(t) ? 'trend'
@@ -9372,6 +9372,12 @@ function sideNav() {
   if (on) { const h = $('.top').offsetHeight; document.documentElement.style.setProperty('--hdr-h', h + 'px'); }
 }
 sideNav();
+/* sol menü: tıklanınca öğe havalanır */
+document.addEventListener('click', e => {
+  if (!document.body.classList.contains('side-on')) return;
+  const a = e.target.closest('#nav > a, #nav .nav-dd-btn'); if (!a) return;
+  a.classList.remove('s-fly'); void a.offsetWidth; a.classList.add('s-fly'); setTimeout(() => a.classList.remove('s-fly'), 650);
+});
 SIDE_MQ.addEventListener ? SIDE_MQ.addEventListener('change', () => { sideNav(); fitHdr(); }) : SIDE_MQ.addListener(() => { sideNav(); fitHdr(); });
 addEventListener('resize', () => { if (SIDE_MQ.matches) document.documentElement.style.setProperty('--hdr-h', $('.top').offsetHeight + 'px'); });
 // kenar çubuğunda açılır gruplar üzerine gelince değil, basınca açılır (bir seferde bir grup)
