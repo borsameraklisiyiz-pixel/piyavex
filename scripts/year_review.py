@@ -13,6 +13,10 @@ UA = 'Mozilla/5.0 (compatible; pvx-year)'
 STABLE = {'USDT', 'USDC', 'DAI', 'FDUSD', 'TUSD', 'USDE', 'USDS', 'PYUSD', 'USD1', 'BUSD', 'USDD', 'RLUSD', 'USDG', 'USD0', 'GUSD', 'EURC', 'XAUT', 'PAXG', 'BSC-USD', 'USDF', 'USDTB', 'SUSDE', 'BFUSD', 'USDX', 'OUSD', 'USDQ', 'AUSD', 'USDO', 'FRAX', 'LUSD', 'CRVUSD', 'GHO'}
 
 
+# geçerli ve kullanımdaki ISO 4217 para birimleri (endeks birimleri, eski ve türev kodlar hariç)
+ISO = set('''AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST YER ZAR ZMW ZWG'''.split())
+
+
 def get(u, timeout=40):
     with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=timeout) as r:
         return json.loads(r.read())
@@ -126,6 +130,32 @@ def main(out, now_tr):
         ok.append('kripto')
     except Exception as e:  # noqa: BLE001
         print('kripto yıl özeti:', type(e).__name__, e, file=sys.stderr)
+    # ---- Döviz: doların para birimleri karşısında yılbaşından bu yana değişimi
+    try:
+        rows = scan('forex', {'columns': ['name', 'Perf.YTD', 'currency'], 'filter': [{'left': 'base_currency', 'operation': 'equal', 'right': 'USD'}, {'left': 'exchange', 'operation': 'equal', 'right': 'FX_IDC'}], 'range': [0, 800]})
+        R, seen = [], set()
+        for s_, v, q in rows:
+            if not s_ or not s_.startswith('USD') or len(s_) != 6:
+                continue
+            q = s_[3:]
+            if q in seen or q not in ISO or not isinstance(v, (int, float)) or v < -50:  # yalnız geçerli ISO para birimleri; sıfır atan paralar hariç
+                continue
+            seen.add(q); R.append(('USD/' + q, q, v))
+        if len(R) >= 30:
+            u, d, n = top(R)
+            srt = sorted(R, key=lambda x: -x[2])
+            tr = next((i + 1 for i, x in enumerate(srt) if x[1] == 'TRY'), None)
+            upn = sum(1 for x in R if x[2] > 0)
+            trv = next((x[2] for x in R if x[1] == 'TRY'), None)
+            cv = []
+            p = out / 'bh' / 'USDTRY.json'
+            if p.exists():
+                cv = curve(*hist_days(json.loads(p.read_text())), year)
+            res['doviz'] = {'n': 'Döviz · doların yükselişi', 'ix': 'Dolar/TL', 'iv': r2(trv) if trv is not None else None, 'cv': cv, 'up': u, 'dn': d, 'N': n, 'cur': '',
+                            'not': (f'Türk lirası {tr}. sırada · ' if tr else '') + f'Dolar {upn}/{n} para birimi karşısında yükseldi'}
+            ok.append('doviz')
+    except Exception as e:  # noqa: BLE001
+        print('döviz yıl özeti:', type(e).__name__, e, file=sys.stderr)
     # ---- Fonlar (TEFAS, aylık rapor) ve BES (EGM, günlük)
     try:
         fj = get(RAW + 'fon/funds.json')
