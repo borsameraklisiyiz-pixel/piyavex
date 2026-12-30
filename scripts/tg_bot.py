@@ -140,7 +140,8 @@ def resolve(q):
             for k in ('c', 'o', 'h', 'l'):
                 if d[k]:
                     d[k] = [x / 31.1035 if x is not None else None for x in d[k]]
-        return finish(name, cur, d, live_val(lk), SITE)
+        tvs = ('BIST:' + f[3:]) if f.startswith('bh/') else f.replace('_', ':', 1)
+        return finish(name, cur, d, live_val(lk), SITE + '?g=' + tvs)
     S = re.sub(r'[^A-Z0-9.]', '', q.strip().upper().replace('İ', 'I'))
     if not S:
         return None
@@ -157,12 +158,12 @@ def resolve(q):
     if re.fullmatch(r'[A-Z]{6}', S):
         try:
             d = hist(WH + 'FX_' + S + '.json')
-            return finish(S[:3] + '/' + S[3:], '', d, live_val('wx:' + S), SITE)
+            return finish(S[:3] + '/' + S[3:], '', d, live_val('wx:' + S), SITE + '?g=FX:' + S)
         except Exception:  # noqa: BLE001
             pass
     try:
         d = hist(WH + S + '.json')
-        return finish(f"{S} (ABD)", '$', d, live_val('u:' + S), SITE)
+        return finish(f"{S} (ABD)", '$', d, live_val('u:' + S), SITE + '?u=' + S)
     except Exception:  # noqa: BLE001
         pass
     return None if force_us else crypto(re.sub(r'USDT$', '', S), S)
@@ -177,7 +178,7 @@ def crypto(sym, name):
         return None
     d = {'o': [float(x[1]) for x in k], 'h': [float(x[2]) for x in k], 'l': [float(x[3]) for x in k], 'c': [float(x[4]) for x in k], 'last': None}
     p = d['c'][-1]; ch = (p / d['c'][-2] - 1) * 100 if len(d['c']) > 1 else 0
-    return finish(f"{name} ({sym})" if name != sym else sym, '$', d, (p, ch), SITE + '#kripto', live_today=True)
+    return finish(f"{name} ({sym})" if name != sym else sym, '$', d, (p, ch), SITE + '?g=BINANCE:' + sym + 'USDT', live_today=True)
 
 
 def finish(name, cur, d, lv, link, live_today=False):

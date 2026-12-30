@@ -2500,6 +2500,11 @@ async function loadLive() {
   if (j?.q) { mkt.live = j; mkRows(); document.dispatchEvent(new Event('pvx:live')); }
   return j;
 }
+setTimeout(() => {
+  const Q = new URLSearchParams(location.search), uq = (Q.get('u') || '').toUpperCase().replace(/[^A-Z0-9.\-]/g, ''), gq = (Q.get('g') || '').toUpperCase().replace(/[^A-Z0-9:_.!\-]/g, '');
+  if (uq) setTimeout(() => { try { usReady.then(() => openSym(uq)); } catch (_) { /* yok */ } }, 800);
+  if (gq && gq.includes(':')) setTimeout(() => { try { gwOpen(gq); } catch (_) { /* yok */ } }, 1200);
+}, 0);
 setTimeout(() => { const hq = (new URLSearchParams(location.search).get('h') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (hq) loadBist().then(() => setTimeout(() => openBist(hq), 300)).catch(() => {}); }, 0); // doğrudan hisse linki: ?h=KCHOL
 async function loadBist() {
   const j = await liveGet('bist.json', 6e4);
@@ -3537,6 +3542,7 @@ $('#bvFl').addEventListener('click', e => {
 $('#bvReset').addEventListener('click', () => { bv.f = { kind: bv.f.kind }; bv.lim = 20; renderBV(); });
 $('#bvMore').addEventListener('click', () => { bv.lim += 50; renderBV(); });
 function openSym(s) {
+  if (document.body.dataset.home === '1') { document.body.dataset.home = ''; try { setHome(false); } catch (_) { /* yok */ } }
   { const want = us.bySym.get(s)?.[3] === 'E' ? 'etf' : 'us'; if (document.body.dataset.area !== want) setArea(want, { keepChart: true }); }
   const r = us.bySym.get(s);
   if (r && r[3] === 'E') etfReady.then(() => openEtf(s));
