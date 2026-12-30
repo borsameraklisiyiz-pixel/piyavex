@@ -9317,6 +9317,7 @@ const HUB = [
   ['risk-profili', '🎯', 'Risk profili testi', '12 soruda yatırımcı tipinizi ve size uygun fon türlerini öğrenin'],
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
   ['kripto-analiz', '🪙', 'Kripto analiz ve sanal borsa', '12 gösterge, otomatik analiz, fırsat tarayıcı, 10.000 $ sanal bakiye'],
+  ['yilOzeti', '🏆', 'Yılın özeti', 'Borsa İstanbul, ABD, ETF, kripto, fon ve BES: yılın kazananları ve kaybedenleri'],
   ['sanal-portfoy', '🎮', 'Sanal portföy', '10.000 $ sanal parayla ABD, Borsa İstanbul ve kripto al-sat: risk yok'],
   ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
   ['kirilim-radari', '📡', 'Kırılım radarı', 'Canlı: zirve kıranlar, hacim patlamaları, aşağı kırılımlar · seans ekranı'],
@@ -9444,7 +9445,7 @@ function sideNav() {
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
@@ -12256,6 +12257,81 @@ window.addEventListener('click', e => {
   const nv = $('#nav'); if (nv && nv.classList.contains('open') && $('#menuBtn')) $('#menuBtn').click();
 }, true);
 cmpAllMark();
+
+/* ---- yılın özeti: her piyasa için endeks eğrisi, en çok yükselen ve düşen 20 (her yıl arşivde kalır) ---- */
+const YO_TABS = [['bist', 'Borsa İstanbul'], ['ndx', 'Nasdaq-100'], ['spx', 'S&P 500'], ['etf', 'ETF'], ['kripto', 'Kripto'], ['fon', 'Fonlar'], ['bes', 'BES']];
+const YO_AREA = { bist: 'bist', us: 'ndx', etf: 'etf', kripto: 'kripto', fon: 'fon' };
+const yo = { ys: null, y: null, k: null, d: {}, ld: false };
+const YO_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const yoPc = v => (v >= 0 ? '+' : '−') + '%' + kzF(Math.abs(v), Math.abs(v) >= 100 ? 1 : 2);
+const yoDay = d => { const t = new Date(d * 864e5); return t.getUTCDate() + ' ' + YO_AY[t.getUTCMonth()]; };
+function yoChart(cv, name) {
+  if (!cv || cv.length < 5) return '';
+  const W = 1000, H = 250, L = 46, R = 18, T = 34, B = 30, n = cv.length;
+  const vs = cv.map(p => p[1]), mx = Math.max(0, ...vs), mn = Math.min(0, ...vs), pad = (mx - mn) * 0.12 || 1, hi = mx + pad, lo = mn - pad;
+  const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (hi - v) / (hi - lo);
+  const line = cv.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const iMx = vs.indexOf(Math.max(...vs)), iMn = vs.indexOf(Math.min(...vs)), last = vs[n - 1], up = last >= 0;
+  const step = Math.pow(10, Math.floor(Math.log10(Math.max(1, (hi - lo) / 3)))), gs = [];
+  for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) if (gs.length < 8) gs.push(g);
+  let mo = '', lm = -1;
+  cv.forEach((p, i) => { const m = new Date(p[0] * 864e5).getUTCMonth(); if (m !== lm) { lm = m; mo += `<text x="${X(i).toFixed(0)}" y="${H - 8}" class="yo-ax">${YO_AY[m]}</text>`; } });
+  const tag = (i, t, cls, dy) => { const x = Math.min(Math.max(X(i), L + 60), W - R - 60), y = Y(vs[i]) + dy; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(vs[i]).toFixed(1)}" r="4.5" class="yo-pt ${cls}"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" class="yo-tag ${cls}" text-anchor="middle">${t}</text>`; };
+  return `<svg class="yo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} yılbaşından bu yana değişim">
+    <defs><linearGradient id="yoG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? '#10b981' : '#ef4444'}" stop-opacity=".32"/><stop offset="1" stop-color="${up ? '#10b981' : '#ef4444'}" stop-opacity="0"/></linearGradient></defs>
+    ${gs.map(g => `<line x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" class="yo-g${Math.abs(g) < 1e-9 ? ' z' : ''}"/><text x="${L - 6}" y="${(Y(g) + 4).toFixed(1)}" class="yo-ax" text-anchor="end">%${kzF(g, 0)}</text>`).join('')}
+    ${mo}<path d="${line}L${X(n - 1).toFixed(1)},${Y(0).toFixed(1)}L${L},${Y(0).toFixed(1)}Z" fill="url(#yoG)"/><path d="${line}" class="yo-ln ${up ? 'u' : 'd'}"/>
+    ${tag(iMx, `Zirve ${yoPc(vs[iMx])} · ${yoDay(cv[iMx][0])}`, 'u', -12)}${iMn !== iMx ? tag(iMn, `Dip ${yoPc(vs[iMn])} · ${yoDay(cv[iMn][0])}`, 'd', 20) : ''}
+    <circle cx="${X(n - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="6" class="yo-now"/></svg>`;
+}
+function yoList(L, up, k, cur) {
+  if (!L || !L.length) return '<p class="note">Veri yok.</p>';
+  const mx = Math.max(...L.map(x => Math.abs(x[2]))) || 1;
+  return `<ol class="yo-l ${up ? 'u' : 'd'}">${L.map((x, i) => `<li data-yk="${k}" data-ys="${esc(x[0])}" tabindex="0"><span class="yo-r">${i + 1}</span><span class="yo-s"><b>${esc(x[0])}</b><small>${esc(x[1] && x[1] !== x[0] ? x[1] : '')}</small></span><span class="yo-b"><i style="width:${Math.max(3, Math.abs(x[2]) / mx * 100).toFixed(1)}%"></i></span><b class="yo-v">${yoPc(x[2])}</b></li>`).join('')}</ol>${L.length > 10 ? '<button type="button" class="yo-more" data-ymore>Tümünü göster (' + L.length + ')</button>' : ''}`;
+}
+async function yoRender() {
+  const box = $('#yoBox'); if (!box) return;
+  if (!yo.ys) {
+    if (yo.ld) return; yo.ld = true;
+    yo.ys = (await liveGet('yil/list.json', 9e5)) || [];
+    const now = new Date(), cy = now.getFullYear();
+    yo.y = yo.ys.includes(cy) && !(now.getMonth() === 0 && now.getDate() < 20 && yo.ys.includes(cy - 1)) ? cy : yo.ys[yo.ys.length - 1];
+  }
+  if (!yo.y) { box.innerHTML = '<p class="note">Yılın özeti hazırlanıyor, birazdan burada olacak.</p>'; return; }
+  if (!yo.k) yo.k = YO_AREA[document.body.dataset.area] || 'bist';
+  if (!yo.d[yo.y]) { box.innerHTML = '<p class="note">Yükleniyor…</p>'; yo.d[yo.y] = await liveGet(`yil/${yo.y}.json`, 9e5) || { m: {} }; }
+  const D = yo.d[yo.y], M = D.m || {}, tabs = YO_TABS.filter(t => M[t[0]]);
+  if (!M[yo.k] && tabs.length) yo.k = tabs[0][0];
+  const m = M[yo.k], cy = new Date().getFullYear();
+  $('#yoTtl').innerHTML = `<span class="yo-yr">${yo.y}</span> yılın özeti`;
+  $('#yoYrs').innerHTML = yo.ys.length > 1 ? yo.ys.slice().reverse().map(y => `<button type="button" data-yy="${y}" class="${y === yo.y ? 'on' : ''}">${y}</button>`).join('') : '';
+  if (!m) { box.innerHTML = '<p class="note">Bu yıl için veri yok.</p>'; return; }
+  const live = yo.y === cy, upd = D.t ? D.t.slice(8, 10) + '.' + D.t.slice(5, 7) + '.' + D.t.slice(0, 4) : '';
+  box.innerHTML = `<div class="chips yo-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-yt="${t[0]}" class="${t[0] === yo.k ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <div class="yo-hero"><div><small>${esc(m.n)}</small><h3>${esc(m.ix)}${m.iv != null ? ` <b class="${m.iv >= 0 ? 'up-t' : 'down-t'}">${yoPc(m.iv)}</b>` : ''}</h3>
+      <p class="mute">${live ? `Yılbaşından ${esc(upd)} tarihine kadar` : `${yo.y} yılı sonu`}${m.ivn ? ' · endeks ' + esc(m.ivn) : ''} · ${m.N} ${yo.k === 'kripto' ? 'coin' : yo.k === 'fon' || yo.k === 'bes' ? 'fon' : yo.k === 'etf' ? 'ETF' : 'hisse'} arasından</p></div></div>
+    ${yoChart(m.cv, m.ix)}
+    <div class="yo-two"><div><h4 class="yo-h u">▲ Yılın kazananları</h4>${yoList(m.up, true, yo.k)}</div><div><h4 class="yo-h d">▼ Yılın kaybedenleri</h4>${yoList(m.dn, false, yo.k)}</div></div>
+    <p class="note">${m.not ? esc(m.not) + '. ' : ''}${yo.k === 'kripto' ? 'Piyasa değerine göre ilk 100 coin (sabit coinler hariç); yıl içinde listelenen coinlerde değişim listelendiği günden hesaplanır. ' : ''}Kaynak: TradingView${yo.k === 'fon' ? ', KAP' : yo.k === 'bes' ? ', EGM' : ''}. Temettü hariç fiyat değişimi; yatırım tavsiyesi değildir.</p>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#yilOzeti [data-yt]'); if (t) { yo.k = t.dataset.yt; yoRender(); return; }
+  const y = e.target.closest('#yilOzeti [data-yy]'); if (y) { yo.y = +y.dataset.yy; yoRender(); return; }
+  const mo = e.target.closest('#yilOzeti [data-ymore]'); if (mo) { mo.previousElementSibling.classList.add('all'); mo.remove(); return; }
+  const r = e.target.closest('#yilOzeti [data-ys]'); if (!r) return;
+  const k = r.dataset.yk, s = r.dataset.ys;
+  try {
+    if (k === 'bist') openBist(s);
+    else if (k === 'fon' || k === 'bes') openFund(s);
+    else if (k === 'kripto') openChart(`BINANCE:${s}USDT`);
+    else usReady.then(() => openSym(s));
+  } catch (_) { /* açılamadı */ }
+});
+(() => {
+  const sec = document.getElementById('yilOzeti'); if (!sec) return;
+  new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) yoRender(); }, { rootMargin: '300px' }).observe(sec);
+  new MutationObserver(() => { const k = YO_AREA[document.body.dataset.area]; if (k && yo.ys && k !== yo.k) { yo.k = k; yoRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
+})();
 
 /* ---- sanal portföy: 10.000 $ sanal parayla ABD, Borsa İstanbul, fon, BES, altın/emtia ve kripto al-sat ---- */
 const VP0 = 10000;
