@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=d3409a37">
+<link rel="stylesheet" href="css/style.css?v=04b6886f">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -70,24 +70,22 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <a href="#grafik" class="nav-gw" data-gw>Grafikler</a>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Fonlar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="B">Borsa Fonları (BYF)</a><a href="#tum-fonlar" data-to="fon" data-ft="U">ABD ETF’leri</a><a href="#fon-hisse" data-to="fon">Fonların Hisse Tercihleri</a><a href="#borsa" data-to="fon">Borsa Yatırım Fonları</a><a href="#bist-karsilastir" data-to="fon">Fon Karşılaştır</a></div>
+        <div class="nav-dd-menu"><a href="#tum-fonlar" data-to="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="E">Emeklilik Fonları</a><a href="#tum-fonlar" data-to="fon" data-ft="B">Borsa Fonları (BYF)</a><a href="#tum-fonlar" data-to="fon" data-ft="U">ABD ETF’leri</a><a href="#fon-hisse" data-to="fon">Fonların Hisse Tercihleri</a><a href="#borsa" data-to="fon">Borsa Yatırım Fonları</a></div>
       </div>
       <div class="nav-dd">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Temettü <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#temettu" data-dt="b">Borsa İstanbul Hisseleri</a><a href="#temettu" data-dt="u">ABD Hisseleri</a><a href="#temettu" data-dt="e">ETF’ler</a><a href="#temettu" data-dt="f">Temettü Fonları</a><a href="#temettu" data-dt="sa">Sermaye Artırımı / Azaltımı</a><a href="#temettu" data-dt="ga">Pay Geri Alımları</a></div>
       </div>
       <a href="#borsa" data-area="etf">ETF’ler</a>
-      <a href="#karsilastir" data-area="etf">Karşılaştır</a>
       <a href="#yatirsaydin" data-area="etf" class="opt">1000 $ Yatırsaydım</a>
       <a href="#borsa" data-area="us">Hisseler</a>
       <div class="nav-dd" data-area="us">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Araçlar <i aria-hidden="true">▾</i></button>
-        <div class="nav-dd-menu"><a href="#karsilastir">Karşılaştır</a><a href="#kim-aldi">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin">1000 $ Yatırsaydım</a><a href="#portfoy">Portföy Oluştur</a></div>
+        <div class="nav-dd-menu"><a href="#kim-aldi">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin">1000 $ Yatırsaydım</a><a href="#portfoy">Portföy Oluştur</a></div>
       </div>
       <a href="#kripto" data-area="kripto">Kripto Paralar</a>
       <a href="#kripto-analiz" data-area="kripto">Analiz ve sanal borsa</a>
       <a href="#alim-satim" data-area="kripto">Canlı İşlemler</a>
-      <a href="#karsilastir" data-area="kripto">Karşılaştır</a>
       <a href="#haberler">Haberler</a>
       <button type="button" class="inst-nav" id="instNav" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Uygulamayı yükle</button>
     </nav>
@@ -381,7 +379,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <button type="button" data-g="E">Emeklilik fonları (BEFAS) <i></i></button>
       <button type="button" data-g="B">Borsa fonları (BYF) <i></i></button>
       <button type="button" data-g="U">ABD ETF’leri <i></i></button>
-      <a href="#bist-karsilastir">Fon karşılaştır</a>
+      <a href="#fon-karsilastir">Fon karşılaştır</a>
     </div>
     <h3 class="th-h">Fon temaları <small class="mute">bir temaya dokunun, o temadaki bütün fonlar listelensin</small></h3>
     <div class="th-row" id="tfTh" role="group" aria-label="Fon temaları"></div>
@@ -1097,7 +1095,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   <div class="wrap">
     <div class="sec-head">
       <h2>Kripto analiz ve sanal borsa</h2>
-      <p>Bir coin seçin: 12 göstergenin oyu, trend, önemli seviyeler ve tek tuşla otomatik analiz metni. Kripto piyasasının genel havası, hacmi patlayan coinler ve 100.000 $ sanal bakiyeyle risksiz deneme borsası.</p>
+      <p>Bir coin seçin: 12 göstergenin oyu, trend, önemli seviyeler ve tek tuşla otomatik analiz metni. Kripto piyasasının genel havası, hacmi patlayan coinler ve 10.000 $ sanal bakiyeyle risksiz deneme borsası.</p>
     </div>
     <div class="kz-rejw" id="kzRej"></div>
     <div class="kz-grid">
@@ -1181,19 +1179,20 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <section class="band cmp cz" id="fon-karsilastir" data-area="fon">
   <div class="wrap">
     <div class="sec-head">
-      <h2>Fon Karşılaştır</h2>
-      <p>2 ile 5 arasında TEFAS fonu seçin: getiriler, risk, yönetim ücreti, büyüklük ve vergi yan yana. Her satırda en iyi değer vurgulanır.</p>
+      <h2>Karşılaştır</h2>
+      <p>10 taneye kadar fon ya da BES fonu seçin: getiriler, risk, yönetim ücreti, büyüklük ve vergi yan yana. Her satırda en iyi değer ★ ile vurgulanır; benzer fonları ayırt etmek kolaylaşır.</p>
     </div>
+    <div class="chips cmp-tabs cmp-all" role="tablist"><button type="button" data-cx="bist" role="tab">Borsa İstanbul</button><button type="button" data-cx="H" role="tab">ABD hisse</button><button type="button" data-cx="E" role="tab">ETF</button><button type="button" data-cx="Y" role="tab">Fonlar</button><button type="button" data-cx="EB" role="tab">BES</button><button type="button" data-cx="C" role="tab">Kripto</button></div>
     <div class="panel">
       <form class="cmp-add" id="tfcForm" autocomplete="off">
-        <input id="tfcIn" list="tfcList" placeholder="Fon kodu ekle: TTE, AFT, IPB…" aria-label="Karşılaştırmaya fon ekle" maxlength="20" autocapitalize="characters" spellcheck="false">
+        <input id="tfcIn" list="tfcList" placeholder="Fon kodu ekle: TTE, AFT, IPB…" aria-label="Karşılaştırmaya fon ekle" maxlength="120" autocapitalize="characters" spellcheck="false">
         <datalist id="tfcList"></datalist>
         <button class="btn small" type="submit">Ekle</button>
         <span class="note" id="tfcMsg"></span>
       </form>
       <div class="chips cmp-sel" id="tfcSel"></div>
       <div class="scroll"><table class="cmp-table" id="tfcTable"></table></div>
-      <p class="note">Getiriler fonların KAP'a verdiği son aylık rapora göredir ve yönetim ücreti düşülmüş net getiridir. Geçmiş getiri geleceği garanti etmez.</p>
+      <p class="note" id="tfcNote">Getiriler fonların KAP'a verdiği son aylık rapora göredir ve yönetim ücreti düşülmüş net getiridir. Geçmiş getiri geleceği garanti etmez.</p>
     </div>
   </div>
 </section>
@@ -1217,16 +1216,17 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
-<section class="band cmp cz" id="bist-karsilastir" data-area="bist fon">
+<section class="band cmp cz" id="bist-karsilastir" data-area="bist">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="bcmpTtl">Hisse Karşılaştır</h2>
-      <p id="bcmpLead">2 ile 5 arasında Borsa İstanbul hissesi, fonu ya da endeksi seçin: getirileri aynı grafikte, F/K, PD/DD ve diğer göstergeleri yan yana görün.</p>
+      <h2 id="bcmpTtl">Karşılaştır</h2>
+      <p id="bcmpLead">10 taneye kadar Borsa İstanbul hissesi, borsa fonu (BYF) ya da endeksi seçin: getirileri aynı grafikte, F/K, PD/DD ve diğer göstergeleri yan yana görün.</p>
     </div>
-    <div class="chips cmp-tabs cmp-mk" id="bcmpMk" role="tablist"><button class="on" data-x="bist" role="tab">Borsa İstanbul</button><button data-x="H" role="tab">ABD hisse</button><button data-x="E" role="tab">ETF</button></div>
+    <div class="chips cmp-tabs cmp-all" role="tablist"><button type="button" data-cx="bist" role="tab">Borsa İstanbul</button><button type="button" data-cx="H" role="tab">ABD hisse</button><button type="button" data-cx="E" role="tab">ETF</button><button type="button" data-cx="Y" role="tab">Fonlar</button><button type="button" data-cx="EB" role="tab">BES</button><button type="button" data-cx="C" role="tab">Kripto</button></div>
+    <div class="chips cmp-tabs cmp-mk" id="bcmpMk" role="tablist" hidden><button class="on" data-x="bist" role="tab">Borsa İstanbul</button><button data-x="H" role="tab">ABD hisse</button><button data-x="E" role="tab">ETF</button></div>
     <div class="panel">
       <form class="cmp-add" id="bcmpForm" autocomplete="off">
-        <input id="bcmpIn" list="bcmpList" placeholder="Hisse ekle: THYAO, ASELS, XU100…" aria-label="Karşılaştırmaya Borsa İstanbul sembolü ekle" maxlength="12" autocapitalize="characters" spellcheck="false">
+        <input id="bcmpIn" list="bcmpList" placeholder="Hisse ekle: THYAO, ASELS, XU100…" aria-label="Karşılaştırmaya Borsa İstanbul sembolü ekle" maxlength="120" autocapitalize="characters" spellcheck="false">
         <datalist id="bcmpList"></datalist>
         <button class="btn small" type="submit">Ekle</button>
         <span class="note" id="bcmpMsg"></span>
@@ -1380,15 +1380,16 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   <div class="wrap">
     <div class="sec-head">
       <h2>Karşılaştır</h2>
-      <p>2 ile 5 arasında ETF, hisse ya da kripto seçin. Performansları aynı grafikte, bilgileri yan yana görünür.</p>
+      <p>10 taneye kadar ETF, hisse ya da kripto seçin. Performansları aynı grafikte, bilgileri yan yana görünür.</p>
     </div>
-    <div class="chips cmp-tabs cmp-mk" id="cmpMk" role="tablist"><button data-x="bist" role="tab">← Borsa İstanbul karşılaştır</button></div>
-    <div class="chips cmp-tabs" id="cmpTabs" role="tablist">
+    <div class="chips cmp-tabs cmp-all" role="tablist"><button type="button" data-cx="bist" role="tab">Borsa İstanbul</button><button type="button" data-cx="H" role="tab">ABD hisse</button><button type="button" data-cx="E" role="tab">ETF</button><button type="button" data-cx="Y" role="tab">Fonlar</button><button type="button" data-cx="EB" role="tab">BES</button><button type="button" data-cx="C" role="tab">Kripto</button></div>
+    <div class="chips cmp-tabs cmp-mk" id="cmpMk" role="tablist" hidden><button data-x="bist" role="tab">← Borsa İstanbul karşılaştır</button></div>
+    <div class="chips cmp-tabs" id="cmpTabs" role="tablist" hidden>
       <button class="on" data-k="E" data-area="etf" role="tab">ETF karşılaştır</button><button data-k="H" data-area="us" role="tab">Hisse karşılaştır</button><button data-k="C" data-area="kripto" role="tab">Kripto karşılaştır</button>
     </div>
     <div class="panel">
       <form class="cmp-add" id="cmpForm" autocomplete="off">
-        <input id="cmpIn" list="cmpList" placeholder="Sembol ekle" aria-label="Karşılaştırmaya sembol ekle" maxlength="12">
+        <input id="cmpIn" list="cmpList" placeholder="Sembol ekle" aria-label="Karşılaştırmaya sembol ekle" maxlength="120">
         <datalist id="cmpList"></datalist>
         <button class="btn small" type="submit">Ekle</button>
         <span class="note" id="cmpMsg"></span>
@@ -1716,6 +1717,30 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   </div>
 </section>
 
+<section class="band vps cz" id="sanal-portfoy">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Sanal portföy: 10.000 $ ile dene</h2>
+      <p>Gerçek para yok, risk yok. ABD hissesi ve ETF, Borsa İstanbul hissesi ya da kripto al, sat; kâr ve zararını canlı fiyatla izle. Her şey bu tarayıcıda saklanır.</p>
+    </div>
+    <div class="panel">
+      <div class="vps-k" id="vpsK"></div>
+      <form class="vps-f" id="vpsF" autocomplete="off">
+        <select id="vpsM" aria-label="Piyasa"><option value="us">ABD hisse / ETF</option><option value="bist">Borsa İstanbul</option><option value="c">Kripto</option></select>
+        <input id="vpsS" placeholder="Sembol: AAPL, THYAO, BTC" aria-label="Sembol" maxlength="12" autocapitalize="characters" spellcheck="false">
+        <input id="vpsA" inputmode="decimal" placeholder="Tutar ($)" aria-label="Tutar (dolar)">
+        <button class="btn small" type="submit">Al</button>
+        <span class="vps-q"><button type="button" data-va="500">500 $</button><button type="button" data-va="1000">1.000 $</button><button type="button" data-va="2500">2.500 $</button><button type="button" data-va="all">Tüm nakit</button></span>
+      </form>
+      <p class="note" id="vpsMsg"></p>
+      <div class="scroll" id="vpsP"></div>
+      <h4 class="kp-h">Son işlemler</h4>
+      <ul class="vps-h" id="vpsH"></ul>
+      <p class="note">Hisse fiyatları yaklaşık 10 dakika gecikmeli, kripto canlıdır. Borsa İstanbul hisseleri dolar/TL kuruyla dolara çevrilir. Komisyon ve vergi hesaba katılmaz. <button type="button" class="btn small ghost" id="vpsR">Baştan başla</button></p>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <!-- FON SAYFASI -->
@@ -1957,7 +1982,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD Borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı Haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse Karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-area="fon bist">Fonların Hisse Tercihleri</a><a href="#borsa" data-area="fon">Borsa Yatırım Fonları</a><a href="#bist-karsilastir" data-area="fon">Fon Karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF Isı Haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse Sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ Yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto Paralar</a><a href="#alim-satim" data-area="kripto">Canlı İşlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="#ana-sayfa" data-go="bist">Borsa İstanbul</a><a href="#ana-sayfa" data-go="us">ABD Borsası</a><a href="#ana-sayfa" data-go="etf">ETF’ler</a><a href="#ana-sayfa" data-go="fon">Fonlar</a><a href="#ana-sayfa" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı Haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse Karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-area="fon bist">Fonların Hisse Tercihleri</a><a href="#borsa" data-area="fon">Borsa Yatırım Fonları</a><a href="#fon-karsilastir" data-area="fon" data-cmpgo="1">Karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF Isı Haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse Sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ Yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto Paralar</a><a href="#alim-satim" data-area="kripto">Canlı İşlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> Sinanla Finans</p>
     <p class="foot-thx"><a href="/hakkimizda.html#tesekkur">Bu site, bana borsayı öğreten üstadım Hüseyin Ağabeyim'e teşekkürle hazırlandı ❤️</a></p>
@@ -1990,7 +2015,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=74181a48"></script>
+<script src="js/app.min.js?v=c21e8998"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
