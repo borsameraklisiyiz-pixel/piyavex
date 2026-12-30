@@ -12307,7 +12307,7 @@ async function yoRender() {
   $('#yoYrs').innerHTML = yo.ys.length > 1 ? yo.ys.slice().reverse().map(y => `<button type="button" data-yy="${y}" class="${y === yo.y ? 'on' : ''}">${y}</button>`).join('') : '';
   if (!m) { box.innerHTML = '<p class="note">Bu yıl için veri yok.</p>'; return; }
   const live = yo.y === cy, upd = D.t ? D.t.slice(8, 10) + '.' + D.t.slice(5, 7) + '.' + D.t.slice(0, 4) : '';
-  box.innerHTML = `<div class="chips yo-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-yt="${t[0]}" class="${t[0] === yo.k ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+  box.innerHTML = `<div class="yo-top"><div class="chips yo-tabs" role="tablist">${tabs.map(t => `<button type="button" role="tab" data-yt="${t[0]}" class="${t[0] === yo.k ? 'on' : ''}">${t[1]}</button>`).join('')}</div><button type="button" class="yo-shr" data-yshare>📷 Görsel olarak paylaş</button></div>
     <div class="yo-hero"><div><small>${esc(m.n)}</small><h3>${esc(m.ix)}${m.iv != null ? ` <b class="${m.iv >= 0 ? 'up-t' : 'down-t'}">${yoPc(m.iv)}</b>` : ''}</h3>
       <p class="mute">${live ? `Yılbaşından ${esc(upd)} tarihine kadar` : `${yo.y} yılı sonu`}${m.ivn ? ' · endeks ' + esc(m.ivn) : ''} · ${m.N} ${yo.k === 'kripto' ? 'coin' : yo.k === 'fon' || yo.k === 'bes' ? 'fon' : yo.k === 'etf' ? 'ETF' : 'hisse'} arasından</p></div></div>
     ${yoChart(m.cv, m.ix)}
@@ -12317,6 +12317,7 @@ async function yoRender() {
 document.addEventListener('click', e => {
   const t = e.target.closest('#yilOzeti [data-yt]'); if (t) { yo.k = t.dataset.yt; yoRender(); return; }
   const y = e.target.closest('#yilOzeti [data-yy]'); if (y) { yo.y = +y.dataset.yy; yoRender(); return; }
+  const sh = e.target.closest('#yilOzeti [data-yshare]'); if (sh) { yoShare(sh); return; }
   const mo = e.target.closest('#yilOzeti [data-ymore]'); if (mo) { mo.previousElementSibling.classList.add('all'); mo.remove(); return; }
   const r = e.target.closest('#yilOzeti [data-ys]'); if (!r) return;
   const k = r.dataset.yk, s = r.dataset.ys;
@@ -12332,6 +12333,76 @@ document.addEventListener('click', e => {
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) yoRender(); }, { rootMargin: '300px' }).observe(sec);
   new MutationObserver(() => { const k = YO_AREA[document.body.dataset.area]; if (k && yo.ys && k !== yo.k) { yo.k = k; yoRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
 })();
+
+/* yılın özeti: paylaşılabilir görsel (1080 genişlik, PNG) */
+async function yoImage() {
+  const D = yo.d[yo.y], m = D && D.m && D.m[yo.k]; if (!m) return null;
+  try { await document.fonts.ready; } catch (_) { /* yok */ }
+  const W = 1080, H = 2000, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), F = (w, s) => `${w} ${s}px "Plus Jakarta Sans", system-ui, sans-serif`;
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#0b1530'); bg.addColorStop(1, '#111827'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const fit = (t, w) => { t = String(t || ''); while (t.length > 1 && g.measureText(t).width > w) t = t.slice(0, -2) + '…'; return t; };
+  /* başlık */
+  g.fillStyle = '#93c5fd'; g.font = F(700, 26); g.fillText('SİNANLA FİNANS', 60, 78);
+  const yb = g.createLinearGradient(60, 0, 260, 0); yb.addColorStop(0, '#fde68a'); yb.addColorStop(1, '#f59e0b'); g.fillStyle = yb; rr(60, 100, 190, 84, 18); g.fill();
+  g.fillStyle = '#3b2600'; g.font = F(800, 62); g.fillText(String(yo.y), 78, 165);
+  g.fillStyle = '#fff'; g.font = F(800, 62); g.fillText('yılın özeti', 272, 165);
+  g.fillStyle = '#cbd5e1'; g.font = F(600, 30); g.fillText(m.n, 60, 236);
+  if (m.iv != null) { g.font = F(800, 44); const t = `${m.ix} ${yoPc(m.iv)}`; g.fillStyle = '#fff'; g.fillText(m.ix, 60, 290); const w = g.measureText(m.ix + ' ').width; g.fillStyle = m.iv >= 0 ? '#34d399' : '#f87171'; g.fillText(yoPc(m.iv), 60 + w, 290); void t; }
+  else { g.font = F(800, 44); g.fillStyle = '#fff'; g.fillText(m.ix, 60, 290); }
+  /* grafik */
+  let y0 = 320;
+  if (m.cv && m.cv.length > 4) {
+    const cx = 60, cw = W - 120, ch = 300, cy = y0 + 10, vs = m.cv.map(p => p[1]), mx = Math.max(0, ...vs), mn = Math.min(0, ...vs), pad = (mx - mn) * .12 || 1, hi = mx + pad, lo = mn - pad;
+    rr(cx - 20, cy - 10, cw + 40, ch + 60, 22); g.fillStyle = 'rgba(255,255,255,.04)'; g.fill();
+    const X = i => cx + 40 + (cw - 50) * i / (vs.length - 1), Y = v => cy + 10 + (ch - 20) * (hi - v) / (hi - lo);
+    g.strokeStyle = 'rgba(148,163,184,.45)'; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(cx + 40, Y(0)); g.lineTo(cx + cw - 10, Y(0)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#94a3b8'; g.font = F(600, 18); g.fillText('%0', cx - 4, Y(0) + 6);
+    const up = vs[vs.length - 1] >= 0, col = up ? '#34d399' : '#f87171', ar = g.createLinearGradient(0, Y(hi), 0, Y(0));
+    ar.addColorStop(0, up ? 'rgba(52,211,153,.35)' : 'rgba(248,113,113,.35)'); ar.addColorStop(1, 'rgba(0,0,0,0)');
+    g.beginPath(); vs.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.lineTo(X(vs.length - 1), Y(0)); g.lineTo(X(0), Y(0)); g.closePath(); g.fillStyle = ar; g.fill();
+    g.beginPath(); vs.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.strokeStyle = col; g.lineWidth = 3.5; g.lineJoin = 'round'; g.stroke();
+    let lm = -1; g.fillStyle = '#94a3b8'; g.font = F(600, 18);
+    m.cv.forEach((p, i) => { const mo = new Date(p[0] * 864e5).getUTCMonth(); if (mo !== lm) { lm = mo; g.fillText(YO_AY[mo], X(i) - 14, cy + ch + 38); } });
+    const dot = (i, t, cl, dy) => { g.fillStyle = cl; g.beginPath(); g.arc(X(i), Y(vs[i]), 7, 0, 7); g.fill(); g.font = F(700, 20); const w = g.measureText(t).width, x = Math.min(Math.max(X(i) - w / 2, cx), cx + cw - w); g.fillText(t, x, Y(vs[i]) + dy); };
+    const iMx = vs.indexOf(Math.max(...vs)), iMn = vs.indexOf(Math.min(...vs));
+    dot(iMx, `Zirve ${yoPc(vs[iMx])} · ${yoDay(m.cv[iMx][0])}`, '#34d399', -16);
+    if (iMn !== iMx) dot(iMn, `Dip ${yoPc(vs[iMn])} · ${yoDay(m.cv[iMn][0])}`, '#f87171', 32);
+    g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(X(vs.length - 1), Y(vs[vs.length - 1]), 9, 0, 7); g.fill();
+    y0 = cy + ch + 70;
+  }
+  /* karolar: 4 sütun × 5 satır, iki bölüm */
+  const grid = (L, title, up, top) => {
+    g.fillStyle = up ? '#34d399' : '#f87171'; g.font = F(800, 30); g.fillText(title, 60, top + 30);
+    const cols = 4, tw = (W - 120 - 3 * 14) / cols, th = 74;
+    L.slice(0, 20).forEach((x, i) => {
+      const tx = 60 + (i % cols) * (tw + 14), ty = top + 50 + Math.floor(i / cols) * (th + 12);
+      rr(tx, ty, tw, th, 14); g.fillStyle = up ? 'rgba(52,211,153,.10)' : 'rgba(248,113,113,.10)'; g.fill();
+      g.strokeStyle = up ? 'rgba(52,211,153,.35)' : 'rgba(248,113,113,.35)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = '#94a3b8'; g.font = F(700, 16); g.fillText(String(i + 1), tx + 12, ty + 28);
+      g.fillStyle = '#fff'; g.font = F(800, 21); g.fillText(fit(x[0], tw - 50), tx + 38, ty + 29);
+      g.fillStyle = up ? '#6ee7b7' : '#fca5a5'; g.font = F(800, 24); g.fillText(yoPc(x[2]), tx + 38, ty + 60);
+    });
+    return top + 50 + 5 * (th + 12);
+  };
+  const a = grid(m.up, '▲ Yılın kazananları', true, y0);
+  const b = grid(m.dn, '▼ Yılın kaybedenleri', false, a + 14);
+  g.fillStyle = '#64748b'; g.font = F(600, 18);
+  g.fillText(fit(`${D.t ? 'Güncelleme ' + D.t.slice(8, 10) + '.' + D.t.slice(5, 7) + '.' + D.t.slice(0, 4) + ' · ' : ''}Kaynak: TradingView${yo.k === 'fon' ? ', KAP' : yo.k === 'bes' ? ', EGM' : ''} · Yatırım tavsiyesi değildir.`, W - 120), 60, Math.min(H - 60, b + 40));
+  g.fillStyle = '#93c5fd'; g.font = F(800, 24); g.fillText('sinanlafinans.web.app', 60, Math.min(H - 24, b + 76));
+  const out = document.createElement('canvas'), hh = Math.min(H, b + 100); out.width = W; out.height = hh; out.getContext('2d').drawImage(c, 0, 0);
+  return new Promise(res => out.toBlob(res, 'image/png'));
+}
+async function yoShare(btn) {
+  const o = btn.textContent; btn.textContent = 'Hazırlanıyor…';
+  try {
+    const bl = await yoImage(); if (!bl) return;
+    const name = `${yo.y}-yilin-ozeti-${yo.k}.png`, file = new File([bl], name, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) { await navigator.share({ files: [file], title: `${yo.y} yılın özeti` }).catch(() => {}); }
+    else { const u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  } finally { btn.textContent = o; }
+}
 
 /* ---- sanal portföy: 10.000 $ sanal parayla ABD, Borsa İstanbul, fon, BES, altın/emtia ve kripto al-sat ---- */
 const VP0 = 10000;

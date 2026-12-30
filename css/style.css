@@ -3347,7 +3347,7 @@ details.tp>summary{cursor:pointer;list-style:none}details.tp>summary::-webkit-de
 .og-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.og-d{border:1px solid var(--line,#e5e7eb);border-radius:14px;background:var(--card,#fff)}.og-d>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px 1fr;column-gap:8px;padding:13px 16px}.og-d>summary::-webkit-details-marker{display:none}.og-d>summary span{grid-row:span 2;font-size:1.4em;line-height:1.4}.og-d>summary small{color:var(--mut,#6b7280);font-size:.82em}.og-d>summary b::after{content:' ▸';color:var(--mut,#6b7280);font-weight:400}.og-d[open]>summary b::after{content:' ▾'}
 .og-d>div{padding:0 18px 12px;font-size:.92em;line-height:1.6}.og-d>div p{margin:0 0 9px}.og-d>div ul{padding-left:18px;margin:4px 0}.og-st{margin-top:18px;border-radius:14px;padding:14px 18px;background:var(--hov,rgba(37,99,235,.05))}.og-st h3{margin:0 0 6px}.og-st ol{margin:0;padding-left:20px;line-height:1.7;font-size:.93em}
 @media (max-width:760px){.og-is,.og-grid{grid-template-columns:1fr}}
-body[data-home="1"] section.band:not(#ana-sayfa):not(#piyasalar):not(#nabiz):not(#yesil):not(#yukselen-dusen):not(#one-cikanlar):not(#gunun-grafikleri):not(#araclar):not(#haberler):not(#iletisim):not(.cz.open){display:none!important}
+body[data-home="1"] section.band:not(#ana-sayfa):not(#yilOzeti):not(#piyasalar):not(#nabiz):not(#yesil):not(#yukselen-dusen):not(#one-cikanlar):not(#gunun-grafikleri):not(#araclar):not(#haberler):not(#iletisim):not(.cz.open){display:none!important}
 body[data-home="1"] #piyasalar>.wrap>.sec-head,body[data-home="1"] #piyasalar .mk-grid,body[data-home="1"] #nabiz .nb-blc{display:none!important}
 /* piyasa sekmelerinde yalnız o piyasaya ait bölümler: genel grafikler ve karışık tablo ana sayfada kalır */
 body:not([data-home="1"]) #araclar,body:not([data-home="1"]) #one-cikanlar,body:not([data-home="1"]) #gunun-grafikleri,body:not([data-home="1"]) #sablon,body:not([data-home="1"]) #tablo,body:not([data-home="1"]) #nabiz .nb-m,body:not([data-home="1"]):not([data-area="fon"]) #mvTabs,body[data-area="forex"]:not([data-home="1"]) #yukselen-dusen{display:none!important}
@@ -4052,3 +4052,6 @@ html[data-theme="dark"] .yo-l.u .yo-v,html[data-theme="dark"] .yo-h.u,html[data-
 html[data-theme="dark"] .yo-l.d .yo-v,html[data-theme="dark"] .yo-h.d,html[data-theme="dark"] .yo-tag.d{color:#f87171;fill:#f87171}
 .yo-more{display:none;margin:6px auto 0;padding:7px 14px;border-radius:999px;border:1px solid var(--line,rgba(100,116,139,.3));background:var(--card,#fff);color:inherit;font:600 13px inherit;cursor:pointer}
 @media(max-width:800px){.yo-l:not(.all) li:nth-child(n+11){display:none}.yo-more{display:block}}
+.yo-top{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start}
+.yo-shr{padding:8px 14px;border-radius:999px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#3b2600;font:700 13px inherit;cursor:pointer;box-shadow:0 8px 18px -10px #d97706;margin-bottom:12px}
+.yo-shr:active{transform:scale(.97)}
