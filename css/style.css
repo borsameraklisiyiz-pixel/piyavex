@@ -4340,3 +4340,24 @@ html.dark .b-ft thead th,[data-theme="dark"] .b-ft thead th{background:rgba(20,1
 .ab-adr{margin:12px 0 0;font-size:13.5px;color:var(--mute)}.ab-adr b{color:var(--ink);margin-right:6px}
 .b-co-w.p.b-about{height:auto;overflow:visible}
 @media (max-width:640px){.ab-cards{grid-template-columns:1fr 1fr}.ab-cards b{font-size:13.5px}}
+/* fon hisse portföyü ve pozisyon tabloları: 3D */
+.fq-l{display:flex;flex-direction:column;gap:6px}
+.fq-l li{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,#64748b));box-shadow:0 6px 12px -10px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6);padding:7px 8px;transition:transform .18s cubic-bezier(.2,.8,.3,1.4),box-shadow .18s}
+.fq-l li:hover{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 88%,#2563eb));transform:translateY(-2px);box-shadow:0 12px 20px -12px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+.fq-l li:nth-child(-n+3) .fq-n{color:#fff;font-weight:800;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;font-size:11px;background:linear-gradient(145deg,#fbbf24,#d97706);box-shadow:0 4px 8px -4px #d97706,inset 0 1px 0 rgba(255,255,255,.5)}
+.fq-l:last-child li:nth-child(-n+3) .fq-n{color:var(--mute);background:none;box-shadow:none;width:auto;height:auto;font-weight:400;font-size:13px;display:inline}
+.fq-s>:not(b){border-radius:7px;box-shadow:0 4px 8px -4px rgba(15,23,42,.6)}
+.fq-b{gap:3px}
+.fq-b i{height:10px;border-radius:5px;background:linear-gradient(180deg,#60a5fa,#2563eb 55%,#1e40af);box-shadow:0 3px 6px -3px #1d4ed8,inset 0 1px 0 rgba(255,255,255,.5)}
+.fq-b em{height:5px;border-radius:3px;background:linear-gradient(180deg,color-mix(in srgb,var(--line) 70%,#fff),var(--line));box-shadow:inset 0 -1px 0 rgba(0,0,0,.08)}
+.fq-lg i{background:linear-gradient(180deg,#60a5fa,#1e40af)}
+.fp-pos{background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 95%,#2563eb))}
+.fp-pos .fp-t{border-collapse:separate;border-spacing:0 6px}
+.fp-pos .fp-t thead th{font-size:12px;color:var(--mute);padding-bottom:2px}
+.fp-pos .fp-t tbody td{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fp-pos .fp-t tbody td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.fp-pos .fp-t tbody td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+.fp-pos .fp-t tbody tr{filter:drop-shadow(0 5px 6px rgba(15,23,42,.12));transition:transform .18s}
+.fp-pos .fp-t tbody tr:hover{transform:translateY(-2px)}
+.fp-pos .fp-sym .lg,.fp-pos .fp-sym>:first-child:not(b){box-shadow:0 4px 8px -4px rgba(15,23,42,.6);border-radius:8px}
+.fp-pos .fp-t th:nth-child(3),.fp-pos .fp-t td:nth-child(3){width:126px}.fp-pos .fp-t td:last-child{padding-right:10px}
