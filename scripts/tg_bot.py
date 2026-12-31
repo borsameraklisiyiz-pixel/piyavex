@@ -120,6 +120,21 @@ def hist(path):
     return {'c': c, 'o': o, 'h': h, 'l': l, 'last': last_day}
 
 
+def yahoo_hist(sym):
+    u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym.replace('.', '-')) + '?range=2y&interval=1d'
+    with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=20) as r:
+        j = json.loads(r.read())
+    res = (j.get('chart') or {}).get('result') or []
+    if not res:
+        return None
+    q = res[0]['indicators']['quote'][0]; ts = res[0].get('timestamp') or []
+    rows = [(t, q['open'][i], q['high'][i], q['low'][i], q['close'][i]) for i, t in enumerate(ts) if q['close'][i] is not None]
+    if len(rows) < 20:
+        return None
+    return {'c': [float(x[4]) for x in rows], 'o': [float(x[1] or x[4]) for x in rows], 'h': [float(x[2] or x[4]) for x in rows],
+            'l': [float(x[3] or x[4]) for x in rows], 'last': int(rows[-1][0] // 86400)}
+
+
 def resolve(q):
     """kullanıcının yazdığını bir sembole çevir: (ad, birim, veri, sitedeki bağlantı)"""
     t = tr_low(q.strip())
@@ -164,6 +179,12 @@ def resolve(q):
     try:
         d = hist(WH + S + '.json')
         return finish(f"{S} (ABD)", '$', d, live_val('u:' + S), SITE + '?u=' + S)
+    except Exception:  # noqa: BLE001
+        pass
+    try:  # sitede günlük geçmişi tutulmayan ABD hissesi/ETF: geçmiş Yahoo'dan
+        d = yahoo_hist(S)
+        if d:
+            return finish(f"{S} (ABD)", '$', d, live_val('u:' + S), SITE + '?u=' + S)
     except Exception:  # noqa: BLE001
         pass
     return None if force_us else crypto(re.sub(r'USDT$', '', S), S)
