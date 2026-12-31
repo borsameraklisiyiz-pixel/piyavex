@@ -8763,9 +8763,61 @@ function anTeknik() {
     ${n > an.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small an-more">Daha fazla göster</button></div>' : ''}
     <p class="note">Teknik özet; hareketli ortalamaların ve osilatörlerin (RSI, Stokastik, CCI, MACD…) günlük sinyallerinin toplamıdır (TradingView). Aşırı satım her zaman alım fırsatı, aşırı alım her zaman satış sinyali değildir.</p></div>`;
 }
+/* kurum karnesi (ABD): Wall Street kurumlarının bir yıl önceki hedefleri tuttu mu? (ut.json, Yahoo Finance) */
+const uk = { j: null, p: null, s: 'AAPL', n: 12 };
+const UK_GR = { 'strong buy': 'Güçlü al', buy: 'Al', overweight: 'Ağırlık artır', outperform: 'Piyasanın üstü', 'sector outperform': 'Sektörün üstü', 'market outperform': 'Piyasanın üstü', positive: 'Olumlu', accumulate: 'Biriktir',
+  neutral: 'Nötr', hold: 'Tut', 'equal-weight': 'Nötr ağırlık', 'market perform': 'Piyasa kadar', 'sector perform': 'Sektör kadar', 'peer perform': 'Emsal kadar', 'in-line': 'Beklentiye paralel', 'sector weight': 'Sektör ağırlığı',
+  sell: 'Sat', underweight: 'Ağırlık azalt', underperform: 'Piyasanın altı', reduce: 'Azalt', negative: 'Olumsuz', 'strong sell': 'Güçlü sat' };
+const UK_AC = { raises: 'Hedef yükseltti', lowers: 'Hedef düşürdü', maintains: 'Hedefi korudu', announces: 'Yeni hedef', initiates: 'İlk kez hedef verdi', adjusts: 'Hedefi güncelledi', up: 'Not yükseltti', down: 'Not düşürdü', main: 'Notu korudu', init: 'İlk kez not verdi', reit: 'Notu yineledi' };
+const ukGr = g => g ? (UK_GR[g.toLowerCase()] || g) : '';
+const ukGc = g => { const x = (g || '').toLowerCase(); return /buy|overweight|outperform|positive|accum/.test(x) ? 'up-t' : /sell|underweight|underperform|reduce|negative/.test(x) ? 'down-t' : 'mute'; };
+const ukD = d => { const x = new Date(d * 864e5); return x.getUTCDate() + ' ' + AY_TR[x.getUTCMonth()].slice(0, 3) + ' ' + x.getUTCFullYear(); };
+function ukLoad() { return uk.p || (uk.p = liveGet('ut.json', 36e5).then(j => { uk.j = j && j.s ? j : null; }).catch(() => { uk.j = null; })); }
+async function ukChart(sym, Y) {
+  const el = $('#ukCh'); if (!el) return;
+  let B = null; try { const k = await lwRoute(sym); if (k) B = await lwBars(k, 'G'); } catch (_) { B = null; }
+  if (!el.isConnected || !B || B.length < 30) { el.innerHTML = ''; return; }
+  const t0 = Math.min(...Y.map(x => x[1])) - 10, P = B.filter(b => b.time / 86400 >= t0).map(b => [b.time / 86400, b.close]);
+  if (P.length < 20) { el.innerHTML = ''; return; }
+  const T = Y.map(x => x[2]), avg = T.reduce((a, b) => a + b, 0) / T.length, hi = Math.max(...T), lo = Math.min(...T);
+  const xs = [P[0][0], Math.max(P[P.length - 1][0], t0 + 380)], vs = [...P.map(p => p[1]), hi, lo], y0 = Math.min(...vs) * 0.95, y1 = Math.max(...vs) * 1.04;
+  const W = 760, Hh = 300, L = 8, R = 92, Tp = 18, Bt = 26, X = d => L + (d - xs[0]) / (xs[1] - xs[0]) * (W - L - R), Yy = v => Tp + (1 - (v - y0) / (y1 - y0)) * (Hh - Tp - Bt);
+  const line = P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Yy(p[1]).toFixed(1)).join('');
+  const upT = avg >= P[0][1], hitI = P.findIndex(p => p[0] > t0 + 10 && (upT ? p[1] >= avg : p[1] <= avg)), hx = hitI >= 0 ? P[hitI] : null, last = P[P.length - 1];
+  const hl = (v, c, l, dash) => `<line x1="${L}" x2="${W - R}" y1="${Yy(v)}" y2="${Yy(v)}" stroke="${c}" stroke-width="1.3" stroke-dasharray="${dash}"/><text x="${W - R + 4}" y="${Yy(v) + 4}" class="uk-tl" fill="${c}">${l} ${fmtPx(v)}$</text>`;
+  const yr = []; for (let d = xs[0]; d <= xs[1]; d += 1) { const dt = new Date(d * 864e5); if (dt.getUTCDate() === 1 && dt.getUTCMonth() % 3 === 0) yr.push(`<text x="${X(d)}" y="${Hh - 8}" class="uk-ax" text-anchor="middle">${AY_TR[dt.getUTCMonth()].slice(0, 3)} ${String(dt.getUTCFullYear()).slice(2)}</text>`); }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" class="uk-svg" role="img" aria-label="${esc(sym)} fiyatı ve bir yıl önceki hedefler">
+    <defs><linearGradient id="ukG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366f1" stop-opacity=".28"/><stop offset="1" stop-color="#6366f1" stop-opacity="0"/></linearGradient></defs>
+    <rect x="${X(t0 + 335)}" y="${Tp}" width="${Math.max(4, X(t0 + 395) - X(t0 + 335))}" height="${Hh - Tp - Bt}" class="uk-win"/>${yr.join('')}
+    ${hl(hi, '#16a34a', 'En yüksek', '5 4')}${hl(avg, '#d97706', 'Ortalama', '2 3')}${hl(lo, '#dc2626', 'En düşük', '5 4')}
+    <path d="${line}L${X(last[0])} ${Hh - Bt}L${X(P[0][0])} ${Hh - Bt}Z" fill="url(#ukG)"/><path d="${line}" fill="none" stroke="#6366f1" stroke-width="2.2"/>
+    <circle cx="${X(P[0][0])}" cy="${Yy(P[0][1])}" r="4.5" fill="#6366f1"/><text x="${X(P[0][0]) + 8}" y="${Yy(P[0][1]) + 18}" class="uk-tl">${fmtPx(P[0][1])}$ · ${Y.length} kurum hedef verdi</text>
+    ${hx ? `<circle cx="${X(hx[0])}" cy="${Yy(hx[1])}" r="5" fill="#d97706" stroke="#fff" stroke-width="2"/><text x="${X(hx[0])}" y="${Yy(hx[1]) - 10}" class="uk-tl" text-anchor="middle">ortalama hedefe ulaştı · ${ukD(hx[0])}</text>` : ''}
+    <circle cx="${X(last[0])}" cy="${Yy(last[1])}" r="5" fill="#6366f1" stroke="#fff" stroke-width="2"/><text x="${X(last[0]) - 6}" y="${Yy(last[1]) - 10}" class="uk-tl" text-anchor="end">${fmtPx(last[1])}$ bugün</text></svg>
+    <p class="note">Gölgeli alan: hedeflerin bir yıl sonrası (hedef verildikten 335–395 gün sonra).</p>`;
+}
+async function ukRender(body) {
+  await ukLoad(); if (an.tab !== 'karne') return;
+  const J = uk.j; if (!J) { body.innerHTML = '<div class="panel"><h3>Kurum karnesi</h3><p class="note">Veri henüz hazırlanıyor; ABD’nin en büyük 150 hissesi için kurum notları gün içinde birikecek.</p></div>'; return; }
+  const syms = Object.keys(J.s).filter(s => (J.s[s].h || []).length).sort(); if (!J.s[uk.s] && syms.length) uk.s = syms[0];
+  const S = J.s[uk.s] || { h: [], y: [] }, Y = (S.y || []).slice().sort((a, b) => b[4] - a[4] || a[0].localeCompare(b[0])), hit = Y.filter(x => x[4]).length;
+  const K = Object.entries(J.k || {}).filter(([, v]) => v[1] >= 5).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1] || b[1][1] - a[1][1]);
+  const recent = (S.h || []).slice(0, uk.n);
+  body.innerHTML = `<div class="panel uk-top"><div class="uk-hd"><div><h3>Kurumlar ne dedi, ne oldu?</h3><p class="note">Wall Street kurumlarının bir yıl önce verdiği hedefler bugünkü fiyatla. ABD’nin en büyük ${syms.length} hissesi.</p></div>
+      <form id="ukF" class="uk-f" autocomplete="off"><input id="ukQ" list="ukDl" value="${esc(uk.s)}" placeholder="Sembol: AAPL, NVDA…" aria-label="ABD hisse sembolü"><datalist id="ukDl">${syms.map(s => `<option value="${esc(s)}">`).join('')}</datalist><button class="btn small" type="submit">Göster</button></form></div>
+    <div class="uk-sum"><div class="uk-sym"><b>${esc(uk.s)}</b><button type="button" class="btn ghost-d small" data-uko="${esc(uk.s)}">Grafiği aç ›</button></div>
+      ${Y.length ? `<div class="uk-k"><span>1 yıl önce hedef veren</span><b>${Y.length} kurum</b></div><div class="uk-k"><span>Hedefe ulaşan</span><b class="${hit / Y.length >= 0.5 ? 'up-t' : 'down-t'}">${hit} / ${Y.length}</b></div><div class="uk-k"><span>Ortalama hedef</span><b>${fmtPx(Y.reduce((a, x) => a + x[2], 0) / Y.length)}$</b></div>` : '<p class="note">Bu hisse için bir yıl önceki pencerede (335–395 gün önce) hedef fiyat bildirimi yok.</p>'}</div>
+    ${Y.length ? `<div id="ukCh" class="uk-ch"><p class="note">Grafik yükleniyor…</p></div>
+    <div class="scroll"><table class="pf-table uk-tb"><thead><tr><th>Kurum</th><th>Tarih</th><th class="num">O günkü fiyat</th><th class="num">Hedef</th><th>Sonuç</th></tr></thead><tbody>${Y.map(x => `<tr><td><b>${esc(x[0])}</b></td><td>${ukD(x[1])}</td><td class="num">${fmtPx(x[3])}$</td><td class="num">${fmtPx(x[2])}$ <small class="${x[2] >= x[3] ? 'up-t' : 'down-t'}">${x[2] >= x[3] ? '+' : '−'}%${kzF(Math.abs(x[2] / x[3] - 1) * 100, 0)}</small></td><td>${x[4] ? `<span class="uk-ok">✓ Tuttu</span> <small class="mute">${ukD(x[5])}</small>` : '<span class="uk-no">✗ Tutmadı</span>'}</td></tr>`).join('')}</tbody></table></div>` : ''}</div>
+    ${recent.length ? `<div class="panel"><h3>Son kurum hareketleri <small class="mute">${esc(uk.s)}</small></h3><div class="scroll"><table class="pf-table uk-tb"><thead><tr><th>Tarih</th><th>Kurum</th><th>Hareket</th><th>Not</th><th class="num">Hedef</th></tr></thead><tbody>${recent.map(x => `<tr><td>${ukD(x[0])}</td><td><b>${esc(x[1])}</b></td><td>${esc(UK_AC[(x[2] || '').toLowerCase()] || x[2] || '')}</td><td class="${ukGc(x[3])}">${esc(ukGr(x[3]))}</td><td class="num">${x[5] && x[4] && x[5] !== x[4] ? `<small class="mute">${fmtPx(x[5])} → </small>` : ''}${x[4] ? fmtPx(x[4]) + '$' : '—'}</td></tr>`).join('')}</tbody></table></div>${(S.h || []).length > uk.n ? '<div class="nw-more"><button type="button" class="btn ghost-d small uk-more">Daha fazla göster</button></div>' : ''}</div>` : ''}
+    ${K.length ? `<div class="panel"><h3>Kurum karnesi <small class="mute">bir yıl önceki hedeflerin kaçı tuttu (en az 5 hedef)</small></h3><ul class="uk-kl">${K.slice(0, 25).map(([f, v], i) => `<li><span class="uk-r">${i + 1}</span><b>${esc(f)}</b><div class="uk-bar"><i style="width:${(v[0] / v[1] * 100).toFixed(0)}%"></i></div><span class="uk-c">${v[0]}/${v[1]} hedef</span><b class="uk-p">%${kzF(v[0] / v[1] * 100, 0)}</b></li>`).join('')}</ul></div>` : ''}
+    <p class="note">Kaynak: Yahoo Finance kurum not ve hedef fiyat geçmişi. “Tuttu”: hedef verildiği günden sonraki 365 günde fiyat hedefe ulaştı (hedef fiyatın altındaysa fiyat o seviyeye indi). Her kurumun 335–395 gün önceki son hedefi sayılır. Geçmiş isabet geleceği garanti etmez; yatırım tavsiyesi değildir.</p>`;
+  if (Y.length) ukChart(uk.s, Y);
+}
 function anRender() {
   if (!an) return;
   const body = $('#anBody');
+  if (an.tab === 'karne') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; ukRender(body); return; }
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
   if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Yapay ses, saatte bir güncellenir · yaklaşık 1 dakika.</small></div>`);
 }
@@ -8780,10 +8832,13 @@ function anStart() {
   $('#anBody').addEventListener('click', e => {
     const c = e.target.closest('#anHc [data-k], #anTc [data-k]'); if (c) { if (c.closest('#anHc')) an.h = c.dataset.k; else an.t = c.dataset.k; an.n = 15; anRender(); return; }
     if (e.target.closest('.an-more')) { an.n += 30; anRender(); return; }
+    if (e.target.closest('.uk-more')) { uk.n += 25; anRender(); return; }
+    const uo = e.target.closest('[data-uko]'); if (uo) { openChart(uo.dataset.uko); return; }
     const r = e.target.closest('[data-s]'); if (r) openBist(r.dataset.s);
   });
   $('#anBody').addEventListener('keydown', e => { const r = e.target.closest('[data-s]'); if (r && e.key === 'Enter') openBist(r.dataset.s); });
   document.addEventListener('pvx:bist', () => { if (an) anRender(); });
+  $('#anBody').addEventListener('submit', e => { if (e.target.id !== 'ukF') return; e.preventDefault(); const v = ($('#ukQ').value || '').trim().toUpperCase(); if (v) { uk.s = v; uk.n = 12; anRender(); } });
 }
 /* ======================= YENİ HALKA ARZLAR: BIST, ABD hisseleri, ETF'ler, fonlar ======================= */
 var ipo = null;
@@ -13516,7 +13571,7 @@ function fsKarne(K) {
 
 const fsc = { d: null, ld: false, mk: 'bist', dir: 0, st: '', f: '', vol: false, rr: false, lim: 30 };
 const FS_IC = { 'İkili dip (W)': '2,4 8,18 14,8 20,18 26,2', 'İkili tepe (M)': '2,16 8,2 14,12 20,2 26,18', 'Üçlü dip': '1,4 5,18 9,8 13,18 17,8 21,18 27,2', 'Üçlü tepe': '1,16 5,2 9,12 13,2 17,12 21,2 27,18',
-  'TOBO': '1,4 6,13 10,7 14,19 18,7 22,13 27,2', 'OBO': '1,16 6,7 10,13 14,1 18,13 22,7 27,18' };
+  'TOBO': '1,4 6,13 10,7 14,19 18,7 22,13 27,2', 'OBO': '1,16 6,7 10,13 14,1 18,13 22,7 27,18', 'Likidite + kırılım + retest': '1,9 6,4 10,12 13,18 16,7 20,2 23,8 27,1' };
 async function fsRender() {
   const box = $('#fsBox'); if (!box) return;
   if (!fsc.d) { if (fsc.ld) return; fsc.ld = true; const [d, k] = await Promise.all([liveGet('formasyon.json', 6e5), liveGet('formasyon_karne.json', 36e5).then(x => x || repoGet('data/formasyon_karne.json')).catch(() => null)]); fsc.d = d || { m: {} }; fsc.k = k || null; }
@@ -13536,7 +13591,7 @@ async function fsRender() {
     <div class="chips sm fs-f">${chip('data-fsf', '', !fsc.f, 'Tüm formasyonlar')}${Object.keys(FS_IC).filter(k => cnt[k]).map(k => chip('data-fsf', k, fsc.f === k, `${esc(k)} <b>${cnt[k]}</b>`)).join('')}</div>
     <ul class="fs-l">${L.slice(0, fsc.lim).map(r => { const up = r[3] > 0, c = up ? 'g' : 'r';
       return `<li data-fsy="${esc(r[0])}" data-fst="${esc(r[13] || '')}" tabindex="0"><svg class="fs-ic fs-${c}" viewBox="0 0 28 20" aria-hidden="true"><polyline points="${FS_IC[r[2]] || ''}"/>${r[4] === 'k' ? `<line x1="0" x2="28" y1="${up ? 7 : 13}" y2="${up ? 7 : 13}"/>` : ''}</svg>
-        <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}${(() => { const q = KR && KR[r[2] + '|' + (r[3] > 0 ? 'L' : 'S')]; return q && q.n >= 15 ? ` · <span class="fs-hr" title="Son 2 yılda ${q.n} benzer kırılım">geçmişte %${q.h} hedef</span>` : ''; })()}</small>
+        <span class="fs-m"><b>${esc(r[0])}</b><small>${esc(r[2])} · ${r[2] === 'Likidite + kırılım + retest' ? (r[4] === 'k' ? '↩ geri test geldi, tutunuyor' : (up ? '▲' : '▼') + ` kırdı (${r[5] ? r[5] + ' gün önce' : 'bugün'}), geri test bekleniyor`) : r[4] === 'k' ? (up ? '▲' : '▼') + (r[5] ? ` ${r[5]} gün önce kırdı` : ' bugün kırdı') : '◷ oluşuyor'}${r[11] ? ` · hacim ${kzF(r[11], 1)}×` : ''} · R/Ö ${kzF(r[10], 1)}${(() => { const q = KR && KR[r[2] + '|' + (r[3] > 0 ? 'L' : 'S')]; return q && q.n >= 15 ? ` · <span class="fs-hr" title="Son 2 yılda ${q.n} benzer kırılım">geçmişte %${q.h} hedef</span>` : ''; })()}</small>
           <small class="fs-lv">Boyun <b>${FP(r[7])}</b> · Zarar kes <b class="down-t">${FP(r[8])}</b> · Hedef <b class="up-t">${FP(r[9])}</b></small></span>
         <span class="fs-r"><em class="fs-b fs-${c}">${up ? '▲ LONG' : '▼ SHORT'}</em><small class="${r[12] >= 0 ? 'up-t' : 'down-t'}">${r[12] >= 0 ? '+' : '−'}%${kzF(Math.abs(r[12]), 2)} · ${FP(r[6])}${CUR}</small></span></li>`; }).join('') || '<li class="note">Bu filtrelerle formasyon yok.</li>'}</ul>
     ${L.length > fsc.lim ? '<button type="button" class="btn ghost-d small" data-fsm="1">Daha fazla göster</button>' : ''}
@@ -13544,6 +13599,7 @@ async function fsRender() {
       <li><b>Dönüş noktaları</b> Sağında ve solunda 5 gün boyunca en düşük (dip) ya da en yüksek (tepe) olan günler.</li>
       <li><b>İkili / üçlü dip-tepe</b> 8–60 gün arayla birbirine yakın (1,2 ATR ya da %1,5 içinde) iki ya da üç dip/tepe; aradaki tepki en az 2,5 ATR.</li>
       <li><b>TOBO / OBO</b> İki omuz birbirine yakın, ortadaki baş omuzlardan belirgin derin (yüksek).</li>
+      <li><b>Likidite + kırılım + retest</b> 1) Fiyat önceki bir dibin altına iğne atar ama üstünde kapatır (stop avı / likidite süpürmesi). 2) Aradaki son tepeyi kapanışla kırar (yapı kırılımı). 3) Kırılan seviyeye geri döner ve üstünde tutunur (geri test = giriş bölgesi). Zarar kes iğnenin biraz altı, hedef 2R. SHORT tersidir.</li>
       <li><b>Yeni kırdı</b> Kapanış son 5 günde boyun çizgisini geçti. <b>Oluşuyor</b> Son dip/tepe yapıldı, fiyat boyun çizgisine yaklaşıyor; henüz kırmadı.</li>
       <li><b>Seviyeler</b> Hedef = boyun ± formasyon yüksekliği; zarar kes = formasyonun ucu ∓ 0,5 ATR (yeni kırdıysa boyun çizgisi ∓ 1 ATR); R/Ö bugünkü fiyata göre.</li></ul></details>
     <p class="note">Günlük mumlar${fsc.mk === 'bist' ? '' : ' (Yahoo, yaklaşık 1 saatte bir)'} · güncelleme ${esc(upd)} · Formasyonlar kurallara göre otomatik bulunur, yanılabilir; kırılımlar geri dönebilir. <b>Yatırım tavsiyesi değildir.</b></p>`;

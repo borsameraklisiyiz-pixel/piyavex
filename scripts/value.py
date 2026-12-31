@@ -131,4 +131,12 @@ def main(out):
 
 
 if __name__ == '__main__':
-    main(pathlib.Path(sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'live'))
+    _out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'live')
+    try:
+        main(_out)
+    finally:  # kurum karnesi (ABD hedef fiyat geçmişi): aynı adımda kısa bütçeyle
+        import subprocess
+        try:
+            subprocess.run([sys.executable, '-I', str(pathlib.Path(__file__).with_name('us_targets.py')), '--out', str(_out)], timeout=170, check=False)
+        except Exception as e:  # noqa: BLE001
+            print('kurum karnesi alınamadı:', type(e).__name__)

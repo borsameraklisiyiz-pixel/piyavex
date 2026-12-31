@@ -64,6 +64,72 @@ def pivots(H, L):
     return sorted(set(hi)), sorted(set(lo))
 
 
+SMC = 'Likidite + kırılım + retest'
+
+
+def smc(O, H, L, C, V, A, hi, lo):
+    """Likidite süpürmesi → yapı kırılımı → geri test.
+    LONG: fiyat önceki bir dibin altına iğne atıp (stop avı) üstünde kapatır; ardından aradaki son tepeyi kapanışla kırar;
+    sonra kırılan seviyeye geri döner ve üstünde tutunur. SHORT tersi.
+    Durum: 'k' = geri test geldi ve tuttu (giriş bölgesi), 'o' = kırıldı, geri test bekleniyor. Zarar kes = süpürme ucunun 0,3 ATR ötesi;
+    hedef = kırılan seviye + 2 × (seviye − zarar kes)."""
+    n, out, last = len(C), [], len(C) - 1
+    for d, piv in ((1, lo), (-1, hi)):
+        P = [i for i in piv if i >= n - 90]
+        found = None
+        for p in reversed(P):
+            ref = L[p] if d > 0 else H[p]
+            # süpürme: p'den 3–40 gün sonra uç fiyat seviyeyi geçer ama kapanış geri döner
+            s_i = None
+            for k in range(p + 3, min(n, p + 41)):
+                if (d > 0 and L[k] < ref and C[k] > ref) or (d < 0 and H[k] > ref and C[k] < ref):
+                    s_i = k
+                    break
+                if (d > 0 and C[k] < ref) or (d < 0 and C[k] > ref):
+                    break  # kapanışla kırıldı: süpürme değil, gerçek kırılım
+            if s_i is None or last - s_i > 30:
+                continue
+            seg = range(p + 1, s_i)
+            if not seg:
+                continue
+            lv_i = max(seg, key=lambda k: H[k]) if d > 0 else min(seg, key=lambda k: L[k])
+            lvl = H[lv_i] if d > 0 else L[lv_i]
+            if abs(lvl - ref) < A[s_i] * 1.5:
+                continue
+            b = None
+            for k in range(s_i + 1, min(n, s_i + 16)):
+                if (d > 0 and C[k] > lvl) or (d < 0 and C[k] < lvl):
+                    b = k
+                    break
+                if (d > 0 and L[k] < L[s_i]) or (d < 0 and H[k] > H[s_i]):
+                    break  # süpürme ucu bozuldu
+            if b is None or last - b > 12:
+                continue
+            ext = min(L[s_i:b + 1]) if d > 0 else max(H[s_i:b + 1])
+            at = A[last]
+            stop = ext - 0.3 * at if d > 0 else ext + 0.3 * at
+            after = range(b + 1, n)
+            if any((C[k] < stop) if d > 0 else (C[k] > stop) for k in after):
+                continue
+            rt = [k for k in after if ((L[k] <= lvl + 0.35 * at) if d > 0 else (H[k] >= lvl - 0.35 * at))]
+            if rt and any((C[k] < lvl - 0.6 * at) if d > 0 else (C[k] > lvl + 0.6 * at) for k in range(rt[0], n)):
+                continue  # geri testte seviye kaybedildi
+            st = 'k' if rt else 'o'
+            tgt = lvl + 2 * (lvl - stop) if d > 0 else lvl - 2 * (stop - lvl)
+            p0 = C[last]
+            risk = (p0 - stop) if d > 0 else (stop - p0)
+            rew = (tgt - p0) if d > 0 else (p0 - tgt)
+            if risk <= 0 or rew <= 0 or rew / risk < 0.8:
+                continue
+            vv = [x for x in V[-21:-1] if x]
+            vr = (V[last] / (sum(vv) / len(vv))) if vv and V[last] else None
+            found = {'f': SMC, 'd': d, 's': st, 'ago': last - b, 'i1': p, 'neck': lvl, 'stop': stop, 'tgt': tgt, 'rr': rew / risk, 'vr': vr, 'h': abs(lvl - ext)}
+            break
+        if found:
+            out.append(found)
+    return out
+
+
 def find(O, H, L, C, V):
     n = len(C)
     A = atr14(H, L, C)
@@ -164,10 +230,11 @@ def find(O, H, L, C, V):
                     if abs(neck - ext) < A[i2] * 3:
                         continue
                     add('TOBO' if low else 'OBO', 1 if low else -1, i1, i2, min(L[i1], L[i2]) if low else max(H[i1], H[i2]), neck, abs(neck - ext))
-    # aynı yönde birden çok bulgu: kırılmış olan ve en yeni olan kalsın
+    res += smc(O, H, L, C, V, A, hi, lo)
+    # aynı yönde birden çok bulgu: kırılmış olan ve en yeni olan kalsın (likidite kurulumu ayrı tutulur)
     best = {}
     for r in res:
-        k = r['d']
+        k = (r['d'], r['f'] == SMC)
         if k not in best or (r['s'] == 'k', -(r['ago'] or 99), r['i1']) > (best[k]['s'] == 'k', -(best[k]['ago'] or 99), best[k]['i1']):
             best[k] = r
     return list(best.values()), C[last], (C[last] / C[last - 1] - 1) * 100 if C[last - 1] else 0
