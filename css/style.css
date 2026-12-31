@@ -4361,3 +4361,10 @@ html.dark .b-ft thead th,[data-theme="dark"] .b-ft thead th{background:rgba(20,1
 .fp-pos .fp-t tbody tr:hover{transform:translateY(-2px)}
 .fp-pos .fp-sym .lg,.fp-pos .fp-sym>:first-child:not(b){box-shadow:0 4px 8px -4px rgba(15,23,42,.6);border-radius:8px}
 .fp-pos .fp-t th:nth-child(3),.fp-pos .fp-t td:nth-child(3){width:126px}.fp-pos .fp-t td:last-child{padding-right:10px}
+/* logo: 3D */
+.logo:not(.inv) svg{filter:drop-shadow(0 6px 8px rgba(29,78,216,.45)) drop-shadow(0 2px 0 #1e3a8a);transition:transform .3s cubic-bezier(.2,.8,.3,1.4)}
+.logo:not(.inv):hover svg{transform:translateY(-2px) rotate(-4deg)}
+.logo:not(.inv) svg path{filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.logo:not(.inv) b{background:linear-gradient(180deg,#3b82f6 0%,#1d4ed8 55%,#1e3a8a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1.5px 0 #1e3a8a) drop-shadow(0 4px 4px rgba(29,78,216,.22))}
+[data-theme="dark"] .logo:not(.inv) b,html.dark .logo:not(.inv) b{background-image:linear-gradient(180deg,#bfdbfe,#60a5fa 55%,#2563eb);filter:drop-shadow(0 2px 0 #1e3a8a) drop-shadow(0 5px 8px rgba(96,165,250,.35))}
+.logo:not(.inv) small{letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:10px;background:linear-gradient(90deg,#64748b,#0d9488);-webkit-background-clip:text;background-clip:text;color:transparent}

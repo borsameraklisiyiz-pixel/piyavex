@@ -4397,6 +4397,13 @@ html.dark .b-ft thead th,[data-theme="dark"] .b-ft thead th{background:rgba(20,1
 .fp-pos .fp-t tbody tr:hover{transform:translateY(-2px)}
 .fp-pos .fp-sym .lg,.fp-pos .fp-sym>:first-child:not(b){box-shadow:0 4px 8px -4px rgba(15,23,42,.6);border-radius:8px}
 .fp-pos .fp-t th:nth-child(3),.fp-pos .fp-t td:nth-child(3){width:126px}.fp-pos .fp-t td:last-child{padding-right:10px}
+/* logo: 3D */
+.logo:not(.inv) svg{filter:drop-shadow(0 6px 8px rgba(29,78,216,.45)) drop-shadow(0 2px 0 #1e3a8a);transition:transform .3s cubic-bezier(.2,.8,.3,1.4)}
+.logo:not(.inv):hover svg{transform:translateY(-2px) rotate(-4deg)}
+.logo:not(.inv) svg path{filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.logo:not(.inv) b{background:linear-gradient(180deg,#3b82f6 0%,#1d4ed8 55%,#1e3a8a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1.5px 0 #1e3a8a) drop-shadow(0 4px 4px rgba(29,78,216,.22))}
+[data-theme="dark"] .logo:not(.inv) b,html.dark .logo:not(.inv) b{background-image:linear-gradient(180deg,#bfdbfe,#60a5fa 55%,#2563eb);filter:drop-shadow(0 2px 0 #1e3a8a) drop-shadow(0 5px 8px rgba(96,165,250,.35))}
+.logo:not(.inv) small{letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:10px;background:linear-gradient(90deg,#64748b,#0d9488);-webkit-background-clip:text;background-clip:text;color:transparent}
 
 </style>
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
@@ -4407,7 +4414,7 @@ html.dark .b-ft thead th,[data-theme="dark"] .b-ft thead th{background:rgba(20,1
 <header class="top">
   <div class="wrap top-in">
     <a class="logo" href="#ana-sayfa" aria-label="Sinanla Finans ana sayfa">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="currentColor"/><path d="M42 21.5c-2.4-3.3-6-5-10.3-5-6.3 0-10.7 3.4-10.7 8.4 0 11.6 22 6.8 22 17.4 0 5.2-4.6 8.7-11 8.7-4.8 0-8.8-1.9-11.4-5.6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset=".5" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient><linearGradient id="lgH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#lgG)"/><rect x="3" y="3" width="58" height="28" rx="11" fill="url(#lgH)"/><path d="M42 21.5c-2.4-3.3-6-5-10.3-5-6.3 0-10.7 3.4-10.7 8.4 0 11.6 22 6.8 22 17.4 0 5.2-4.6 8.7-11 8.7-4.8 0-8.8-1.9-11.4-5.6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span><b>Sinanla Finans</b><small>Global Markets</small></span>
     </a>
     <div class="gs" id="gs" role="search">
