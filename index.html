@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=775606cb">
+<link rel="stylesheet" href="css/style.css?v=6ebfdf39">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -1305,16 +1305,17 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <div><div class="det-ttl"><h3 id="dSym">AAPL</h3><span id="dFav"></span><span id="dAlm"></span><button type="button" class="btn ghost-d small sp-pg" data-spg aria-label="Sesli dinle">🔊 Dinle</button></div><p id="dName">Apple Inc.</p></div>
           <div class="det-btns"><button class="btn ghost-d small" id="dPf">Portföye ekle</button></div>
         </div>
+        <nav class="b-nav d-nav" id="dNav" aria-label="Hisse sayfası bölümleri"></nav>
         <div class="tv-box info" id="tvInfo"></div>
-        <div id="dAdil" class="ad" hidden></div>
-        <div class="rt-grid" id="dRat" hidden></div>
-        <div class="tv-box det-chart" id="tvDet"></div>
-        <div class="uf" id="dFin" hidden></div>
-        <div class="dvh" id="dDiv" hidden></div>
-        <div class="news-h"><h4 id="dNewsH">Bu hisseyle ilgili haberler</h4><div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
+        <div id="dAdil" class="ad" data-secl="Adil değer" hidden></div>
+        <div class="rt-grid" id="dRat" data-secl="Oranlar" hidden></div>
+        <div class="tv-box det-chart" id="tvDet" data-secl="Grafik"></div>
+        <div class="uf" id="dFin" data-secl="Finansallar" hidden></div>
+        <div class="dvh" id="dDiv" data-secl="Temettü" hidden></div>
+        <div class="news-h" data-secl="Haberler"><h4 id="dNewsH">Bu hisseyle ilgili haberler</h4><div class="chips sm news-lang" role="group" aria-label="Haber dili"><button data-l="tr">Türkçe</button><button data-l="en">İngilizce (daha çok haber)</button></div></div>
         <div class="tv-box det-news" id="tvDetNews"></div>
-        <div class="sec-fl" id="dSec" hidden></div>
-        <div class="sim-us" id="dSim" hidden></div>
+        <div class="sec-fl" id="dSec" data-secl="Sektör" hidden></div>
+        <div class="sim-us" id="dSim" data-secl="Benzer hisseler" hidden></div>
       </div>
     </div>
   </div>
@@ -1819,6 +1820,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
         <div><h2 id="eTitle">QQQ</h2><p id="eName"></p></div>
         <dl class="e-facts" id="eFacts"></dl>
       </header>
+      <nav class="b-nav" id="eNav" aria-label="ETF sayfası bölümleri"></nav>
       <div class="e-grid">
         <div class="panel">
           <h3 id="eTopH">En ağır 5 şirket</h3>
@@ -2080,7 +2082,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=30b9b479"></script>
+<script src="js/app.min.js?v=8c410430"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

@@ -1070,7 +1070,7 @@ paintLang();
 function selectUS(sym, scroll) {
   const r = us.bySym.get(sym) || [sym, '', '', 'H', '', 0];
   us.sel = r[0];
-  $('#dSym').innerHTML = logo(r[0], false) + esc(r[0]);
+  $('#dSym').innerHTML = logo(r[0], false) + esc(r[0]); setTimeout(() => { try { dNavInit(); } catch (_) { /* yok */ } }, 50);
   $('#dName').textContent = [r[1], r[2], r[3] === 'E' ? 'ETF' : 'Hisse'].filter(Boolean).join(' · ');
   try { $('#dFav').innerHTML = favStar('u:' + r[0]); $('#dAlm').innerHTML = almBtn('u:' + r[0]); } catch { /* favoriler henüz hazır değil */ }
   tv('tvInfo', 'symbol-info', { symbol: tvSym(r), width: '100%', isTransparent: true });
@@ -1192,7 +1192,7 @@ const sheet = $('#etfSheet');
 function openEtf(sym) {
   const r = us.bySym.get(sym) || [sym, '', '', 'E', '', 0];
   const m = ETF_META[sym];
-  eSym = sym; eLimit = 25; $('#eSearch').value = '';
+  eSym = sym; eLimit = 25; $('#eSearch').value = ''; setTimeout(() => { try { eNavInit(); } catch (_) { /* yok */ } }, 50);
   divShow('eDiv', 'e', sym, () => eSym === sym);
   $('#eTopH').textContent = 'En ağır 5 şirket';
   $('#eTitle').innerHTML = logo(sym, false, 'lg-big') + esc(sym);
@@ -5090,7 +5090,10 @@ function bFinShow(x) {
       const pos = v.some(z => z > 0), neg = v.some(z => z < 0), H = 110, z0 = pos && neg ? H * Math.max(...v.map(z => Math.max(z || 0, 0))) / (Math.max(...v.map(z => Math.max(z || 0, 0))) + Math.max(...v.map(z => Math.max(-(z || 0), 0)))) : pos ? H : 0;
       const sc = (pos && neg ? H : H) / (pos && neg ? (Math.max(...v.map(z => Math.max(z || 0, 0))) + Math.max(...v.map(z => Math.max(-(z || 0), 0)))) : m);
       const w = 100 / v.length;
-      return `<figure class="b-bar"><figcaption>${t}</figcaption><svg viewBox="0 0 100 ${H + 16}" preserveAspectRatio="none" role="img" aria-label="${t}"><line x1="0" x2="100" y1="${z0}" y2="${z0}" class="z"/>${v.map((z, i) => { if (z == null) return ''; const h = Math.max(1, Math.abs(z) * sc), y = z >= 0 ? z0 - h : z0; return `<rect x="${i * w + w * .18}" width="${w * .64}" y="${y}" height="${h}" rx="1.2" class="${z >= 0 ? 'p' : 'n'}${i === v.length - 1 ? ' l' : ''}"><title>${lab(v.length - 1 - i)}: ${N(z)} milyon ₺</title></rect>`; }).join('')}</svg><div class="b-bx">${v.map((_, i) => `<span>${lab(v.length - 1 - i).slice(2)}</span>`).join('')}</div></figure>`;
+      const gid = 'bg' + k + Math.random().toString(36).slice(2, 6), dx = w * .16, dy = 4;
+      const bar = (z, ii) => { if (z == null) return ''; const h = Math.max(1.2, Math.abs(z) * sc), y = z >= 0 ? z0 - h : z0, x = ii * w + w * .14, bw = w * .56, c = z >= 0 ? 'p' : 'n', L = ii === v.length - 1 ? ' l' : '';
+        return `<g class="b3 ${c}${L}"><title>${lab(v.length - 1 - ii)}: ${N(z)} milyon ₺</title><polygon class="sd" points="${x + bw},${y} ${x + bw + dx},${y - dy} ${x + bw + dx},${y + h - dy} ${x + bw},${y + h}"/><polygon class="tp" points="${x},${y} ${x + dx},${y - dy} ${x + bw + dx},${y - dy} ${x + bw},${y}"/><rect x="${x}" y="${y}" width="${bw}" height="${h}" fill="url(#${gid}${c})"/></g>`; };
+      return `<figure class="b-bar"><figcaption>${t}</figcaption><svg viewBox="0 -6 100 ${H + 22}" preserveAspectRatio="none" role="img" aria-label="${t}"><defs><linearGradient id="${gid}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0f766e"/></linearGradient><linearGradient id="${gid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#be123c"/></linearGradient></defs><line x1="0" x2="100" y1="${z0}" y2="${z0}" class="z"/>${v.map(bar).join('')}</svg><div class="b-bx">${v.map((_, ii) => `<span>${lab(v.length - 1 - ii).slice(2)}</span>`).join('')}</div></figure>`;
     };
     P.innerHTML = `<h3>Özet finansallar <small>son dönem ${lab(0)} · milyon ₺</small></h3>
       <div class="b-fin2"><table class="b-ft"><thead><tr><th>Gelir tablosu (3 aylık)</th><th>${lab(0)}</th><th>${lab(4)}</th><th class="r">%</th></tr></thead><tbody>${inc}</tbody></table>
@@ -5101,38 +5104,72 @@ function bFinShow(x) {
   });
 }
 /* bölüm menüsü: görünen panellerin başlıklarından kurulur; paneller sonradan açıldıkça kendini günceller */
-let bNavMo = null;
-function bNavInit() {
-  const N = $('#bNav'); if (!N) return;
-  const W = N.parentElement;
+/* sayfa içi bölüm menüsü (hisse, ABD hissesi, fon, ETF): görünen bölümlerin başlıklarından kurulur, bölümler açıldıkça güncellenir */
+const SN_COL = ['#2563eb', '#16a34a', '#f59e0b', '#db2777', '#7c3aed', '#0891b2', '#ea580c', '#0d9488', '#4f46e5', '#dc2626', '#65a30d', '#9333ea'];
+function snLabel(el) {
+  if (el.dataset.secl) return el.dataset.secl;
+  if (el.matches('.e-head, .det-head, header')) return 'Özet';
+  const h = el.querySelector('h3, h4'); let t = h ? (h.childNodes[0] || h).textContent.trim() : '';
+  t = t.replace(/^[^\wÇĞİÖŞÜçğıöşü]+/, '').split(':')[0].trim();
+  return t.length > 26 ? t.slice(0, 24) + '…' : t;
+}
+function secNav(N, root, pick, scEl, topOff) {
+  if (!N || !root) return;
+  let n = 0;
   const draw = () => {
-    const L = [['bTop', 'Özet']];
-    const head = W.querySelector('.e-head'); if (head) head.id = 'bTop';
-    $$('#bSheet .wrap > .panel, #bSheet .wrap > .ad, #bSheet .wrap > .ms').forEach(el => {
-      if (el.hidden || !el.id) return;
-      const h = el.querySelector('h3'); let t = h ? h.childNodes[0].textContent.trim() : '';
-      if (!t) return; t = t.replace(/^[^\wÇĞİÖŞÜçğıöşü]+/, '').split(':')[0];
-      if (t.length > 26) t = t.slice(0, 24) + '…';
+    const L = []; let k = 0;
+    pick().forEach(el => {
+      if (!el || el.hidden || el.offsetParent === null) return;
+      const t = snLabel(el); if (!t) return;
+      if (!el.id) el.id = 'sn' + (++n) + Date.now().toString(36).slice(-3);
       L.push([el.id, t]);
     });
-    const html = L.map(([i, t]) => `<a href="#" data-bnav="${i}">${esc(t)}</a>`).join('');
+    const html = L.map(([id, t]) => `<a href="#" data-sn="${id}"><i class="sn-ic" style="--c:${SN_COL[k++ % SN_COL.length]}">${esc(t.charAt(0))}</i><span>${esc(t)}</span></a>`).join('');
     if (N.innerHTML !== html) N.innerHTML = html;
-    { const bar = bSheet.querySelector('.sheet-bar'); if (bar) N.style.top = (bar.offsetHeight + (innerWidth < 1100 ? 0 : 14)) + 'px'; }
+    N.hidden = L.length < 3;
+    N.style.top = topOff() + 'px';
   };
   draw();
-  if (!bNavMo) {
-    let tm = 0;
-    bNavMo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(draw, 150); });
-    bNavMo.observe(W, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true });
+  if (N._mo) N._mo.disconnect();
+  let tm = 0;
+  N._mo = new MutationObserver(ms => { if (ms.every(m => N.contains(m.target))) return; clearTimeout(tm); tm = setTimeout(draw, 200); });
+  N._mo.observe(root, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true });
+  if (!N._ck) {
+    N._ck = 1;
     N.addEventListener('click', e => {
-      const a = e.target.closest('[data-bnav]'); if (!a) return; e.preventDefault();
-      const el = document.getElementById(a.dataset.bnav); if (!el) return;
-      const sc = bSheet.querySelector('.sheet-in') || bSheet, bar = bSheet.querySelector('.sheet-bar');
-      const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (bar ? bar.offsetHeight : 64) - (innerWidth < 1100 ? N.offsetHeight + 8 : 12);
-      sc.scrollTo({ top, behavior: 'smooth' });
-      $$('#bNav a').forEach(x => x.classList.toggle('on', x === a));
+      const a = e.target.closest('[data-sn]'); if (!a) return; e.preventDefault();
+      const el = document.getElementById(a.dataset.sn); if (!el) return;
+      const sc = scEl(), side = getComputedStyle(N).flexDirection === 'column';
+      const off = topOff() + (side ? 12 : N.offsetHeight + 10);
+      if (sc) sc.scrollTo({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - off, behavior: 'smooth' });
+      else scrollTo({ top: el.getBoundingClientRect().top + scrollY - off, behavior: 'smooth' });
+      N.querySelectorAll('a').forEach(x => x.classList.toggle('on', x === a));
     });
   }
+}
+const snSheet = id => () => { const S = document.getElementById(id), b = S && S.querySelector('.sheet-bar'); return (b ? b.offsetHeight : 64) + (innerWidth >= 1100 && id === 'bSheet' ? 14 : 0); };
+const snIn = id => () => { const S = document.getElementById(id); return S && (S.querySelector('.sheet-in') || S); };
+const snTop = () => { const h = document.querySelector('.site-head, header.top, body > header'); return h && getComputedStyle(h).position !== 'static' ? h.offsetHeight : 0; };
+function bNavInit() {
+  const N = $('#bNav'); if (!N) return;
+  const head = N.parentElement.querySelector('.e-head'); if (head) { head.id = 'bTop'; head.dataset.secl = 'Özet'; }
+  secNav(N, N.parentElement, () => [head, ...$$('#bSheet .wrap > .panel, #bSheet .wrap > .ad, #bSheet .wrap > .ms')], snIn('bSheet'), snSheet('bSheet'));
+}
+function dNavInit() {
+  const N = $('#dNav'); if (!N) return;
+  const W = N.parentElement;
+  secNav(N, W, () => [W.querySelector('.det-head'), ...W.querySelectorAll('[data-secl]')], () => null, snTop);
+}
+function fNavInit() {
+  const B = $('#fBody'); if (!B) return;
+  let N = $('#fNav');
+  if (!N || !B.contains(N)) { N = document.createElement('nav'); N.className = 'b-nav'; N.id = 'fNav'; N.setAttribute('aria-label', 'Fon sayfası bölümleri'); const h = B.querySelector('.e-head, header'); if (h) h.after(N); else B.prepend(N); }
+  secNav(N, B, () => [B.querySelector('.e-head, header'), ...[...B.querySelectorAll('.panel')].filter(p => !p.parentElement.closest('.panel') && !/^(Fon toplam değeri|Tedavüldeki pay|Nakit giriş-çıkışı)/.test(snLabel(p)))], snIn('fundSheet'), snSheet('fundSheet'));
+}
+function eNavInit() {
+  const N = $('#eNav'); if (!N) return;
+  const W = N.parentElement;
+  secNav(N, W, () => [W.querySelector('.e-head'), ...[...W.querySelectorAll('.panel')].filter(p => !p.parentElement.closest('.panel'))], snIn('etfSheet'), snSheet('etfSheet'));
 }
 /* hisse sayfası: teknik göstergeler, pivot noktaları ve mum formasyonları (günlük kapanışlardan hesaplanır) */
 const TA = {
@@ -10984,7 +11021,7 @@ function fundHtml(r, d, fp) {
 function fpDraw() { fpChart(); fpBars(); fpRetCmp(); }
 function fpRender() {
   if (!fst || fCode !== fst.code || fSheet.hidden) return;
-  $('#fBody').innerHTML = fundHtml(fst.r, fst.d, fst.fp);
+  $('#fBody').innerHTML = fundHtml(fst.r, fst.d, fst.fp); setTimeout(() => { try { fNavInit(); } catch (_) { /* yok */ } }, 50);
   fpDraw();
 }
 async function openFund(code) {
@@ -10993,7 +11030,7 @@ async function openFund(code) {
   fCode = code;
   fst = { code, r, d: null, fp: undefined, rng: '1Y', cmp: new Set(fst ? fst.cmp : []), bh: fst ? fst.bh : {}, rc: '', tufe: null };
   if (document.body.dataset.area !== 'fon') setArea('fon', { keepChart: true });
-  $('#fBody').innerHTML = fundHtml(r, null, undefined);
+  $('#fBody').innerHTML = fundHtml(r, null, undefined); setTimeout(() => { try { fNavInit(); } catch (_) { /* yok */ } }, 50);
   fSheet.hidden = false; fSheet.style.zIndex = String(++sheetZ); document.body.classList.add('noscroll'); fSheet.querySelector('.sheet-in').scrollTop = 0; $('#fClose').focus();
   if (!mkt.bist) loadBist();
   const st = fst;
