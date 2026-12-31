@@ -4614,3 +4614,19 @@ input[type="search"],input[type="text"]:not(.lw-cqi){box-shadow:inset 0 2px 4px 
 html:not(.own) #vpEwW{display:none!important}
 .ew-vp{margin-top:16px}
 .ew-q{display:flex;gap:8px;margin-bottom:10px;position:relative}.ew-q input{font-size:16px}.ew-msg{margin:0 0 10px;font-weight:600}.ew-q .ch-sug[hidden]{display:none}.ew-q input{flex:1;min-width:0}
+/* adil değer geçmişi grafiği (yalnız sahip) */
+.ac-w{margin:12px 0 8px;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,#a8915e));box-shadow:0 14px 24px -18px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+.ac-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:4px}.ac-h b{font-size:15px}.ac-h span{font-weight:700;font-size:13px}
+.ac-svg{width:100%;height:auto;display:block}
+.ac-px{fill:none;stroke:var(--ink);stroke-width:1.6}
+.ac-fv{fill:none;stroke:#a8915e;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 3px 3px rgba(120,95,40,.35))}
+.ac-r{fill:rgba(225,29,72,.13)}.ac-g{fill:rgba(5,150,105,.15)}
+.ac-gr{stroke:var(--line);stroke-dasharray:2 4}.ac-ax{font:600 11px "Plus Jakarta Sans",sans-serif;fill:var(--mute)}
+.ac-tg line{stroke-width:1.4}.ac-tg text{font:800 12.5px "Plus Jakarta Sans",sans-serif;text-anchor:middle}
+.ac-tg.r line{stroke:#e11d48}.ac-tg.r text{fill:#e11d48}.ac-tg.g line{stroke:#059669}.ac-tg.g text{fill:#059669}
+.ac-dot{fill:var(--ink);stroke:#fff;stroke-width:2}.ac-dot.f{fill:#a8915e}
+.ac-lb{font:800 12px "Plus Jakarta Sans",sans-serif}.ac-lb.px{fill:var(--ink)}.ac-lb.fv{fill:#a8915e}
+.ac-lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--mute);margin-top:2px}
+.ac-lg span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.ac-lg .lp::before{background:var(--ink)}.ac-lg .lf::before{background:#a8915e;height:5px}.ac-lg .lr::before{background:rgba(225,29,72,.35);height:10px}.ac-lg .lu::before{background:rgba(5,150,105,.35);height:10px}
+.ac-n{font-size:12px;color:var(--mute);margin:6px 0 0}

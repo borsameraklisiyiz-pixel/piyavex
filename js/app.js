@@ -13187,6 +13187,41 @@ async function adilShow(el, mk, sym, live, again) {
     <p class="ad-f">F/K <b>${kzF(pe, 1)}</b>${mpe ? ` (sektör ${kzF(mpe, 1)})` : ''} · PD/DD <b>${kzF(pb, 2)}</b>${mpb ? ` (sektör ${kzF(mpb, 2)})` : ''}${roe != null ? ` · Özsermaye kârlılığı <b>%${kzF(roe, 1)}</b>` : ''}${roe != null && roe < 5 ? ' <small class="down-t">(zayıf)</small>' : ''}</p>
     <p class="ad-note">Yöntemler birbirinden çok farklı sonuç verebilir; büyüme şirketlerinde Graham düşük çıkar. Tahmindir, <b>yatırım tavsiyesi değildir</b>.</p>`;
   B.hidden = false;
+  if (mk === 'bist') adChart(B, sym, fair, p).catch(() => {});
+}
+/* adil değer geçmişi: bugünkü adil değer, her çeyrekte 12 aylık hisse başı kârla orantılanır (kâr çarpanı sabit varsayılır) */
+async function adChart(B, sym, fair, p) {
+  const [j, H] = await Promise.all([finGet(), loadBH(sym).catch(() => null)]);
+  const q = j && j.q && j.q[sym]; if (!q || !q.e || !H || !H.c || !B.isConnected) return;
+  const E = q.eps && q.eps.filter(v => v != null).length >= 8 ? q.eps : q.n; if (!E || E.length < 5) return;
+  const [ey, em, ed] = q.e.split('-').map(Number), qEnd = i => { let m = em - 3 * i, y = ey; while (m <= 0) { m += 12; y--; } return Math.floor(Date.UTC(y, m - 1, Math.min(ed, 28)) / 864e5) + (ed > 28 ? 2 : 0); };
+  const ttm = i => { let s2 = 0; for (let k = i; k < i + 4; k++) { if (E[k] == null) return null; s2 += E[k]; } return s2; };
+  const t0 = ttm(0); if (!(t0 > 0)) return;
+  const pts = []; for (let i = E.length - 4; i >= 0; i--) { const v = ttm(i); pts.push([qEnd(i) + 45, v != null && v > 0 ? fair * v / t0 : null]); }  /* +45 gün: bilanço açıklanma gecikmesi */
+  const d0 = pts.find(x => x[1] != null); if (!d0) return;
+  const start = d0[0] - 30, T = [], C = [];
+  for (let i = 0; i < H.t.length; i++) if (H.t[i] >= start) { T.push(H.t[i]); C.push(H.c[i]); }
+  if (T.length < 60) return;
+  const fv = d => { let a = null, b = null; for (const x of pts) { if (x[0] <= d) a = x; else { b = x; break; } } if (!a || a[1] == null) return null; if (!b || b[1] == null) return a[1]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); };
+  const F2 = T.map((d, i) => i === T.length - 1 ? fair : fv(d));
+  const W = 760, Hh = 300, pl = 10, pr = 70, pt = 22, pb = 26, all = C.concat(F2.filter(v => v != null));
+  const pos2 = all.filter(v => v > 0); let mn = Math.log(Math.min(...pos2)), mx = Math.log(Math.max(...pos2)); const pd = (mx - mn) * .08; mn -= pd; mx += pd;  /* logaritmik ölçek: enflasyonlu yıllar düz görünmesin */
+  const X = i => pl + i / (T.length - 1) * (W - pl - pr), Y = v => pt + (mx - Math.log(Math.max(v, 1e-9))) / (mx - mn) * (Hh - pt - pb);
+  const path = A => { let o = '', pen = false; A.forEach((v, i) => { if (v == null) { pen = false; return; } o += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); pen = true; }); return o; };
+  let fill = ''; for (let i = 1; i < T.length; i++) { const a = F2[i - 1], b = F2[i]; if (a == null || b == null) continue; const up = (C[i - 1] + C[i]) / 2 > (a + b) / 2; fill += `<path class="${up ? 'ac-r' : 'ac-g'}" d="M${X(i - 1).toFixed(1)},${Y(C[i - 1]).toFixed(1)}L${X(i).toFixed(1)},${Y(C[i]).toFixed(1)}L${X(i).toFixed(1)},${Y(b).toFixed(1)}L${X(i - 1).toFixed(1)},${Y(a).toFixed(1)}Z"/>`; }
+  let hiI = -1, loI = -1, hiR = 0, loR = 0; C.forEach((c, i) => { const f = F2[i]; if (f == null) return; const r = c / f - 1; if (r > hiR) { hiR = r; hiI = i; } if (r < loR) { loR = r; loI = i; } });
+  const yr = T.map(d => new Date(d * 864e5).getUTCFullYear()), ticks = []; yr.forEach((y, i) => { if (i && y !== yr[i - 1] && X(i) - X(ticks.length ? ticks[ticks.length - 1] : -99) > 40 && W - pr - X(i) > 30) ticks.push(i); });
+  const tag = (i, up) => { if (i < 0) return ''; const x = X(i), y = Y(C[i]), ty = up ? Math.max(14, y - 46) : Math.min(Hh - pb - 4, y + 52), r = (C[i] / F2[i] - 1) * 100; return `<g class="ac-tg ${up ? 'r' : 'g'}"><line x1="${x.toFixed(1)}" y1="${(up ? ty + 4 : ty - 16).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(up ? y - 6 : y + 6).toFixed(1)}"/><text x="${x.toFixed(1)}" y="${ty.toFixed(1)}">${up ? 'Pahalı' : 'Ucuz'} ${r >= 0 ? '+' : '−'}%${kzF(Math.abs(r), 0)}</text></g>`; };
+  const nowR = (p / fair - 1) * 100, L = T.length - 1;
+  const svg = `<svg class="ac-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Fiyat ve adil değer geçmişi">
+    ${ticks.map(i => `<line class="ac-gr" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${pt}" y2="${Hh - pb}"/><text class="ac-ax" x="${(X(i) + 4).toFixed(1)}" y="${Hh - 8}">${yr[i]}</text>`).join('')}
+    ${fill}<path class="ac-fv" d="${path(F2)}"/><path class="ac-px" d="${path(C)}"/>${tag(hiI, true)}${tag(loI, false)}
+    <circle class="ac-dot" cx="${X(L).toFixed(1)}" cy="${Y(C[L]).toFixed(1)}" r="4.5"/><circle class="ac-dot f" cx="${X(L).toFixed(1)}" cy="${Y(fair).toFixed(1)}" r="4.5"/>
+    <text class="ac-lb px" x="${(X(L) + 8).toFixed(1)}" y="${(Y(C[L]) + 4).toFixed(1)}">Fiyat</text><text class="ac-lb fv" x="${(X(L) + 8).toFixed(1)}" y="${(Y(fair) + (Math.abs(Y(fair) - Y(C[L])) < 14 ? 16 : 4)).toFixed(1)}">Adil değer</text></svg>`;
+  const old = B.querySelector('.ac-w'); if (old) old.remove();
+  B.querySelector('.ad-note').insertAdjacentHTML('beforebegin', `<div class="ac-w"><div class="ac-h"><b>Fiyat ve adil değer</b><span class="${nowR > 15 ? 'down-t' : nowR < -15 ? 'up-t' : ''}">Şu an fiyat adil değerin ${nowR >= 0 ? '%' + kzF(nowR, 0) + ' üstünde' : '%' + kzF(-nowR, 0) + ' altında'}</span></div>${svg}
+    <div class="ac-lg"><span class="lp">Piyasa fiyatı</span><span class="lf">Adil değer</span><span class="lr">Pahalı bölge</span><span class="lu">Ucuz bölge</span></div>
+    <p class="ac-n">Adil değer çizgisi: bugünkü adil değer, her çeyrekte açıklanan son 12 aylık ${E === q.eps ? 'hisse başı kârla' : 'net kârla'} orantılanarak geriye taşınır (kâr çarpanı sabit varsayılır; bilançonun açıklanması için 45 gün kaydırılır). Kârın eksi olduğu dönemlerde çizgi yoktur. Ölçek logaritmiktir.</p></div>`);
 }
 document.addEventListener('click', e => { const a = e.target.closest('[data-adgo]'); if (!a) return; e.preventDefault(); const box = a.closest('.ad'); if (!box) return; let h = box.querySelector('.ad-how');
   if (h) { h.remove(); return; }
