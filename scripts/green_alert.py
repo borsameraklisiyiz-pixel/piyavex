@@ -118,62 +118,93 @@ def green_cr(top=60):
     return out
 
 
-def bench_lines(op, closed, today):
-    """BIST 100 ile kıyas: bugünkü günlük getiri ve sinyallerin açıldığı günden bu yana endeks getirisi."""
+def _bench(mk):
+    """Pazarın ölçütü: (ad, günler, kapanışlar, son değer, bugünkü %, sembolün bugünkü %'si fonksiyonu, gün etiketi)"""
     import datetime as _dt
-    out = []
-    try:
-        b = get(RAW + 'bist.json')
-        q = b.get('q') or {}
-        x = q.get('XU100')
-        xch = float(x[1]) if x and x[1] is not None else None
-        h = get(RAW + 'bh/XU100.json')
+    WH = RAW.replace('/live/', '/wh/')
+
+    def series(h):
         days, d = [], h['d0']
         for dd in h['dd']:
             d += dd
             days.append(d)
-        C = [float(v) if v is not None else None for v in h['c']]
-        xnow = float(x[0]) if x and x[0] else C[-1]
-    except Exception as e:  # noqa: BLE001
-        print('BIST 100 kıyası alınamadı:', type(e).__name__)
-        return out
+        return days, [float(v) if v is not None else None for v in h['c']]
+    if mk == 'b':
+        b = get(RAW + 'bist.json'); q = b.get('q') or {}; x = q.get('XU100')
+        days, C = series(get(RAW + 'bh/XU100.json'))
+        f = lambda s: float(q[s][1]) if q.get(s) and q[s][1] is not None else None  # noqa: E731
+        return 'BIST 100', days, C, float(x[0]) if x and x[0] else C[-1], float(x[1]) if x and x[1] is not None else None, f, 'Bugün'
+    if mk == 'u':
+        b = get(RAW + 'bist.json'); x = (b.get('wx') or {}).get('SPX') or (b.get('fx') or {}).get('SPX')
+        days, C = series(get(WH + 'FOREXCOM_SPXUSD.json'))
+        q = get(RAW + 'live.json').get('q') or {}
+        f = lambda s: float(q[s][1]) if q.get(s) and q[s][1] is not None else None  # noqa: E731
+        return 'S&P 500', days, C, float(x[0]) if x and x[0] else C[-1], float(x[1]) if x and x[1] is not None else None, f, 'Bugün'
+    if mk == 'c':
+        k = get(BN + 'klines?symbol=BTCUSDT&interval=1d&limit=400')
+        days = [int(r[0] // 86400000) for r in k]; C = [float(r[4]) for r in k]
+        cache = {}
 
-    def ix_at(ds):
+        def f(s):
+            if s not in cache:
+                try:
+                    cache[s] = float(get(BN + 'ticker/24hr?symbol=' + s.replace('USDT', '') + 'USDT')['priceChangePercent'])
+                except Exception:  # noqa: BLE001
+                    cache[s] = None
+            return cache[s]
+        return 'Bitcoin', days, C, C[-1], (C[-1] / C[-2] - 1) * 100 if len(C) > 1 else None, f, 'Son 24 saat'
+    return None
+
+
+def bench_lines(op, closed, today):
+    """Her pazarda kendi ölçütüyle kıyas (BIST 100, S&P 500, Bitcoin): bugünkü getiri ve sinyal açılışından bu yana."""
+    import datetime as _dt
+    out = []
+    for mk in ('b', 'u', 'c'):
+        ob = [z for z in op if z[0].startswith(mk + ':')]
+        cl = [c for c in closed if c['k'].startswith(mk + ':')]
+        if not ob and not cl:
+            continue
         try:
-            dn = (_dt.date.fromisoformat(ds[:10]) - _dt.date(1970, 1, 1)).days
-        except ValueError:
-            return None
-        v = None
-        for i, dy in enumerate(days):
-            if dy > dn:
-                break
-            if C[i]:
-                v = C[i]
-        return v
+            nm, days, C, xnow, xch, sig, lab = _bench(mk)
+        except Exception as e:  # noqa: BLE001
+            print('ölçüt alınamadı:', mk, type(e).__name__)
+            continue
 
-    ob = [z for z in op if z[0].startswith('b:')]
-    if xch is not None:
-        dl = [float(q[z[0][2:]][1]) for z in ob if q.get(z[0][2:]) and q[z[0][2:]][1] is not None]
-        if dl:
-            avg = sum(dl) / len(dl)
-            out.append(f"📈 Bugün BIST 100 %{fmt(xch)} · açık BIST sinyalleri ort. %{fmt(avg)} → " + ('endeksi <b>geçiyoruz</b> ✅' if avg > xch else 'endeksin <b>gerisindeyiz</b> ❌'))
-        else:
-            out.append(f"📈 Bugün BIST 100 %{fmt(xch)}")
-    rs, ix = [], []
-    for k, t, r in ob:
-        e = ix_at(t['d'])
-        if e:
-            rs.append(r); ix.append((xnow / e - 1) * 100)
-    for c in closed:
-        if c['k'].startswith('b:'):
+        def ix_at(ds):
+            try:
+                dn = (_dt.date.fromisoformat(ds[:10]) - _dt.date(1970, 1, 1)).days
+            except ValueError:
+                return None
+            v = None
+            for i, dy in enumerate(days):
+                if dy > dn:
+                    break
+                if C[i]:
+                    v = C[i]
+            return v
+        tag = MK[mk][0].split(' ', 1)[0]
+        if xch is not None:
+            dl = [v for v in (sig(z[0].split(':', 1)[1]) for z in ob) if v is not None]
+            if dl:
+                avg = sum(dl) / len(dl)
+                out.append(f"{tag} {lab} {nm} %{fmt(xch)} · açık sinyaller ort. %{fmt(avg)} → " + ('endeksi <b>geçiyoruz</b> ✅' if avg > xch else 'endeksin <b>gerisindeyiz</b> ❌'))
+            else:
+                out.append(f"{tag} {lab} {nm} %{fmt(xch)}")
+        rs, ix = [], []
+        for k, t, r in ob:
+            e = ix_at(t['d'])
+            if e:
+                rs.append(r); ix.append((xnow / e - 1) * 100)
+        for c in cl:
             e, xx = ix_at(c['d']), ix_at(c['xd'])
             if e and xx:
                 rs.append(c['r']); ix.append((xx / e - 1) * 100)
-    if rs:
-        beat = sum(1 for a, b2 in zip(rs, ix) if a > b2)
-        ma, mb = sum(rs) / len(rs), sum(ix) / len(ix)
-        out.append(f"🏁 Sinyal açılışından bu yana (BIST, {len(rs)} işlem): algoritma ort. %{fmt(ma)} · aynı günlerde BIST 100 ort. %{fmt(mb)} → "
-                   + (f"endeksi %{fmt(ma - mb)} puan <b>geçiyor</b>" if ma > mb else f"endeksin %{fmt(mb - ma)} puan <b>gerisinde</b>") + f" · {beat}/{len(rs)} işlem endeksi geçti")
+        if rs:
+            beat = sum(1 for a, b2 in zip(rs, ix) if a > b2)
+            ma, mb = sum(rs) / len(rs), sum(ix) / len(ix)
+            out.append(f"   Açılıştan bu yana ({len(rs)} işlem): algoritma ort. %{fmt(ma)} · aynı günlerde {nm} %{fmt(mb)} → "
+                       + (f"%{fmt(ma - mb)} puan <b>önde</b>" if ma > mb else f"%{fmt(mb - ma)} puan <b>geride</b>") + f" · {beat}/{len(rs)} işlem geçti")
     return out
 
 
@@ -838,7 +869,7 @@ def main():
         except Exception as e:  # noqa: BLE001
             print('PDF oluşturulamadı:', type(e).__name__, e); csv = None
         cut = next((i for i, x in enumerate(lines) if i > 1 and x.startswith('<b>')), len(lines))
-        kar = [x for x in lines[:cut] if x][:8]
+        kar = [x for x in lines[:cut] if x][:10]
     else:
         csv = None; kar = []
     for mtxt in msgs:
