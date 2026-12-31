@@ -4611,3 +4611,6 @@ html:not(.own) #bEw{display:none!important}
 .btn{transition:transform .15s}.btn:hover{transform:translateY(-1px)}
 /* arama kutuları */
 input[type="search"],input[type="text"]:not(.lw-cqi){box-shadow:inset 0 2px 4px rgba(15,23,42,.06)}
+html:not(.own) #vpEwW{display:none!important}
+.ew-vp{margin-top:16px}
+.ew-q{display:flex;gap:8px;margin-bottom:10px}.ew-q input{flex:1;min-width:0}

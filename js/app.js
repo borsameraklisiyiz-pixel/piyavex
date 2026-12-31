@@ -5222,11 +5222,11 @@ function ewSvg(B, c) {
     ${hl(c.pl.inv, 'inv', 'Geçersiz')}${hl(c.pl.tr, 'tr', 'Tetik')}${c.pl.tg.map((v, k) => hl(v, 't' + (k + 1), 'H' + (k + 1))).join('')}
     ${badges}<line class="ew-now" x1="10" x2="${W - padR}" y1="${Y(lastP).toFixed(1)}" y2="${Y(lastP).toFixed(1)}"/></svg>`;
 }
-async function bEwShow(x) {
-  const P = $('#bEw'); if (!P) return;
+async function bEwShow(x, P) {
+  P = P || $('#bEw'); if (!P) return; const vp = P.id === 'vpEw', cur = () => vp ? P.dataset.s === x.s : bSym === x.s; P.dataset.s = x.s;
   P.hidden = !(document.documentElement.classList.contains('own') && (x.t === 'H' || x.t === 'X' || x.t === 'E')); if (P.hidden) return;
   P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Hesaplanıyor…</p>';
-  const H = await loadBH(x.s).catch(() => null); if (bSym !== x.s) return;
+  const H = await loadBH(x.s).catch(() => null); if (!cur()) return;
   if (!H || !H.c || H.c.length < 60) { P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Bu sembol için yeterli fiyat geçmişi yok.</p>'; return; }
   const sc = EW_SC.find(z => z[0] === ewSc), B = ewBars(H, sc[3], sc[4]), L = ewCount(B), c = L[0];
   const tabs = `<div class="ew-sc" role="group" aria-label="Ölçek">${EW_SC.map(z => `<button type="button" data-ews="${z[0]}" class="${z[0] === ewSc ? 'on' : ''}"><b>${z[1]}</b><small>${z[2]}</small></button>`).join('')}</div>`;
@@ -5248,7 +5248,16 @@ async function bEwShow(x) {
     ${L.length > 1 ? `<details class="ew-rules"><summary>Diğer olası sayımlar (${L.length - 1})</summary><ul>${L.slice(1).map(a2 => `<li><i>◆</i>${esc(a2.pl.st)} · ${a2.dir > 0 ? 'yükseliş' : 'düşüş'} · sıradaki ${esc(a2.pl.nx)} · uyum ${a2.sc}/100 · geçersiz ${esc(fmtPx(a2.pl.inv))}</li>`).join('')}</ul></details>` : ''}
     <p class="note">Otomatik ve olası sayımdır: aynı grafik farklı sayılabilir. Zirve/dipler oynaklığa göre uyarlanan zigzag ile bulunur, Elliott kuralları ve Fibonacci oranlarıyla puanlanır. Yatırım tavsiyesi değildir.</p>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('#bEw [data-ews]'); if (!b) return; ewSc = b.dataset.ews; const x = mkt.brows.find(r => r.s === bSym); if (x) bEwShow(x); });
+document.addEventListener('click', e => { const b = e.target.closest('#bEw [data-ews],#vpEw [data-ews]'); if (!b) return; ewSc = b.dataset.ews; const P = b.closest('#vpEw,#bEw'), x = mkt.brows.find(r => r.s === (P.id === 'vpEw' ? P.dataset.s : bSym)); if (x) bEwShow(x, P); });
+function vpEwInit() {
+  const F = $('#vpEwF'); if (!F || F.dataset.on) return; F.dataset.on = 1;
+  const go = () => { const q = ($('#vpEwQ').value || '').trim().toLocaleUpperCase('tr'), x = (mkt.brows || []).find(r => r.s === q); if (!x) { $('#vpEwQ').setCustomValidity('Borsa İstanbul hisse ya da endeks kodu yazın'); $('#vpEwQ').reportValidity(); return; } $('#vpEwQ').setCustomValidity(''); bEwShow(x, $('#vpEw')); };
+  F.addEventListener('submit', e => { e.preventDefault(); go(); });
+  $('#vpEwQ').addEventListener('input', () => $('#vpEwQ').setCustomValidity(''));
+  $('#vpEwQ').addEventListener('focus', () => { const D = $('#vpEwDl'); if (!D.children.length && mkt.brows) D.innerHTML = mkt.brows.filter(r => r.t === 'H' || r.t === 'X').map(r => `<option value="${esc(r.s)}">${esc(r.n || '')}</option>`).join(''); });
+  const t = setInterval(() => { if (mkt.brows && mkt.brows.length) { clearInterval(t); if (!$('#vpEw').dataset.s) { const x = mkt.brows.find(r => r.s === 'XU100'); if (x) bEwShow(x, $('#vpEw')); } } }, 1500);
+}
+
 function bFinShow(x) {
   const P = $('#bFin'); if (!P) return; P.hidden = true;
   if (x.t !== 'H') return;
@@ -13655,6 +13664,7 @@ function vpsSell(id) {
   $('#vpsF').addEventListener('submit', e => { e.preventDefault(); vpsBuy(); });
   $('#vpsF').addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) { $('#vpsA').value = b.dataset.va === 'all' ? Math.floor(vps.s.cash) : b.dataset.va; } });
   $('#vpsP').addEventListener('click', e => { const b = e.target.closest('[data-vsell]'); if (b) vpsSell(b.dataset.vsell); });
+  try { vpEwInit(); } catch (_) { /* yok */ }
   $('#vpsR').addEventListener('click', () => { if (confirm('Sanal portföy 10.000 $ ile baştan başlasın mı? Tüm işlemler silinir.')) { vps.s = { b0: VP0, cash: VP0, pos: [], hist: [], t0: Date.now() }; vpsSave(); vpsRender(); } });
 })();
 }
