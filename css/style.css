@@ -4613,4 +4613,4 @@ html:not(.own) #bEw{display:none!important}
 input[type="search"],input[type="text"]:not(.lw-cqi){box-shadow:inset 0 2px 4px rgba(15,23,42,.06)}
 html:not(.own) #vpEwW{display:none!important}
 .ew-vp{margin-top:16px}
-.ew-q{display:flex;gap:8px;margin-bottom:10px}.ew-q input{flex:1;min-width:0}
+.ew-q{display:flex;gap:8px;margin-bottom:10px;position:relative}.ew-q input{font-size:16px}.ew-msg{margin:0 0 10px;font-weight:600}.ew-q .ch-sug[hidden]{display:none}.ew-q input{flex:1;min-width:0}

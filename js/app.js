@@ -277,9 +277,16 @@ const chart = sym => {
 /* grafik araması: TradingView'in gömülü grafiği BIST hisselerini göstermediği için kendi aramamız.
    BIST hisse/endeks/fon → sitenin kendi grafiği; ABD hisse ve ETF → TradingView; kripto → Binance paritesi */
 var chSugL = [], chSugI = 0;
+// arama için sadeleştirme: "isctr", "İSCTR" ve "ISCTR" aynı sayılır; Türkçe harfler de eşlenir (Türk = TURK)
+var trfC = new Map();
+function trFold(v) {
+  const k = String(v || ''); let r = trfC.get(k);
+  if (r == null) { r = k.toLocaleUpperCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); if (trfC.size > 40000) trfC.clear(); trfC.set(k, r); }
+  return r;
+}
 function chSugFind(q0, lim) {
-  const q = q0.trim().toLocaleUpperCase('tr').replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''); if (!q) return [];
-  const C = [], sc = (s, n) => s === q ? 10 : s.startsWith(q) ? 6 - Math.min(3, s.length - q.length) * 0.5 : s.includes(q) ? 2 : String(n || '').toLocaleUpperCase('tr').includes(q) ? 1 : 0;
+  const q = trFold(q0.trim()).replace(/^(BIST|NASDAQ|NYSE|AMEX|BINANCE):/, ''); if (!q) return [];
+  const C = [], sc = (s, n) => s === q ? 10 : s.startsWith(q) ? 6 - Math.min(3, s.length - q.length) * 0.5 : s.includes(q) ? 2 : trFold(n).includes(q) ? 1 : 0;
   for (const x of (typeof mkt !== 'undefined' && mkt.brows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + 0.3 + Math.min(1, (x.tv || 0) / 1e10), 'BIST:' + x.s, x.s, cleanCo(x.n), x.t === 'X' ? 'BIST endeksi' : x.t === 'E' ? 'Borsa İstanbul fonu' : 'Borsa İstanbul']); }
   for (const x of (typeof mkt !== 'undefined' && mkt.rows) || []) { const r = sc(x.s, x.n); if (r) C.push([r + Math.min(1, (x.cap || x.aum / 1e6 || 0) / 1e6), x.s, x.s, cleanCo(x.n), x.t === 'E' ? 'ABD ETF' : 'ABD hissesi']); }
   for (const s of Object.keys(prices)) { const r = sc(s, coinName(s)); if (r) C.push([r + (rankOf(s) <= 50 ? 0.8 : 0), `BINANCE:${s}USDT`, s, coinName(s), 'Kripto']); }
@@ -5275,17 +5282,34 @@ function vpEwOpts() {
 setTimeout(function vpEwBoot() { if (document.documentElement.classList.contains('own')) { try { vpEwInit(); } catch (_) { /* yok */ } } else setTimeout(vpEwBoot, 3000); }, 1500);
 function vpEwInit() {
   const F = $('#vpEwF'); if (!F || F.dataset.on) return; F.dataset.on = 1;
-  const Q = $('#vpEwQ');
-  const go = () => {
-    const q = (Q.value || '').trim(), qu = q.toLocaleUpperCase('tr'), M = vpEwOpts();
-    let hit = M.get(qu) || M.get(qu.replace(/\s+/g, ''));
-    if (!hit) { const c = chSugFind(q, 1)[0]; if (c) hit = [c[1], c[3]]; }
-    if (!hit) { Q.setCustomValidity('Sembol bulunamadı: hisse, ETF, döviz, altın, fon ya da kripto kodu yazın'); Q.reportValidity(); return; }
-    Q.setCustomValidity(''); vpEwGo(hit[0], (M.has(qu) ? qu : hit[0].replace(/^\w+:/, '').replace(/USDT$/, '')) + ' · ' + String(hit[1] || '').split(' · ').pop());
+  const Q = $('#vpEwQ'), U = $('#vpEwSug'), N = $('#vpEwMsg');
+  const msg = t => { N.textContent = t || ''; N.hidden = !t; }, hide = () => { U.hidden = true; };
+  // yazılan metinden sembol listesi: önce adıyla tam eşleşenler (Gram altın, USD/TRY…), sonra genel arama
+  const find = (q, lim) => {
+    const f = trFold(q.trim()), f2 = f.replace(/[\s/]+/g, ''); if (!f) return [];
+    const A = [], B = [];
+    for (const [k, v] of vpEwOpts()) { const n = trFold(k), n2 = n.replace(/[\s/]+/g, ''); if (n2 === f2) A.push([v[0], k, v[1]]); else if (/^(FX|BIST):[A-Z]{6}$/.test(v[0]) && n2.startsWith(f2) && f2.length > 1) B.push([v[0], k, v[1]]); }
+    const C = chSugFind(q, lim).map(c => [c[1], c[2], c[3] + ' · ' + c[4]]), seen = new Set();
+    return [...A, ...C, ...B].filter(x => !seen.has(x[0]) && seen.add(x[0])).slice(0, lim);
+  };
+  const load = () => { try { bvStart(); } catch (_) { /* yok */ } return Promise.all([loadBist().catch(() => null), tfInit().catch(() => null)]); };
+  const show = () => {
+    const L = find(Q.value, 7);
+    U.innerHTML = L.map(x => `<li role="option" data-sym="${esc(x[0])}" data-k="${esc(x[1])}" data-n="${esc(x[2])}"><b>${esc(x[1])}</b><span>${esc(x[2].split(' · ')[0])}</span><small>${esc(x[2].split(' · ').pop())}</small></li>`).join('');
+    U.hidden = !L.length;
+  };
+  const open = x => { msg(''); hide(); Q.value = x[1]; Q.blur(); vpEwGo(x[0], x[1] + ' · ' + x[2].split(' · ').pop()); $('#vpEw').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+  const go = async () => {
+    const q = Q.value.trim(); if (!q) { msg('Önce bir isim ya da kod yazın: THYAO, AAPL, gram altın…'); Q.focus(); return; }
+    let hit = find(q, 1)[0];
+    if (!hit) { msg('Aranıyor…'); await Promise.race([load(), new Promise(r => setTimeout(r, 12000))]); if (Q.value.trim() !== q) return; hit = find(q, 1)[0]; }
+    if (hit) open(hit); else { hide(); msg(`“${q}” bulunamadı. Hisse, ETF, döviz, altın, fon ya da kripto kodu yazın.`); }
   };
   F.addEventListener('submit', e => { e.preventDefault(); go(); });
-  Q.addEventListener('input', () => Q.setCustomValidity(''));
-  Q.addEventListener('focus', () => { const D = $('#vpEwDl'); if (D.children.length > 50) return; D.innerHTML = [...vpEwOpts()].slice(0, 4000).map(([k, v]) => `<option value="${esc(k)}">${esc(v[1])}</option>`).join(''); });
+  Q.addEventListener('input', () => { msg(''); show(); });
+  Q.addEventListener('focus', () => { load().then(() => { if (document.activeElement === Q) show(); }); });
+  U.addEventListener('click', e => { const l = e.target.closest('li'); if (l) open([l.dataset.sym, l.dataset.k, l.dataset.n]); });
+  document.addEventListener('pointerdown', e => { if (!F.contains(e.target)) hide(); });
   const t = setInterval(() => { if (mkt.brows && mkt.brows.length) { clearInterval(t); if (!$('#vpEw').dataset.s) vpEwGo('BIST:XU100', 'XU100 · BIST'); } }, 1500);
 }
 
