@@ -76,7 +76,7 @@ def main(out, dry=False):
     sent = st.get('s') or {}            # özet -> gönderim zamanı
     now = time.time()
     sent = {k: v for k, v in sent.items() if now - v < 3 * 86400}
-    day = [v for v in sent.values() if now - v < 86400 and v > 0]
+    day = [v for v in (st.get('m') or []) if now - v < 86400]  # gerçekten gönderilen mesajların zamanları
     recent = [x for x in items if now - (x.get('d') or 0) < 3 * 3600 and x.get('h')]
     toks = [norm(x['h']) for x in recent]
     # aynı olayı veren haberleri kümele
@@ -121,12 +121,12 @@ def main(out, dry=False):
         except Exception as e:  # noqa: BLE001
             print('hoş geldin gönderilemedi:', type(e).__name__)
     for sc, key, rep, hit, srcs, X in cand:
+        if not first and (n_sent >= MAX_PER_RUN or len(day) >= MAX_PER_DAY):
+            continue  # sınır doldu: işaretleme, sonraki çalışmada yine aday olsun
         for x in X:  # kümedeki tüm başlıklar bir daha gönderilmesin
             sent[hashlib.sha1(' '.join(sorted(set(norm(x['h'])))[:12]).encode()).hexdigest()[:12]] = now if not first else 0
         sent[key] = now if not first else 0
         if first:
-            continue
-        if n_sent >= MAX_PER_RUN or len(day) + n_sent >= MAX_PER_DAY:
             continue
         tags = ' · '.join(f'{ic} {n}' for n, ic, _ in hit[:3])
         others = sorted({x.get('s') for x in X if x.get('s') != rep.get('s')})
@@ -137,10 +137,10 @@ def main(out, dry=False):
             print(msg, '\n---'); n_sent += 1; continue
         try:
             if send(msg):
-                n_sent += 1
+                n_sent += 1; day.append(now)
         except Exception as e:  # noqa: BLE001
             print('gönderilemedi:', type(e).__name__)
-    sf.write_text(json.dumps({'t': int(now), 's': sent, 'w': st.get('w')}, separators=(',', ':')))
+    sf.write_text(json.dumps({'t': int(now), 's': sent, 'w': st.get('w'), 'm': [int(v) for v in day]}, separators=(',', ':')))
     print(f'önemli haber: {len(cand)} aday, {n_sent} gönderildi' + (' (ilk çalışma: yalnız işaretlendi)' if first else ''))
 
 

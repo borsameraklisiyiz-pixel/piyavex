@@ -503,6 +503,7 @@ def main(run_for=0):
     if not TOK or not CHAT:
         print('token yok'); return
     end, off, n = time.time() + run_for, None, 0
+    chk = time.time()
     while True:
         wait = int(max(0, min(50, end - time.time()))) if run_for else 0
         try:
@@ -555,6 +556,13 @@ def main(run_for=0):
             print('alarm kontrol hatası:', type(e).__name__)
         if not run_for or time.time() >= end - 2:
             break
+        if run_for and time.time() - chk > 600:  # kod güncellendiyse kapan: sıradaki oturum yeni kodla açılır
+            chk = time.time()
+            try:
+                if get(RAW + 'main/scripts/tg_bot.py', raw=True) != open(__file__, 'rb').read():
+                    print('kod güncellendi, yeniden başlatılıyor'); break
+            except Exception:  # noqa: BLE001
+                pass
     print('bitti, cevaplanan mesaj:', n)
 
 if __name__ == '__main__':
