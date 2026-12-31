@@ -118,6 +118,65 @@ def green_cr(top=60):
     return out
 
 
+def bench_lines(op, closed, today):
+    """BIST 100 ile kıyas: bugünkü günlük getiri ve sinyallerin açıldığı günden bu yana endeks getirisi."""
+    import datetime as _dt
+    out = []
+    try:
+        b = get(RAW + 'bist.json')
+        q = b.get('q') or {}
+        x = q.get('XU100')
+        xch = float(x[1]) if x and x[1] is not None else None
+        h = get(RAW + 'bh/XU100.json')
+        days, d = [], h['d0']
+        for dd in h['dd']:
+            d += dd
+            days.append(d)
+        C = [float(v) if v is not None else None for v in h['c']]
+        xnow = float(x[0]) if x and x[0] else C[-1]
+    except Exception as e:  # noqa: BLE001
+        print('BIST 100 kıyası alınamadı:', type(e).__name__)
+        return out
+
+    def ix_at(ds):
+        try:
+            dn = (_dt.date.fromisoformat(ds[:10]) - _dt.date(1970, 1, 1)).days
+        except ValueError:
+            return None
+        v = None
+        for i, dy in enumerate(days):
+            if dy > dn:
+                break
+            if C[i]:
+                v = C[i]
+        return v
+
+    ob = [z for z in op if z[0].startswith('b:')]
+    if xch is not None:
+        dl = [float(q[z[0][2:]][1]) for z in ob if q.get(z[0][2:]) and q[z[0][2:]][1] is not None]
+        if dl:
+            avg = sum(dl) / len(dl)
+            out.append(f"📈 Bugün BIST 100 %{fmt(xch)} · açık BIST sinyalleri ort. %{fmt(avg)} → " + ('endeksi <b>geçiyoruz</b> ✅' if avg > xch else 'endeksin <b>gerisindeyiz</b> ❌'))
+        else:
+            out.append(f"📈 Bugün BIST 100 %{fmt(xch)}")
+    rs, ix = [], []
+    for k, t, r in ob:
+        e = ix_at(t['d'])
+        if e:
+            rs.append(r); ix.append((xnow / e - 1) * 100)
+    for c in closed:
+        if c['k'].startswith('b:'):
+            e, xx = ix_at(c['d']), ix_at(c['xd'])
+            if e and xx:
+                rs.append(c['r']); ix.append((xx / e - 1) * 100)
+    if rs:
+        beat = sum(1 for a, b2 in zip(rs, ix) if a > b2)
+        ma, mb = sum(rs) / len(rs), sum(ix) / len(ix)
+        out.append(f"🏁 Sinyal açılışından bu yana (BIST, {len(rs)} işlem): algoritma ort. %{fmt(ma)} · aynı günlerde BIST 100 ort. %{fmt(mb)} → "
+                   + (f"endeksi %{fmt(ma - mb)} puan <b>geçiyor</b>" if ma > mb else f"endeksin %{fmt(mb - ma)} puan <b>gerisinde</b>") + f" · {beat}/{len(rs)} işlem endeksi geçti")
+    return out
+
+
 def karne_pdf(op, closed, today):
     """Algoritma karnesi PDF: özet kutuları, pazar başına açık sinyaller, kapanan işlemler."""
     from fpdf import FPDF
@@ -758,6 +817,10 @@ def main():
             lines.append(f"Açık: {len(op)} sinyal · artıda {pos}, ekside {neg} · ort. %{fmt(sum(z[2] for z in op) / len(op))}")
         if allr:
             lines.append(f"Tümü: ort. %{fmt(sum(allr) / len(allr))}")
+        try:
+            lines += bench_lines(op, closed, today)
+        except Exception as e:  # noqa: BLE001
+            print('kıyas hatası:', type(e).__name__)
         for mk in ('b', 'u', 'c', 'x'):
             L = [z for z in op if z[0].startswith(mk + ':')]
             if not L:
@@ -774,7 +837,8 @@ def main():
             csv = karne_pdf(op, closed, today)
         except Exception as e:  # noqa: BLE001
             print('PDF oluşturulamadı:', type(e).__name__, e); csv = None
-        kar = lines[:5]
+        cut = next((i for i, x in enumerate(lines) if i > 1 and x.startswith('<b>')), len(lines))
+        kar = [x for x in lines[:cut] if x][:8]
     else:
         csv = None; kar = []
     for mtxt in msgs:
