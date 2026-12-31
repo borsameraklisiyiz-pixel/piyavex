@@ -197,4 +197,12 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    finally:  # fon kâr payı dağıtımları (KAP fon bildirimleri): aynı adımda, kısa bütçeyle
+        import subprocess
+        _o = sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'fon'
+        try:
+            subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('kap_fdiv.py')), '--out', _o, '--budget', '3'], timeout=300, check=False)
+        except Exception as e:  # noqa: BLE001
+            print('fon kâr payı alınamadı:', type(e).__name__, file=sys.stderr)

@@ -11327,6 +11327,40 @@ function fpDag(son) {
   return `<ul class="fp-dag2">${D.map(([k, v], i) => `<li><div><span>${esc(k)}</span><b>%${F[2].format(v)}</b></div><i><b style="width:${Math.min(100, Math.max(0.6, v)).toFixed(2)}%;background:${DAG_COL[i % DAG_COL.length]}"></b></i></li>`).join('')}</ul>`;
 }
 
+/* fon kâr payı (temettü) dağıtımları: KAP fon bildirimlerinden (fdiv.json) */
+const fDv = { j: null, p: null };
+function fdvD(d) { return +d.slice(8, 10) + ' ' + AY_TR[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4); }
+function fDivLoad() {
+  if (!fDv.p) fDv.p = fonGet('fdiv.json', 36e5).then(j => { fDv.j = j && j.f ? j : { f: {} }; const el = $('#fDivC'); if (el && fst && fst.r) el.outerHTML = fDivHtml(fst.r, fst.fp) || ''; }).catch(() => { fDv.j = { f: {} }; const el = $('#fDivC'); if (el) el.remove(); });
+  return fDv.p;
+}
+function fDivHtml(r, fp) {
+  if (!fDv.j) { fDivLoad(); return /k[aâ]r pay|temett/i.test(r[1] + ' ' + r[4]) ? '<section class="panel fs-card" id="fDivC"><h3>Kâr payı (temettü)</h3><p class="note">Yükleniyor…</p></section>' : '<div id="fDivC" hidden></div>'; }
+  const L0 = fDv.j.f[r[0]]; if (!L0 || !L0.length) return '';
+  const M = fpRows(fp), pxAt = ds => { const k = ayAdd(ds.slice(0, 7), -1); let v = null; for (const m of M) { if (m[0] <= k) v = +m[3]; } return v; };
+  const L = L0.map(x => { const [d, per, st, idx, cur] = x; let pc = st, est = false; const px = pxAt(d);
+    if (per != null && !cur && px > 0) { const c = per / px * 100; if (pc == null || pc / c > 5 || pc / c < 0.2) { pc = c; est = true; } }
+    return { d, per, pc, est, idx, cur: cur || '' }; }).sort((a, b) => a.d < b.d ? 1 : -1);
+  const now = Date.now(), y1 = L.filter(x => now - Date.parse(x.d) < 365 * 864e5), sumY1 = y1.every(x => x.pc != null) ? y1.reduce((a, x) => a + x.pc, 0) : null;
+  const last2 = L.filter(x => now - Date.parse(x.d) < 2 * 365 * 864e5), mons = [...new Set(last2.map(x => +x.d.slice(5, 7)))].sort((a, b) => a - b);
+  const perYr = last2.length / Math.max(1, Math.min(2, (now - Date.parse(L[L.length - 1].d)) / (365 * 864e5)));
+  const fr = L.length < 2 ? 'Şimdiye kadar 1 dağıtım' : perYr >= 10 ? 'Her ay' : perYr >= 3.5 ? '3 ayda bir' : perYr >= 1.6 ? '6 ayda bir' : 'Yılda bir';
+  const monTxt = mons.length && mons.length <= 4 ? mons.map(m => AY_TR[m - 1]).join(', ') + ' aylarında' : '';
+  const geri = fDv.j.geri || L[L.length - 1].d, fy = +geri.slice(0, 4) + (geri.slice(5) > '01-15' ? 1 : 0);
+  const yrs = {}; L.forEach(x => { const y = +x.d.slice(0, 4); if (y >= fy) { (yrs[y] = yrs[y] || { s: 0, ok: true, n: 0 }); if (x.pc == null) yrs[y].ok = false; else yrs[y].s += x.pc; yrs[y].n++; } });
+  const YK = Object.keys(yrs).sort().filter(y => yrs[y].ok), mx = Math.max(...YK.map(y => yrs[y].s), 0.01);
+  const bars = YK.length >= 2 ? `<h4 class="fp-sub">Yıllık kâr payı verimi</h4><div class="fdv-bars">${YK.map(y => `<div class="fdv-b"><b>%${kzF(yrs[y].s, 2)}</b><i style="height:${Math.max(4, yrs[y].s / mx * 100)}%"></i><span>${y}${+y === new Date().getFullYear() ? '*' : ''}</span></div>`).join('')}</div>` : '';
+  const allPc = L.every(x => x.pc != null), grow = allPc ? (L.reduce((a, x) => a * (1 + x.pc / 100), 1) - 1) * 100 : null, span = (now - Date.parse(L[L.length - 1].d)) / (365 * 864e5);
+  const tiles = [['Dağıtım sıklığı', fr, monTxt], ['Son ödeme', esc(fdvD(L[0].d)), L[0].pc != null ? (L[0].est ? '≈' : '') + '%' + kzF(L[0].pc, 2) : ''],
+    sumY1 != null && y1.length ? ['Son 12 ay verim', '%' + kzF(sumY1, 2), y1.length + ' ödeme'] : null,
+    grow != null && L.length > 1 ? ['Geri yatırımla pay artışı', '+%' + kzF(grow, 1), 'son ' + (span < 1 ? Math.max(1, Math.round(span * 12)) + ' ay' : kzF(span, 1) + ' yıl') + ', kâr payı aynı fona yatırılsaydı'] : null].filter(Boolean);
+  const cur = c => c === 'USD' ? ' $' : c === 'EUR' ? ' €' : ' ₺';
+  const rows = L.slice(0, 40).map(x => `<tr><td>${esc(fdvD(x.d))}</td><td class="num">${x.per != null ? kzF(x.per, x.per < 0.01 ? 6 : 4) + cur(x.cur) : '—'}</td><td class="num">${x.pc != null ? `<span class="fdv-pc${x.pc >= 2.5 ? ' hi' : ''}">${x.est ? '≈' : ''}%${kzF(x.pc, 2)}</span>` : '—'}</td><td><a href="https://www.kap.org.tr/tr/Bildirim/${x.idx}" target="_blank" rel="noopener" class="mute">KAP</a></td></tr>`).join('');
+  return `<section class="panel fs-card fdv-card" id="fDivC"><h3>Kâr payı (temettü)</h3>
+    <div class="fdv-tiles">${tiles.map(([k, v, s2]) => `<div class="fdv-t"><span>${k}</span><b>${v}</b>${s2 ? `<small>${s2}</small>` : ''}</div>`).join('')}</div>
+    ${bars}<h4 class="fp-sub">Dağıtım geçmişi</h4><div class="scroll fdv-tw"><table class="pf-table fdv-tb"><thead><tr><th>Tarih</th><th class="num">Pay başı</th><th class="num">Verim</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">KAP’taki fon bildirimlerinden okunur (${esc(fdvD(geri))} sonrası). “≈” işaretli verimler pay başı tutarın bir önceki ay sonu fon fiyatına oranıdır. Kâr payı fon fiyatından düşülür; ödeme tarihi kurucunun duyurusuna göredir.${bars && YK.includes(String(new Date().getFullYear())) ? ' * Yıl henüz bitmedi.' : ''} Yatırım tavsiyesi değildir.</p></section>`;
+}
 /* fon risk analizi ve zirve/dip: KAP aylık rapor ay sonu fiyatlarından (son 36 ay); ölçüt BIST 100, risksiz getiri yerine TÜFE */
 const fRB = { p: null, xu: null, tu: null };
 function fRiskBench() {
@@ -11462,6 +11496,7 @@ function fundHtml(r, d, fp) {
     more += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
   { const rk = fRiskHtml(r, d, fp); if (rk) more = rk + more; }
+  { const dv = fDivHtml(r, fp); if (dv) more = dv + more; }
   const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])].filter(x => ok(x[0]));
   if (ppl.length) more += card('Fonu yönetenler', `<ul class="fp-ppl">${ppl.map(([n, g]) => { const t = tcase(n.trim()); const ini = t.split(/\s+/).filter(Boolean); return `<li><i>${esc((ini[0] || '')[0] || '')}${esc((ini[ini.length - 1] || '')[0] || '')}</i><span>${esc(t)}</span><small class="${g === 'Fon müdürü' ? 'on' : ''}">${g}</small></li>`; }).join('')}</ul>`);
   let sim = '';
