@@ -5353,23 +5353,22 @@ const HV_M = [
 const HV_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const hvBig = (v, cur) => { const a = Math.abs(v), [d, u] = a >= 1e12 ? [1e12, ' tn'] : a >= 1e9 ? [1e9, ' mr'] : a >= 1e6 ? [1e6, ' mn'] : [1e3, ' bin']; return (cur ? '$' : '') + (v / d).toLocaleString('tr-TR', { maximumFractionDigits: v / d >= 100 ? 0 : 1 }) + u; };
 async function hvLoad(m) {
-  const [, , src, sym] = m, Y = 2026, out = new Array(12).fill(0); let any = false;
+  const [, , src, sym] = m, D = [];
   if (src === 'bn') {
-    const a = await binance(`/api/v3/klines?symbol=${sym}USDT&interval=1M&limit=24`).catch(() => null);
+    const a = await binance(`/api/v3/klines?symbol=${sym}USDT&interval=1d&limit=1000`).catch(() => null);
     if (!Array.isArray(a)) return null;
-    for (const r of a) { const d = new Date(+r[0]); if (d.getUTCFullYear() === Y) { out[d.getUTCMonth()] = +r[7]; any = true; } }
-    return any ? out : null;
+    for (const r of a) D.push([Math.floor(+r[0] / 864e5), +r[7], +r[4]]);
+  } else {
+    const j = src === 'bh' ? await liveGet('bh/' + sym + '.json', 36e5).catch(() => null)
+      : await fetchT(WH_RAW + sym + '.json?v=' + Math.floor(Date.now() / 36e5), 20000).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!j || !j.v || !j.c || j.v.length !== j.c.length) return null;
+    let d = j.d0;
+    for (let i = 0; i < j.c.length; i++) { if (i) d += j.dd[i - 1]; if (d < 20089) continue; const v = +j.v[i] || 0; D.push([d, src === 'bh' ? v : v * j.c[i], j.c[i]]); }
   }
-  const j = src === 'bh' ? await liveGet('bh/' + sym + '.json', 36e5).catch(() => null)
-    : await fetchT(WH_RAW + sym + '.json?v=' + Math.floor(Date.now() / 36e5), 20000).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!j || !j.v || !j.c || j.v.length !== j.c.length) return null;
-  let d = j.d0;
-  for (let i = 0; i < j.c.length; i++) {
-    if (i) d += j.dd[i - 1];
-    const dt = new Date(d * 864e5); if (dt.getUTCFullYear() !== Y) continue;
-    const v = +j.v[i] || 0; out[dt.getUTCMonth()] += src === 'bh' ? v : v * j.c[i]; if (v) any = true;
-  }
-  return any ? out : null;
+  const y = { 2025: new Array(12).fill(0), 2026: new Array(12).fill(0) }, days = Array.from({ length: 12 }, () => []);
+  for (const [d, v, c] of D) { const t = new Date(d * 864e5), Y = t.getUTCFullYear(); if (!y[Y] || !v) continue; y[Y][t.getUTCMonth()] += v; if (Y === 2026) days[t.getUTCMonth()].push([d, v, c]); }
+  if (!y[2026].some(Boolean)) return null;
+  const out = y[2026]; out.y25 = y[2025]; out.days = days; return out;
 }
 function hvBars(a, cur) {
   const W = 300, H = 120, n = 12, bw = 16, gap = (W - n * bw) / n, mx = Math.max(...a, 1), best = a.indexOf(Math.max(...a)), now = new Date().getUTCMonth();
@@ -5389,12 +5388,65 @@ async function hvRender() {
     const a = res[k]; if (!a) return '';
     const cur = m[2] !== 'bh', tot = a.reduce((x, y) => x + y, 0), full = a.filter((v, i) => v && i < 11), avg = full.length ? full.reduce((x, y) => x + y, 0) / full.length : 0;
     const best = a.indexOf(Math.max(...a)), lo = full.length ? a.indexOf(Math.min(...full)) : -1;
-    return `<article class="hv-c"><header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20" loading="lazy">` : m[4]}</i><div><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div></header>
+    return `<article class="hv-c" data-hv="${k}" tabindex="0" role="button" aria-label="${esc(m[0])} hacim ayrıntısı"><header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20" loading="lazy">` : m[4]}</i><div><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div></header>
       ${hvBars(a, cur)}
       <dl><div><dt>Yıl toplamı</dt><dd>${hvBig(tot, cur)}</dd></div><div><dt>Aylık ortalama</dt><dd>${hvBig(avg, cur)}</dd></div><div><dt>En yoğun ay</dt><dd class="hv-hi">${HV_AY[best]}</dd></div>${lo >= 0 ? `<div><dt>En sakin ay</dt><dd>${HV_AY[lo]}</dd></div>` : ''}</dl></article>`;
   }).join('');
+  hvRender.res = res;
   box.innerHTML = cards || '<p class="note">Hacim verisine şu an ulaşılamadı. Biraz sonra tekrar deneyin.</p>';
 }
+/* kart büyük ekran: aylık tablo, 2025 karşılaştırması, aya basınca günlük hacim */
+function hvPct(a, b) { if (!a || !b) return '<span class="mute">—</span>'; const x = (a / b - 1) * 100; return `<span class="${x >= 0 ? 'up-t' : 'down-t'}">${x >= 0 ? '+' : ''}${F[1].format(x)}%</span>`; }
+function hvBig2(a, b, cur, sel) {
+  const W = 760, H = 260, n = 12, sl = W / n, bw = 26, mx = Math.max(...a, ...(b || []), 1), best = a.indexOf(Math.max(...a));
+  let g = '';
+  for (let i = 0; i < n; i++) {
+    const x = i * sl + (sl - bw) / 2;
+    if (b && b[i]) { const h = b[i] / mx * (H - 50); g += `<rect class="hv-g25" x="${x - 9}" y="${H - 24 - h}" width="${bw}" height="${h}" rx="2"><title>${HV_AY[i]} 2025: ${hvBig(b[i], cur)}</title></rect>`; }
+    if (!a[i]) continue;
+    const h = Math.max(3, a[i] / mx * (H - 50)), y = H - 24 - h, k = i === sel ? 'sel' : i === best ? 'b' : i === 11 ? 'c' : 'n';
+    g += `<g class="hv-b ${k}" data-hm="${i}"><title>${HV_AY[i]} 2026: ${hvBig(a[i], cur)} · günlük için basın</title><polygon class="s" points="${x + bw},${y} ${x + bw + 8},${y - 6} ${x + bw + 8},${H - 30} ${x + bw},${H - 24}"/><polygon class="t" points="${x},${y} ${x + 8},${y - 6} ${x + bw + 8},${y - 6} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="2"/><text class="hv-val" x="${x + bw / 2 + 4}" y="${y - 10}">${hvBig(a[i], cur).replace(/ (mr|mn|tn|bin)$/, '')}</text><rect x="${i * sl}" y="0" width="${sl}" height="${H}" fill="transparent"/></g>`;
+  }
+  return `<svg class="hv-svg hv-lg" viewBox="0 0 ${W + 10} ${H}">${g}${HV_AY.map((m, i) => `<text x="${i * sl + sl / 2}" y="${H - 6}">${m}</text>`).join('')}</svg>`;
+}
+function hvDays(m, cur, mi) {
+  const L = m.days[mi] || []; if (!L.length) return '<p class="note">Bu ay için günlük veri yok.</p>';
+  const W = 760, H = 170, n = L.length, sl = W / n, bw = Math.min(22, sl * .62), mx = Math.max(...L.map(x => x[1]), 1), avg = L.reduce((s2, x) => s2 + x[1], 0) / n, ya = H - 22 - avg / mx * (H - 40);
+  const bars = L.map(([d, v], i) => { const h = Math.max(2, v / mx * (H - 40)), x = i * sl + (sl - bw) / 2, dt = new Date(d * 864e5); return `<g class="hv-d${v > avg * 1.5 ? ' hi' : ''}"><title>${dt.getUTCDate()} ${HV_AY[mi]}: ${hvBig(v, cur)}</title><rect x="${x}" y="${H - 22 - h}" width="${bw}" height="${h}" rx="2"/><text x="${x + bw / 2}" y="${H - 6}">${dt.getUTCDate()}</text></g>`; }).join('');
+  const top = L.slice().sort((x, y2) => y2[1] - x[1]).slice(0, 3);
+  return `<svg class="hv-svg hv-dy" viewBox="0 0 ${W} ${H}">${bars}<line x1="0" x2="${W}" y1="${ya}" y2="${ya}" class="hv-avg"/><text class="hv-avgt" x="${W - 4}" y="${ya - 4}">ortalama ${hvBig(avg, cur)}</text></svg>
+    <div class="hv-dt"><div><small>İşlem günü</small><b>${n}</b></div><div><small>Günlük ortalama</small><b>${hvBig(avg, cur)}</b></div><div><small>En yoğun günler</small><b>${top.map(x => new Date(x[0] * 864e5).getUTCDate() + ' ' + HV_AY[mi]).join(', ')}</b></div></div>
+    <p class="note">Turuncu çubuk: günlük ortalamanın 1,5 katından yoğun gün.</p>`;
+}
+function hvOpen(k, mi) {
+  const m = HV_M[k], a = hvRender.res && hvRender.res[k]; if (!a) return;
+  const cur = m[2] !== 'bh', b = a.y25 && a.y25.some(Boolean) ? a.y25 : null;
+  const tot = a.reduce((x, y2) => x + y2, 0), done = a.map((v, i) => i), last = a.reduce((x, v, i) => v ? i : x, 0);
+  const s25 = b ? b.slice(0, last + 1).reduce((x, y2) => x + y2, 0) : 0, t25 = b ? b.reduce((x, y2) => x + y2, 0) : 0;
+  if (mi == null) mi = last;
+  let M = document.getElementById('hvPop');
+  if (!M) { M = document.createElement('div'); M.id = 'hvPop'; M.className = 'hv-pop'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-modal', 'true'); document.body.appendChild(M); }
+  M.innerHTML = `<div class="hv-pc"><button type="button" class="hv-x" data-hvx aria-label="Kapat">×</button>
+    <header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20">` : m[4]}</i><div><h3>${esc(m[0])} · 2026 aylık işlem hacmi</h3><small>${esc(m[1])}</small></div></header>
+    <div class="hv-kp"><div><small>2026 toplamı</small><b>${hvBig(tot, cur)}</b></div>${b ? `<div><small>2025 aynı dönem</small><b>${hvBig(s25, cur)}</b>${hvPct(tot, s25)}</div><div><small>2025 tüm yıl</small><b>${hvBig(t25, cur)}</b></div>` : ''}<div><small>En yoğun ay</small><b class="hv-hi">${HV_AY[a.indexOf(Math.max(...a))]}</b></div></div>
+    ${hvBig2(a, b, cur, mi)}
+    <p class="hv-lgd"><i class="c26"></i>2026 <i class="c25"></i>2025 aynı ay <i class="cb"></i>en yoğun ay · Bir aya basın, günlük hacmi aşağıda görün.</p>
+    <h4 class="hv-h4">${HV_AY[mi]} 2026 · günlük hacim</h4><div id="hvDay">${hvDays(a, cur, mi)}</div>
+    <h4 class="hv-h4">Ay ay tablo</h4><div class="scroll"><table class="hv-tb"><thead><tr><th>Ay</th><th class="num">Hacim</th><th class="num">Önceki aya göre</th>${b ? '<th class="num">2025 aynı ay</th><th class="num">Yıllık değişim</th>' : ''}</tr></thead><tbody>${a.map((v, i) => v ? `<tr data-hm="${i}" class="${i === mi ? 'on' : ''}"><td>${HV_AY[i]}${i === 11 ? ' <small class="mute">(sürüyor)</small>' : ''}</td><td class="num">${hvBig(v, cur)}</td><td class="num">${i ? hvPct(v, a[i - 1]) : '—'}</td>${b ? `<td class="num">${b[i] ? hvBig(b[i], cur) : '—'}</td><td class="num">${hvPct(v, b[i])}</td>` : ''}</tr>` : '').join('')}</tbody></table></div>
+    <p class="note">Kaynak ve kapsam: ${esc(m[1])}. ${cur ? 'Dolar değeri günlük kapanış fiyatı × işlem adedi ile hesaplanır.' : 'BIST 100 endeksinin lot cinsinden hacmidir.'} Yatırım tavsiyesi değildir.</p></div>`;
+  M.hidden = false; M.dataset.k = k; document.body.classList.add('hv-lock');
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('.hv-c[data-hv]'); if (c) { hvOpen(+c.dataset.hv); return; }
+  const P = document.getElementById('hvPop'); if (!P || P.hidden) return;
+  if (e.target.closest('[data-hvx]') || e.target === P) { P.hidden = true; document.body.classList.remove('hv-lock'); return; }
+  const m = e.target.closest('#hvPop [data-hm]'); if (m) { const sc = P.querySelector('.hv-pc').scrollTop; hvOpen(+P.dataset.k, +m.dataset.hm); P.querySelector('.hv-pc').scrollTop = sc; }
+});
+document.addEventListener('keydown', e => {
+  const P = document.getElementById('hvPop');
+  if (e.key === 'Escape' && P && !P.hidden) { P.hidden = true; document.body.classList.remove('hv-lock'); }
+  else if (e.key === 'Enter' && e.target.matches && e.target.matches('.hv-c[data-hv]')) hvOpen(+e.target.dataset.hv);
+});
 { const el = document.getElementById('aylik-hacim'); if (el && 'IntersectionObserver' in window) { const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); hvRender(); } }, { rootMargin: '400px' }); io.observe(el); } else setTimeout(hvRender, 4000); }
 function renderMovers() {
   const box = $('#mvGrid'); if (!box) return;
@@ -5557,7 +5609,7 @@ const GW_FX = GW_FXG.flatMap(g => g[1]);
 const GOLD_T = [['Gram altın (24 ayar)', 1, 'Gram fiyatı'], ['Has altın (gram)', 0.995], ['22 ayar bilezik (gram)', 0.916], ['18 ayar (gram)', 0.75], ['14 ayar (gram)', 0.585],
   ['Çeyrek altın', 1.754 * 0.916], ['Yarım altın', 3.508 * 0.916], ['Tam altın', 7.016 * 0.916], ['Cumhuriyet altını', 7.216 * 0.916], ['Ata altın', 7.216 * 0.916],
   ['Gremse altın', 2.5 * 7.016 * 0.916], ['İkibuçuk altın', 2.5 * 7.216 * 0.916], ['Beşli altın', 5 * 7.216 * 0.916], ['Ons altın (₺)', 31.1035, 'Ons fiyatı TL']];
-const GW_MK = [['fav', 'Favoriler'], ['altin', 'Altın'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['forex', 'Forex'], ['kripto', 'Kripto']];
+const GW_MK = [['fav', 'Favoriler'], ['altin', 'Altın'], ['bist', 'BIST'], ['us', 'ABD'], ['etf', 'ETF'], ['fon', 'Fon'], ['bes', 'BES'], ['forex', 'Forex'], ['kripto', 'Kripto']];
 var gw = { mk: 'fav', home: null, t: 0 };
 // favori anahtarından grafik sembolü
 function gwSymOf(k) {
@@ -5606,6 +5658,9 @@ function gwItems(mk) {
   } else if (mk === 'us' || mk === 'etf') {
     const ty = mk === 'us' ? 'H' : 'E';
     (mkt.rows || []).filter(x => x.t === ty).sort((a, b) => ty === 'H' ? (b.cap || 0) - (a.cap || 0) : (b.aum || 0) - (a.aum || 0)).forEach(x => L.push([x.s, 'u:' + x.s, x.s, cleanCo(x.n)]));
+  } else if (mk === 'bes') {
+    if (tf && tf.j) tf.j.f.filter(r => r[6] === 'E').sort((a, b) => /OKS/.test(a[3]) - /OKS/.test(b[3]) || a[0].localeCompare(b[0])).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(EMEKLİLİK|HAYAT)( VE EMEKLİLİK)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)]));
+    else tfInit().then(() => gwList()).catch(() => {});
   } else if (mk === 'fon') {
     if (tf && tf.j) { const S = tf.sum || {}; tf.j.f.filter(r => r[6] !== 'E' && S[r[0]] && S[r[0]][2] != null).sort((a, b) => (S[b[0]][1] || 0) - (S[a[0]][1] || 0)).forEach(r => L.push(['FON:' + r[0], 't:' + r[0], r[0], r[1].replace(/^.*?\b(PORTFÖY|EMEKLİLİK|HAYAT)( YÖNETİMİ)?( A\.?Ş\.?)?\s+/, '').slice(0, 48)])); }
     else tfInit().then(() => gwList()).catch(() => {});
@@ -5737,7 +5792,7 @@ function gwiData() {
   const rsi = d === 0 ? (g ? 100 : 50) : 100 - 100 / (1 + g / d);
   const hs = B.slice(-20).map(b => b.high != null ? b.high : b.close), ls = B.slice(-20).map(b => b.low != null ? b.low : b.close);
   const hh = Math.max(...hs.filter(v => v != null)), ll = Math.min(...ls.filter(v => v != null));
-  const vol = B.slice(-20).map(b => b.volume).filter(v => v != null), av = vol.length ? vol.reduce((a, b) => a + b, 0) / vol.length : null;
+  const vol = B.slice(-20).map(b => b.volume != null ? b.volume : b.vol).filter(v => v != null && v > 0), av = vol.length ? vol.reduce((a, b) => a + b, 0) / vol.length : null;
   const ret = k => n > k ? (p / c[n - 1 - k] - 1) * 100 : null;
   return { B, last, p, prev, ch: prev ? (p / prev - 1) * 100 : null, s20: sma(20), s50: sma(50), s200: sma(200), rsi, hh, ll, av, ret, n, hi: Math.max(...B.slice(-250).map(b => b.high != null ? b.high : b.close).filter(v => v != null)), lo: Math.min(...B.slice(-250).map(b => b.low != null ? b.low : b.close).filter(v => v != null)) };
 }
@@ -5773,9 +5828,9 @@ function gwiRender(force) {
   const V = gwiView(D), r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`, px = v => v == null || !isFinite(v) ? '—' : esc(fmtPx(v)), pc = v => v == null ? '—' : pctSpan(v);
   const lb = D.last;
   $('#gwiB').innerHTML = `<div class="gwi-v ${V.k}"><b>${V.t} <i>${V.k === 'pos' ? '▲' : V.k === 'neg' ? '▼' : '◆'}</i></b><p>${esc(V.lvl)}</p><small>${esc(V.why)} Seçili periyoda göre hesaplanır; yatırım tavsiyesi değildir.</small></div>
+    ${(lb.volume = lb.volume != null ? lb.volume : lb.vol || null, lb.volume != null || D.av != null) ? `<div class="gwi-vol">${lb.volume != null ? `<div><span>Hacim</span><b>${esc(fmtBig(lb.volume))}</b>${D.av ? `<i style="width:${Math.min(100, lb.volume / D.av * 50).toFixed(0)}%"></i><small>ortalamanın ${F[1].format(lb.volume / D.av)} katı</small>` : ''}</div>` : ''}${D.av != null ? `<div><span>Ort. hacim (20)</span><b>${esc(fmtBig(D.av))}</b></div>` : ''}</div>` : ''}
     <h4>İstatistikler</h4><div class="gwi-st">
     ${r('Açılış', px(lb.open))}${r('En yüksek', px(lb.high))}${r('En düşük', px(lb.low))}${r('Önceki kapanış', px(D.prev))}
-    ${lb.volume != null ? r('Hacim', esc(fmtBig(lb.volume))) : ''}${D.av != null ? r('Ort. hacim (20)', esc(fmtBig(D.av))) : ''}
     ${r('20 dönem en yüksek', px(D.hh))}${r('20 dönem en düşük', px(D.ll))}${r('Son 250 dönem en yüksek', px(D.hi))}${r('Son 250 dönem en düşük', px(D.lo))}
     ${r('Ortalama 20 / 50', px(D.s20) + ' / ' + px(D.s50))}${D.s200 != null ? r('Ortalama 200', px(D.s200)) : ''}${r('RSI (14)', F[0].format(D.rsi))}</div>
     <h4>Getiriler</h4><div class="gwi-st">${r('Son 5 dönem', pc(D.ret(5)))}${r('Son 20 dönem', pc(D.ret(20)))}${r('Son 60 dönem', pc(D.ret(60)))}${r('Son 250 dönem', pc(D.ret(250)))}</div>`;
