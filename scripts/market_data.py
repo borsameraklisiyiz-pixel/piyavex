@@ -1317,6 +1317,11 @@ def world_history(src, out, n_stock=1500, n_etf=500, max_min=20):
         if not by or len(by) < 20:
             return key, None
         days = sorted(by)
+        for x in days:  # sıfır/eksik açılış, tepe, dip gelirse kapanışla doldur
+            b = by[x]
+            if not b[0] or b[0] <= 0: b[0] = b[3]
+            if not b[1] or b[1] <= 0: b[1] = max(b[0], b[3])
+            if not b[2] or b[2] <= 0: b[2] = min(b[0], b[3])
         o = [by[x][0] for x in days]
         h = [max(by[x][1], by[x][0], by[x][3]) for x in days]
         l = [min(by[x][2], by[x][0], by[x][3]) for x in days]

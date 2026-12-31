@@ -6611,6 +6611,7 @@ function loadBH(s) {
     if (!j || !j.c || !j.c.length) return null;
     let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); }
     const ok = a => a && a.length === j.c.length ? a : null;
+    if (ok(j.o) && ok(j.h) && ok(j.l)) for (let i = 0; i < j.c.length; i++) { const c = j.c[i]; if (!(j.o[i] > 0)) j.o[i] = c; if (!(j.h[i] > 0)) j.h[i] = Math.max(c, j.o[i]); if (!(j.l[i] > 0)) j.l[i] = Math.min(c, j.o[i]); }
     return ok(j.o) && ok(j.h) && ok(j.l) ? { t, c: j.c, o: j.o, h: j.h, l: j.l, v: ok(j.v) } : { t, c: j.c };
   });
   if (/^W:/.test(s)) return bhCache[s].then(h => whLive(s, h));
@@ -6621,7 +6622,9 @@ function loadBH(s) {
     for (const x of j.dd) { d += x; t.push(d); }
     const sc = a => a && a.length === j.c.length ? a.map(v => v * k) : null;
     const o = sc(j.o), hi = sc(j.h), lo = sc(j.l), vv = j.v && j.v.length === j.c.length ? j.v : null;
-    return o && hi && lo ? { t, c: j.c.map(v => v * k), o, h: hi, l: lo, v: vv } : { t, c: j.c.map(v => v * k) };
+    const cc = j.c.map(v => v * k);
+    if (o && hi && lo) for (let i = 0; i < cc.length; i++) { const c = cc[i]; if (!(o[i] > 0)) o[i] = c; if (!(hi[i] > 0)) hi[i] = Math.max(c, o[i]); if (!(lo[i] > 0)) lo[i] = Math.min(c, o[i]); if (hi[i] < Math.max(o[i], c)) hi[i] = Math.max(o[i], c); if (lo[i] > Math.min(o[i], c)) lo[i] = Math.min(o[i], c); }
+    return o && hi && lo ? { t, c: cc, o, h: hi, l: lo, v: vv } : { t, c: cc };
   });
   return bhCache[s].then(h => {
     if (!h) return null;
