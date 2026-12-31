@@ -3556,9 +3556,38 @@ $('#bvRows').addEventListener('click', e => {
 });
 
 /* ---- getiri karşılaştırma tablosu (ETF ve Borsa İstanbul sayfaları) ---- */
+/* hisse sayfası getiri karşılaştırması: arama ile başka hisse/endeks/fon ekleme */
+let bRetBase = [], bRetX = [], bRetS = null;
+function bRetDraw() {
+  const per = r => PER_CHIPS.map(k => rowPer(r, k));
+  const ex = bRetX.map(t => mkt.brows.find(r => r.s === t)).filter(r => r && r.s !== bSym).map(r => ({ name: r.s, sub: cleanCo(r.n || ''), icon: rowLogo(r), v: per(r), x: r.s, me: false }));
+  let L = bRetBase.map((r, i) => Object.assign({}, r, { me: !i })).concat(ex);
+  if (bRetS) L = L.slice().sort((a, b) => { const x = a.v[bRetS.k], y = b.v[bRetS.k]; if (x == null) return 1; if (y == null) return -1; return bRetS.d * (y - x); });
+  retTable.s = bRetS; const el = $('#bRet'); if (el) el.innerHTML = retTable(L); retTable.s = null;
+}
+function bRetAdd() {
+  const q = $('#bRetQ'); const v = String(q.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!v) return;
+  const r = mkt.brows.find(x => x.s === v);
+  if (!r) { q.setCustomValidity('Borsa İstanbul’da böyle bir kod yok'); q.reportValidity(); return; }
+  q.setCustomValidity(''); q.value = '';
+  if (v !== bSym && !bRetX.includes(v)) { bRetX.push(v); if (bRetX.length > 8) bRetX.shift(); }
+  bRetDraw();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#bRetAdd')) { bRetAdd(); return; }
+  const h = e.target.closest('#bRet th[data-sk]'); if (h) { const k = +h.dataset.sk; bRetS = bRetS && bRetS.k === k ? (bRetS.d > 0 ? { k, d: -1 } : null) : { k, d: 1 }; bRetDraw(); return; }
+  const x = e.target.closest('#bRet [data-rx]'); if (x) { bRetX = bRetX.filter(t => t !== x.dataset.rx); bRetDraw(); }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'bRetQ' && e.key === 'Enter') { e.preventDefault(); bRetAdd(); } });
+document.addEventListener('focusin', e => {
+  if (e.target.id !== 'bRetQ') return; const d = $('#bRetDl'); if (!d || d.childElementCount || !mkt.brows) return;
+  d.innerHTML = mkt.brows.filter(x => x.t === 'H' || x.t === 'X' || x.t === 'E').map(x => `<option value="${esc(x.s)}">${esc(cleanCo(x.n || ''))}</option>`).join('');
+});
+document.addEventListener('input', e => { if (e.target.id === 'bRetQ') { e.target.setCustomValidity(''); if (e.inputType === 'insertReplacementText' || (mkt.brows && e.target.value.length >= 4 && mkt.brows.some(x => x.s === e.target.value.toUpperCase()) && e.inputType == null)) bRetAdd(); } });
 function retTable(rows) {
-  return `<div class="scroll"><table class="rc-table"><thead><tr><th></th>${PER_CHIPS.map(k => `<th>${esc(PER_TR[k])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
-    `<tr class="${i ? '' : 'me'}"><th><span class="asset">${r.icon || ''}<span><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></span></th>${r.v.map(v => `<td>${pctSpan(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="rc-table"><thead><tr><th></th>${PER_CHIPS.map((k, j) => `<th data-sk="${j}"${retTable.s && retTable.s.k === j ? ` class="srt ${retTable.s.d > 0 ? 'dn' : 'up'}"` : ''}>${esc(PER_TR[k])}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) =>
+    `<tr class="${(r.me != null ? r.me : !i) ? 'me' : ''}"><th><span class="asset">${r.icon || ''}<span><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span></span></th>${r.v.map(v => `<td>${pctSpan(v)}</td>`).join('')}${r.x ? `<td class="rc-x"><button type="button" data-rx="${esc(r.x)}" aria-label="${esc(r.x)} çıkar">×</button></td>` : (rows.some(z => z.x) ? '<td class="rc-x"></td>' : '')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /* değerleme oranları kartı (TradingView tarayıcı verisi; Borsa İstanbul ve ABD) */
@@ -5059,7 +5088,7 @@ function openBist(s) {
   const d = fxRow('USDTRY', 'Dolar/TL', 'kur', '<span class="yc-ic usd">$</span>') || (find('USDTR') && { name: 'Dolar', sub: 'USDTR fonu', icon: '<span class="yc-ic usd">$</span>', v: per(find('USDTR')) });
   const eu = fxRow('EURTRY', 'Euro/TL', 'kur', '<span class="yc-ic try">€</span>');
   for (const r of [g, d, eu]) if (r) rows.push(r);
-  $('#bRet').innerHTML = retTable(rows);
+  bRetBase = rows; bRetDraw();
   $('#bFav').outerHTML = favStar(favKey(x), 'bFav');
   $('#bAlm').innerHTML = almBtn(favKey(x));
   $('#bAlmBar').dataset.k = favKey(x); $('#bAlmBar').innerHTML = almBar(favKey(x));
