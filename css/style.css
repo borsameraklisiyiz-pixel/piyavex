@@ -4545,3 +4545,44 @@ body.hv-lock{overflow:hidden}
 .mk-table tbody td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
 .mk-table tbody tr:hover,.mk-table tbody tr.sel{background:none}
 .mk-table tbody tr:hover td,.mk-table tbody tr.sel td{background:color-mix(in srgb,var(--card) 90%,#f59e0b)}
+/* Elliott dalgaları (yalnız sahip) */
+html:not(.own) #bEw{display:none!important}
+.ew-own{font-size:11px;font-weight:700;color:#7c3aed;background:color-mix(in srgb,#7c3aed 12%,transparent);border-radius:999px;padding:3px 9px;vertical-align:middle;margin-left:6px}
+.ew-sc{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.ew-sc button{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:7px 14px;cursor:pointer;color:var(--ink);background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 92%,#64748b));box-shadow:0 6px 12px -10px rgba(15,23,42,.6),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .15s}
+.ew-sc button:hover{transform:translateY(-2px)}
+.ew-sc button b{font-size:13.5px}.ew-sc button small{font-size:11px;color:var(--mute)}
+.ew-sc button.on{color:#fff;border-color:transparent;background:linear-gradient(145deg,#8b5cf6,#6d28d9 60%,#4c1d95);box-shadow:0 10px 18px -10px #6d28d9,inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.2)}
+.ew-sc button.on small{color:#ede9fe}
+.ew-lay{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start}
+@media (max-width:900px){.ew-lay{grid-template-columns:1fr}}
+.ew-ch{border:1px solid var(--line);border-radius:16px;padding:8px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 95%,#2563eb));box-shadow:0 14px 24px -18px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+.ew-svg{width:100%;height:auto;display:block}
+.ew-px{fill:none;stroke:#2563eb;stroke-width:1.6}
+.ew-zz{fill:none;stroke:#f59e0b;stroke-width:2.6;stroke-linejoin:round;filter:drop-shadow(0 3px 3px rgba(180,83,9,.35))}
+.ew-proj{fill:none;stroke:#f59e0b;stroke-width:2.4;stroke-dasharray:2 6;stroke-linecap:round}
+.ew-now{stroke:#64748b;stroke-dasharray:1 4;stroke-width:1}
+.ew-l{stroke-width:1.3;stroke-dasharray:6 5}
+.ew-l.inv{stroke:#e11d48}.ew-l.tr{stroke:#d97706}.ew-l.t1{stroke:#0d9488}.ew-l.t2{stroke:#2563eb}.ew-l.t3{stroke:#7c3aed}
+.ew-tag rect{filter:drop-shadow(0 3px 4px rgba(15,23,42,.35))}
+.ew-tag text{font:700 14px "Plus Jakarta Sans",sans-serif;fill:#fff}
+.ew-tag.inv rect{fill:#e11d48}.ew-tag.tr rect{fill:#d97706}.ew-tag.t1 rect{fill:#0d9488}.ew-tag.t2 rect{fill:#2563eb}.ew-tag.t3 rect{fill:#7c3aed}
+.ew-bd circle{fill:url(#ewB);stroke:#fff;stroke-width:1.5}.ew-bd circle.sh{fill:rgba(15,23,42,.35);stroke:none;filter:blur(1.5px)}
+.ew-bd.o circle:not(.sh){fill:#94a3b8}
+.ew-bd text{font:800 13px "Plus Jakarta Sans",sans-serif;fill:#fff;text-anchor:middle}
+.ew-box{border-radius:16px;padding:12px 14px;color:#e2e8f0;background:linear-gradient(160deg,#1e293b,#0f172a);box-shadow:0 18px 30px -16px rgba(15,23,42,.8),inset 0 1px 0 rgba(255,255,255,.08);display:flex;flex-direction:column;gap:2px}
+.ew-box header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:6px;margin-bottom:4px}
+.ew-box header b{font-size:13.5px;letter-spacing:.04em;color:#fff}.ew-box header small{color:#5eead4;font-weight:700}
+.ew-box>div{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0}
+.ew-box>div span{color:#94a3b8}.ew-box>div b{font-variant-numeric:tabular-nums;text-align:right}
+.ew-box .up-t{color:#34d399}.ew-box .down-t{color:#fb7185}.ew-nx,.ew-trc,.ew-wait{color:#fbbf24}.ew-tg{color:#93c5fd}
+.ew-fit{display:grid!important;grid-template-columns:1fr auto;align-items:center;margin:4px 0;padding:6px 8px!important;border-radius:10px;background:rgba(255,255,255,.06)}
+.ew-fit b{font-size:17px}.ew-fit small{font-size:11px;color:#94a3b8}
+.ew-fit i{grid-column:1/3;height:6px;border-radius:3px;margin-top:4px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25)}
+.ew-fit.g i{background:linear-gradient(90deg,#34d399,#059669)}.ew-fit.m i{background:linear-gradient(90deg,#fcd34d,#d97706)}.ew-fit.b i{background:linear-gradient(90deg,#fb7185,#e11d48)}
+.ew-why{margin:10px 0 4px;font-weight:600}
+.ew-rules{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:8px;background:var(--card);box-shadow:0 6px 12px -10px rgba(15,23,42,.5)}
+.ew-rules summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.ew-rules ul{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px}
+.ew-rules li{display:flex;gap:8px;align-items:baseline}.ew-rules li i{font-style:normal;font-weight:800;width:16px}
+.ew-rules li.ok i{color:#059669}.ew-rules li.no i{color:#e11d48}

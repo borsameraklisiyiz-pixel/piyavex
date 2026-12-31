@@ -5096,7 +5096,7 @@ function openBist(s) {
   bFonPos(x); bTekRender(x); kapStock(x); try { hpCard(x.s); } catch (_) { /* yok */ } try { bSimRender(x); } catch (_) { /* yok */ }
   bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x); divShow('bDiv', 'b', x.s, () => bSym === x.s);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
-  try { bPerShow(x); bFinShow(x); bNavInit(); } catch (_) { /* yok */ }
+  try { bPerShow(x); bFinShow(x); bEwShow(x); bNavInit(); } catch (_) { /* yok */ }
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
   $('#bClose').focus();
@@ -5118,6 +5118,137 @@ function bPerShow(x) {
 }
 let finP = null;
 function finGet() { return finP || (finP = liveGet('fin.json', 6 * 36e5).catch(() => null)); }
+/* ---- Elliott dalga sayımı (kendi yöntemimiz; yalnız site sahibine) ----
+   Adımlar: uyarlanabilir zigzag ile zirve/dip bul → son pivotlardan itki (1-5) ve düzeltme (A-B-C) adaylarını kur →
+   Elliott kurallarını uygula (2, 1'in başını geçemez; 3 en kısa olamaz; 4, 1'in alanına giremez) →
+   Fibonacci yakınlığıyla 100 üzerinden uyum puanı → en iyi sayım için tetik, hedefler ve geçersiz kılma seviyesi. */
+const EW_SC = [['k', 'Kısa', 'günlük · 6 ay', 1, 130], ['o', 'Orta', 'günlük · 1,5 yıl', 1, 380], ['u', 'Uzun', 'haftalık · 5 yıl', 7, 260]];
+let ewSc = 'o';
+function ewBars(H, agg, n) {
+  const hasHL = H.h && H.l, B = [];
+  for (let i = 0; i < H.c.length; i++) {
+    const t = H.t[i], c = H.c[i], hi = hasHL ? H.h[i] : c, lo = hasHL ? H.l[i] : c;
+    if (c == null) continue;
+    if (agg > 1) { const w = Math.floor((t + 3) / 7), L = B[B.length - 1]; if (L && L.w === w) { L.c = c; L.h = Math.max(L.h, hi); L.l = Math.min(L.l, lo); L.t = t; continue; } B.push({ w, t, c, h: hi, l: lo }); }
+    else B.push({ t, c, h: hi, l: lo });
+  }
+  return B.slice(-n);
+}
+function ewZig(B, th) {
+  const P = []; let dir = 0, ex = 0, hi = 0, lo = 0;
+  for (let i = 1; i < B.length; i++) {
+    if (!dir) {
+      if (B[i].h > B[hi].h) hi = i; if (B[i].l < B[lo].l) lo = i;
+      if (B[hi].h >= B[lo].l * (1 + th) && lo < hi) { P.push({ i: lo, p: B[lo].l, k: 'L' }); dir = 1; ex = hi; }
+      else if (B[lo].l <= B[hi].h * (1 - th) && hi < lo) { P.push({ i: hi, p: B[hi].h, k: 'H' }); dir = -1; ex = lo; }
+      continue;
+    }
+    if (dir > 0) { if (B[i].h >= B[ex].h) ex = i; else if (B[i].l <= B[ex].h * (1 - th)) { P.push({ i: ex, p: B[ex].h, k: 'H' }); dir = -1; ex = i; } }
+    else { if (B[i].l <= B[ex].l) ex = i; else if (B[i].h >= B[ex].l * (1 + th)) { P.push({ i: ex, p: B[ex].l, k: 'L' }); dir = 1; ex = i; } }
+  }
+  if (dir) P.push({ i: ex, p: dir > 0 ? B[ex].h : B[ex].l, k: dir > 0 ? 'H' : 'L', open: true });
+  return P;
+}
+const ewNear = (x, a, b) => x >= a && x <= b;
+function ewImp(Q, dir) {
+  const d = v => dir * v, n = Q.length, p = Q.map(q => q.p), R = [], w1 = d(p[1] - p[0]);
+  if (w1 <= 0) return null;
+  let e = 0, mx = 0;
+  const g = (ok, pts, txt) => { mx += pts; if (ok) e += pts; R.push([ok, txt, 0]); };
+  const rule = (ok, txt) => { R.push([ok, txt, 1]); return ok; };
+  if (n >= 3) { if (!rule(d(p[2] - p[0]) > 0, '2. dalga 1. dalganın başlangıcını geçmedi')) return null; const r2 = d(p[1] - p[2]) / w1; g(ewNear(r2, .382, .786), 14, `2. dalga düzeltmesi %${F[0].format(r2 * 100)} (ideal %50–61,8)`); }
+  let w3 = 0, r4 = 0;
+  if (n >= 4) { w3 = d(p[3] - p[2]); if (!rule(d(p[3] - p[1]) > .1 * w1 && w3 >= .6 * w1, '3. dalga 1. dalganın tepesini belirgin biçimde aştı')) return null; g(ewNear(w3 / w1, 1.38, 2.9), 16, `3. dalga 1. dalganın ${F[2].format(w3 / w1)} katı (ideal 1,618)`); g(Q[3].i - Q[2].i >= (Q[1].i - Q[0].i) * .6, 5, '3. dalga süre olarak yeterince uzun'); }
+  if (n >= 5) { if (!rule(d(p[4] - p[1]) > 0, '4. dalga 1. dalganın alanına girmedi')) return null; r4 = d(p[3] - p[4]) / w3; g(ewNear(r4, .2, .55), 12, `4. dalga düzeltmesi %${F[0].format(r4 * 100)} (ideal %23,6–38,2)`); g(Math.abs(d(p[1] - p[2]) / w1 - r4) > .15, 5, '2 ve 4. dalga birbirinden farklı derinlikte (dönüşümlülük)'); }
+  if (n >= 6) { const w5 = d(p[5] - p[4]); if (!rule(!(w3 < w1 && w3 < w5), '3. dalga en kısa dalga değil')) return null; g(ewNear(w5 / w1, .6, 1.7) || ewNear(w5 / d(p[3] - p[0]), .5, .75), 13, `5. dalga 1. dalganın ${F[2].format(w5 / w1)} katı (ideal 0,618–1)`); }
+  const conf = { 3: .45, 4: .68, 5: .85, 6: 1 }[n] || 1;
+  return { sc: Math.round((42 + (mx ? e / mx : .5) * 58) * conf), R };
+}
+function ewPlan(Q, dir, n, extra) {
+  const p = Q.map(q => q.p), w1 = Math.abs(p[1] - p[0]), sgn = dir;
+  if (extra) {
+    const A = Math.abs(p[6] - p[5]);
+    return { corr: 1, st: '1-5 + A-B', nx: 'C dalgası', tr: p[6], tg: [1, 1.272, 1.618].map(k => p[7] - sgn * k * A), inv: p[5], why: 'A-B tamamlandı; C dalgası genelde A kadar ya da 1,618 katı gider' };
+  }
+  if (n === 3) return { st: '1-2', nx: '3. dalga', tr: p[1], tg: [1, 1.618, 2.618].map(k => p[2] + sgn * k * w1), inv: p[0], why: '1. dalganın tepesi aşılırsa 3. dalga teyit olur' };
+  if (n === 4) { const w3 = Math.abs(p[3] - p[2]); let tg = [.236, .382, .5].map(k => p[3] - sgn * k * w3); if (tg.some(v => sgn * (v - p[1]) <= 0)) tg = [.382, .5, .618].map(k => p[3] - k * (p[3] - p[1])); return { st: '1-2-3', nx: '4. dalga (düzeltme)', tr: null, tg, inv: p[1], why: '4. dalga genelde 3. dalganın %23,6–38,2’si kadar geri çekilir' }; }
+  if (n === 5) { const w3 = Math.abs(p[3] - p[2]); let tg = [.618 * w1, w1, 1.618 * w1, .618 * Math.abs(p[3] - p[0])].map(x => p[4] + sgn * x).filter(v => sgn * (v - p[3]) > 0).sort((a2, b2) => sgn * (a2 - b2));
+    tg = [...new Set(tg)].slice(0, 3); for (const k of [.1, .236, .382]) if (tg.length < 3) tg.push(p[3] + sgn * k * w3); tg.sort((a2, b2) => sgn * (a2 - b2));
+    return { st: '1-2-3-4', nx: '5. dalga', tr: p[3], tg, inv: p[1], why: '5. dalga genelde 1. dalga kadar gider; 3. dalga tepesi aşılınca teyit' }; }
+  const L = Math.abs(p[5] - p[0]);
+  return { corr: 1, st: '1-2-3-4-5', nx: 'A-B-C düzeltmesi', tr: p[4], tg: [.382, .5, .618].map(k => p[5] - sgn * k * L), inv: p[5], why: 'İtki tamamlandı; düzeltme bütün itkinin %38,2–61,8’ini geri alabilir. 4. dalga dibi kırılırsa teyit' };
+}
+function ewCount(B) {
+  const atr = B.slice(-100).reduce((s2, b) => s2 + (b.h - b.l) / b.c, 0) / Math.min(100, B.length);
+  const last = B[B.length - 1].c, C = [];
+  for (const k of [1.6, 2.4, 3.4]) {
+    const th = Math.max(.025, Math.min(.3, atr * k)), P = ewZig(B, th);
+    for (let e = P.length - 1; e >= Math.max(0, P.length - 3); e--) for (let n = 3; n <= 8; n++) {
+      const st = e - n + 1; if (st < 0) continue;
+      const Q = P.slice(st, e + 1), dir = Q[0].k === 'L' ? 1 : -1, imp = Q.slice(0, Math.min(6, n));
+      const r = ewImp(imp, dir); if (!r) continue;
+      let extra = false, sc = r.sc, Rr = r.R.slice();
+      if (n === 7) continue;
+      if (n === 8) { const pp = Q.map(q => q.p), dd = v => dir * v; if (!(dd(pp[5] - pp[6]) > 0 && dd(pp[7] - pp[6]) > 0 && dd(pp[5] - pp[7]) > 0)) continue; const rb = dd(pp[7] - pp[6]) / dd(pp[5] - pp[6]); Rr.push([true, 'B dalgası itkinin tepesini geçmedi', 1]); Rr.push([ewNear(rb, .5, .786), `B dalgası A’nın %${F[0].format(rb * 100)}’i kadar (ideal %50–78,6)`, 0]); sc = Math.round(sc * .9 + (ewNear(rb, .5, .786) ? 8 : 0)); extra = true; }
+      const pl = ewPlan(Q, dir, Math.min(6, n), extra);
+      pl.tg = pl.tg.map(v => (pl.corr ? dir * (v - pl.inv) < 0 || true : dir * (v - pl.inv) > 0) ? v : null);
+      const dead = pl.corr ? dir * (last - pl.inv) > 0 : dir * (last - pl.inv) < 0;
+      if (dead) continue;
+      const rec = B.length - 1 - Q[Q.length - 1].i;
+      C.push({ Q, dir, n, sc: Math.min(100, sc), R: Rr, pl, th, rank: sc + (e === P.length - 1 ? 10 : 0) + Math.min(n, 6) * 2 - rec / B.length * 30 });
+    }
+  }
+  C.sort((a2, b2) => b2.rank - a2.rank);
+  const out = [], seen = new Set();
+  for (const c of C) { const key = c.Q.map(q => q.i).join(','); if (seen.has(key)) continue; seen.add(key); out.push(c); if (out.length >= 4) break; }
+  return out;
+}
+function ewSvg(B, c) {
+  const W = 860, H = 440, padR = 170, i0 = Math.max(0, c.Q[0].i - 25), V = B.slice(i0), n = V.length;
+  const lv = [c.pl.inv, c.pl.tr, ...c.pl.tg].filter(v => v != null);
+  let mn = Math.min(...V.map(b => b.l), ...lv), mx = Math.max(...V.map(b => b.h), ...lv); const pd = (mx - mn) * .06; mn -= pd; mx += pd;
+  const X = i => 10 + (i - i0) / Math.max(1, n - 1) * (W - padR - 20), Y = v => 14 + (mx - v) / (mx - mn) * (H - 40);
+  const line = V.map((b, k) => `${k ? 'L' : 'M'}${X(i0 + k).toFixed(1)},${Y(b.c).toFixed(1)}`).join('');
+  const area = line + `L${X(i0 + n - 1).toFixed(1)},${H - 26}L${X(i0).toFixed(1)},${H - 26}Z`;
+  const lab = c.n === 8 ? ['0', '1', '2', '3', '4', '5', 'A', 'B'] : ['0', '1', '2', '3', '4', '5'].slice(0, c.n);
+  const zz = c.Q.map(q => `${X(q.i).toFixed(1)},${Y(q.p).toFixed(1)}`).join(' ');
+  const xr = W - padR + 4, lastP = B[B.length - 1].c;
+  const hl = (v, cls, t) => v == null ? '' : `<line class="ew-l ${cls}" x1="${X(c.Q[c.Q.length - 1].i).toFixed(1)}" x2="${W - padR}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><g class="ew-tag ${cls}" transform="translate(${xr},${(Y(v) - 12).toFixed(1)})"><rect width="${padR - 10}" height="24" rx="7"/><text x="9" y="17">${t} ${esc(fmtPx(v))}</text></g>`;
+  const pt = c.pl.tg[1] != null ? c.pl.tg[1] : c.pl.tg[0];
+  const lq = c.Q[c.Q.length - 1], proj = pt != null ? `<polyline class="ew-proj" points="${X(lq.i).toFixed(1)},${Y(lq.p).toFixed(1)} ${(W - padR - 6).toFixed(1)},${Y(pt).toFixed(1)}"/>` : '';
+  const badges = c.Q.map((q, k) => { const up = q.k === 'H', y = Y(q.p) + (up ? -19 : 19); return `<g class="ew-bd${k ? '' : ' o'}" transform="translate(${X(q.i).toFixed(1)},${y.toFixed(1)})"><circle r="12" class="sh" cy="2.5"/><circle r="12"/><text y="5">${lab[k]}</text></g>`; }).join('');
+  return `<svg class="ew-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Elliott dalga sayımı"><defs><linearGradient id="ewA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6" stop-opacity=".22"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></linearGradient><radialGradient id="ewB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#93c5fd"/><stop offset=".55" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient></defs>
+    <path d="${area}" fill="url(#ewA)"/><path d="${line}" class="ew-px"/>${proj}<polyline points="${zz}" class="ew-zz"/>
+    ${hl(c.pl.inv, 'inv', 'Geçersiz')}${hl(c.pl.tr, 'tr', 'Tetik')}${c.pl.tg.map((v, k) => hl(v, 't' + (k + 1), 'H' + (k + 1))).join('')}
+    ${badges}<line class="ew-now" x1="10" x2="${W - padR}" y1="${Y(lastP).toFixed(1)}" y2="${Y(lastP).toFixed(1)}"/></svg>`;
+}
+async function bEwShow(x) {
+  const P = $('#bEw'); if (!P) return;
+  P.hidden = !(document.documentElement.classList.contains('own') && (x.t === 'H' || x.t === 'X' || x.t === 'E')); if (P.hidden) return;
+  P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Hesaplanıyor…</p>';
+  const H = await loadBH(x.s).catch(() => null); if (bSym !== x.s) return;
+  if (!H || !H.c || H.c.length < 60) { P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Bu sembol için yeterli fiyat geçmişi yok.</p>'; return; }
+  const sc = EW_SC.find(z => z[0] === ewSc), B = ewBars(H, sc[3], sc[4]), L = ewCount(B), c = L[0];
+  const tabs = `<div class="ew-sc" role="group" aria-label="Ölçek">${EW_SC.map(z => `<button type="button" data-ews="${z[0]}" class="${z[0] === ewSc ? 'on' : ''}"><b>${z[1]}</b><small>${z[2]}</small></button>`).join('')}</div>`;
+  if (!c) { P.innerHTML = `<h3>Elliott dalgaları <span class="ew-own">yalnız sen görürsün</span></h3>${tabs}<p class="note">Bu ölçekte kurallara uyan net bir dalga sayımı bulunamadı. Başka bir ölçek deneyin.</p>`; return; }
+  const last = B[B.length - 1].c, d = c.dir, trOk = c.pl.tr == null ? null : (c.pl.corr ? d * (last - c.pl.tr) < 0 : d * (last - c.pl.tr) > 0);
+  const status = c.pl.tr == null ? 'Düzeltme sürüyor' : trOk ? 'Tetik geçildi' : 'Tetik bekleniyor';
+  const fit = c.sc, fk = fit >= 75 ? 'g' : fit >= 55 ? 'm' : 'b';
+  const row = (k, v, cls) => `<div><span>${k}</span><b class="${cls || ''}">${v}</b></div>`;
+  P.innerHTML = `<h3>Elliott dalgaları <span class="ew-own">yalnız sen görürsün</span></h3>${tabs}
+    <div class="ew-lay"><div class="ew-ch">${ewSvg(B, c)}</div>
+    <aside class="ew-box"><header><b>Sinanla Elliott</b><small>${esc(x.s)}</small></header>
+      ${row('Yapı', c.pl.st)}${row('Ana itki', d > 0 ? 'Yükseliş' : 'Düşüş', d > 0 ? 'up-t' : 'down-t')}${row('Sıradaki', c.pl.nx + (((c.pl.corr || c.pl.st === '1-2-3') ? -d : d) > 0 ? ' ↗' : ' ↘'), 'ew-nx')}
+      ${row('Tetik', c.pl.tr == null ? '—' : esc(fmtPx(c.pl.tr)), 'ew-trc')}${c.pl.tg.map((v, k) => row('Hedef ' + (k + 1), v == null ? '— <small>(kural sınırı ötesinde)</small>' : esc(fmtPx(v)), 'ew-tg')).join('')}
+      ${row('Geçersiz kılma', esc(fmtPx(c.pl.inv)), 'down-t')}
+      <div class="ew-fit ${fk}"><span>Kurala uyum</span><b>${fit}<small>/100</small></b><i style="width:${fit}%"></i></div>
+      ${row('Ölçek', sc[1] + ' · ' + sc[2])}${row('Durum', status, trOk ? 'up-t' : 'ew-wait')}</aside></div>
+    <p class="ew-why">${esc(c.pl.why)}.</p>
+    <details class="ew-rules"><summary>Kurallar ve uyum ayrıntısı</summary><ul>${c.R.map(r => `<li class="${r[0] ? 'ok' : 'no'}"><i>${r[0] ? '✓' : '✗'}</i>${r[2] ? '<b>Kural:</b> ' : ''}${esc(r[1])}</li>`).join('')}</ul></details>
+    ${L.length > 1 ? `<details class="ew-rules"><summary>Diğer olası sayımlar (${L.length - 1})</summary><ul>${L.slice(1).map(a2 => `<li><i>◆</i>${esc(a2.pl.st)} · ${a2.dir > 0 ? 'yükseliş' : 'düşüş'} · sıradaki ${esc(a2.pl.nx)} · uyum ${a2.sc}/100 · geçersiz ${esc(fmtPx(a2.pl.inv))}</li>`).join('')}</ul></details>` : ''}
+    <p class="note">Otomatik ve olası sayımdır: aynı grafik farklı sayılabilir. Zirve/dipler oynaklığa göre uyarlanan zigzag ile bulunur, Elliott kuralları ve Fibonacci oranlarıyla puanlanır. Yatırım tavsiyesi değildir.</p>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('#bEw [data-ews]'); if (!b) return; ewSc = b.dataset.ews; const x = mkt.brows.find(r => r.s === bSym); if (x) bEwShow(x); });
 function bFinShow(x) {
   const P = $('#bFin'); if (!P) return; P.hidden = true;
   if (x.t !== 'H') return;
