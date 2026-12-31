@@ -5336,6 +5336,66 @@ function mvTable(up, list, kind, fund) {
     <tbody>${mvRows(list, kind, fund)}</tbody></table></div>`;
 }
 const FLAG_IMG = new Set('AE AI AL AR AU BB BR CA CH CN CZ DE DM EC EG ES EU FR GB GT HK HT HU IL IN IO JP KR MF MX OM PL PS QA RU SA SD TL TR TW US ZA'.split(' ')); // img/flags (flag-icons, MIT)
+/* ---- 2026 aylık işlem hacmi: tüm borsalar (kendi geçmiş verimiz + Binance aylık mum) ---- */
+const HV_M = [
+  ['Borsa İstanbul', 'BIST 100 · lot', 'bh', 'XU100', 'TR'],
+  ['ABD · S&P 500', 'SPY ETF · $', 'W', 'SPY', 'US'],
+  ['ABD · Nasdaq 100', 'QQQ ETF · $', 'W', 'QQQ', 'US'],
+  ['ABD · Dow Jones', 'DIA ETF · $', 'W', 'DIA', 'US'],
+  ['Japonya', 'EWJ ETF · $', 'W', 'EWJ', 'JP'],
+  ['İngiltere', 'EWU ETF · $', 'W', 'EWU', 'GB'],
+  ['Çin', 'FXI ETF · $', 'W', 'FXI', 'CN'],
+  ['Hindistan', 'INDA ETF · $', 'W', 'INDA', 'IN'],
+  ['Brezilya', 'EWZ ETF · $', 'W', 'EWZ', 'BR'],
+  ['Bitcoin', 'Binance BTC/USDT · $', 'bn', 'BTC', '₿'],
+  ['Ethereum', 'Binance ETH/USDT · $', 'bn', 'ETH', 'Ξ']
+];
+const HV_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const hvBig = (v, cur) => { const a = Math.abs(v), [d, u] = a >= 1e12 ? [1e12, ' tn'] : a >= 1e9 ? [1e9, ' mr'] : a >= 1e6 ? [1e6, ' mn'] : [1e3, ' bin']; return (cur ? '$' : '') + (v / d).toLocaleString('tr-TR', { maximumFractionDigits: v / d >= 100 ? 0 : 1 }) + u; };
+async function hvLoad(m) {
+  const [, , src, sym] = m, Y = 2026, out = new Array(12).fill(0); let any = false;
+  if (src === 'bn') {
+    const a = await binance(`/api/v3/klines?symbol=${sym}USDT&interval=1M&limit=24`).catch(() => null);
+    if (!Array.isArray(a)) return null;
+    for (const r of a) { const d = new Date(+r[0]); if (d.getUTCFullYear() === Y) { out[d.getUTCMonth()] = +r[7]; any = true; } }
+    return any ? out : null;
+  }
+  const j = src === 'bh' ? await liveGet('bh/' + sym + '.json', 36e5).catch(() => null)
+    : await fetchT(WH_RAW + sym + '.json?v=' + Math.floor(Date.now() / 36e5), 20000).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j || !j.v || !j.c || j.v.length !== j.c.length) return null;
+  let d = j.d0;
+  for (let i = 0; i < j.c.length; i++) {
+    if (i) d += j.dd[i - 1];
+    const dt = new Date(d * 864e5); if (dt.getUTCFullYear() !== Y) continue;
+    const v = +j.v[i] || 0; out[dt.getUTCMonth()] += src === 'bh' ? v : v * j.c[i]; if (v) any = true;
+  }
+  return any ? out : null;
+}
+function hvBars(a, cur) {
+  const W = 300, H = 120, n = 12, bw = 16, gap = (W - n * bw) / n, mx = Math.max(...a, 1), best = a.indexOf(Math.max(...a)), now = new Date().getUTCMonth();
+  let g = '';
+  a.forEach((v, i) => {
+    if (!v) return;
+    const h = Math.max(3, v / mx * (H - 26)), x = gap / 2 + i * (bw + gap), y = H - 14 - h, k = i === best ? 'b' : i === now ? 'c' : 'n';
+    g += `<g class="hv-b ${k}"><title>${HV_AY[i]} 2026: ${hvBig(v, cur)}</title><polygon class="s" points="${x + bw},${y} ${x + bw + 5},${y - 4} ${x + bw + 5},${H - 18} ${x + bw},${H - 14}"/><polygon class="t" points="${x},${y} ${x + 5},${y - 4} ${x + bw + 5},${y - 4} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="1.5"/></g>`;
+  });
+  return `<svg class="hv-svg" viewBox="0 0 ${W + 6} ${H}" role="img" aria-label="Aylık hacim">${g}${HV_AY.map((m, i) => `<text x="${gap / 2 + i * (bw + gap) + bw / 2}" y="${H - 2}">${m}</text>`).join('')}</svg>`;
+}
+let hvDone = false;
+async function hvRender() {
+  const box = $('#hvG'); if (!box || hvDone) return; hvDone = true;
+  const res = await Promise.all(HV_M.map(m => Promise.race([hvLoad(m).catch(() => null), new Promise(r => setTimeout(() => r(null), 15000))])));
+  const cards = HV_M.map((m, k) => {
+    const a = res[k]; if (!a) return '';
+    const cur = m[2] !== 'bh', tot = a.reduce((x, y) => x + y, 0), full = a.filter((v, i) => v && i < 11), avg = full.length ? full.reduce((x, y) => x + y, 0) / full.length : 0;
+    const best = a.indexOf(Math.max(...a)), lo = full.length ? a.indexOf(Math.min(...full)) : -1;
+    return `<article class="hv-c"><header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20" loading="lazy">` : m[4]}</i><div><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div></header>
+      ${hvBars(a, cur)}
+      <dl><div><dt>Yıl toplamı</dt><dd>${hvBig(tot, cur)}</dd></div><div><dt>Aylık ortalama</dt><dd>${hvBig(avg, cur)}</dd></div><div><dt>En yoğun ay</dt><dd class="hv-hi">${HV_AY[best]}</dd></div>${lo >= 0 ? `<div><dt>En sakin ay</dt><dd>${HV_AY[lo]}</dd></div>` : ''}</dl></article>`;
+  }).join('');
+  box.innerHTML = cards || '<p class="note">Hacim verisine şu an ulaşılamadı. Biraz sonra tekrar deneyin.</p>';
+}
+{ const el = document.getElementById('aylik-hacim'); if (el && 'IntersectionObserver' in window) { const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); hvRender(); } }, { rootMargin: '400px' }); io.observe(el); } else setTimeout(hvRender, 4000); }
 function renderMovers() {
   const box = $('#mvGrid'); if (!box) return;
   const nm = l => l.filter(Boolean).map(x => Object.assign({}, x, { n: cleanCo(x.n) }));

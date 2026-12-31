@@ -4424,3 +4424,22 @@ body.side-on .nav-dd-menu a::before{content:"";display:inline-block;width:7px;he
 .mv2-r.r2{background:linear-gradient(145deg,#e2e8f0,#94a3b8)}
 .mv2-r.r3{background:linear-gradient(145deg,#fdba74,#c2410c)}
 .mv2-s .asset>:first-child{box-shadow:0 4px 8px -4px rgba(15,23,42,.55);border-radius:50%}
+/* 2026 aylık hacim */
+.hv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:10px}
+.hv-c{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,#2563eb));box-shadow:0 14px 24px -18px rgba(15,23,42,.55),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .2s}
+.hv-c:hover{transform:translateY(-3px)}
+.hv-c header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.hv-c header b{display:block;font-size:15.5px}.hv-c header small{color:var(--mute);font-size:12px}
+.hv-fl{flex:0 0 36px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-size:19px;font-weight:800;color:#fff;background:linear-gradient(145deg,#60a5fa,#1d4ed8);box-shadow:0 6px 12px -6px #1d4ed8,inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18)}
+.hv-svg{width:100%;height:auto;display:block}
+.hv-svg text{font:600 8.5px "Plus Jakarta Sans",sans-serif;fill:var(--mute);text-anchor:middle}
+.hv-b .f{fill:#2563eb}.hv-b .t{fill:#93c5fd}.hv-b .s{fill:#1e3a8a}
+.hv-b.c .f{fill:#60a5fa;opacity:.75}.hv-b.c .t{fill:#bfdbfe}.hv-b.c .s{fill:#3b82f6}
+.hv-b.b .f{fill:#f59e0b}.hv-b.b .t{fill:#fcd34d}.hv-b.b .s{fill:#b45309}
+.hv-b{transition:opacity .15s}.hv-svg:hover .hv-b{opacity:.55}.hv-svg .hv-b:hover{opacity:1}
+.hv-c dl{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:8px 0 0}
+.hv-c dl div{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;border-top:1px dashed var(--line);padding-top:5px}
+.hv-c dt{color:var(--mute)}.hv-c dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.hv-hi{color:#b45309}
+.hv-head{margin-top:36px}
+.hv-fl.im{background:linear-gradient(145deg,#f8fafc,#cbd5e1);box-shadow:0 6px 12px -6px rgba(15,23,42,.6),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.12)}.hv-fl img{width:24px;height:18px;border-radius:3px;object-fit:cover;box-shadow:0 1px 2px rgba(0,0,0,.3)}
