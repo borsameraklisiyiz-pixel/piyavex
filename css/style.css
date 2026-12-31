@@ -4631,3 +4631,10 @@ html:not(.own) #vpEwW{display:none!important}
 .ac-lg .lp::before{background:var(--ink)}.ac-lg .lf::before{background:#a8915e;height:5px}.ac-lg .lr::before{background:rgba(225,29,72,.35);height:10px}.ac-lg .lu::before{background:rgba(5,150,105,.35);height:10px}
 .ac-n{font-size:12px;color:var(--mute);margin:6px 0 0}
 .gwi-tek{display:block;margin-top:6px}.gwi-tek .tek-pill{width:100%;justify-content:flex-start}
+/* fon risk analizi */
+.fr-dl{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 14px}
+.fr-q{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font:700 10.5px/1 sans-serif;font-style:normal;color:var(--mute);border:1px solid var(--line);cursor:help;margin-left:3px;vertical-align:1px}
+.fr-h2{margin-top:16px}
+.fr-z{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.fr-zg{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);box-shadow:0 8px 16px -12px rgba(15,23,42,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.fr-zg h4{margin:0 0 6px;font-size:14px}

@@ -11327,6 +11327,68 @@ function fpDag(son) {
   return `<ul class="fp-dag2">${D.map(([k, v], i) => `<li><div><span>${esc(k)}</span><b>%${F[2].format(v)}</b></div><i><b style="width:${Math.min(100, Math.max(0.6, v)).toFixed(2)}%;background:${DAG_COL[i % DAG_COL.length]}"></b></i></li>`).join('')}</ul>`;
 }
 
+/* fon risk analizi ve zirve/dip: KAP aylık rapor ay sonu fiyatlarından (son 36 ay); ölçüt BIST 100, risksiz getiri yerine TÜFE */
+const fRB = { p: null, xu: null, tu: null };
+function fRiskBench() {
+  if (!fRB.p) fRB.p = Promise.all([loadBH('XU100').catch(() => null), loadTufe().catch(() => null)]).then(([h, t]) => {
+    if (h && h.c) { const m = new Map(); h.t.forEach((d, i) => { const x = new Date(d * 864e5); m.set(x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0'), h.c[i]); }); fRB.xu = m; }
+    fRB.tu = t && t.by || null;
+    const el = $('#fRiskC'); if (el && fst && fst.r) el.outerHTML = fRiskHtml(fst.r, fst.d, fst.fp);
+  });
+  return fRB.p;
+}
+function fRiskHtml(r, d, fp) {
+  const M = fpRows(fp); if (M.length < 13) return '';
+  if (!fRB.p) fRiskBench();
+  const mo = M.map(x => x[0]), px = M.map(x => +x[3]), R = [], B = [], T = [];
+  for (let i = Math.max(1, M.length - 36); i < M.length; i++) {
+    if (ayAdd(mo[i - 1], 1) !== mo[i] || !(px[i - 1] > 0)) continue;
+    const rr = px[i] / px[i - 1] - 1, xa = fRB.xu && fRB.xu.get(mo[i]), xb = fRB.xu && fRB.xu.get(mo[i - 1]), ta = fRB.tu && fRB.tu.get(mo[i]), tb = fRB.tu && fRB.tu.get(mo[i - 1]);
+    R.push(rr); B.push(xa && xb ? xa / xb - 1 : null); T.push(ta && tb ? ta / tb - 1 : 0);
+  }
+  if (R.length < 12) return '';
+  const n = R.length, mean = a => a.reduce((x, y) => x + y, 0) / a.length, sd = a => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+  const ex = R.map((v, i) => v - T[i]), mE = mean(ex), sE = sd(ex), sR = sd(R), mR = mean(R);
+  const dn = Math.sqrt(ex.reduce((x, y) => x + Math.min(0, y) ** 2, 0) / n);
+  const sharpe = sE ? mE / sE * Math.sqrt(12) : null, sortino = dn ? mE / dn * Math.sqrt(12) : null;
+  const ok = R.map((v, i) => B[i] != null ? i : -1).filter(i => i >= 0); let beta = null, alpha = null, treynor = null, corr = null;
+  if (ok.length >= 12) { const rr = ok.map(i => R[i]), bb = ok.map(i => B[i]), tt = ok.map(i => T[i]), mr = mean(rr), mb = mean(bb); let cv = 0, vb = 0, vr = 0; rr.forEach((v, k) => { cv += (v - mr) * (bb[k] - mb); vb += (bb[k] - mb) ** 2; vr += (v - mr) ** 2; });
+    beta = vb ? cv / vb : null; corr = vb && vr ? cv / Math.sqrt(vb * vr) : null; const mt = mean(tt);
+    if (beta != null) { alpha = ((mr - mt) - beta * (mb - mt)) * 12 * 100; treynor = beta ? (mr - mt) * 12 * 100 / beta : null; } }
+  const var1w = Math.max(0, 1.645 * sR / Math.sqrt(52 / 12) - mR / (52 / 12)) * 100;
+  let pk = px[0], mdd = 0; px.forEach(v => { if (v > pk) pk = v; mdd = Math.max(mdd, 1 - v / pk); });
+  const cvar = mR ? sR / Math.abs(mR) : null, vol = sR * Math.sqrt(12) * 100;
+  const f2 = (v, dg) => v == null || !isFinite(v) ? '—' : (v < 0 ? '−' : '') + kzF(Math.abs(v), dg == null ? 2 : dg);
+  const lvl = (v, g, b) => v == null ? '' : v >= g ? 'up-t' : v <= b ? 'down-t' : '';
+  const Q = (k, v, tip, cls) => `<div><dt>${k} <i class="fr-q" title="${esc(tip)}" tabindex="0">?</i></dt><dd class="${cls || ''}">${v}</dd></div>`;
+  const risk = [
+    Q('Sharpe oranı', f2(sharpe), 'Enflasyonu aşan getirinin oynaklığa oranı (yıllık). 1’in üstü iyi, 2’nin üstü çok iyi.', lvl(sharpe, 1, 0)),
+    Q('Sortino oranı', f2(sortino), 'Sharpe gibi, ama yalnız aşağı yönlü oynaklığı ceza sayar. Yüksek daha iyi.', lvl(sortino, 1, 0)),
+    Q('Beta (BIST 100)', f2(beta), 'Borsa %1 oynadığında fonun ortalama ne kadar oynadığı. 1’den küçükse borsadan sakin.'),
+    Q('Alfa (yıllık)', alpha == null ? '—' : (alpha >= 0 ? '+' : '−') + '%' + kzF(Math.abs(alpha), 1), 'Betaya göre beklenenin üstünde/altında kalan yıllık getiri (Jensen alfası).', lvl(alpha, 0.0001, -0.0001)),
+    Q('Treynor oranı', f2(treynor, 1), 'Enflasyonu aşan yıllık getirinin (%) betaya oranı. Yüksek daha iyi.'),
+    Q('Korelasyon (BIST 100)', f2(corr), '1’e yakınsa fon borsayla birlikte hareket eder, 0’a yakınsa bağımsızdır.'),
+    Q('Yıllık oynaklık', '%' + kzF(vol, 1), 'Aylık getirilerin standart sapması, yıllığa çevrilmiş.'),
+    Q('Aşağı yönlü risk (yıllık)', '%' + kzF(dn * Math.sqrt(12) * 100, 1), 'Yalnız enflasyonun altında kalan ayların oynaklığı.'),
+    Q('Riske maruz değer (1 hafta, %95)', '%' + kzF(var1w, 1), 'Normal koşullarda bir haftada 20’de 1 ihtimalle bu kadar ya da daha fazla kayıp beklenir (aylık oynaklıktan).'),
+    Q('Değişim katsayısı', f2(cvar), 'Oynaklığın ortalama aylık getiriye oranı. Düşük olan, getirisine göre daha az oynaktır.'),
+    Q('Maksimum kayıp', '−%' + kzF(mdd * 100, 1), 'Ay sonu fiyatlarına göre bir zirveden sonraki en derin düşüş.', 'down-t')];
+  /* zirve / dip */
+  const last = px[px.length - 1], lm = mo[mo.length - 1], yr = lm.slice(0, 4), ay = k => ayAd(k, true);
+  const ext = idx => { let hi = idx[0], lo = idx[0]; idx.forEach(i => { if (px[i] > px[hi]) hi = i; if (px[i] < px[lo]) lo = i; }); return { hi, lo }; };
+  const yI = mo.map((k, i) => k.startsWith(yr) ? i : -1).filter(i => i >= 0), aI = mo.map((_, i) => i), Y = ext(yI), A = ext(aI);
+  const zr = (t, e) => `<div class="fr-zg"><h4>${t}</h4><dl class="fs-facts">
+    <div><dt>Zirve fiyat</dt><dd>${kzF(px[e.hi], 6)} ₺ <small class="mute">${esc(ay(mo[e.hi]))}</small></dd></div><div><dt>Zirveye uzaklık</dt><dd class="${last < px[e.hi] ? 'down-t' : ''}">${last < px[e.hi] ? '−%' + kzF((1 - last / px[e.hi]) * 100, 2) : 'zirvede'}</dd></div>
+    <div><dt>Dip fiyat</dt><dd>${kzF(px[e.lo], 6)} ₺ <small class="mute">${esc(ay(mo[e.lo]))}</small></dd></div><div><dt>Dipten uzaklık</dt><dd class="up-t">${last > px[e.lo] ? '+%' + kzF((last / px[e.lo] - 1) * 100, 2) : 'dipte'}</dd></div></dl></div>`;
+  /* pazar payı ve günlük ücret */
+  const S = tf && tf.sum || {}, isB = r[6] === 'E'; let tot = 0; for (const k in S) { const rr = tf.by.get(k); if (rr && (rr[6] === 'E') === isB && S[k][1] > 0 && S[k][0] === (S[r[0]] || [])[0]) tot += S[k][1]; }
+  const sz = M[M.length - 1][1], share = tot && sz ? sz / tot * 100 : null, uc = d && parseFloat(String(d.ucret || '').replace(',', '.'));
+  const extra = [share != null ? `<div><dt>Pazar payı</dt><dd>%${kzF(share, share < 0.1 ? 3 : 2)} <small class="mute">${isB ? 'emeklilik' : 'yatırım'} fonları içinde</small></dd></div>` : '', uc > 0 ? `<div><dt>Günlük yönetim ücreti</dt><dd>%${kzF(uc / 365, 6)}</dd></div>` : ''].join('');
+  return `<section class="panel fs-card fr-card" id="fRiskC"><h3>Risk analizi <small class="mute">son ${n} ay</small></h3><dl class="fs-facts fr-dl">${risk.join('')}${extra}</dl>
+    ${fRB.xu ? '' : '<p class="note">Beta ve alfa için BIST 100 verisi yükleniyor…</p>'}
+    <h3 class="fr-h2">Zirve / dip <small class="mute">son fiyat ${kzF(last, 6)} ₺ · ${esc(ay(lm))}</small></h3><div class="fr-z">${zr(yr + ' yılı', Y)}${zr('Tüm zamanlar', A)}</div>
+    <p class="note">KAP aylık raporlarındaki ay sonu fiyatlarından hesaplanır; gün içi zirve/dipler görünmez. Risksiz getiri yerine aylık enflasyon (TÜFE), piyasa ölçütü olarak BIST 100 kullanılır. Geçmiş veriler geleceği garanti etmez; yatırım tavsiyesi değildir.</p></section>`;
+}
 function fundHtml(r, d, fp) {
   const kur = tfKur(r);
   const M = fpRows(fp), L = M.length ? M[M.length - 1] : null, son = fp && fp.son;
@@ -11399,6 +11461,7 @@ function fundHtml(r, d, fp) {
     const keys = [...new Set(d.bant.flatMap(x => Object.keys(x)))].slice(0, 6);
     more += card('İçtüzüğe göre varlık sınırları', `<div class="scroll"><table class="pf-table"><thead><tr>${keys.map(k => `<th>${esc(humanKey(k))}</th>`).join('')}</tr></thead><tbody>${d.bant.map(x => `<tr>${keys.map(k => `<td>${esc(x[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
+  { const rk = fRiskHtml(r, d, fp); if (rk) more = rk + more; }
   const ppl = [...(d && d.mudur || []).map(n => [n, 'Fon müdürü']), ...(d && d.yonetici || []).filter(n => !(d.mudur || []).includes(n)).map(n => [n, 'Portföy yöneticisi'])].filter(x => ok(x[0]));
   if (ppl.length) more += card('Fonu yönetenler', `<ul class="fp-ppl">${ppl.map(([n, g]) => { const t = tcase(n.trim()); const ini = t.split(/\s+/).filter(Boolean); return `<li><i>${esc((ini[0] || '')[0] || '')}${esc((ini[ini.length - 1] || '')[0] || '')}</i><span>${esc(t)}</span><small class="${g === 'Fon müdürü' ? 'on' : ''}">${g}</small></li>`; }).join('')}</ul>`);
   let sim = '';
