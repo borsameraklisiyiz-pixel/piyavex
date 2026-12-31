@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=51614f2e">
+<link rel="stylesheet" href="css/style.css?v=d568267b">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
 </head>
@@ -388,10 +388,8 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <select id="tfKur" aria-label="Kurucu"><option value="">Kurucu: Tümü</option></select>
       <select id="tfSem" aria-label="Şemsiye"><option value="">Şemsiye: Tümü</option></select>
       <select id="tfKat" aria-label="Kategori"><option value="">Kategori: Tümü</option></select>
-      <div class="seg2 tf-ki" id="tfKi" role="group" aria-label="Katılım"><button type="button" data-ki="" class="on">Tümü</button><button type="button" data-ki="k">Katılım fonları</button><button type="button" data-ki="n">Katılım dışı</button></div>
-      <select id="tfRk" aria-label="Risk değeri"><option value="">Risk: Tümü</option><option value="1-2">Risk 1–2 (düşük)</option><option value="3-4">Risk 3–4 (orta)</option><option value="5-7">Risk 5–7 (yüksek)</option><option value="1">Risk 1</option><option value="2">Risk 2</option><option value="3">Risk 3</option><option value="4">Risk 4</option><option value="5">Risk 5</option><option value="6">Risk 6</option><option value="7">Risk 7</option></select>
+      <button type="button" class="tf-kt" id="tfKi" aria-pressed="false">Katılım fonları</button>
       <select id="tfFee" aria-label="Yönetim ücreti"><option value="">Yön. ücreti: Tümü</option><option value="0.5">%0,5 ve altı</option><option value="1">%1 ve altı</option><option value="1.5">%1,5 ve altı</option><option value="2">%2 ve altı</option><option value="3">%3 ve altı</option></select>
-      <label class="tf-chk" id="tfTaxL"><input type="checkbox" id="tfTax"> Vergisiz fonlar (stopaj %0)</label>
       <label class="tf-chk" id="tfSerbL"><input type="checkbox" id="tfSerb"> Serbest fonları da göster</label>
     </div>
     <div class="tf-cr" id="tfCr"><b>📅 Tarih aralığı getirisi</b><label>Başlangıç <input type="date" id="tfCrA" min="2015-01-01"></label><label>Bitiş <input type="date" id="tfCrB"></label><button type="button" class="btn small" id="tfCrGo">Hesapla</button><button type="button" class="btn ghost-d small" id="tfCrX">Temizle</button><small class="mute" id="tfCrS"></small></div>
@@ -1860,13 +1858,17 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </header>
       <div id="bAdil" class="ad" hidden></div>
       <div id="bSeas" class="ms" hidden></div>
-      <div class="panel b-panel">
-        <h3>Getiri karşılaştırması</h3>
-        <div id="bRet"></div>
+      <nav class="b-nav" id="bNav" aria-label="Hisse sayfası bölümleri"></nav>
+      <div class="panel b-panel" id="bGr">
+        <h3>Fiyat grafiği ve getiriler</h3>
+        <div class="b-per" id="bPer"></div>
         <div class="ch-alm-bar" id="bAlmBar"></div>
         <div class="tv-box det-chart" id="bChart"></div>
+        <h4 class="b-sub">Getiri karşılaştırması</h4>
+        <div id="bRet"></div>
         <p class="note">Getiriler fiyat değişimidir (temettü hariç). Altın ve döviz satırları TL bazındadır. Veriler gecikmelidir.</p>
       </div>
+      <div class="panel b-panel" id="bFin" hidden></div>
       <div class="panel b-panel" id="bYes" hidden>
         <h3>Yeşil ışık</h3>
         <div id="bYesB"></div>
@@ -1883,7 +1885,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <div class="panel b-panel" id="bCo" hidden>
         <h3>Şirket: finansallar ve künye</h3>
-        <div class="seg2 b-co-tabs" id="bCoT" role="tablist"><button type="button" data-v="f" class="on">Gelir tablosu ve bilanço</button><button type="button" data-v="p">Hakkında</button><button type="button" data-v="t">Teknik özet</button></div>
+        <div class="seg2 b-co-tabs" id="bCoT" role="tablist"><button type="button" data-v="f">Ayrıntılı tablolar</button><button type="button" data-v="p">Hakkında</button><button type="button" data-v="t">Teknik özet</button></div>
         <div class="b-co-box" id="bCoBox"></div>
         <p class="note">Finansallar, şirket künyesi (sektör, çalışan sayısı, açıklama) ve teknik özet TradingView’in resmi aracıyla gösterilir. Yatırım tavsiyesi değildir.</p>
       </div>
@@ -2078,7 +2080,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=ceac5c28"></script>
+<script src="js/app.min.js?v=86db103b"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

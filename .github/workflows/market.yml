@@ -79,6 +79,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: python3 -I scripts/formations.py --out live
+      - name: Hisse finansal özeti (çeyreklik)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          if python3 -c "import json,sys,time,calendar;t=json.load(open('live/fin.json'))['t'];sys.exit(0 if time.time()-calendar.timegm(time.strptime(t,'%Y-%m-%dT%H:%MZ'))<43200 else 1)" 2>/dev/null; then echo "güncel"; exit 0; fi
+          python3 -I scripts/bist_fin.py --out live
       - name: Korku ve açgözlülük göstergesi
         continue-on-error: true
         timeout-minutes: 3

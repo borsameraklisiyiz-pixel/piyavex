@@ -4821,7 +4821,7 @@ var sheetZ = 81; // en son açılan sayfa (hisse / fon) öne gelir
 let bSym = '';
 const fxRow = (s, name, sub, icon) => { const v = mkt.bist?.fx?.[s]; return v ? { name, sub, icon, v: [v[1], ...['1H', '1A', '3A', '6A', '1Y', '5Y'].map(k => v[2 + mkt.bist.periods.indexOf(k)] ?? null)] } : null; };
 /* hisse sayfası: şirket finansalları, künyesi ve teknik özet (TradingView'in resmi gömülü araçları) */
-let bCoX = null, bCoV = 'f';
+let bCoX = null, bCoV = 'p';
 function bCoShow(x) {
   const P = $('#bCo'); if (!P) return;
   bCoX = x; P.hidden = x.t !== 'H'; if (P.hidden) return;
@@ -5049,9 +5049,90 @@ function openBist(s) {
   bFonPos(x); bTekRender(x); kapStock(x); try { hpCard(x.s); } catch (_) { /* yok */ } try { bSimRender(x); } catch (_) { /* yok */ }
   bYesShow(x); bOrtShow(x); bCoShow(x); bStory(x); divShow('bDiv', 'b', x.s, () => bSym === x.s);
   bcShow('bChart', s, { cmp: [], list: BC_CMP });
+  try { bPerShow(x); bFinShow(x); bNavInit(); } catch (_) { /* yok */ }
   document.body.classList.add('noscroll');
   bSheet.scrollTop = 0;
   $('#bClose').focus();
+}
+/* hisse sayfası: dönem getirileri şeridi, çeyreklik finansal özet (TradingView verisi) ve bölüm menüsü */
+function bPerShow(x) {
+  const P = $('#bPer'); if (!P) return;
+  const cell = (l, v) => `<span class="b-pc"><b>${l}</b><em class="${v == null ? '' : v >= 0 ? 'up-t' : 'down-t'}">${v == null ? '—' : (v >= 0 ? '+' : '−') + '%' + kzF(Math.abs(v), 2)}</em></span>`;
+  P.innerHTML = cell('Gün içi', x.c);
+  loadBH(x.s).then(h => {
+    if (bSym !== x.s || !h || !h.c || h.c.length < 3) return;
+    const c = h.c, n = c.length, L = x.p || c[n - 1];
+    const back = k => n > k ? (L / c[n - 1 - k] - 1) * 100 : null;
+    const y0 = Math.floor(Date.UTC(new Date().getUTCFullYear(), 0, 1) / 864e5);
+    let iy = -1; for (let i = n - 1; i >= 0; i--) if (h.t[i] < y0) { iy = i; break; }
+    const yb = iy >= 0 ? (L / c[iy] - 1) * 100 : null;
+    P.innerHTML = cell('Gün içi', x.c) + cell('1 Hafta', back(5)) + cell('1 Ay', back(21)) + cell('6 Ay', back(126)) + cell('Yılbaşı', yb) + cell('1 Yıl', back(252)) + cell('5 Yıl', back(1260));
+  }).catch(() => null);
+}
+let finP = null;
+function finGet() { return finP || (finP = liveGet('fin.json', 6 * 36e5).catch(() => null)); }
+function bFinShow(x) {
+  const P = $('#bFin'); if (!P) return; P.hidden = true;
+  if (x.t !== 'H') return;
+  finGet().then(j => {
+    if (bSym !== x.s) return;
+    const q = j && j.q && j.q[x.s]; if (!q || !q.r || !q.r[0]) return;
+    const [ey, em] = q.e.split('-').map(Number);
+    const lab = i => { let m = em - 3 * i, y = ey; while (m <= 0) { m += 12; y--; } return y + '/' + m; };
+    const N = v => v == null ? '—' : (v < 0 ? '−' : '') + kzF(Math.abs(v), 0);
+    const pc = (a, b) => a == null || b == null || !b ? '' : (() => { const v = (a - b) / Math.abs(b) * 100; return `<em class="${v >= 0 ? 'up-t' : 'down-t'}">${v >= 0 ? '+' : '−'}%${kzF(Math.min(Math.abs(v), 9999), 0)}</em>`; })();
+    const at = (k, i) => q[k] && q[k][i] != null ? q[k][i] : null;
+    const row = (l, a, b) => `<tr><th>${l}</th><td>${N(a)}</td><td>${N(b)}</td><td class="r">${pc(a, b)}</td></tr>`;
+    const inc = row('Satışlar', at('r', 0), at('r', 4)) + row('Brüt kâr', at('g', 0), at('g', 4)) + row('FAVÖK', at('b', 0), at('b', 4)) + row('Net dönem kârı', at('n', 0), at('n', 4)) + row('Serbest nakit akışı', at('f', 0), at('f', 4));
+    const bal = row('Toplam varlıklar', at('a', 0), at('a', 1)) + row('Finansal borçlar', at('dh', 0), at('dh', 1)) + row('Net borç', q.nd, null) + row('Özkaynaklar', q.eq, null);
+    const bars = (t, k) => {
+      const v = (q[k] || []).slice(0, 8).reverse(), m = Math.max(1e-9, ...v.map(z => Math.abs(z || 0)));
+      const pos = v.some(z => z > 0), neg = v.some(z => z < 0), H = 110, z0 = pos && neg ? H * Math.max(...v.map(z => Math.max(z || 0, 0))) / (Math.max(...v.map(z => Math.max(z || 0, 0))) + Math.max(...v.map(z => Math.max(-(z || 0), 0)))) : pos ? H : 0;
+      const sc = (pos && neg ? H : H) / (pos && neg ? (Math.max(...v.map(z => Math.max(z || 0, 0))) + Math.max(...v.map(z => Math.max(-(z || 0), 0)))) : m);
+      const w = 100 / v.length;
+      return `<figure class="b-bar"><figcaption>${t}</figcaption><svg viewBox="0 0 100 ${H + 16}" preserveAspectRatio="none" role="img" aria-label="${t}"><line x1="0" x2="100" y1="${z0}" y2="${z0}" class="z"/>${v.map((z, i) => { if (z == null) return ''; const h = Math.max(1, Math.abs(z) * sc), y = z >= 0 ? z0 - h : z0; return `<rect x="${i * w + w * .18}" width="${w * .64}" y="${y}" height="${h}" rx="1.2" class="${z >= 0 ? 'p' : 'n'}${i === v.length - 1 ? ' l' : ''}"><title>${lab(v.length - 1 - i)}: ${N(z)} milyon ₺</title></rect>`; }).join('')}</svg><div class="b-bx">${v.map((_, i) => `<span>${lab(v.length - 1 - i).slice(2)}</span>`).join('')}</div></figure>`;
+    };
+    P.innerHTML = `<h3>Özet finansallar <small>son dönem ${lab(0)} · milyon ₺</small></h3>
+      <div class="b-fin2"><table class="b-ft"><thead><tr><th>Gelir tablosu (3 aylık)</th><th>${lab(0)}</th><th>${lab(4)}</th><th class="r">%</th></tr></thead><tbody>${inc}</tbody></table>
+      <table class="b-ft"><thead><tr><th>Bilanço</th><th>${lab(0)}</th><th>${lab(1)}</th><th class="r">%</th></tr></thead><tbody>${bal}</tbody></table></div>
+      <div class="b-bars">${bars('Çeyreklik satışlar', 'r')}${bars('Çeyreklik FAVÖK', 'b')}${bars('Çeyreklik net kâr', 'n')}</div>
+      <p class="note">Kaynak: TradingView, şirketlerin açıkladığı çeyreklik (3 aylık) tablolar; gelir tablosu geçen yılın aynı çeyreğiyle, bilanço bir önceki çeyrekle karşılaştırılır. Yatırım tavsiyesi değildir.</p>`;
+    P.hidden = false;
+  });
+}
+/* bölüm menüsü: görünen panellerin başlıklarından kurulur; paneller sonradan açıldıkça kendini günceller */
+let bNavMo = null;
+function bNavInit() {
+  const N = $('#bNav'); if (!N) return;
+  const W = N.parentElement;
+  const draw = () => {
+    const L = [['bTop', 'Özet']];
+    const head = W.querySelector('.e-head'); if (head) head.id = 'bTop';
+    $$('#bSheet .wrap > .panel, #bSheet .wrap > .ad, #bSheet .wrap > .ms').forEach(el => {
+      if (el.hidden || !el.id) return;
+      const h = el.querySelector('h3'); let t = h ? h.childNodes[0].textContent.trim() : '';
+      if (!t) return; t = t.replace(/^[^\wÇĞİÖŞÜçğıöşü]+/, '').split(':')[0];
+      if (t.length > 26) t = t.slice(0, 24) + '…';
+      L.push([el.id, t]);
+    });
+    const html = L.map(([i, t]) => `<a href="#" data-bnav="${i}">${esc(t)}</a>`).join('');
+    if (N.innerHTML !== html) N.innerHTML = html;
+    { const bar = bSheet.querySelector('.sheet-bar'); if (bar) N.style.top = (bar.offsetHeight + (innerWidth < 1100 ? 0 : 14)) + 'px'; }
+  };
+  draw();
+  if (!bNavMo) {
+    let tm = 0;
+    bNavMo = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(draw, 150); });
+    bNavMo.observe(W, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true });
+    N.addEventListener('click', e => {
+      const a = e.target.closest('[data-bnav]'); if (!a) return; e.preventDefault();
+      const el = document.getElementById(a.dataset.bnav); if (!el) return;
+      const sc = bSheet.querySelector('.sheet-in') || bSheet, bar = bSheet.querySelector('.sheet-bar');
+      const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - (bar ? bar.offsetHeight : 64) - (innerWidth < 1100 ? N.offsetHeight + 8 : 12);
+      sc.scrollTo({ top, behavior: 'smooth' });
+      $$('#bNav a').forEach(x => x.classList.toggle('on', x === a));
+    });
+  }
 }
 /* hisse sayfası: teknik göstergeler, pivot noktaları ve mum formasyonları (günlük kapanışlardan hesaplanır) */
 const TA = {
@@ -10462,7 +10543,7 @@ const tfuPct = (v, us) => `<td class="num${us ? ' tfu-us' : ''}">${v == null ? '
 const tfuKat = k => k ? '<span class="tfu-kt">Uygun</span>' : '<span class="mute">—</span>';
 function tfRenderU() {
   const ext = tf.g === 'B' || tf.g === 'U', body = $('#tfBody');
-  ['#tfKur', '#tfSem', '#tfKat', '#tfSerbL', '#tfTh', '.th-h', '#tfRk', '#tfFee', '#tfTaxL'].forEach(q => { const el = $(q); if (el) el.hidden = ext; }); $('#tfTaxL').hidden = ext || tf.g === 'E';
+  ['#tfKur', '#tfSem', '#tfKat', '#tfSerbL', '#tfTh', '.th-h', '#tfFee', '#tfKi'].forEach(q => { const el = $(q); if (el) el.hidden = ext; });
   tfHeadU();
   const need = ext ? (tf.g === 'B' ? 'byf' : 'etf') : 'tefas';
   if (!fgt.rows[need]) { if (!fgt.busy[need]) fgtLoad(need).then(() => { fgt.map = null; tfRender(); }).catch(e => console.error(e)); }
@@ -10511,10 +10592,8 @@ $('#tfTh').addEventListener('click', tfThClick); $('#tfCnt').addEventListener('c
 $('#tfKur').addEventListener('change', e => { tf.kur = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfSem').addEventListener('change', e => { tf.sem = e.target.value; tf.n = TF_PAGE; tfRender(); });
 $('#tfKat').addEventListener('change', e => { tf.kat = e.target.value; tf.n = TF_PAGE; tfRender(); });
-$('#tfKi').addEventListener('click', e => { const b = e.target.closest('[data-ki]'); if (!b) return; tf.ki = b.dataset.ki; tf.n = TF_PAGE; $$('#tfKi [data-ki]').forEach(x => x.classList.toggle('on', x === b)); tfRender(); });
-$('#tfRk').addEventListener('change', e => { tf.rkF = e.target.value; tf.n = TF_PAGE; tfRender(); });
+$('#tfKi').addEventListener('click', e => { tf.ki = tf.ki === 'k' ? '' : 'k'; tf.n = TF_PAGE; e.currentTarget.classList.toggle('on', tf.ki === 'k'); e.currentTarget.setAttribute('aria-pressed', tf.ki === 'k'); tfRender(); });
 $('#tfFee').addEventListener('change', e => { tf.feeF = e.target.value; tf.n = TF_PAGE; tfRender(); });
-$('#tfTax').addEventListener('change', e => { tf.taxF = e.target.checked; tf.n = TF_PAGE; tfRender(); });
 $('#tfSerb').addEventListener('change', e => { tf.serb = e.target.checked; tf.n = TF_PAGE; tfOpts(); tfRender(); });
 $('#tfMore').addEventListener('click', () => { tf.n += TF_PAGE * 2; tfRender(); });
 $('#tfHead').addEventListener('click', e => { const th = e.target.closest('th[data-s]'); if (!th) return; if (tf.sort === th.dataset.s) tf.dir = -tf.dir; else { tf.sort = th.dataset.s; tf.dir = /^(v|r1|ry|r12|tl\d|us\d|kt)$/.test(tf.sort) ? -1 : 1; } tfRender(); });
@@ -13328,3 +13407,4 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
   const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'svg' || n.tagName === 'SVG') { if (n.getAttribute('role') === 'img' || n.classList.contains('fch-svg')) animV(n); } else if (n.querySelectorAll) n.querySelectorAll('svg[role="img"]').forEach(animV); };
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true });
 })();
+
