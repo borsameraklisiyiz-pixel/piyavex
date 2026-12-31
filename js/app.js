@@ -4830,10 +4830,28 @@ function bCoShow(x) {
   $('#bCoBox').innerHTML = `<div class="tv-box b-co-w ${bCoV}" id="${id}"></div>`;
   const base = { symbol: sym, width: '100%', height: '100%', isTransparent: true, colorTheme: THM(), locale: 'tr' };
   if (bCoV === 'f') tv(id, 'financials', Object.assign({}, base, { displayMode: 'regular' }));
-  else if (bCoV === 'p') tv(id, 'symbol-profile', base);
+  else if (bCoV === 'p') bCoAbout(x, id);
   else tv(id, 'technical-analysis', Object.assign({}, base, { interval: '1D', showIntervalTabs: true, displayMode: 'single' }));
 }
 document.addEventListener('click', e => { const b = e.target.closest('#bCoT button[data-v]'); if (b && bCoX) { bCoV = b.dataset.v; bCoShow(bCoX); } });
+/* Hakkında: KAP şirket genel bilgileri + TradingView oranları (kendi verimiz; TradingView'in profil aracı Borsa İstanbul'da boş geliyor) */
+async function bCoAbout(x, id) {
+  const el = document.getElementById(id); if (!el) return;
+  el.classList.remove('tv-box'); el.classList.add('b-about'); el.innerHTML = '<p class="note">Yükleniyor…</p>';
+  const j = await kpLoad().catch(() => null); if (bSym !== x.s || !el.isConnected) return;
+  const d = j && j.b && j.b[x.s] || {};
+  const T = v => esc(kpTitle(String(v || '')));
+  const fk0 = d.fk ? String(d.fk).split(' / ').pop().trim() : '', fk = fk0 ? fk0.charAt(0) + fk0.slice(1).toLocaleLowerCase('tr') : '';
+  const web = d.web ? d.web.split(/\s*\/\s*|\s+/).filter(w => /\./.test(w)).slice(0, 2).map(w => `<a href="${esc(/^https?:/.test(w) ? w : 'https://' + w)}" target="_blank" rel="noopener nofollow">${esc(w.replace(/^https?:\/\//, ''))}</a>`).join(' · ') : '';
+  const emp = bvVal(x, 'emp'), cap = bvVal(x, 'cap');
+  const cards = [['Sektör', d.sek ? T([...new Set(String(d.sek).split(' / '))].join(' / ')) : esc(secTr(x) || '')], ['Pazar', d.paz ? T(d.paz) : ''], ['Çalışan sayısı', emp ? Math.round(emp).toLocaleString('tr-TR') : ''], ['Piyasa değeri', cap != null ? fmtMet('cap', cap, x) : ''], ['Kuruluş', d.kur ? esc(d.kur.replace(/\//g, '.')) : ''], ['Ödenmiş sermaye', +d.ser ? kzF(+d.ser / 1e6, 0) + ' mn ₺' : ''], ['Bağımsız denetim', d.bdk ? T(d.bdk.split(/\s+(BAĞIMSIZ|BAGIMSIZ)\b/)[0]) : ''], ['İnternet sitesi', web]].filter(c => c[1]);
+  const ix = ['BIST 30', 'BIST 50', 'BIST 100'].filter(t => (d.e || []).includes(t)).concat((d.e || []).filter(t => /KATILIM/.test(t)).slice(0, 1));
+  el.innerHTML = `<div class="ab-hero"><span class="ab-logo">${rowLogo(x, 'lg-big')}</span><div><b>${esc(cleanCo(x.n || x.s))}</b><small>Borsa İstanbul · ${esc(x.s)}${ix.length ? ' · ' + ix.map(esc).join(' · ') : ''}</small></div></div>
+    ${fk ? `<p class="ab-fk"><b>Ne iş yapar?</b> ${esc(fk)}</p>` : ''}
+    <div class="ab-cards">${cards.map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    ${d.adr ? `<p class="ab-adr"><b>Adres</b> ${esc(d.adr)}</p>` : ''}
+    <p class="note">Kaynak: KAP şirket genel bilgileri ve TradingView. Ortaklık yapısı ve endeksler “Oranlar, ortaklık yapısı ve künye” bölümünde.</p>`;
+}
 /* ---- hisse sayfası: teknik hikâye (destek bölgesi, her gelişte ne olduğu, göstergeler) ---- */
 const stEma = (a, n) => { const k = 2 / (n + 1), o = []; let e = null; a.forEach((v, i) => { e = e == null ? v : v * k + e * (1 - k); o.push(i >= n - 1 ? e : null); }); return o; };
 function stRsi(c, n = 14) {
@@ -7133,7 +7151,7 @@ async function lwShow(box, sym, o) {
     </div>
     <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinanla Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
     <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span><a class="lw-cr" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener" title="Grafik kütüphanesi: TradingView Lightweight Charts™">Grafik<span class="lw-crl">: TradingView Lightweight Charts™</span><span class="lw-crs">: TradingView</span></a></div>
-    ${st.list.length ? `<div class="bc-cmp lw-cmp"><span>Karşılaştır:</span><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
+    ${st.list.length ? `<div class="bc-cmp lw-cmp"><button type="button" class="lw-cq" data-cq aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Karşılaştırma</button><input class="lw-cqi" type="text" list="lwCqDl" hidden placeholder="Hisse ya da endeks kodu (ör. ASELS)" aria-label="Karşılaştırılacak sembol" autocomplete="off" spellcheck="false"><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
   { const ck = $('.lw-clk', box), tick = () => { if (!ck.isConnected) { clearInterval(box._clk); return; } ck.textContent = new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' UTC+3'; }; clearInterval(box._clk); tick(); box._clk = setInterval(tick, 1000); }
   lwdSetup(box, sym);
@@ -7173,6 +7191,25 @@ async function lwShow(box, sym, o) {
   $('.bc-indc', box).addEventListener('click', () => { $$('.bc-indm:not(.bc-mam) input:checked', box).forEach(x => { x.checked = false; }); st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); lwDraw(box); });
   $$('.bc-indm', box).forEach(m => m.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; st.ind = $$('.bc-indm input:checked', box).map(x => x.value).filter(v => bcIndOf(v)); store.set('pvx.bcInd', st.ind); lwDraw(box); }));
   const cm = $('.lw-cmp', box);
+  if (cm) {
+    const qi = $('.lw-cqi', cm), qb = $('[data-cq]', cm);
+    const add = () => {
+      const v = String(qi.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!v) return;
+      const r = mkt.brows && mkt.brows.find(x => x.s === v);
+      if (!r || v === sym) { qi.setCustomValidity(v === sym ? 'Bu zaten grafikteki sembol' : 'Borsa İstanbul’da böyle bir kod yok'); qi.reportValidity(); return; }
+      qi.setCustomValidity('');
+      if (!st.list.includes(v)) { st.list.push(v); $('.chips', cm).insertAdjacentHTML('beforeend', `<button type="button" data-c="${v}">+ ${esc(v)}</button>`); }
+      st.cmp.add(v); const b = cm.querySelector(`[data-c="${v}"]`); if (b) b.classList.add('on');
+      qi.value = ''; qi.hidden = true; qb.setAttribute('aria-expanded', 'false'); lwDraw(box);
+    };
+    qb.addEventListener('click', () => {
+      if (!document.getElementById('lwCqDl') && mkt.brows) { const d = document.createElement('datalist'); d.id = 'lwCqDl'; d.innerHTML = mkt.brows.filter(x => x.t === 'H' || x.sub === 'X').map(x => `<option value="${esc(x.s)}">${esc(cleanCo(x.n || ''))}</option>`).join(''); document.body.appendChild(d); }
+      qi.hidden = !qi.hidden; qb.setAttribute('aria-expanded', String(!qi.hidden)); if (!qi.hidden) qi.focus();
+    });
+    qi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } else if (e.key === 'Escape') { qi.hidden = true; } });
+    qi.addEventListener('change', add);
+    qi.addEventListener('input', () => qi.setCustomValidity(''));
+  }
   if (cm) cm.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const s = b.dataset.c; st.cmp.has(s) ? st.cmp.delete(s) : st.cmp.add(s); b.classList.toggle('on', st.cmp.has(s)); lwDraw(box); });
   if (!mkt.bist) await loadBist();
   if (box._bc !== st) return;
