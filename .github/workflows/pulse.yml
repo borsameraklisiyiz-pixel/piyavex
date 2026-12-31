@@ -19,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          end=$(( $(date +%s) + 20400 )); lm=0; lg=0
+          end=$(( $(date +%s) + 20400 )); lm=0; lg=0; ln=0; lp=''
           while [ $(date +%s) -lt $end ]; do
             now=$(date +%s); d=$(date -u +%u); h=$((10#$(date -u +%H)))
             if [ "$d" -le 5 ] && [ "$h" -ge 6 ] && [ "$h" -le 21 ] && [ $((now - lm)) -ge 600 ]; then
@@ -29,6 +29,16 @@ jobs:
             if [ "$d" -le 5 ] && [ "$h" -ge 6 ] && [ "$h" -le 20 ] && [ $((now - lg)) -ge 1200 ]; then
               gh api -X POST "repos/$REPO/actions/workflows/green.yml/dispatches" -f ref=main -f 'inputs[mk]=i' && echo "$(date -u +%H:%M) gün içi takip" || echo "takip başlatılamadı"
               lg=$now
+            fi
+            # gece ve hafta sonu: GitHub'ın saatlik zamanlayıcısı sık atlıyor; haberleri ve haber bildirimini 30 dakikada bir biz başlatırız
+            if { [ "$d" -gt 5 ] || [ "$h" -lt 6 ] || [ "$h" -gt 21 ]; } && [ $((now - ln)) -ge 1800 ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/market.yml/dispatches" -f ref=main -f 'inputs[mode]=news' && echo "$(date -u +%H:%M) haberler" || echo "haberler başlatılamadı"
+              ln=$now
+            fi
+            # hafta içi kapanıştan sonra bir kez: dönemsel performans (zamanlayıcı atlarsa diye)
+            if [ "$d" -le 5 ] && [ "$h" -eq 22 ] && [ "$(date -u +%M)" -ge 45 ] && [ "$lp" != "$(date -u +%F)" ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/market.yml/dispatches" -f ref=main -f 'inputs[mode]=perf' && echo "$(date -u +%H:%M) performans" || echo "performans başlatılamadı"
+              lp=$(date -u +%F)
             fi
             sleep 30
           done
