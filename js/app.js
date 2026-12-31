@@ -5160,7 +5160,7 @@ function taCandles(o, h, l, c) {
 }
 let bTekSeq = 0;
 async function bTekRender(x) {
-  const box = $('#bTek'), seq = ++bTekSeq; box.hidden = true; box.innerHTML = '';
+  const box = $('#bTek'), seq = ++bTekSeq; box.hidden = true; box.innerHTML = ''; { const tp = $('#bTekPill'); if (tp) tp.innerHTML = ''; }
   if (x.t === 'E') return;
   const H = await loadBH(x.s).catch(() => null);
   if (seq !== bTekSeq || !H || H.c.length < 60) return;
@@ -5199,7 +5199,8 @@ async function bTekRender(x) {
   }
   const cn = hasHL ? taCandles(o.slice(0, i + 1), h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1)) : [];
   const hi52 = Math.max(...(H.h || c).slice(-250)), lo52 = Math.min(...(H.l || c).slice(-250));
-  box.hidden = false;
+  box.hidden = true;
+  { const tp = $('#bTekPill'), [vv, vc] = verdict(ca); if (tp) tp.innerHTML = `<button type="button" class="tek-pill ${vc}" data-tekpop aria-haspopup="dialog"><small>Teknik</small><b>${vv}</b><em>${ca.a} al · ${ca.s} sat</em><i aria-hidden="true">›</i></button>`; }
   box.innerHTML = `<h3>Teknik analiz <small class="mute">günlük · ${c.length} işlem günü</small></h3>
     <div class="tek-gs">${gauge('Özet', ca)}${gauge('Osilatörler', co)}${gauge('Hareketli ortalamalar', cm)}</div>
     <div class="tek-52"><span>52 hafta düşük <b>${fmtPx(lo52)}</b></span><div class="tek-bar"><i style="left:${Math.max(0, Math.min(100, (P - lo52) / ((hi52 - lo52) || 1) * 100))}%"></i></div><span>52 hafta yüksek <b>${fmtPx(hi52)}</b></span></div>
@@ -5208,6 +5209,20 @@ async function bTekRender(x) {
     <p class="note">Göstergeler günlük kapanışlardan otomatik hesaplanır; yatırım tavsiyesi değildir. Son fiyat gecikmeli olabilir.</p>`;
 }
 
+/* teknik analiz: başlığın yanındaki kutucuğa basınca tüm göstergeler açılır pencerede */
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-tekpop]')) {
+    const src = $('#bTek'); if (!src || !src.innerHTML) return;
+    let m = $('#tekPop');
+    if (!m) { m = document.createElement('div'); m.id = 'tekPop'; m.className = 'tek-pop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m); }
+    m.innerHTML = `<div class="tek-pop-in"><button type="button" class="tek-pop-x" data-tekx aria-label="Kapat">×</button><div class="panel b-panel">${src.innerHTML}</div></div>`;
+    m.hidden = false; m.style.zIndex = String(++sheetZ + 5); m.querySelector('.tek-pop-x').focus();
+    return;
+  }
+  const m = $('#tekPop');
+  if (m && !m.hidden && (e.target.closest('[data-tekx]') || e.target === m)) m.hidden = true;
+});
+document.addEventListener('keydown', e => { const m = $('#tekPop'); if (e.key === 'Escape' && m && !m.hidden) { m.hidden = true; e.stopPropagation(); } }, true);
 /* hisse sayfası: hisseyi portföyünde tutan fonlar (KAP aylık portföy raporlarından) */
 async function bFonPos(x) {
   const box = $('#bFonP'); box.hidden = true; box.innerHTML = '';

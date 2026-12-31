@@ -4270,3 +4270,18 @@ body.sp-tap .sheet p,body.sp-tap .sheet li,body.sp-tap .sheet dd,body.sp-tap #de
 .tf-kt.on::before{content:"✓ "}
 .tf-chk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 @media (max-width:640px){.b-ft{table-layout:fixed;font-size:12.5px}.b-ft th:first-child{width:34%}.b-ft th,.b-ft td{padding:8px 6px}.b-ft .r{width:50px}}
+/* teknik analiz kutucuğu ve açılır penceresi */
+.b-tt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tek-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 10px 6px 12px;cursor:pointer;font:inherit;color:var(--ink);box-shadow:0 4px 12px -8px rgba(15,23,42,.35)}
+.tek-pill small{font-size:11.5px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.tek-pill b{font-size:15px;font-weight:800}
+.tek-pill em{font-style:normal;font-size:12px;color:var(--mute)}
+.tek-pill i{font-style:normal;font-size:18px;color:var(--mute);line-height:1}
+.tek-pill.a{border-color:rgba(22,163,74,.35);background:rgba(22,163,74,.07)}.tek-pill.a b{color:#15803d}
+.tek-pill.s{border-color:rgba(220,38,38,.35);background:rgba(220,38,38,.07)}.tek-pill.s b{color:#b91c1c}
+.tek-pop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px;-webkit-overflow-scrolling:touch}
+.tek-pop[hidden]{display:none}
+.tek-pop-in{position:relative;width:min(980px,100%);margin:auto 0}
+.tek-pop-in>.panel{margin:0}
+.tek-pop-x{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+@media (max-width:640px){.tek-pop{padding:0}.tek-pop-in{width:100%;min-height:100%}.tek-pop-in>.panel{border-radius:0;min-height:100vh}.tek-pill em{display:none}}
