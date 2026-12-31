@@ -5453,11 +5453,11 @@ function taCandles(o, h, l, c) {
   return out;
 }
 let bTekSeq = 0;
-async function bTekRender(x) {
-  const box = $('#bTek'), seq = ++bTekSeq; box.hidden = true; box.innerHTML = ''; { const tp = $('#bTekPill'); if (tp) tp.innerHTML = ''; }
-  if (x.t === 'E') return;
-  const H = await loadBH(x.s).catch(() => null);
-  if (seq !== bTekSeq || !H || H.c.length < 60) return;
+async function bTekRender(x, O) {
+  O = O || {}; const box = O.box || $('#bTek'), pill = O.pill || $('#bTekPill'), seq = box._seq = (box._seq || 0) + 1; box.hidden = true; box.innerHTML = ''; if (pill) pill.innerHTML = '';
+  if (!O.H && x.t === 'E') return;
+  const H = O.H || await loadBH(x.s).catch(() => null);
+  if (seq !== box._seq || !H || H.c.length < 60) return;
   const c = H.c, h = H.h || c, l = H.l || c, o = H.o || c, P = c[c.length - 1], hasHL = !!H.h;
   const sig = (v, al, sat) => v == null ? null : al(v) ? 'a' : sat(v) ? 's' : 'n';
   const osc = [];
@@ -5494,8 +5494,8 @@ async function bTekRender(x) {
   const cn = hasHL ? taCandles(o.slice(0, i + 1), h.slice(0, i + 1), l.slice(0, i + 1), c.slice(0, i + 1)) : [];
   const hi52 = Math.max(...(H.h || c).slice(-250)), lo52 = Math.min(...(H.l || c).slice(-250));
   box.hidden = true;
-  { const tp = $('#bTekPill'), [vv, vc] = verdict(ca); if (tp) tp.innerHTML = `<button type="button" class="tek-pill ${vc}" data-tekpop aria-haspopup="dialog"><small>Teknik</small><b>${vv}</b><em>${ca.a} al · ${ca.s} sat</em><i aria-hidden="true">›</i></button>`; }
-  box.innerHTML = `<h3>Teknik analiz <small class="mute">günlük · ${c.length} işlem günü</small></h3>
+  { const tp = pill, [vv, vc] = verdict(ca); if (tp) tp.innerHTML = `<button type="button" class="tek-pill ${vc}" data-tekpop="${O.box ? '#' + O.box.id : '#bTek'}" aria-haspopup="dialog"><small>Teknik</small><b>${vv}</b><em>${ca.a} al · ${ca.s} sat</em><i aria-hidden="true">›</i></button>`; }
+  box.innerHTML = `<h3>Teknik analiz <small class="mute">${O.lb ? esc(O.lb) : 'günlük · ' + c.length + ' işlem günü'}</small></h3>
     <div class="tek-gs">${gauge('Özet', ca)}${gauge('Osilatörler', co)}${gauge('Hareketli ortalamalar', cm)}</div>
     <div class="tek-52"><span>52 hafta düşük <b>${fmtPx(lo52)}</b></span><div class="tek-bar"><i style="left:${Math.max(0, Math.min(100, (P - lo52) / ((hi52 - lo52) || 1) * 100))}%"></i></div><span>52 hafta yüksek <b>${fmtPx(hi52)}</b></span></div>
     <div class="tek-grid"><div class="tek-c"><h4>Osilatörler</h4>${tbl(osc)}</div><div class="tek-c"><h4>Hareketli ortalamalar</h4>${tbl(ma)}</div>
@@ -5506,7 +5506,7 @@ async function bTekRender(x) {
 /* teknik analiz: başlığın yanındaki kutucuğa basınca tüm göstergeler açılır pencerede */
 document.addEventListener('click', e => {
   if (e.target.closest('[data-tekpop]')) {
-    const src = $('#bTek'); if (!src || !src.innerHTML) return;
+    const src = $(e.target.closest('[data-tekpop]').dataset.tekpop || '#bTek'); if (!src || !src.innerHTML) return;
     let m = $('#tekPop');
     if (!m) { m = document.createElement('div'); m.id = 'tekPop'; m.className = 'tek-pop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m); }
     m.innerHTML = `<div class="tek-pop-in"><button type="button" class="tek-pop-x" data-tekx aria-label="Kapat">×</button><div class="panel b-panel">${src.innerHTML}</div></div>`;
@@ -6062,6 +6062,11 @@ function gwiRender(force) {
   if (!force && sig === gwi.sig) return; gwi.sig = sig;
   const cur = x && x.cur === '₺' ? ' ₺' : x && x.cur === '$' ? ' $' : '';
   $('#gwiH').innerHTML = `<b>${esc(code)}</b>${nm ? `<small>${esc(nm)}</small>` : ''}${D ? `<div class="gwi-px"><span>${esc(fmtPx(D.p))}${cur}</span>${D.ch != null ? pctSpan(D.ch) : ''}</div>` : ''}`;
+  if (D && D.n >= 60) { let tb = $('#gwTek'); if (!tb) { tb = document.createElement('div'); tb.id = 'gwTek'; tb.hidden = true; document.body.appendChild(tb); }
+    $('#gwiH').insertAdjacentHTML('beforeend', '<span class="gwi-tek" id="gwTekPill"></span>');
+    const B = D.B.filter(b => (b.close != null ? b.close : b.value) != null), cl = b => b.close != null ? b.close : b.value;
+    const H = { t: B.map(b => Math.floor(b.time / 86400)), c: B.map(cl), o: B.map(b => b.open != null ? b.open : cl(b)), h: B.map(b => b.high != null ? b.high : cl(b)), l: B.map(b => b.low != null ? b.low : cl(b)) };
+    bTekRender({ s: code, t: 'Z' }, { H, box: tb, pill: $('#gwTekPill'), lb: code + ' · seçili periyot · ' + H.c.length + ' mum' }).catch(() => {}); }
   if (gwi.tab === 'n') { $('#gwiB').innerHTML = gwiNews(nm, code); return; }
   if (!D) { $('#gwiB').innerHTML = '<p class="note">Grafik verisi yükleniyor…</p>'; return; }
   const V = gwiView(D), r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`, px = v => v == null || !isFinite(v) ? '—' : esc(fmtPx(v)), pc = v => v == null ? '—' : pctSpan(v);

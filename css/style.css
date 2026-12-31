@@ -4630,3 +4630,4 @@ html:not(.own) #vpEwW{display:none!important}
 .ac-lg span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .ac-lg .lp::before{background:var(--ink)}.ac-lg .lf::before{background:#a8915e;height:5px}.ac-lg .lr::before{background:rgba(225,29,72,.35);height:10px}.ac-lg .lu::before{background:rgba(5,150,105,.35);height:10px}
 .ac-n{font-size:12px;color:var(--mute);margin:6px 0 0}
+.gwi-tek{display:block;margin-top:6px}.gwi-tek .tek-pill{width:100%;justify-content:flex-start}
