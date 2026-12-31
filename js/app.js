@@ -5222,12 +5222,12 @@ function ewSvg(B, c) {
     ${hl(c.pl.inv, 'inv', 'Geçersiz')}${hl(c.pl.tr, 'tr', 'Tetik')}${c.pl.tg.map((v, k) => hl(v, 't' + (k + 1), 'H' + (k + 1))).join('')}
     ${badges}<line class="ew-now" x1="10" x2="${W - padR}" y1="${Y(lastP).toFixed(1)}" y2="${Y(lastP).toFixed(1)}"/></svg>`;
 }
-async function bEwShow(x, P) {
-  P = P || $('#bEw'); if (!P) return; const vp = P.id === 'vpEw', cur = () => vp ? P.dataset.s === x.s : bSym === x.s; P.dataset.s = x.s;
-  P.hidden = !(document.documentElement.classList.contains('own') && (x.t === 'H' || x.t === 'X' || x.t === 'E')); if (P.hidden) return;
+async function bEwShow(x, P, Hp) {
+  P = P || $('#bEw'); if (!P) return; const vp = P.id === 'vpEw', cur = () => vp ? P.dataset.s === x.s : bSym === x.s; P.dataset.s = x.s; if (vp) P._ew = { x, Hp };
+  P.hidden = !(document.documentElement.classList.contains('own') && (Hp || x.t === 'H' || x.t === 'X' || x.t === 'E')); if (P.hidden) return;
   P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Hesaplanıyor…</p>';
-  const H = await loadBH(x.s).catch(() => null); if (!cur()) return;
-  if (!H || !H.c || H.c.length < 60) { P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Bu sembol için yeterli fiyat geçmişi yok.</p>'; return; }
+  const H = Hp || await loadBH(x.s).catch(() => null); if (!cur()) return;
+  if (!H || !H.c || H.c.length < (Hp ? 24 : 60)) { P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Bu sembol için yeterli fiyat geçmişi yok.</p>'; return; }
   const sc = EW_SC.find(z => z[0] === ewSc), B = ewBars(H, sc[3], sc[4]), L = ewCount(B), c = L[0];
   const tabs = `<div class="ew-sc" role="group" aria-label="Ölçek">${EW_SC.map(z => `<button type="button" data-ews="${z[0]}" class="${z[0] === ewSc ? 'on' : ''}"><b>${z[1]}</b><small>${z[2]}</small></button>`).join('')}</div>`;
   if (!c) { P.innerHTML = `<h3>Elliott dalgaları <span class="ew-own">yalnız sen görürsün</span></h3>${tabs}<p class="note">Bu ölçekte kurallara uyan net bir dalga sayımı bulunamadı. Başka bir ölçek deneyin.</p>`; return; }
@@ -5237,7 +5237,7 @@ async function bEwShow(x, P) {
   const row = (k, v, cls) => `<div><span>${k}</span><b class="${cls || ''}">${v}</b></div>`;
   P.innerHTML = `<h3>Elliott dalgaları <span class="ew-own">yalnız sen görürsün</span></h3>${tabs}
     <div class="ew-lay"><div class="ew-ch">${ewSvg(B, c)}</div>
-    <aside class="ew-box"><header><b>Sinanla Elliott</b><small>${esc(x.s)}</small></header>
+    <aside class="ew-box"><header><b>Sinanla Elliott</b><small>${esc(x.lb || x.s)}</small></header>
       ${row('Yapı', c.pl.st)}${row('Ana itki', d > 0 ? 'Yükseliş' : 'Düşüş', d > 0 ? 'up-t' : 'down-t')}${row('Sıradaki', c.pl.nx + (((c.pl.corr || c.pl.st === '1-2-3') ? -d : d) > 0 ? ' ↗' : ' ↘'), 'ew-nx')}
       ${row('Tetik', c.pl.tr == null ? '—' : esc(fmtPx(c.pl.tr)), 'ew-trc')}${c.pl.tg.map((v, k) => row('Hedef ' + (k + 1), v == null ? '— <small>(kural sınırı ötesinde)</small>' : esc(fmtPx(v)), 'ew-tg')).join('')}
       ${row('Geçersiz kılma', esc(fmtPx(c.pl.inv)), 'down-t')}
@@ -5248,14 +5248,45 @@ async function bEwShow(x, P) {
     ${L.length > 1 ? `<details class="ew-rules"><summary>Diğer olası sayımlar (${L.length - 1})</summary><ul>${L.slice(1).map(a2 => `<li><i>◆</i>${esc(a2.pl.st)} · ${a2.dir > 0 ? 'yükseliş' : 'düşüş'} · sıradaki ${esc(a2.pl.nx)} · uyum ${a2.sc}/100 · geçersiz ${esc(fmtPx(a2.pl.inv))}</li>`).join('')}</ul></details>` : ''}
     <p class="note">Otomatik ve olası sayımdır: aynı grafik farklı sayılabilir. Zirve/dipler oynaklığa göre uyarlanan zigzag ile bulunur, Elliott kuralları ve Fibonacci oranlarıyla puanlanır. Yatırım tavsiyesi değildir.</p>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('#bEw [data-ews],#vpEw [data-ews]'); if (!b) return; ewSc = b.dataset.ews; const P = b.closest('#vpEw,#bEw'), x = mkt.brows.find(r => r.s === (P.id === 'vpEw' ? P.dataset.s : bSym)); if (x) bEwShow(x, P); });
+document.addEventListener('click', e => { const b = e.target.closest('#bEw [data-ews],#vpEw [data-ews]'); if (!b) return; ewSc = b.dataset.ews; const P = b.closest('#vpEw,#bEw'); if (P.id === 'vpEw' && P._ew) { bEwShow(P._ew.x, P, P._ew.Hp); return; } const x = mkt.brows.find(r => r.s === bSym); if (x) bEwShow(x, P); });
+async function vpEwGo(sym, lb) {
+  const P = $('#vpEw'); P.dataset.s = sym; P.hidden = false; P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Fiyat geçmişi yükleniyor…</p>';
+  let bars = null;
+  try {
+    let key = /^BIST:/.test(sym) ? sym.slice(5) : /^FON:/.test(sym) ? sym : await lwRoute(sym);
+    if (!key && /^FX:[A-Z]{3}TRY$/.test(sym)) key = sym.slice(3);
+    bars = key ? await lwBars(key, 'G') : null;
+  } catch (_) { bars = null; }
+  if (P.dataset.s !== sym) return;
+  if (!bars || bars.length < (/^FON:/.test(sym) ? 24 : 60)) { P.innerHTML = '<h3>Elliott dalgaları</h3><p class="note">Bu sembol için yeterli fiyat geçmişi alınamadı.</p>'; return; }
+  const H = { t: bars.map(b => Math.floor(b.time / 86400)), c: bars.map(b => b.close), o: bars.map(b => b.open), h: bars.map(b => b.high), l: bars.map(b => b.low) };
+  bEwShow({ s: sym, lb, t: 'Z' }, P, H);
+}
+function vpEwOpts() {
+  const M = new Map(), add = (k, sym, n) => { if (k && !M.has(k)) M.set(k, [sym, n]); };
+  (mkt.brows || []).filter(r => r.t === 'H' || r.t === 'X').forEach(r => add(r.s, 'BIST:' + r.s, cleanCo(r.n || '') + ' · BIST'));
+  add('GRAM ALTIN', 'BIST:XAUTRY', 'Gram altın · TL'); add('ALTIN', 'BIST:XAUTRY', 'Gram altın · TL');
+  GW_FX.forEach(([sym, n, sub]) => { add(n.toLocaleUpperCase('tr'), sym, sub); add(n.replace('/', '').toLocaleUpperCase('tr'), sym, sub); });
+  Object.keys(prices || {}).filter(c => !STABLES.has(c)).sort((a2, b2) => rankOf(a2) - rankOf(b2)).forEach(c => add(c, `BINANCE:${c}USDT`, coinName(c) + ' · Kripto'));
+  (mkt.rows || []).forEach(r => add(r.s, r.s, cleanCo(r.n || '') + (r.t === 'E' ? ' · ETF' : ' · ABD')));
+  if (tf && tf.j) tf.j.f.forEach(f => add(f[0], 'FON:' + f[0], f[1] + (f[6] === 'E' ? ' · BES' : ' · Fon')));
+  return M;
+}
+setTimeout(function vpEwBoot() { if (document.documentElement.classList.contains('own')) { try { vpEwInit(); } catch (_) { /* yok */ } } else setTimeout(vpEwBoot, 3000); }, 1500);
 function vpEwInit() {
   const F = $('#vpEwF'); if (!F || F.dataset.on) return; F.dataset.on = 1;
-  const go = () => { const q = ($('#vpEwQ').value || '').trim().toLocaleUpperCase('tr'), x = (mkt.brows || []).find(r => r.s === q); if (!x) { $('#vpEwQ').setCustomValidity('Borsa İstanbul hisse ya da endeks kodu yazın'); $('#vpEwQ').reportValidity(); return; } $('#vpEwQ').setCustomValidity(''); bEwShow(x, $('#vpEw')); };
+  const Q = $('#vpEwQ');
+  const go = () => {
+    const q = (Q.value || '').trim(), qu = q.toLocaleUpperCase('tr'), M = vpEwOpts();
+    let hit = M.get(qu) || M.get(qu.replace(/\s+/g, ''));
+    if (!hit) { const c = chSugFind(q, 1)[0]; if (c) hit = [c[1], c[3]]; }
+    if (!hit) { Q.setCustomValidity('Sembol bulunamadı: hisse, ETF, döviz, altın, fon ya da kripto kodu yazın'); Q.reportValidity(); return; }
+    Q.setCustomValidity(''); vpEwGo(hit[0], (M.has(qu) ? qu : hit[0].replace(/^\w+:/, '').replace(/USDT$/, '')) + ' · ' + String(hit[1] || '').split(' · ').pop());
+  };
   F.addEventListener('submit', e => { e.preventDefault(); go(); });
-  $('#vpEwQ').addEventListener('input', () => $('#vpEwQ').setCustomValidity(''));
-  $('#vpEwQ').addEventListener('focus', () => { const D = $('#vpEwDl'); if (!D.children.length && mkt.brows) D.innerHTML = mkt.brows.filter(r => r.t === 'H' || r.t === 'X').map(r => `<option value="${esc(r.s)}">${esc(r.n || '')}</option>`).join(''); });
-  const t = setInterval(() => { if (mkt.brows && mkt.brows.length) { clearInterval(t); if (!$('#vpEw').dataset.s) { const x = mkt.brows.find(r => r.s === 'XU100'); if (x) bEwShow(x, $('#vpEw')); } } }, 1500);
+  Q.addEventListener('input', () => Q.setCustomValidity(''));
+  Q.addEventListener('focus', () => { const D = $('#vpEwDl'); if (D.children.length > 50) return; D.innerHTML = [...vpEwOpts()].slice(0, 4000).map(([k, v]) => `<option value="${esc(k)}">${esc(v[1])}</option>`).join(''); });
+  const t = setInterval(() => { if (mkt.brows && mkt.brows.length) { clearInterval(t); if (!$('#vpEw').dataset.s) vpEwGo('BIST:XU100', 'XU100 · BIST'); } }, 1500);
 }
 
 function bFinShow(x) {
@@ -13664,7 +13695,6 @@ function vpsSell(id) {
   $('#vpsF').addEventListener('submit', e => { e.preventDefault(); vpsBuy(); });
   $('#vpsF').addEventListener('click', e => { const b = e.target.closest('[data-va]'); if (b) { $('#vpsA').value = b.dataset.va === 'all' ? Math.floor(vps.s.cash) : b.dataset.va; } });
   $('#vpsP').addEventListener('click', e => { const b = e.target.closest('[data-vsell]'); if (b) vpsSell(b.dataset.vsell); });
-  try { vpEwInit(); } catch (_) { /* yok */ }
   $('#vpsR').addEventListener('click', () => { if (confirm('Sanal portföy 10.000 $ ile baştan başlasın mı? Tüm işlemler silinir.')) { vps.s = { b0: VP0, cash: VP0, pos: [], hist: [], t0: Date.now() }; vpsSave(); vpsRender(); } });
 })();
 }
