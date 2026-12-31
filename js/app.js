@@ -2704,6 +2704,9 @@ const MET = {
   x5_13: { l: 'EMA 5 / EMA 13 kesişimi', f: 'xs', o: XS_O, t: 'Kısa ortalamanın uzun ortalamayı kestiği gün' },
   x9_21: { l: 'EMA 9 / EMA 21 kesişimi', f: 'xs', o: XS_O },
   x20_50: { l: 'EMA 20 / EMA 50 kesişimi', f: 'xs', o: XS_O },
+  xmacd: { l: 'MACD / sinyal kesişimi', f: 'xs', o: XS_O, t: 'MACD çizgisinin (12-26) sinyal çizgisini (9) kestiği gün' },
+  m0: { l: 'MACD sıfır çizgisi', f: 'ord', o: [['1-1', 'Sıfırın üstünde (yükseliş ivmesi)'], ['-1--1', 'Sıfırın altında (düşüş ivmesi)']], t: 'MACD sıfırın üstündeyse kısa ortalama uzun ortalamanın üstündedir' },
+  mt200: { l: 'MACD + 200 EMA trend filtresi', f: 'xs', o: [['0-3', 'Al: son 3 günde yukarı kesti, fiyat EMA 200 üstünde'], ['0-10', 'Al: son 10 günde yukarı kesti, fiyat EMA 200 üstünde'], ['-3.5--0.1', 'Sat: son 3 günde aşağı kesti, fiyat EMA 200 altında'], ['-10.5--0.1', 'Sat: son 10 günde aşağı kesti, fiyat EMA 200 altında']], t: 'Önce yön: fiyat EMA 200 üstündeyse yalnız alım, altındaysa yalnız satım kesişimleri. Trende karşı sinyaller elenir' },
   x50_200: { l: 'SMA 50 / SMA 200 kesişimi', f: 'xs', o: [['0-20', 'Altın kesişim (son 20 gün)'], ['0-5', 'Altın kesişim (son 5 gün)'], ['-20.5--0.1', 'Ölüm kesişimi (son 20 gün)'], ['-5.5--0.1', 'Ölüm kesişimi (son 5 gün)']], t: '50 günlük ortalamanın 200 günlüğü yukarı (altın) ya da aşağı (ölüm) kesmesi' },
 };
 MET.qv = { l: 'İşlem hacmi (24 saat)', f: 'm', o: () => moneyOpts([1e6, 1e7, 1e8, 1e9], '$', 1) };
@@ -2751,7 +2754,7 @@ const CATS = {
     ['pv', 'Fiyat ve hacim', ['px', 'ch', 'per', 'tv', 'vol', 'rv']],
     ['tek', 'Teknikler', ['rsi', 'ta', 'd50', 'd200', 'h52d', 'l52d', 'vola', 'p1y']],
     ['ma', 'Hareketli ortalamalar', MA_K, ['e5', 'e8', 'e13', 'e21', 'e50', 'e200', 's50', 's200']],
-    ['sig', 'Sinyaller', ['upd', 'dnd', 'wup', 'wdn', 'r5', 'eord', 'eord2', 'mall', 'x5_13', 'x9_21', 'x20_50', 'x50_200']],
+    ['sig', 'Sinyaller', ['upd', 'dnd', 'wup', 'wdn', 'r5', 'eord', 'eord2', 'mall', 'x5_13', 'x9_21', 'x20_50', 'x50_200', 'mt200', 'xmacd', 'm0']],
     ['mul', 'Değerleme', ['pe', 'pb', 'ps', 'evebitda', 'peg', 'pfcf']],
     ['prof', 'Karlılık', ['roe', 'roa', 'roic', 'gm', 'om', 'nm']],
     ['buy', 'Büyüme', ['revg', 'revq', 'epsg', 'epsq', 'nig', 'ebg']],
@@ -2928,6 +2931,7 @@ function maCross(x, k) {
 var SIG_D = {
   eord: x => { const a = maD(x, 'e5'), b = maD(x, 'e8'), c = maD(x, 'e13'); return a == null || b == null || c == null ? null : a < b && b < c ? 1 : a > b && b > c ? -1 : 0; },
   eord2: x => { const a = maD(x, 'e20'), b = maD(x, 'e50'), c = maD(x, 'e200'); return a == null || b == null || c == null ? null : a < b && b < c ? 1 : a > b && b > c ? -1 : 0; },
+  mt200: x => { const g = sigOf(x, 'xmacd'), d = maD(x, 'e200'); if (g == null || d == null) return null; return g >= 0 && d > 0 || g < 0 && d < 0 ? g : null; },
   mall: x => { const v = MA_K.map(k => maD(x, k)).filter(d => d != null); return v.length < 4 ? null : v.filter(d => d > 0).length / v.length * 100; },
 };
 // ortalama karşılaştırma kuralı: 'cmp:e5>e13' → EMA 5, EMA 13'ün üstünde (uzaklığı küçük olan ortalama daha yüksektir)
@@ -3100,6 +3104,7 @@ const BV_PRE = [
   ['hafta', 'Bir haftadır artıda', 'Son 5 işlem günü üst üste artı kapanış', 'sig', { upd: '5-1e9' }, ['upd', -1]],
   ['ustun', 'Tüm ortalamaların üstünde', 'Fiyat bütün EMA ve SMA’ların üstünde', 'sig', { mall: '100-100' }, ['r5', -1]],
   ['altin', 'Altın kesişim', 'SMA 50, son 20 günde SMA 200’ü yukarı kesti', 'sig', { x50_200: '0-20' }, ['x50_200', 1]],
+  ['macd200', 'MACD + trend', 'Fiyat EMA 200 üstünde ve MACD son 3 günde sinyal çizgisini yukarı kesti', 'sig', { mt200: '0-3' }, ['mt200', 1]],
   ['mom', 'Hacimli momentum', 'Fiyat EMA 20’nin üstünde, RSI 50–70, hacim ortalamanın 1,2 katından fazla', 'tek', { e20: '0-1e9', rsi: '50-70', rv: '1.2-1e9' }, ['rv', -1], ['ch', 'rsi', 'rv', 'e20', 'per', 'cap']],
   ['sirali', 'Sıralı ortalamalar', 'EMA 20 > EMA 50 > EMA 200 ve RSI 50–70: düzenli yükselen trend', 'sig', { eord2: '1-1', rsi: '50-70' }, ['r5', -1], ['ch', 'r5', 'rsi', 'd50', 'd200', 'cap']],
   ['guclu', 'Güçlü trend, hacimli gün', 'Fiyat 50 günlüğün %10 üstünde, bugün artıda ve hacim 1,5 kat', 'tek', { d50: '10-1e9', ch: '0-1e9', rv: '1.5-1e9' }, ['rv', -1], ['ch', 'd50', 'rv', 'rsi', 'per', 'cap']],
@@ -3425,7 +3430,7 @@ var COL_IC = {
 var COL_G = [
   ['info', 'Sembol bilgisi', ['sec', 'cap', 'crk', 'float', 'beta', 'emp', 'rec', 'tgt', 'up']],
   ['pv', 'Piyasa verileri', ['ch', 'per', 'p:1H', 'p:1A', 'p:3A', 'p:6A', 'p:YB', 'p:1Y', 'p:5Y', 'p7', 'p30', 'p1y', 'r5', 'tv', 'vol', 'qv', 'rv', 'av', 'hl', 'h52d', 'l52d', 'athd', 'vola']],
-  ['tek', 'Teknikler', ['@e', '@s', 'rsi', 'ta', 'd50', 'd200', 'upd', 'dnd', 'wup', 'wdn', 'eord', 'eord2', 'mall', 'x5_13', 'x9_21', 'x20_50', 'x50_200']],
+  ['tek', 'Teknikler', ['@e', '@s', 'rsi', 'ta', 'd50', 'd200', 'upd', 'dnd', 'wup', 'wdn', 'eord', 'eord2', 'mall', 'x5_13', 'x9_21', 'x20_50', 'x50_200', 'mt200', 'xmacd', 'm0']],
   ['fin', 'Finansal', ['rev', 'ni', 'eps', 'ebitda', 'assets', 'debt', 'ndebt', 'fcf']],
   ['deg', 'Değerleme', ['pe', 'pb', 'ps', 'evebitda', 'peg', 'pfcf']],
   ['buy', 'Büyüme', ['revg', 'revq', 'epsg', 'epsq', 'nig', 'ebg']],
@@ -4938,9 +4943,16 @@ function stCalc(h) {
   // MACD kesişimi (son 15 gün)
   const m12 = stEma(allC, 12), m26 = stEma(allC, 26), mac = allC.map((v, i) => m12[i] != null && m26[i] != null ? m12[i] - m26[i] : null), sig = stEma(mac.map(v => v == null ? 0 : v), 9);
   let cross = null; for (let i = allC.length - 15; i < allC.length; i++) if (i > 0 && mac[i] != null && sig[i] != null && mac[i - 1] != null) { if (mac[i - 1] < sig[i - 1] && mac[i] >= sig[i]) cross = { i: i - off, up: 1, v: mac[i] }; if (mac[i - 1] > sig[i - 1] && mac[i] <= sig[i]) cross = { i: i - off, up: 0, v: mac[i] }; }
+  // MACD uyumsuzluğu: son 60 günde iki dip (ya da tepe); fiyat yeni dip yaparken MACD daha yüksek dip (ya da tersi)
+  const MS = mac.slice(off); let mdiv = null;
+  { const piv = (A, lo2) => { const o = []; for (let i = Math.max(3, n - 60); i < n - 2; i++) { let ok = true; for (let k = 1; k <= 3; k++) if (lo2 ? !(A[i] <= A[i - k] && A[i] <= (A[i + k] != null ? A[i + k] : Infinity)) : !(A[i] >= A[i - k] && A[i] >= (A[i + k] != null ? A[i + k] : -Infinity))) ok = false; if (ok && (!o.length || i - o[o.length - 1] >= 5)) o.push(i); } return o; };
+    const lw = piv(L, true), hw = piv(H, false);
+    if (lw.length >= 2) { const a = lw[lw.length - 2], b = lw[lw.length - 1]; if (L[b] < L[a] && MS[a] != null && MS[b] != null && MS[b] > MS[a] && MS[a] < 0) mdiv = { up: 1, a, b }; }
+    if (!mdiv && hw.length >= 2) { const a = hw[hw.length - 2], b = hw[hw.length - 1]; if (H[b] > H[a] && MS[a] != null && MS[b] != null && MS[b] < MS[a] && MS[a] > 0) mdiv = { up: 0, a, b }; } }
+  const e200 = stEma(allC, 200), E200 = e200[e200.length - 1];
   let hi = 0, lo = 0; for (let i = 0; i < n; i++) { if (H[i] > H[hi]) hi = i; if (L[i] < L[lo]) lo = i; }
   const y0 = new Date(T[n - 1] * 864e5).getUTCFullYear(), iy = T.findIndex(t => new Date(t * 864e5).getUTCFullYear() === y0), ytd = iy > 0 ? (P / C[iy - 1] - 1) * 100 : null;
-  return { MAC: mac.slice(off), SIG: sig.slice(off), T, O, H, L, C, E20, E50, n, P, zone, touches, div, R, cross, hi, lo, ytd, wk: n > 5 ? (P / C[n - 6] - 1) * 100 : null };
+  return { mdiv, E200, MAC: mac.slice(off), SIG: sig.slice(off), T, O, H, L, C, E20, E50, n, P, zone, touches, div, R, cross, hi, lo, ytd, wk: n > 5 ? (P / C[n - 6] - 1) * 100 : null };
 }
 const stD = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
 const stM = d => new Date(d * 864e5).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
@@ -5017,6 +5029,9 @@ async function stShow(B, key, name, cur, still) {
   if (S.div) notes.push(`<b>Güç göstergesi (RSI 14):</b> fiyatın son dibi (${stD(S.T[S.div.b])}) öncekinden aşağıda, ama RSI’nin dibi daha yukarıda (${Math.round(S.div.ra)} → ${Math.round(S.div.rb)}). Satış gücü azalıyor olabilir.`);
   else if (S.R[S.n - 1] != null) notes.push(`<b>Güç göstergesi (RSI 14):</b> ${Math.round(S.R[S.n - 1])}${S.R[S.n - 1] < 30 ? ' — aşırı satım bölgesinde.' : S.R[S.n - 1] > 70 ? ' — aşırı alım bölgesinde.' : '.'}`);
   if (S.cross) notes.push(`<b>Hız göstergesi (MACD):</b> ${stD(S.T[S.cross.i])} tarihinde sinyal çizgisini ${S.cross.up ? 'yukarı' : 'aşağı'} kesti${S.cross.up && S.cross.v < 0 ? ', hâlâ sıfırın altında' : ''}.`);
+  { const m = S.MAC[S.n - 1], g = S.SIG[S.n - 1]; if (m != null && g != null) notes.push(`<b>MACD sıfır çizgisi:</b> MACD ${m > 0 ? 'sıfırın üstünde: kısa vadeli ortalama uzun vadelinin üstünde, ivme yükselişten yana' : 'sıfırın altında: kısa vadeli ortalama uzun vadelinin altında, ivme düşüşten yana'}; sinyal çizgisinin ${m > g ? 'üstünde' : 'altında'}.${S.cross && S.cross.up && S.cross.v < 0 ? ' Sıfırın altındaki yukarı kesişim erken ama daha riskli bir alım sinyalidir.' : ''}`); }
+  if (S.E200) { const up = S.P > S.E200; notes.push(`<b>Trend filtresi (EMA 200):</b> fiyat ${stN(S.E200)} ${cur} olan 200 günlük ortalamanın ${up ? 'üstünde. Bu yön yükseliş: yalnız alım sinyallerine bakılır, satış kesişimleri elenir' : 'altında. Bu yön düşüş: alım kesişimleri trende karşıdır, dikkatle ele alınır'}.${S.cross ? (S.cross.up === (up ? 1 : 0) || !!S.cross.up === up ? ' Son MACD kesişimi trend yönünde.' : ' Son MACD kesişimi trende karşı.') : ''}`); }
+  if (S.mdiv) notes.push(`<b>MACD uyumsuzluğu:</b> ${S.mdiv.up ? `fiyat ${stD(S.T[S.mdiv.b])} tarihinde öncekinden (${stD(S.T[S.mdiv.a])}) daha düşük dip yaptı ama MACD daha yüksek dip yaptı. Düşüş ivmesi zayıflıyor; olası dönüş işareti (pozitif uyumsuzluk).` : `fiyat ${stD(S.T[S.mdiv.b])} tarihinde öncekinden (${stD(S.T[S.mdiv.a])}) daha yüksek tepe yaptı ama MACD daha düşük tepe yaptı. Yükseliş ivmesi zayıflıyor; olası dönüş işareti (negatif uyumsuzluk).`}`);
   if (S.zone) notes.push(`<b>Bölgenin altı:</b> ${stN(S.zone[0])} ${cur} altında günlük kapanışlar bu desteğin kırıldığını gösterir; zarar kesme (stop) için izlenen seviye budur.`);
   B.innerHTML = `<p class="st-short"><b>Kısaca:</b> ${short}</p>
     <div class="st-facts">${facts.map(([k, v, s]) => `<div><small>${k}</small><b class="${s == null ? '' : s >= 0 ? 'up-t' : 'down-t'}">${v}</b></div>`).join('')}</div>
@@ -12228,6 +12243,8 @@ async function blRender() {
         p: [['n', 'RSI periyodu', 14, 14, 1], ['lo', 'Alım seviyesi', 25, 35, 5], ['hi', 'Satış seviyesi', 65, 75, 5]] },
       macd: { ad: 'MACD kesişimi', d: 'MACD sinyal çizgisinin üstüne çıkınca al, altına inince sat.',
         p: [['f', 'Hızlı', 12, 12, 1], ['s', 'Yavaş', 26, 26, 1], ['g', 'Sinyal', 9, 9, 1]] },
+      mt: { ad: 'MACD + 200 EMA trend filtresi', d: 'Fiyat 200 EMA üstündeyken MACD sinyal çizgisini yukarı kesince al; MACD aşağı kesince ya da fiyat 200 EMA altına inince sat. Trende karşı alımlar elenir.',
+        p: [['f', 'Hızlı', 12, 12, 1], ['s', 'Yavaş', 26, 26, 1], ['g', 'Sinyal', 9, 9, 1], ['t', 'Trend EMA', 200, 200, 50]] },
       bb: { ad: 'Bollinger dönüşü', d: 'Kapanış alt bandın altına inince al, üst bandın üstüne çıkınca sat.',
         p: [['n', 'Periyot', 20, 20, 1], ['k', 'Standart sapma', 2, 2, 0.5]] }
     };
@@ -12242,7 +12259,7 @@ async function blRender() {
     const combos = () => {
       const S = BT_STR[st.str], R = st.par[st.str].map(r => range(+r[0], +r[1], +r[2]));
       let L = [[]]; for (const r of R) L = L.flatMap(c => r.map(v => c.concat(v)));
-      if (st.str === 'ma' || st.str === 'macd') L = L.filter(c => c[0] < c[1]);
+      if (st.str === 'ma' || st.str === 'macd' || st.str === 'mt') L = L.filter(c => c[0] < c[1]);
       if (st.str === 'rsi') L = L.filter(c => c[1] < c[2]);
       return L.map(c => Object.fromEntries(S.p.map((x, i) => [x[0], c[i]])));
     };
@@ -12345,6 +12362,7 @@ async function blRender() {
       if (str === 'px') { const m = I.ma(tip, P.n); return i => m[i] == null ? null : c[i] > m[i] ? 1 : 0; }
       if (str === 'rsi') { const r = I.rsi(P.n); return i => r[i] == null ? null : r[i] < P.lo ? 1 : r[i] > P.hi ? 0 : null; }
       if (str === 'macd') { const [m, g] = I.macd(P.f, P.s, P.g); return i => m[i] == null || g[i] == null ? null : m[i] > g[i] ? 1 : 0; }
+      if (str === 'mt') { const [m, g] = I.macd(P.f, P.s, P.g), e = I.ma('ema', P.t); return i => m[i] == null || g[i] == null || e[i] == null ? null : c[i] < e[i] || m[i] < g[i] ? 0 : m[i] > g[i] && m[i - 1] != null && m[i - 1] <= g[i - 1] ? 1 : null; }
       if (str === 'bb') { const m = I.sma(P.n), d = I.sd(P.n); return i => m[i] == null ? null : c[i] < m[i] - P.k * d[i] ? 1 : c[i] > m[i] + P.k * d[i] ? 0 : null; }
       return () => null;
     }
@@ -12438,8 +12456,8 @@ async function blRender() {
         <div class="scroll"><table class="mt-tb bt-t"><thead><tr><th>Tarih</th><th>İşlem</th><th class="r">Fiyat</th><th class="r">Sonuç</th></tr></thead><tbody>${r.trades.slice(-30).reverse().map(tq => `<tr><td>${fd(tq[0])}</td><td>${tq[1] === 'al' ? '<span class="up-t">Al</span>' : '<span class="down-t">Sat</span>'}</td><td class="r">${F[2].format(tq[2])}</td><td class="r">${tq[3] == null ? '' : pc(tq[3])}</td></tr>`).join('') || '<tr><td colspan="4" class="mute">Bu dönemde işlem oluşmadı.</td></tr>'}</tbody></table></div>
         ${r.trades.length > 30 ? `<p class="note">Son 30 işlem gösteriliyor (toplam ${r.trades.length}).</p>` : ''}</div>`;
       $('#btChart').addEventListener('click', () => {
-        const ids = str === 'ma' ? [tip + x.P.f, tip + x.P.s] : str === 'px' ? [tip + x.P.n] : str === 'rsi' ? ['rsi'] : str === 'macd' ? ['macd'] : ['boll'];
-        store.set('pvx.bcInd', ids.filter(k => bcIndOf(k) || k === 'rsi' || k === 'macd' || k === 'boll'));
+        const ids = str === 'ma' ? [tip + x.P.f, tip + x.P.s] : str === 'px' ? [tip + x.P.n] : str === 'rsi' ? ['rsi'] : str === 'macd' ? ['macd'] : str === 'mt' ? ['macd', 'ema' + x.P.t] : ['boll'];
+        store.set('pvx.bcInd', ids.filter(k => bcIndOf(k) || k === 'rsi' || k === 'macd' || k === 'boll' || /^ema\d+$/.test(k)));
         if (kind(x.s) === 'b') openChart('BIST:' + x.s); else if (kind(x.s) === 'u') openChart(x.s.replace('-', '.')); else openChart('BINANCE:' + (/USDT$/.test(x.s) ? x.s : x.s + 'USDT'));
       });
       $('#btDet').scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -855,9 +855,18 @@ def bist_sig(out, now):
                 xu |= 1 << b_i
             elif c[-1] < m[-1] and c[-2] >= m[-2]:
                 xd |= 1 << b_i
+        e12, e26 = ema(c, 12), ema(c, 26)
+        mac = [None if x is None or y is None else x - y for x, y in zip(e12, e26)]
+        sg, kk, v_ = [], 2 / 10, None
+        for x in mac:  # MACD'nin 9 günlük üssel ortalaması (sinyal çizgisi)
+            if x is not None:
+                v_ = x if v_ is None else v_ + kk * (x - v_)
+            sg.append(None if x is None else v_)
+        xm = cross(mac, sg) if len(c) > 40 else None
+        m0 = None if mac[-1] is None else (1 if mac[-1] > 0 else -1)
         res[sym] = ([dist(E[n][-1]) for n in SIG_E] + [dist(S[n][-1]) for n in SIG_S] +
-                    [up, dn, wk, wdn, r5, cross(E[5], E[13]), cross(E[9], E[21]), cross(E[20], E[50]), cross(S[50], S[200]), xu, xd, days[-1]])
-    cols = [f'e{n}' for n in SIG_E] + [f's{n}' for n in SIG_S] + ['upd', 'dnd', 'wup', 'wdn', 'r5', 'x5_13', 'x9_21', 'x20_50', 'x50_200', 'xu', 'xd', 'gun']
+                    [up, dn, wk, wdn, r5, cross(E[5], E[13]), cross(E[9], E[21]), cross(E[20], E[50]), cross(S[50], S[200]), xu, xd, days[-1], xm, m0])
+    cols = [f'e{n}' for n in SIG_E] + [f's{n}' for n in SIG_S] + ['upd', 'dnd', 'wup', 'wdn', 'r5', 'x5_13', 'x9_21', 'x20_50', 'x50_200', 'xu', 'xd', 'gun', 'xmacd', 'm0']
     print('BIST sinyalleri:', len(res), 'hisse', file=sys.stderr)
     if len(res) > 100:
         (out / 'bist_sig.json').write_text(json.dumps({'t': now, 'cols': cols, 'a': res}, separators=(',', ':')))
