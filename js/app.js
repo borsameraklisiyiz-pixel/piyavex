@@ -2345,7 +2345,7 @@ function renderIns() {
     return `<tr><td class="nw"><a href="${link}" target="_blank" rel="noopener" title="SEC bildirimini aç">${esc(trDate(r[0]))}</a></td>
       <td class="who"><b>${esc(r[1])}</b><small>${esc(roleTR(r[2]))}${r[10] ? ' · dolaylı (aile, vakıf ya da şirketi üzerinden)' : ''}</small></td>
       <td class="${r[4] === 'A' ? 'up-t' : 'down-t'}">${esc(codeTR(r[3], r[4]))}${r[8] && r[3] === 'S' ? ' <span class="tag" title="10b5-1: önceden planlanmış otomatik satış">planlı</span>' : ''}${r[7] != null ? `<small class="sub">sonra elinde ${esc(adet(r[7]))} hisse</small>` : ''}</td>
-      <td class="num">${r[6] ? esc(usd(r[5] * r[6])) : esc(adet(r[5])) + ' adet'}${r[6] ? `<small class="sub">${esc(adet(r[5]))} × $${esc(FP(r[6]))}</small>` : ''}</td></tr>`;
+      <td class="num">${r[6] ? esc(usd(r[5] * r[6])) : esc(adet(r[5])) + ' adet'}${r[6] ? `<small class="sub">${esc(adet(r[5]))} × $${esc(kzF(r[6], 2))}</small>` : ''}</td></tr>`;
   }).join('')}</tbody>` : '<tbody><tr><td class="note">Son 12 ayda bu türde işlem yok.</td></tr></tbody>';
   $('#kaInsMore').hidden = rows.length <= ka.lim;
 }
@@ -12284,7 +12284,7 @@ const tfcSave = () => store.set(tfc.g === 'E' ? 'pvx.tfcE' : 'pvx.tfc', tfc.sel)
 function tfcRender() {
   const tb = $('#tfcTable'); if (!tb || document.body.dataset.area !== 'fon') return;
   cmpAllMark();
-  { const nt = $('#tfcNote'); if (nt) nt.textContent = bes ? 'BES getirileri Emeklilik Gözetim Merkezi (EGM) günlük verisidir. Geçmiş getiri geleceği garanti etmez.' : 'Getiriler fonların KAP’a verdiği son aylık rapora göredir ve yönetim ücreti düşülmüş net getiridir. Geçmiş getiri geleceği garanti etmez.'; }
+  { const nt = $('#tfcNote'); if (nt) nt.textContent = tfc.g === 'E' ? 'BES getirileri Emeklilik Gözetim Merkezi (EGM) günlük verisidir. Geçmiş getiri geleceği garanti etmez.' : 'Getiriler fonların KAP’a verdiği son aylık rapora göredir ve yönetim ücreti düşülmüş net getiridir. Geçmiş getiri geleceği garanti etmez.'; }
   if (!tfc.on) { tfc.on = true; tfInit().catch(() => null); fgtLoad('tefas').then(() => { fgt.map = null; tfcRender(); mfRender(); }).catch(() => null); }
   if (!tf || !tf.j) { tb.innerHTML = '<tbody><tr><td class="note">Fon listesi yükleniyor…</td></tr></tbody>'; return; }
   const S = tf.sum || {};
