@@ -149,6 +149,7 @@ def main():
     try:  # milyarderlerin payları (ayrı betik; hatası 13F'yi durdurmaz)
         import subprocess
         subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('billionaires.py'))], timeout=600, check=False)
+        subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('us_fin.py'))], timeout=720, check=False)
     except Exception as e:  # noqa: BLE001
         print('milyarder betiği çalışmadı:', repr(e)[:160], file=sys.stderr)
     OUT.mkdir(parents=True, exist_ok=True)

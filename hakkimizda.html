@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hakkımızda | Sinanla Finans</title>
-<meta name="description" content="Sinanla Finans nedir, hangi verileri sunar ve veriler nereden gelir.">
+<title>Hakkımızda | Sinan’la Finans</title>
+<meta name="description" content="Sinan’la Finans nedir, hangi verileri sunar ve veriler nereden gelir.">
 <link rel="canonical" href="https://sinanlafinans.web.app/hakkimizda.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48.png" sizes="48x48">
@@ -25,14 +25,30 @@ footer{border-top:1px solid var(--bord);padding-top:16px;padding-bottom:30px;col
 footer nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px}footer a{color:var(--mute)}footer a[aria-current]{color:var(--ink);font-weight:600}
 </style>
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746" crossorigin="anonymous"></script>
+<script>/* çerez onayı: reklam (Google AdSense) yalnızca kabul edilirse yüklenir; seçim bu tarayıcıda saklanır */
+(function () {
+  var K = 'pvx.cc', v = null; try { v = localStorage.getItem(K); } catch (e) {}
+  function ads() { if (window.__pvxAds) return; window.__pvxAds = 1; var s = document.createElement('script'); s.async = true; s.crossOrigin = 'anonymous'; s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8611456916579746'; document.head.appendChild(s); }
+  function set(x) { try { localStorage.setItem(K, x); } catch (e) {} var b = document.getElementById('ccBar'); if (b) b.remove(); if (x === 'y') ads(); }
+  window.pvxCookies = function () { try { localStorage.removeItem(K); } catch (e) {} show(); };
+  function show() {
+    if (document.getElementById('ccBar')) return;
+    var d = document.createElement('div'); d.id = 'ccBar'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Çerez tercihi');
+    d.innerHTML = '<style>#ccBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483000;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:16px;background:linear-gradient(160deg,#0f172a,#1e3a8a);color:#fff;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 0 #0b1024,0 16px 30px rgba(15,23,42,.4)}#ccBar p{margin:0 0 10px}#ccBar a{color:#fde68a}#ccBar .cc-b{display:flex;gap:8px;flex-wrap:wrap}#ccBar button{flex:1 1 140px;padding:10px 12px;border:0;border-radius:11px;font:inherit;font-weight:700;cursor:pointer}#ccBar .cc-y{background:linear-gradient(160deg,#fde68a,#f59e0b);color:#422006;box-shadow:0 3px 0 #92400e}#ccBar .cc-n{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(0,0,0,.3)}</style>'
+      + '<p>🍪 Sitemizde reklam gösterimi için Google’ın çerezlerini kullanmak istiyoruz. Zorunlu olmayan bu çerezler yalnızca onay verirseniz çalışır. Ayrıntılar: <a href="/gizlilik.html">Gizlilik ve çerezler</a>.</p>'
+      + '<div class="cc-b"><button type="button" class="cc-y">Kabul ediyorum</button><button type="button" class="cc-n">Reddet</button></div>';
+    d.querySelector('.cc-y').onclick = function () { set('y'); }; d.querySelector('.cc-n').onclick = function () { set('n'); };
+    (document.body || document.documentElement).appendChild(d);
+  }
+  if (v === 'y') ads(); else if (v !== 'n') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show); else show(); }
+})();</script>
 </head>
 <body>
-<header><a class="lg" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Sinanla Finans</a><a class="home" href="/">Piyasalara dön</a></header>
+<header><a class="lg" href="/"><img src="/favicon.svg" alt="" width="34" height="34">Sinan’la Finans</a><a class="home" href="/">Piyasalara dön</a></header>
 <main>
 <h1>Hakkımızda</h1>
 <p class="upd">Son güncelleme: 27 Aralık 2026</p>
-<p>Sinanla Finans, Borsa İstanbul, ABD borsaları, ETF'ler, yatırım fonları, döviz, emtia ve kripto paraları tek ekranda takip etmek için hazırlanmış ücretsiz bir finans sitesidir.</p>
+<p>Sinan’la Finans, Borsa İstanbul, ABD borsaları, ETF'ler, yatırım fonları, döviz, emtia ve kripto paraları tek ekranda takip etmek için hazırlanmış ücretsiz bir finans sitesidir.</p>
 <h2>Neler sunuyoruz?</h2>
 <ul>
 <li>Hisse, endeks, fon, ETF, döviz, emtia ve kripto fiyatları ile günlük, haftalık ve yıllık getiriler</li>
@@ -43,7 +59,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px}footer a{c
 </ul>
 <h2>Verilerimiz nereden geliyor?</h2>
 <p>Fiyat ve şirket verileri; Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), Yahoo Finance (geçmiş fiyatlar), SEC EDGAR (ABD şirket bildirimleri) gibi herkese açık kaynaklardan alınır. Hisse verileri borsa kurallarına göre 15 dakika ya da daha fazla gecikmeli olabilir. Teknik göstergeler herkese açık formüllerle sitemizde hesaplanır.</p>
-<div class="box"><b>Önemli:</b> Sinanla Finans bir aracı kurum ya da yatırım danışmanı değildir, emir iletmez ve yatırım tavsiyesi vermez. Ayrıntılar için <a href="/kullanim-kosullari.html">Kullanım koşulları ve yatırım uyarısı</a> sayfasına bakın.</div>
+<div class="box"><b>Önemli:</b> Sinan’la Finans bir aracı kurum ya da yatırım danışmanı değildir, emir iletmez ve yatırım tavsiyesi vermez. Ayrıntılar için <a href="/kullanim-kosullari.html">Kullanım koşulları ve yatırım uyarısı</a> sayfasına bakın.</div>
 <h2 id="tesekkur">Bir teşekkür</h2>
 <div style="border-left:4px solid #1f4fd1;background:#f4f7fd;border-radius:10px;padding:16px 18px;margin:8px 0 22px;line-height:1.65">
 <p style="margin:0 0 10px">Bu site, borsaya ilk adımımı attığım günden bu yana bana sabırla yol gösteren, bilgisini hiç esirgemeden paylaşan hocam, üstadım, <b>Hüseyin Ağabeyim</b>'in emeğiyle var.</p>
@@ -53,6 +69,6 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px}footer a{c
 <h2>Bize ulaşın</h2>
 <p>Soru, öneri ve hata bildirimleri için <a href="/iletisim.html">İletişim</a> sayfasını kullanabilirsiniz.</p>
 </main>
-<footer><nav><a href="/hakkimizda.html" aria-current="page">Hakkımızda</a><a href="/gizlilik.html">Gizlilik ve çerezler</a><a href="/kullanim-kosullari.html">Kullanım koşulları</a><a href="/iletisim.html">İletişim</a></nav>© 2026 Sinanla Finans · Bu site yatırım tavsiyesi vermez.</footer>
+<footer><nav><a href="/hakkimizda.html" aria-current="page">Hakkımızda</a><a href="/gizlilik.html">Gizlilik ve çerezler</a><a href="/kullanim-kosullari.html">Kullanım koşulları</a><a href="/iletisim.html">İletişim</a></nav>© 2026 Sinan’la Finans · Bu site yatırım tavsiyesi vermez.</footer>
 </body>
 </html>

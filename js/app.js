@@ -1,4 +1,4 @@
-/* Sinanla Finans — canlı veri uygulaması
+/* Sinan’la Finans — canlı veri uygulaması
    Kaynaklar: Binance (kripto, WebSocket, anahtarsız) · TradingView (widget) · Finnhub (isteğe bağlı, Nasdaq) */
 {
 'use strict';
@@ -7,7 +7,7 @@
 // Sahip hesabı: o hesapla giriş yapılıyken siteyi sonuna #sayac ekleyerek açınca kaydedilir. Başka hesapla girilince gizlenir.
 const ownApply = uid => { try {
   const ls = localStorage, flag = ls.getItem('pvx.owner') || location.hash === '#sayac', ou = ls.getItem('pvx.ownerUid');
-  const on = !!flag && (ou ? uid === ou : !uid);
+  const on = !!flag && !!uid && !!ou && uid === ou; /* yalnızca sahibin (e-posta özeti doğrulanmış) hesabıyla girişte */
   document.documentElement.classList.toggle('own', on); return on;
 } catch (_) { return false; } };
 try { if (location.hash === '#sayac') sessionStorage.setItem('pvx.claim', '1'); ownApply(localStorage.getItem('pvx-in') ? localStorage.getItem('pvx.lastUid') || 'x' : null); } catch (_) { /* yok */ }
@@ -543,7 +543,7 @@ function renderHeroCard(prev) {
   $('[data-f=try]', card).textContent = usdtry ? '₺' + fmtBig(b.p * usdtry) : '—';
   $('#updBTC').textContent = `Son güncelleme ${hhmmss(b.at || Date.now())} · ${srcLabel(b.src || cryptoSrc)}`;
   $('#qBTC small').textContent = `BTC / USDT · ${b.src || cryptoSrc}`;
-  if (document.body.dataset.area === 'kripto') document.title = `$${fmtPx(b.p)} BTC · Sinanla Finans`;
+  if (document.body.dataset.area === 'kripto') document.title = `$${fmtPx(b.p)} BTC · Sinan’la Finans`;
 }
 
 /* kripto tabloları */
@@ -1363,7 +1363,7 @@ async function etfExtra(sym, r) {
       <dl><div><dt>${ss ? 'Maruziyet' : 'Ağırlık'}</dt><dd>${x[2] < 0 ? '−' : ''}%${esc(F[2].format(Math.abs(x[2])))}</dd></div>${x[7] !== undefined ? `<div><dt>Değişim</dt><dd>${chgHtml(x[7], true)}</dd></div>` : ''}<div><dt>Piyasa değeri</dt><dd>${esc(fmtCap(x[3]) || '—')}</dd></div><div><dt>Kuruluş</dt><dd>${x[4] ? esc(x[4]) : '—'}</dd></div></dl>
     </li>`).join('');
   } else {
-    $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. Sinanla Finans tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
+    $('#eTop5').innerHTML = `<li class="empty">${d ? 'Bu ETF’nin SEC raporunda şirket listesi bulunamadı (fon hisse yerine tahvil, emtia ya da vadeli işlem tutuyor olabilir).' : 'Bu ETF’nin bilgileri hazırlanıyor. Sinan’la Finans tüm ETF’lerin SEC raporlarını sırayla topluyor; kısa süre içinde burada görünecek.'}</li>`;
   }
   const notes = [];
   if (ss) notes.push(ss.income
@@ -2129,8 +2129,11 @@ const pad10 = c => String(c).padStart(10, '0');
 let cikP = null;
 const cikMap = () => cikP || (cikP = (window.PVX_CIK ? Promise.resolve(window.PVX_CIK)
   : fetch('data/cik.json').then(r => { if (!r.ok) throw new Error('cik'); return r.json(); })).catch(e => { cikP = null; throw e; }));
+/* SEC tarayıcıdan gelen isteklere izin vermiyor (CORS); ilk engelde bir daha denenmez, boşuna hata üretmez */
+let secBlocked = false;
 async function secGet(path) {
-  const r = await fetch(SEC_API + path);
+  if (secBlocked) return null;
+  let r; try { r = await fetch(SEC_API + path); } catch (e) { secBlocked = true; return null; }
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('SEC ' + r.status);
   return r.json();
@@ -2275,7 +2278,7 @@ async function kaLoad(sym, scroll) {
     kaRender(cik, pick(res.slice(0, 2)), pick(res.slice(2, 4)), shareCount(res[4]));
   } catch {
     if (id === ka.req) $('#kaStats').innerHTML = `<p class="note">${saved === null && ka.framesOk
-      ? 'Sinanla Finans bu bölümde piyasa değeri 2 milyar doların üzerindeki ABD şirketlerini izler; bu şirket için kayıt yok.'
+      ? 'Sinan’la Finans bu bölümde piyasa değeri 2 milyar doların üzerindeki ABD şirketlerini izler; bu şirket için kayıt yok.'
       : 'Geri alım verileri hazırlanıyor. Kısa süre içinde burada görünecek.'} <a href="https://www.sec.gov/edgar/browse/?CIK=${cik}" target="_blank" rel="noopener">Şirketin raporlarını SEC’te açın</a>.</p>`;
   }
 }
@@ -4367,7 +4370,7 @@ function tvmRender() {
 }
 function tvmOpen() {
   let el = document.getElementById('tvm');
-  if (!el) { el = document.createElement('div'); el.id = 'tvm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Seans ekranı'); el.innerHTML = '<div class="tv-top"><b>📺 Sinanla Finans · Seans ekranı</b><span class="tv-c"></span><button type="button" class="tv-cl" aria-label="Kapat">✕</button></div><div class="tv-b"></div><p class="tv-n">Veriler TradingView tarayıcısından 30 saniyede bir yenilenir, gecikmeli olabilir. Yatırım tavsiyesi değildir.</p>'; document.body.appendChild(el);
+  if (!el) { el = document.createElement('div'); el.id = 'tvm'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Seans ekranı'); el.innerHTML = '<div class="tv-top"><b>📺 Sinan’la Finans · Seans ekranı</b><span class="tv-c"></span><button type="button" class="tv-cl" aria-label="Kapat">✕</button></div><div class="tv-b"></div><p class="tv-n">Veriler TradingView tarayıcısından 30 saniyede bir yenilenir, gecikmeli olabilir. Yatırım tavsiyesi değildir.</p>'; document.body.appendChild(el);
     el.addEventListener('click', e => { if (e.target.closest('.tv-cl')) { tvmClose(); return; } const li = e.target.closest('[data-s]'); if (li) { tvmClose(); openBist(li.dataset.s); } }); }
   el.hidden = false; tvm.on = true; document.documentElement.classList.add('tvm-on');
   try { if (el.requestFullscreen && !/iPhone|iPad/.test(navigator.userAgent)) el.requestFullscreen().catch(() => {}); } catch (_) {}
@@ -4633,10 +4636,11 @@ function ufInstant(units) {
   const q = new Map(); for (const x of (units || [])) if (/^10-[QK]/.test(x.form) && x.val != null && !x.start) q.set(x.end, x.val);
   return [...q.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1);
 }
-async function ufConcept(cik, tags, inst) {
+async function ufConcept(cik, tags, inst, F0) {
   for (const t of tags) {
-    let j = null; try { j = await secGet(`companyconcept/CIK${pad10(cik)}/us-gaap/${t}.json`); } catch { j = null; }
-    const u = j?.units?.USD; if (!u) continue;
+    let u = F0 && F0.u ? F0.u[t] : null;
+    if (!u && !F0) { let j = null; try { j = await secGet(`companyconcept/CIK${pad10(cik)}/us-gaap/${t}.json`); } catch { j = null; } u = j?.units?.USD; }
+    if (!u) continue;
     const s = inst ? ufInstant(u) : ufQuarters(u);
     if (s.length >= 2 && Date.parse(s[s.length - 1][0]) > Date.now() - 400 * 864e5) return s;
   }
@@ -4657,8 +4661,10 @@ async function usFin(sym) {
   let D = ufCache.get(sym);
   if (!D) {
     el.hidden = false; el.innerHTML = '<p class="note">Özet finansallar yükleniyor…</p>';
-    const is = await Promise.all(UF_IS.map(([, t]) => ufConcept(cik, t, false)));
-    const bs = await Promise.all(UF_BS.map(([, t]) => ufConcept(cik, t, true)));
+    const F0 = await repoGet(`data/fin/${ckey(sym)}.json`).catch(() => null);
+    if (us.sel !== sym) return;
+    const is = await Promise.all(UF_IS.map(([, t]) => ufConcept(cik, t, false, F0)));
+    const bs = await Promise.all(UF_BS.map(([, t]) => ufConcept(cik, t, true, F0)));
     D = { is, bs }; ufCache.set(sym, D);
   }
   if (us.sel !== sym) return;
@@ -4795,7 +4801,7 @@ const grfYr = (h, days = 365) => { if (!h) return null; const n = h.t.length, t0
 const grfAlign = (a, b) => { const m = new Map(b.t.map((d, i) => [d, b.c[i]])); const t = [], x = [], y = []; let last = null; a.t.forEach((d, i) => { const v = m.get(d) ?? last; if (v != null) { t.push(d); x.push(a.c[i]); y.push(v); last = v; } }); return { t, x, y }; };
 async function grfBuild() {
   if (grf.busy || grf.slides.length) return; grf.busy = true;
-  const BL = '#2563eb', OR = '#e5533d', SRC = 'Kaynak: Borsa İstanbul verileri, Sinanla Finans hesaplaması';
+  const BL = '#2563eb', OR = '#e5533d', SRC = 'Kaynak: Borsa İstanbul verileri, Sinan’la Finans hesaplaması';
   const [xu, usd, xau, xb] = await Promise.all(['XU100', 'USDTRY', 'XAUTRY', 'XBANK'].map(grfH));
   const vx = await fetch('https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/wh/CAPITALCOM_VIX.json?v=' + Math.floor(Date.now() / 36e5)).then(r => r.ok ? r.json() : null).then(j => { if (!j || !j.c) return null; let d = j.d0; const t = [d]; for (const x of j.dd) { d += x; t.push(d); } return { t, c: j.c }; }).catch(() => null);
   const S = [];
@@ -4814,7 +4820,7 @@ async function grfBuild() {
 <li><b>20–30, tedirgin:</b> belirsizlik artmış; dalgalanma büyür, hisseler sert inip çıkabilir. Pozisyonları küçültmek, stop kullanmak önem kazanır.</li>
 <li><b>30'un üstü, yüksek korku:</b> panik satışları görülür (2020 salgını, 2008 krizi gibi). Tarihsel olarak çok yüksek VIX çoğu zaman dibe yakın dönemlere denk gelmiştir, ama dibin ne zaman geldiği bilinemez.</li>
 <li><b>VIX yükselirse:</b> genelde ABD borsası düşer, dolar ve altın gibi güvenli limanlara talep artar; gelişen piyasalar (BIST dahil) çoğu zaman olumsuz etkilenir.</li>
-<li><b>VIX düşerse:</b> risk iştahı artar; hisseler ve gelişen piyasalar genelde olumlu etkilenir.</li></ul><small>VIX, S&P 500 opsiyonlarından hesaplanan, önümüzdeki 30 gün için beklenen yıllık oynaklıktır. Yatırım tavsiyesi değildir.</small></div>`, src: 'Kaynak: CBOE VIX verisi, Sinanla Finans' }); }
+<li><b>VIX düşerse:</b> risk iştahı artar; hisseler ve gelişen piyasalar genelde olumlu etkilenir.</li></ul><small>VIX, S&P 500 opsiyonlarından hesaplanan, önümüzdeki 30 gün için beklenen yıllık oynaklıktır. Yatırım tavsiyesi değildir.</small></div>`, src: 'Kaynak: CBOE VIX verisi, Sinan’la Finans' }); }
   await loadBist().catch(() => null);
   const rows = (mkt.brows || []).filter(x => x.t === 'H' && (x.tv || 0) >= 2e7);
   if (rows.length) {
@@ -4833,14 +4839,14 @@ async function grfBuild() {
     const U = (mkt.rows || []).filter(x => x.t === 'H' && (x.cap || 0) >= 1e4), by = {};
     U.forEach(x => { const v = rowPer(x, '1A'), k = secTr(x); if (v != null && k) (by[k] = by[k] || []).push(v); });
     const sec = Object.entries(by).filter(([, v]) => v.length >= 3).map(([l, v]) => ({ l, v: v.reduce((a, b) => a + b, 0) / v.length })).sort((p, q) => q.v - p.v);
-    if (sec.length >= 4) S.push({ h: `ABD'de son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki büyük hisselerin (piyasa değeri 10 milyar $ üstü) ortalama 1 aylık getirisi', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: 'Kaynak: ABD borsaları, Sinanla Finans hesaplaması' });
+    if (sec.length >= 4) S.push({ h: `ABD'de son bir ayda en çok kazandıran sektör: ${sec[0].l}`, s: 'Sektördeki büyük hisselerin (piyasa değeri 10 milyar $ üstü) ortalama 1 aylık getirisi', b: grfBars(sec.slice(0, 5).concat(sec.length > 8 ? sec.slice(-3) : [])), src: 'Kaynak: ABD borsaları, Sinan’la Finans hesaplaması' });
   } catch { /* ABD verisi yok */ }
   // kripto: en büyük 50 coinin 30 günlük getirisi
   for (let i = 0; i < 10 && typeof cRows === 'function' && !cRows().some(x => x.p30 != null); i++) await new Promise(r => setTimeout(r, 800));
   try {
     const C = cRows().filter(x => x.crk && x.crk <= 50 && x.p30 != null).sort((p, q) => q.p30 - p.p30);
     if (C.length >= 10) { const avg = C.reduce((a, x) => a + x.p30, 0) / C.length;
-      S.push({ h: `Kriptoda son 30 günün en çok yükseleni: ${C[0].n || C[0].s} (${grfPct(C[0].p30)})`, s: `En büyük ${C.length} coin, ortalama getiri ${grfPct(avg)}. En iyi 5 ve en kötü 3`, b: grfBars(C.slice(0, 5).concat(C.slice(-3)).map(x => ({ l: x.s + (x.n && x.n !== x.s ? ' · ' + x.n : ''), v: x.p30 }))), src: 'Kaynak: kripto borsası verileri, Sinanla Finans hesaplaması' }); }
+      S.push({ h: `Kriptoda son 30 günün en çok yükseleni: ${C[0].n || C[0].s} (${grfPct(C[0].p30)})`, s: `En büyük ${C.length} coin, ortalama getiri ${grfPct(avg)}. En iyi 5 ve en kötü 3`, b: grfBars(C.slice(0, 5).concat(C.slice(-3)).map(x => ({ l: x.s + (x.n && x.n !== x.s ? ' · ' + x.n : ''), v: x.p30 }))), src: 'Kaynak: kripto borsası verileri, Sinan’la Finans hesaplaması' }); }
   } catch { /* kripto verisi yok */ }
   grf.busy = false; grfShow(grf.i);
 }
@@ -5592,6 +5598,7 @@ const HV_M = [
 const HV_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const hvBig = (v, cur) => { const a = Math.abs(v), [d, u] = a >= 1e12 ? [1e12, ' tn'] : a >= 1e9 ? [1e9, ' mr'] : a >= 1e6 ? [1e6, ' mn'] : [1e3, ' bin']; return (cur ? '$' : '') + (v / d).toLocaleString('tr-TR', { maximumFractionDigits: v / d >= 100 ? 0 : 1 }) + u; };
 async function hvLoad(m) {
+let HVY = new Date().getUTCFullYear(); /* hacim kartlarında gösterilen son yıl */
   const [, , src, sym] = m, D = [];
   if (src === 'bn') {
     const a = await binance(`/api/v3/klines?symbol=${sym}USDT&interval=1d&limit=1000`).catch(() => null);
@@ -5604,10 +5611,11 @@ async function hvLoad(m) {
     let d = j.d0;
     for (let i = 0; i < j.c.length; i++) { if (i) d += j.dd[i - 1]; if (d < 20089) continue; const v = +j.v[i] || 0; D.push([d, src === 'bh' ? v : v * j.c[i], j.c[i]]); }
   }
-  const y = { 2025: new Array(12).fill(0), 2026: new Array(12).fill(0) }, days = Array.from({ length: 12 }, () => []);
-  for (const [d, v, c] of D) { const t = new Date(d * 864e5), Y = t.getUTCFullYear(); if (!y[Y] || !v) continue; y[Y][t.getUTCMonth()] += v; if (Y === 2026) days[t.getUTCMonth()].push([d, v, c]); }
-  if (!y[2026].some(Boolean)) return null;
-  const out = y[2026]; out.y25 = y[2025]; out.days = days; return out;
+  let Yn = 0; for (const [d] of D) { const Yd = new Date(d * 864e5).getUTCFullYear(); if (Yd > Yn) Yn = Yd; } if (!Yn) return null; HVY = Yn; document.querySelectorAll('.hv-yr').forEach(e => { e.textContent = Yn; });
+  const y = { [Yn - 1]: new Array(12).fill(0), [Yn]: new Array(12).fill(0) }, days = Array.from({ length: 12 }, () => []);
+  for (const [d, v, c] of D) { const t = new Date(d * 864e5), Y = t.getUTCFullYear(); if (!y[Y] || !v) continue; y[Y][t.getUTCMonth()] += v; if (Y === Yn) days[t.getUTCMonth()].push([d, v, c]); }
+  if (!y[Yn].some(Boolean)) return null;
+  const out = y[Yn]; out.y25 = y[Yn - 1]; out.days = days; return out;
 }
 function hvBars(a, cur) {
   const W = 300, H = 120, n = 12, bw = 16, gap = (W - n * bw) / n, mx = Math.max(...a, 1), best = a.indexOf(Math.max(...a)), now = new Date().getUTCMonth();
@@ -5615,7 +5623,7 @@ function hvBars(a, cur) {
   a.forEach((v, i) => {
     if (!v) return;
     const h = Math.max(3, v / mx * (H - 26)), x = gap / 2 + i * (bw + gap), y = H - 14 - h, k = i === best ? 'b' : i === now ? 'c' : 'n';
-    g += `<g class="hv-b ${k}"><title>${HV_AY[i]} 2026: ${hvBig(v, cur)}</title><polygon class="s" points="${x + bw},${y} ${x + bw + 5},${y - 4} ${x + bw + 5},${H - 18} ${x + bw},${H - 14}"/><polygon class="t" points="${x},${y} ${x + 5},${y - 4} ${x + bw + 5},${y - 4} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="1.5"/></g>`;
+    g += `<g class="hv-b ${k}"><title>${HV_AY[i]} ${HVY}: ${hvBig(v, cur)}</title><polygon class="s" points="${x + bw},${y} ${x + bw + 5},${y - 4} ${x + bw + 5},${H - 18} ${x + bw},${H - 14}"/><polygon class="t" points="${x},${y} ${x + 5},${y - 4} ${x + bw + 5},${y - 4} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="1.5"/></g>`;
   });
   return `<svg class="hv-svg" viewBox="0 0 ${W + 6} ${H}" role="img" aria-label="Aylık hacim">${g}${HV_AY.map((m, i) => `<text x="${gap / 2 + i * (bw + gap) + bw / 2}" y="${H - 2}">${m}</text>`).join('')}</svg>`;
 }
@@ -5641,10 +5649,10 @@ function hvBig2(a, b, cur, sel) {
   let g = '';
   for (let i = 0; i < n; i++) {
     const x = i * sl + (sl - bw) / 2;
-    if (b && b[i]) { const h = b[i] / mx * (H - 50); g += `<rect class="hv-g25" x="${x - 9}" y="${H - 24 - h}" width="${bw}" height="${h}" rx="2"><title>${HV_AY[i]} 2025: ${hvBig(b[i], cur)}</title></rect>`; }
+    if (b && b[i]) { const h = b[i] / mx * (H - 50); g += `<rect class="hv-g25" x="${x - 9}" y="${H - 24 - h}" width="${bw}" height="${h}" rx="2"><title>${HV_AY[i]} ${HVY - 1}: ${hvBig(b[i], cur)}</title></rect>`; }
     if (!a[i]) continue;
     const h = Math.max(3, a[i] / mx * (H - 50)), y = H - 24 - h, k = i === sel ? 'sel' : i === best ? 'b' : i === 11 ? 'c' : 'n';
-    g += `<g class="hv-b ${k}" data-hm="${i}"><title>${HV_AY[i]} 2026: ${hvBig(a[i], cur)} · günlük için basın</title><polygon class="s" points="${x + bw},${y} ${x + bw + 8},${y - 6} ${x + bw + 8},${H - 30} ${x + bw},${H - 24}"/><polygon class="t" points="${x},${y} ${x + 8},${y - 6} ${x + bw + 8},${y - 6} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="2"/><text class="hv-val" x="${x + bw / 2 + 4}" y="${y - 10}">${hvBig(a[i], cur).replace(/ (mr|mn|tn|bin)$/, '')}</text><rect x="${i * sl}" y="0" width="${sl}" height="${H}" fill="transparent"/></g>`;
+    g += `<g class="hv-b ${k}" data-hm="${i}"><title>${HV_AY[i]} ${HVY}: ${hvBig(a[i], cur)} · günlük için basın</title><polygon class="s" points="${x + bw},${y} ${x + bw + 8},${y - 6} ${x + bw + 8},${H - 30} ${x + bw},${H - 24}"/><polygon class="t" points="${x},${y} ${x + 8},${y - 6} ${x + bw + 8},${y - 6} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="2"/><text class="hv-val" x="${x + bw / 2 + 4}" y="${y - 10}">${hvBig(a[i], cur).replace(/ (mr|mn|tn|bin)$/, '')}</text><rect x="${i * sl}" y="0" width="${sl}" height="${H}" fill="transparent"/></g>`;
   }
   return `<svg class="hv-svg hv-lg" viewBox="0 0 ${W + 10} ${H}">${g}${HV_AY.map((m, i) => `<text x="${i * sl + sl / 2}" y="${H - 6}">${m}</text>`).join('')}</svg>`;
 }
@@ -5666,12 +5674,12 @@ function hvOpen(k, mi) {
   let M = document.getElementById('hvPop');
   if (!M) { M = document.createElement('div'); M.id = 'hvPop'; M.className = 'hv-pop'; M.setAttribute('role', 'dialog'); M.setAttribute('aria-modal', 'true'); document.body.appendChild(M); }
   M.innerHTML = `<div class="hv-pc"><button type="button" class="hv-x" data-hvx aria-label="Kapat">×</button>
-    <header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20">` : m[4]}</i><div><h3>${esc(m[0])} · 2026 aylık işlem hacmi</h3><small>${esc(m[1])}</small></div></header>
-    <div class="hv-kp"><div><small>2026 toplamı</small><b>${hvBig(tot, cur)}</b></div>${b ? `<div><small>2025 aynı dönem</small><b>${hvBig(s25, cur)}</b>${hvPct(tot, s25)}</div><div><small>2025 tüm yıl</small><b>${hvBig(t25, cur)}</b></div>` : ''}<div><small>En yoğun ay</small><b class="hv-hi">${HV_AY[a.indexOf(Math.max(...a))]}</b></div></div>
+    <header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20">` : m[4]}</i><div><h3>${esc(m[0])} · ${HVY} aylık işlem hacmi</h3><small>${esc(m[1])}</small></div></header>
+    <div class="hv-kp"><div><small>${HVY} toplamı</small><b>${hvBig(tot, cur)}</b></div>${b ? `<div><small>${HVY - 1} aynı dönem</small><b>${hvBig(s25, cur)}</b>${hvPct(tot, s25)}</div><div><small>${HVY - 1} tüm yıl</small><b>${hvBig(t25, cur)}</b></div>` : ''}<div><small>En yoğun ay</small><b class="hv-hi">${HV_AY[a.indexOf(Math.max(...a))]}</b></div></div>
     ${hvBig2(a, b, cur, mi)}
-    <p class="hv-lgd"><i class="c26"></i>2026 <i class="c25"></i>2025 aynı ay <i class="cb"></i>en yoğun ay · Bir aya basın, günlük hacmi aşağıda görün.</p>
-    <h4 class="hv-h4">${HV_AY[mi]} 2026 · günlük hacim</h4><div id="hvDay">${hvDays(a, cur, mi)}</div>
-    <h4 class="hv-h4">Ay ay tablo</h4><div class="scroll"><table class="hv-tb"><thead><tr><th>Ay</th><th class="num">Hacim</th><th class="num">Önceki aya göre</th>${b ? '<th class="num">2025 aynı ay</th><th class="num">Yıllık değişim</th>' : ''}</tr></thead><tbody>${a.map((v, i) => v ? `<tr data-hm="${i}" class="${i === mi ? 'on' : ''}"><td>${HV_AY[i]}${i === 11 ? ' <small class="mute">(sürüyor)</small>' : ''}</td><td class="num">${hvBig(v, cur)}</td><td class="num">${i ? hvPct(v, a[i - 1]) : '—'}</td>${b ? `<td class="num">${b[i] ? hvBig(b[i], cur) : '—'}</td><td class="num">${hvPct(v, b[i])}</td>` : ''}</tr>` : '').join('')}</tbody></table></div>
+    <p class="hv-lgd"><i class="c26"></i>${HVY} <i class="c25"></i>${HVY - 1} aynı ay <i class="cb"></i>en yoğun ay · Bir aya basın, günlük hacmi aşağıda görün.</p>
+    <h4 class="hv-h4">${HV_AY[mi]} ${HVY} · günlük hacim</h4><div id="hvDay">${hvDays(a, cur, mi)}</div>
+    <h4 class="hv-h4">Ay ay tablo</h4><div class="scroll"><table class="hv-tb"><thead><tr><th>Ay</th><th class="num">Hacim</th><th class="num">Önceki aya göre</th>${b ? `<th class="num">${HVY - 1} aynı ay</th><th class="num">Yıllık değişim</th>` : ''}</tr></thead><tbody>${a.map((v, i) => v ? `<tr data-hm="${i}" class="${i === mi ? 'on' : ''}"><td>${HV_AY[i]}${i === 11 ? ' <small class="mute">(sürüyor)</small>' : ''}</td><td class="num">${hvBig(v, cur)}</td><td class="num">${i ? hvPct(v, a[i - 1]) : '—'}</td>${b ? `<td class="num">${b[i] ? hvBig(b[i], cur) : '—'}</td><td class="num">${hvPct(v, b[i])}</td>` : ''}</tr>` : '').join('')}</tbody></table></div>
     <p class="note">Kaynak ve kapsam: ${esc(m[1])}. ${cur ? 'Dolar değeri günlük kapanış fiyatı × işlem adedi ile hesaplanır.' : 'BIST 100 endeksinin lot cinsinden hacmidir.'} Yatırım tavsiyesi değildir.</p></div>`;
   M.hidden = false; M.dataset.k = k; document.body.classList.add('hv-lock');
 }
@@ -6093,7 +6101,7 @@ function gwTrade() {
   if (cr) L = [['OKX', `https://www.okx.com/tr/trade-spot/${base.toLowerCase()}-usdt`], ['Binance', `https://www.binance.com/tr/trade/${base}_USDT`], ['Bybit', `https://www.bybit.com/tr-TR/trade/spot/${base}/USDT`]];
   else if (/^BIST:/.test(cs)) L = [['Midas', 'https://www.getmidas.com/'], ['İş Yatırım', 'https://www.isyatirim.com.tr/'], ['Garanti BBVA Yatırım', 'https://www.garantibbvayatirim.com.tr/'], ['Yapı Kredi Yatırım', 'https://www.ykyatirim.com.tr/']];
   else L = [['Midas (ABD hisseleri)', 'https://www.getmidas.com/'], ['İş Yatırım', 'https://www.isyatirim.com.tr/'], ['Garanti BBVA Yatırım', 'https://www.garantibbvayatirim.com.tr/']];
-  $('#gwTrM').innerHTML = `<b>${esc(cr ? base : code)} al / sat</b><ul class="gw-trl">${L.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener nofollow">${esc(n)}<span>↗</span></a></li>`).join('')}</ul><p class="note">Sinanla Finans emir iletmez. Bağlantı ${cr ? 'borsanın bu coin sayfasını' : 'kurumun sitesini'} yeni sekmede açar; işlemi kendi hesabınızdan yaparsınız. Reklam değildir, yatırım tavsiyesi değildir.</p>`;
+  $('#gwTrM').innerHTML = `<b>${esc(cr ? base : code)} al / sat</b><ul class="gw-trl">${L.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener nofollow">${esc(n)}<span>↗</span></a></li>`).join('')}</ul><p class="note">Sinan’la Finans emir iletmez. Bağlantı ${cr ? 'borsanın bu coin sayfasını' : 'kurumun sitesini'} yeni sekmede açar; işlemi kendi hesabınızdan yaparsınız. Reklam değildir, yatırım tavsiyesi değildir.</p>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#gwTrB'), m = $('#gwTrM'); if (!m) return;
@@ -6393,7 +6401,7 @@ function almCheck() {
       a.done = Date.now(); hit = true;
       const msg = `${x.s} ${a.op === 'u' ? 'yükseldi' : 'düştü'}: ${almPx(x, x.p)} (hedef ${almPx(x, a.v)})`;
       almToast(msg); almChime();
-      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Sinanla Finans · fiyat alarmı', { body: msg, icon: '/icon-192.png', tag: a.id }); } catch { /* bildirim yok */ }
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Sinan’la Finans · fiyat alarmı', { body: msg, icon: '/icon-192.png', tag: a.id }); } catch { /* bildirim yok */ }
     }
   }
   if (hit) { almSave(); almRender(); }
@@ -6533,6 +6541,7 @@ function ownCheck(u) {
   crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.email.trim().toLowerCase())).then(b => {
     const h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
     if (h === OWN_H && fbUser && fbUser.uid === u.uid) { try { localStorage.setItem('pvx.owner', '1'); localStorage.setItem('pvx.ownerUid', u.uid); } catch (_) {} ownApply(u.uid); }
+    else if (localStorage.getItem('pvx.ownerUid') === u.uid) { try { localStorage.removeItem('pvx.ownerUid'); } catch (_) {} ownApply(u.uid); }
   }).catch(() => {});
 }
 /* Portföy hesapla eşitlenir: tek bir 'p:' girdisi olarak saklanır (zaman damgalı; yeni olan kazanır) */
@@ -6572,7 +6581,7 @@ function pfFromCloud(cloud) {
 function onUser(u) {
   fbUser = u; fbSync = null; renderAcct();
   try { if (u) localStorage.setItem('pvx-in', '1'); else localStorage.removeItem('pvx-in'); } catch (_) {}
-  try { if (u) { localStorage.setItem('pvx.lastUid', u.uid); if (sessionStorage.getItem('pvx.claim') && localStorage.getItem('pvx.owner')) { localStorage.setItem('pvx.ownerUid', u.uid); sessionStorage.removeItem('pvx.claim'); } } } catch (_) {}
+  try { if (u) { localStorage.setItem('pvx.lastUid', u.uid); sessionStorage.removeItem('pvx.claim'); } } catch (_) {}
   ownCheck(u);
   if (!ownApply(u ? u.uid : null) && location.hash === '#yesil') { try { history.replaceState(null, '', location.pathname); } catch (_) {} }
   if (fbUnsub) { fbUnsub(); fbUnsub = null; }
@@ -7595,7 +7604,7 @@ async function lwShow(box, sym, o) {
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinanla Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
+    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinan’la Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
     <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span><a class="lw-cr" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener" title="Grafik kütüphanesi: TradingView Lightweight Charts™">Grafik<span class="lw-crl">: TradingView Lightweight Charts™</span><span class="lw-crs">: TradingView</span></a></div>
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><button type="button" class="lw-cq" data-cq aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Karşılaştırma</button><input class="lw-cqi" type="text" list="lwCqDl" hidden placeholder="Hisse ya da endeks kodu (ör. ASELS)" aria-label="Karşılaştırılacak sembol" autocomplete="off" spellcheck="false"><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
@@ -9086,7 +9095,7 @@ async function milRender(body) {
   const cur = all.find(x => x.P.id === mil.id) || all[0], P = cur.P, pc = v => (v < 0 ? '−' : '+') + '%' + F[1].format(Math.abs(v));
   const fd = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const chp = cur.T ? cur.ch / (cur.T - cur.ch) * 100 : 0;
-  body.innerHTML = `<div class="panel mil-card"><div class="wx-hd"><div><h3>💰 Milyarder portföyleri</h3><p class="wx-sum">Halka açık şirketlerdeki payları, SEC'e verdikleri son bildirimlere göre ve canlı fiyatla.</p></div></div>
+  body.innerHTML = `<div class="panel mil-card"><div class="wx-hd"><div><h3>💰 Milyarder portföyleri</h3><p class="wx-sum">Halka açık şirketlerdeki payları, SEC'e verdikleri son bildirimlere göre ve güncel fiyatla (15 dk gecikmeli).</p></div></div>
     <div class="mil-pick" role="tablist">${all.map(x => `<button type="button" role="tab" data-milp="${x.P.id}" class="${x === cur ? 'on' : ''}"><i>${esc(milInit(x.P.n))}</i><span><b>${esc(x.P.n)}</b><small>${milMoney(x.T)}</small></span></button>`).join('')}</div>
     <div class="mil-hero"><div class="mil-hl"><div class="mil-nm">${esc(P.n)}</div><div class="mil-sub">${esc(P.desc || '')}</div>
       <div class="mil-tot"><span>Halka açık paylarının değeri</span><b>${milMoney(cur.T)}</b><em class="${chp >= 0 ? 'up' : 'down'}">Bugün ${pc(chp)} · ${cur.ch >= 0 ? '+' : '−'}${milMoney(Math.abs(cur.ch))}</em></div>
@@ -9851,7 +9860,7 @@ function areaExtra(a) {
     const want = { kripto: 'C', us: 'H', etf: 'E' }[document.body.dataset.area];
     if (want && cmp.k !== want) cmpSetKind(want);
   });
-  if (a !== 'kripto') document.title = 'Sinanla Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
+  if (a !== 'kripto') document.title = 'Sinan’la Finans — Borsa İstanbul, Fon, ETF, ABD Borsası ve Kripto';
   renderMovers(); renderTapeBist(); renderBistHeat(); bcmpRender();
   try { ixcRender(); tfcRender(); mfRender(); } catch (_) { /* yükleme sırasında henüz tanımlı değil */ }
 }
@@ -10531,7 +10540,7 @@ function loadNews() {
 }
 loadNews(); setInterval(loadNews, 5 * 60e3);
 
-/* ======================= YouTube: Sinanla Finans kanalının son videoları (live/yt.json) ======================= */
+/* ======================= YouTube: Sinan’la Finans kanalının son videoları (live/yt.json) ======================= */
 const YT_CH = 'UCodVSw4_jStoPQj2ehvB5YQ';
 const ytEmbed = (src, title) => `<iframe src="${src}" title="${esc(title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 const ytDate = d => d ? new Date(d * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
@@ -10548,7 +10557,7 @@ function ytRender(j) {
   yt.v = j && Array.isArray(j.items) ? j.items.filter(v => /^[\w-]{11}$/.test(v.id)) : [];
   if (!yt.v.length) {
     // veri yoksa kanalın yükleme listesini doğrudan göm
-    box.innerHTML = `<div class="yt-main" id="ytMain">${ytEmbed(`https://www.youtube-nocookie.com/embed/videoseries?list=UU${YT_CH.slice(2)}&hl=tr`, 'Sinanla Finans YouTube videoları')}</div>`;
+    box.innerHTML = `<div class="yt-main" id="ytMain">${ytEmbed(`https://www.youtube-nocookie.com/embed/videoseries?list=UU${YT_CH.slice(2)}&hl=tr`, 'Sinan’la Finans YouTube videoları')}</div>`;
     return;
   }
   box.innerHTML = `<div class="yt-main" id="ytMain"></div><div class="yt-list">${yt.v.slice(0, 8).map((v, i) =>
@@ -12976,7 +12985,7 @@ async function secFilings(r) {
   if (!r || r[3] === 'E') return;
   let cik = null; try { cik = (await cikMap())[ckey(r[0])]; } catch { /* yok */ }
   if (!cik || seq !== secSeq) return;
-  let j = null; try { const res = await fetch(`https://data.sec.gov/submissions/CIK${pad10(cik)}.json`); if (res.ok) j = await res.json(); } catch { /* ağ */ }
+  let j = null; if (!secBlocked) try { const res = await fetch(`https://data.sec.gov/submissions/CIK${pad10(cik)}.json`); if (res.ok) j = await res.json(); } catch { secBlocked = true; }
   if (seq !== secSeq) return;
   const f = j && j.filings && j.filings.recent;
   const L = [];
@@ -13714,7 +13723,7 @@ async function seasShow(sym) {
 function spText() {
   const R = mkt.brows || [], by = s => R.find(x => x.s === s), x = by('XU100'), fx = (mkt.bist || {}).fx || {};
   const sg = v => v == null ? '' : v >= 0 ? `yüzde ${kzF(v, 2)} yükselişle` : `yüzde ${kzF(-v, 2)} düşüşle`;
-  const P = [`Sinanla Finans günlük özet. ${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}.`];
+  const P = [`Sinan’la Finans günlük özet. ${new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })}.`];
   if (x) P.push(`BIST 100 endeksi ${sg(x.c)} ${kzF(x.p, 0)} puanda.`);
   const st = anStock(), up = st.filter(z => z.c > 0).length, dn = st.filter(z => z.c < 0).length;
   if (st.length) P.push(`${st.length} hisseden ${up} tanesi yükseldi, ${dn} tanesi düştü.`);
@@ -13763,7 +13772,7 @@ function spPick() {
   const cur = (spVoice() || {}).name;
   return `<select class="sp-v" aria-label="Ses seçimi">${V.map(x => `<option value="${esc(x.name)}"${x.name === cur ? ' selected' : ''}>${esc(x.name.replace(/\s*\(.*\)$/, ''))}</option>`).join('')}</select>`;
 }
-document.addEventListener('change', e => { if (e.target.matches('.sp-v')) { localStorage.setItem('pvx.voice', e.target.value); spOne('Merhaba, Sinanla Finans sesli özetine hoş geldiniz.'); } });
+document.addEventListener('change', e => { if (e.target.matches('.sp-v')) { localStorage.setItem('pvx.voice', e.target.value); spOne('Merhaba, Sinan’la Finans sesli özetine hoş geldiniz.'); } });
 try { speechSynthesis.onvoiceschanged = () => { $$('.sp-bar').forEach(b => { if (!b.querySelector('.sp-v')) b.querySelector('.sp-go')?.insertAdjacentHTML('afterend', spPick()); }); }; } catch (_) { /* yok */ }
 function spNorm(t) {
   return String(t || '').replace(/\s+/g, ' ').replace(/\+%\s?(\d)/g, 'artı yüzde $1').replace(/[−-]%\s?(\d)/g, 'eksi yüzde $1').replace(/%\s?(\d)/g, 'yüzde $1')
