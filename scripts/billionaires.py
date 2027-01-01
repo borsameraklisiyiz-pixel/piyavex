@@ -29,10 +29,10 @@ PEOPLE = [
     ('bezos', 'Jeff Bezos', 'bezos jeffrey', 'BEZOS', 'Amazon kurucusu', ['Blue Origin', 'The Washington Post', 'Bezos Expeditions yatırımları']),
     ('zuckerberg', 'Mark Zuckerberg', 'zuckerberg mark', 'ZUCKERBERG', 'Meta kurucusu', ['Chan Zuckerberg Initiative', 'gayrimenkuller']),
     ('ellison', 'Larry Ellison', 'ellison lawrence', 'ELLISON', 'Oracle kurucusu', ['Lanai adası', 'Paramount Skydance payı (dolaylı)']),
-    ('page', 'Larry Page', 'page lawrence', 'PAGE', 'Google kurucu ortağı', ['girişim yatırımları']),
+    ('page', 'Larry Page', 'page lawrence e|page larry|page lawrence', 'PAGE', 'Google kurucu ortağı', ['girişim yatırımları']),
     ('brin', 'Sergey Brin', 'brin sergey', 'BRIN', 'Google kurucu ortağı', ['girişim yatırımları']),
     ('huang', 'Jensen Huang', 'huang jen hsun', 'HUANG', 'NVIDIA kurucusu', []),
-    ('buffett', 'Warren Buffett', 'buffett warren', 'BUFFETT', 'Berkshire Hathaway', []),
+    ('saylor', 'Michael Saylor', 'saylor michael', 'SAYLOR', 'Strategy (MicroStrategy) kurucusu', []),
     ('dell', 'Michael Dell', 'dell michael', 'DELL', 'Dell Technologies kurucusu', ['MSD Capital yatırımları']),
     ('knight', 'Phil Knight', 'knight philip', 'KNIGHT', 'Nike kurucu ortağı', []),
     ('amodei', 'Dario Amodei', 'amodei dario', 'AMODEI', 'Anthropic kurucu ortağı', []),
@@ -114,7 +114,7 @@ def own_filings(sj, years=4):
 def find_owner(q, sur):
     best = None
     seen = set()
-    for cik, nm in candidates(q):
+    for cik, nm in [c for qq in q.split('|') for c in candidates(qq)]:
         if cik in seen or sur not in (nm or '').upper():
             continue
         seen.add(cik)
@@ -159,6 +159,22 @@ def parse(raw):
             di = txt(t, 'ownershipNature/directOrIndirectOwnership/value') or 'D'
             nat = re.sub(r'\s+', ' ', txt(t, 'ownershipNature/natureOfOwnership/value'))[:80]
             rows[(title.lower(), di, nat.lower())] = (title, di, nat, after)
+    # borsada işlem görmeyen, 1'e 1 dönüştürülebilir pay sınıfları (ör. Class B) ikinci tabloda bildirilir
+    for tag in ('derivativeTransaction', 'derivativeHolding'):
+        for t in doc.iter(tag):
+            title = re.sub(r'\s+', ' ', txt(t, 'securityTitle/value'))
+            tl = title.lower()
+            if not re.search(r'class [a-z]|series [a-z]', tl) or re.search(r'option|unit|right|warrant|award|note|preferred', tl):
+                continue
+            px = num(t, 'conversionOrExercisePrice/value')
+            if px:
+                continue
+            after = num(t, 'postTransactionAmounts/sharesOwnedFollowingTransaction/value')
+            if after is None:
+                continue
+            di = txt(t, 'ownershipNature/directOrIndirectOwnership/value') or 'D'
+            nat = re.sub(r'\s+', ' ', txt(t, 'ownershipNature/natureOfOwnership/value'))[:80]
+            rows[('conv ' + tl, di, nat.lower())] = (title, di, nat, after)
     return icik, iname, isym, rows
 
 
@@ -207,7 +223,10 @@ def main():
                     if k not in e['k']:
                         e['k'][k] = (v, d)
             hold = []
-            for icik, e in per.items():
+            cut = (dt.date.today() - dt.timedelta(days=730)).isoformat()
+            for icik, e in sorted(per.items(), key=lambda kv: kv[1]['d'], reverse=True):
+                if e['d'] < cut:
+                    continue
                 tick = by_cik.get(icik) or []
                 sym = e['sym'] if e['sym'] in tick or not tick else (e['sym'] if e['sym'] else tick[0])
                 if not sym or sym in ('NONE', 'N/A'):
@@ -222,7 +241,7 @@ def main():
                         c['dir'] += after
                     c['d'] = max(c['d'], d)
                 for pt, c in cls.items():
-                    if c['sh'] < 1:
+                    if c['sh'] < 1 or any(h['s'] == pt for h in hold):
                         continue
                     hold.append({'s': pt, 'n': e['n'], 'sh': round(c['sh']), 'dir': round(c['dir']),
                                  'd': c['d'], 'cls': sorted(c['t'])[:4]})
