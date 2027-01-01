@@ -4843,3 +4843,12 @@ html[data-theme="dark"] .mil-pick button:not(.on),html[data-theme="dark"] .mil-c
 html[data-theme="dark"] .mil-tags span{background:#0f172a}
 @media (max-width:700px){.mil-hero{grid-template-columns:1fr}.mil-dw{max-width:230px;margin:0 auto}.mil-nm{font-size:24px}}
 .mil-pc{flex:0 0 auto;white-space:nowrap}.mil-coh div{flex:1 1 auto}.mil-leg{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.mil-leg li b{padding-left:8px}
+@media (max-width:700px){#anTabs.an-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible;flex-wrap:wrap;width:100%;padding:6px}
+#anTabs.an-tabs button{white-space:normal;min-height:40px;line-height:1.2;padding:8px 6px;font-size:13px}}
+.an-tabs .an-ic{font-style:normal;margin-right:5px}
+@media (max-width:700px){#anTabs.an-tabs{background:none;box-shadow:none;padding:2px 0 8px;gap:8px}
+#anTabs.an-tabs button{display:flex;align-items:center;justify-content:flex-start;gap:6px;text-align:left;border-radius:14px;padding:10px 10px;font-weight:700;color:inherit;
+  background:linear-gradient(160deg,#fff,#eef2f7);box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(15,23,42,.12),0 8px 14px rgba(15,23,42,.08)}
+#anTabs.an-tabs button .an-ic{font-size:20px;margin:0;filter:drop-shadow(0 2px 1px rgba(0,0,0,.2))}
+#anTabs.an-tabs button.on{color:#fff;background:linear-gradient(160deg,#6366f1,#3730a3);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #1e1b4b,0 10px 18px rgba(55,48,163,.35)}
+html[data-theme="dark"] #anTabs.an-tabs button:not(.on){background:linear-gradient(160deg,#1e293b,#111827);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 0 #020617,0 8px 14px rgba(0,0,0,.35)}}
