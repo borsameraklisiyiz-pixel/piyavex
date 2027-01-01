@@ -2516,6 +2516,7 @@ setTimeout(() => {
   if (uq) setTimeout(() => { try { usReady.then(() => openSym(uq)); } catch (_) { /* yok */ } }, 800);
   if (gq && gq.includes(':')) setTimeout(() => { try { gwOpen(gq); } catch (_) { /* yok */ } }, 1200);
 }, 0);
+setTimeout(() => { const fq = (new URLSearchParams(location.search).get('f') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (fq && fq.length === 3) setTimeout(() => { try { openFund(fq); } catch (_) { /* yok */ } }, 900); }, 0); /* doğrudan fon linki: ?f=AAL */
 setTimeout(() => { const hq = (new URLSearchParams(location.search).get('h') || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (hq) loadBist().then(() => setTimeout(() => openBist(hq), 300)).catch(() => {}); }, 0); // doğrudan hisse linki: ?h=KCHOL
 async function loadBist() {
   const j = await liveGet('bist.json', 6e4);

@@ -150,6 +150,9 @@ def main():
         import subprocess
         subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('billionaires.py'))], timeout=600, check=False)
         subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('us_fin.py'))], timeout=720, check=False)
+        # Google için sembol sayfaları: yeni hisse/fon eklenince sayfası yazılır; iş akışının 'git add data' adımı hazırlananları da kaydeder
+        if subprocess.run([sys.executable, '-I', str(Path(__file__).with_name('seo_pages.py'))], timeout=300, check=False).returncode == 0:
+            subprocess.run(['git', 'add', '-A', 'hisse', 'fon', 'abd', 'sitemap.xml'], cwd=str(Path(__file__).resolve().parent.parent), check=False)
     except Exception as e:  # noqa: BLE001
         print('milyarder betiği çalışmadı:', repr(e)[:160], file=sys.stderr)
     OUT.mkdir(parents=True, exist_ok=True)
