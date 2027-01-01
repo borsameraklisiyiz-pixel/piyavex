@@ -6739,15 +6739,18 @@ const BC_IND = [
   ['Diğer ortalamalar', [
     ['wma20', 'WMA 20 (ağırlıklı)', '#ea580c'], ['hma20', 'Hull MA 20', '#0d9488'], ['dema20', 'DEMA 20 (çift üssel)', '#db2777'], ['tema20', 'TEMA 20 (üçlü üssel)', '#9333ea'], ['vwma20', 'VWMA 20 (hacim ağırlıklı)', '#0891b2']]],
   ['Para girişi / çıkışı (hacim akışı)', [['mfi', 'MFI – para akışı endeksi (14)', '#16a34a'], ['cmf', 'Chaikin para akışı – CMF (20)', '#0891b2'], ['obv', 'OBV – denge hacmi', '#2563eb'], ['ad', 'Biriktirme / dağıtım (A/D)', '#7c3aed'],
-    ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b']]],
+    ['pvt', 'Fiyat-hacim trendi (PVT)', '#ea580c'], ['efi', 'Elder kuvvet endeksi (13)', '#db2777'], ['cho', 'Chaikin osilatörü (3, 10)', '#0d9488'], ['eom', 'Hareket kolaylığı – EOM (14)', '#a16207'], ['vwap', 'VWAP (20, hacim ağırlıklı fiyat)', '#f59e0b'], ['vprof', 'Hacim profili – en çok işlem gören fiyatlar (POC, değer alanı)', '#f59e0b'], ['avwap', 'Sabitlenmiş VWAP – son büyük tepe/dipten ortalama maliyet, ±1/2 sapma', '#0d9488']]],
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
     ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['afib', 'Otomatik Fibonacci', '#b45309'], ['pat', 'Otomatik formasyon: mum, ikili dip/tepe, OBO/TOBO; giriş, stop, hedef', '#16a34a'], ['atl', 'Otomatik trend çizgileri (yükselen/düşen)', '#2962ff'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
+  ['Akıllı para (SMC)', [['smc', 'Piyasa yapısı – BOS / CHoCH (kırılım, yön değişimi)', '#2563eb'], ['obk', 'Order block – emir blokları', '#7c3aed'], ['fvg', 'Adil değer boşluğu – FVG (dolmamış boşluklar)', '#0891b2'],
+    ['lsw', 'Likidite avı – tepe/dip üstünde iğne, geri kapanış', '#f59e0b'], ['pdz', 'Premium / discount – pahalı ve ucuz bölge', '#64748b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
     ['cci', 'CCI (20)', '#0891b2'], ['wr', 'Williams %R (14)', '#7c3aed'], ['ao', 'Awesome Oscillator', '#16a34a'], ['uo', 'Ultimate Oscillator (7, 14, 28)', '#db2777'],
     ['cmo', 'Chande Momentum (9)', '#ea580c'], ['mom', 'Momentum (10)', '#2563eb'], ['roc', 'Değişim oranı / ROC (12)', '#0d9488'], ['trix', 'TRIX (15)', '#9333ea'],
     ['kst', 'KST (Know Sure Thing)', '#16a34a'], ['ppo', 'PPO – yüzde fiyat osilatörü (12, 26, 9)', '#2563eb'], ['dpo', 'DPO – trendden arındırılmış (20)', '#7c3aed'], ['crsi', 'Connors RSI (3, 2, 100)', '#db2777'],
-    ['smi', 'SMI Ergodic (5, 20, 5)', '#0891b2'], ['chop', 'Choppiness – yatay piyasa (14)', '#a16207']]],
+    ['smi', 'SMI Ergodic (5, 20, 5)', '#0891b2'], ['chop', 'Choppiness – yatay piyasa (14)', '#a16207'],
+    ['sqz', 'Squeeze momentum (20) – sıkışma ve patlama', '#16a34a'], ['wt', 'WaveTrend (10, 21) – ±60 dönüş bölgesi', '#0891b2'], ['rdiv', 'RSI uyumsuzluğu (14) – fiyat yeni dip/tepe, RSI yapmıyor', '#db2777']]],
   ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed'], ['hv', 'Tarihsel oynaklık (20, yıllık %)', '#ea580c'], ['rvi', 'Göreceli oynaklık endeksi – RVI (10)', '#2563eb']]],
 ];
 const BC_INDF = BC_IND.flatMap(g => g[1]);
@@ -6775,18 +6778,27 @@ document.addEventListener('click', e => {
   inp.click();
 }, true);
 const BC_MAG = g => /ortalama/i.test(g);
+/* hazır setler: tek dokunuşla grafikteki göstergelerin hepsi değişir */
+const BC_SETS = [['sade', 'Sade', 'Yalnızca mumlar ve hacim', []], ['trend', 'Trend', 'EMA 20 ve 50, SuperTrend, RSI', ['ema20', 'ema50', 'st', 'rsi']],
+  ['smc', 'Akıllı para', 'Yapı kırılımı, order block, FVG, likidite avı', ['smc', 'obk', 'fvg', 'lsw']], ['donus', 'Dönüş avcısı', 'Bollinger, RSI uyumsuzluğu, WaveTrend', ['boll', 'rdiv', 'wt']],
+  ['hacim', 'Hacim akışı', 'Hacim profili, sabitlenmiş VWAP, OBV, MFI', ['vprof', 'avwap', 'obv', 'mfi']], ['sikis', 'Sıkışma', 'Bollinger, Keltner, Squeeze momentum', ['boll', 'kelt', 'sqz']]];
 const bcIsMA = k => /^(sma|ema|wma|hma)\d+$/.test(k);
 const BC_PAR = { rsi: [['Periyot', 14]], stoch: [['%K', 14], ['%D', 3]], macd: [['Hızlı', 12], ['Yavaş', 26], ['Sinyal', 9]], cci: [['Periyot', 20]], wr: [['Periyot', 14]], mom: [['Periyot', 10]], roc: [['Periyot', 12]],
   mfi: [['Periyot', 14]], atr: [['Periyot', 14]], boll: [['Periyot', 20], ['Sapma', 2]], kelt: [['Periyot', 20], ['ATR çarpanı', 2]], donch: [['Periyot', 20]], cmf: [['Periyot', 20]], aso: [['Periyot', 10]], alpha: [['Çarpan', 1], ['Periyot', 14]], t3: [['Periyot', 8], ['Hacim faktörü', 0.7]] };
 const bcParDef = k => { const m = k.match(/^(sma|ema|wma|hma)(\d+)$/); return m ? [['Periyot', +m[2]]] : BC_PAR[k] || null; };
 const bcPar = k => { const d = bcParDef(k); if (!d) return []; const v = (store.get('pvx.bcPar', {}) || {})[k] || []; return d.map((x, i) => { const n = +v[i]; return isFinite(n) && n > 0 ? n : x[1]; }); };
 const bcOver = (k, g) => /bant|trend|ortalama/i.test(g) || k === 'vwap';
-const bcCat = g => /hacim|para/i.test(g) ? 'Hacim' : /osil/i.test(g) ? 'Momentum' : /oynak|güç/i.test(g) ? 'Volatilite' : /ortalama/i.test(g) ? 'Ortalama' : 'Trend';
+const bcCat = g => /akıllı/i.test(g) ? 'Akıllı para' : /hacim|para/i.test(g) ? 'Hacim' : /osil/i.test(g) ? 'Momentum' : /oynak|güç/i.test(g) ? 'Volatilite' : /ortalama/i.test(g) ? 'Ortalama' : 'Trend';
 function bcIndUp(box) {
   const m = $('.bc-indw:not(.bc-maw) .bc-indm', box); if (!m || !$('.bc-ich', m)) return;
   const q = $('.bc-indq input', m); let cat = '';
   const apply = () => { const t = q.value.toLocaleLowerCase('tr').trim(); $$('label', m).forEach(l => { l.hidden = (!!t && !l.dataset.q.includes(t)) || (!!cat && l.dataset.cat !== cat); }); $$('.bc-indg', m).forEach(g => { g.hidden = !$$('label:not([hidden])', g).length; }); };
   q.addEventListener('input', apply);
+  const sets = $('.bc-sets', m);
+  if (sets) sets.addEventListener('click', e => { const b = e.target.closest('[data-bset]'); if (!b) return; e.preventDefault(); const S = (BC_SETS.find(x => x[0] === b.dataset.bset) || [])[3]; if (!S) return;
+    let last = null; $$('.bc-indm input[type=checkbox]:not(.bc-vol)', box).forEach(x => { const on = S.includes(x.value); if (x.checked !== on) { x.checked = on; last = x; } });
+    $$('[data-srk]', m).forEach(x => x.classList.toggle('on', S.includes(x.dataset.srk))); $$('[data-bset]', m).forEach(x => x.classList.toggle('on', x === b));
+    if (last) last.dispatchEvent(new Event('change', { bubbles: true })); });
   $('.bc-ich', m).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.cat; $$('.bc-ich button', m).forEach(x => x.classList.toggle('on', x === b)); apply(); });
   const nmOf = i => { const n = i.closest('label').dataset.n.replace(/\s*[(–].*$/, '').replace(/\s*\d+$/, '').trim(), pv = bcPar(i.value); return esc(n) + (pv.length ? ` <small>${pv.join(', ')}</small>` : ''); };
   const ren = () => { const on = $$('label:not(.bc-volr) input:checked', m); $('.bc-ionl', m).innerHTML = on.length ? on.map(i => `<span><i style="background:${(bcIndOf(i.value) || [0, 0, '#2962ff'])[2]}"></i>${nmOf(i)}${bcParDef(i.value) ? `<button type="button" class="bc-pb" data-par="${i.value}" aria-label="Ayarlar" title="Ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>` : ''}<button type="button" data-off="${i.value}" aria-label="Kaldır" title="Kaldır">×</button></span>`).join('') + '<div class="bc-pf" hidden></div>' : '<small>Açık gösterge yok. Aşağıdan anahtarla aç.</small>'; };
@@ -6810,7 +6822,7 @@ function bcIndUp(box) {
 function bcIndMenu(st, ma) {
   const G = BC_IND.filter(([g]) => !!ma === BC_MAG(g));
   if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
-  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci'], ['pat', 'Formasyon']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci'], ['pat', 'Formasyon']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div><div class="bc-sets"><b>Hazır setler</b><div>${BC_SETS.map(([id, t, d]) => `<button type="button" data-bset="${id}" title="${esc(d)}"><span>${t}</span><small>${esc(d)}</small></button>`).join('')}</div></div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -6877,6 +6889,21 @@ function bcInd(st, main, key, gs) {
   const ov = (k, name, col, v, o = {}) => r.ov.push(Object.assign({ k, name, col, v: pick(v), leg: 1 }, o));
   const band = (k, nm, col, U, M, D, fill) => { const u = pick(U), d = pick(D); if (fill) r.fills.push({ u, d, col: fill }); if (M) ov(k, nm + ' orta', col, M, { dash: 1 }); r.ov.push({ k, name: nm + ' üst', col, v: u }, { k, name: nm + ' alt', col, v: d }); };
   const pane = (k, lines, o = {}) => r.panes.push(Object.assign({ k, name: (() => { const n = bcIndOf(k)[1], pv = bcPar(k); return pv.length && (store.get('pvx.bcPar', {}) || {})[k] ? n.replace(/\s*\(.*\)\s*$/, '') + ' (' + pv.join(', ') + ')' : n; })(), lines: lines.map(([nm, v, col]) => ({ nm, v: pick(v), col })), hist: o.hist ? pick(o.hist) : null, lo: null, hi: null, guides: [], dig: 2 }, o, { hist: o.hist ? pick(o.hist) : null }));
+  r.zn = [];
+  const gi = i => (i == null || !A[i]) ? -1 : gs.indexOf(A[i].g);
+  const zone = (k, i1, i2, p1, p2, col, txt, o = {}) => { const a = gi(i1), b = gi(i2); if (b < 0 || !(p1 > 0) || !(p2 > 0)) return; r.zn.push(Object.assign({ k, i1: a < 0 ? 0 : a, i2: b, p1, p2, col, txt }, o)); };
+  const mkA = (k, L) => r.ov.push({ k, name: k, col: '#000', v: nulls(gs.length), leg: 0, mk: L.map(m => Object.assign({}, m, { i: gi(m.i) })).filter(m => m.i >= 0) });
+  const pvF = w => { const N = c.length, PH = new Uint8Array(N), PL = new Uint8Array(N); for (let i = w; i < N - w; i++) { let hi = true, lo = true; for (let j = i - w; j <= i + w; j++) { if (j === i) continue; if (h[j] >= h[i]) hi = false; if (l[j] <= l[i]) lo = false; if (!hi && !lo) break; } PH[i] = hi ? 1 : 0; PL[i] = lo ? 1 : 0; } return [PH, PL]; };
+  const lrA = (a, n) => a.map((_, i) => { if (i < n - 1) return null; let sx = 0, sy = 0, sxy = 0, sxx = 0; for (let j = 0; j < n; j++) { const y = a[i - n + 1 + j]; if (y == null) return null; sx += j; sy += y; sxy += j * y; sxx += j * j; } const b = (n * sxy - sx * sy) / (n * sxx - sx * sx); return (sy - b * sx) / n + b * (n - 1); });
+  let smcC = null;
+  // piyasa yapısı: onaylanmış son tepe kapanışla aşılınca yukarı kırılım (önceki yön aşağıysa CHoCH, değilse BOS); order block = kırılımı başlatan dibin yanındaki son ters mum
+  const smcCalc = () => { if (smcC) return smcC; const N = c.length, w = N > 300 ? 5 : 3, [PH, PL] = pvF(w), ev = [], obs = []; let lh = null, ll = null, tr = 0;
+    const obAt = (from, to, up) => { let best = -1; for (let q = Math.max(0, from); q <= to; q++) if (up ? c[q] < o[q] : c[q] > o[q]) { if (best < 0 || (up ? l[q] <= l[best] : h[q] >= h[best])) best = q; } return best < 0 ? Math.max(0, Math.min(to, from + 3)) : best; };
+    for (let i = 0; i < N; i++) { const j = i - w; if (j >= 0) { if (PH[j]) lh = { i: j, p: h[j], u: 0 }; if (PL[j]) ll = { i: j, p: l[j], u: 0 }; }
+      if (lh && !lh.u && c[i] > lh.p) { ev.push({ i1: lh.i, i2: i, p: lh.p, up: 1, t: tr === -1 ? 'CHoCH' : 'BOS' }); tr = 1; lh.u = 1; const q = obAt((ll ? ll.i : i - 15) - 3, i - 1, 1); obs.push({ i: q, top: h[q], bot: l[q], up: 1 }); }
+      if (ll && !ll.u && c[i] < ll.p) { ev.push({ i1: ll.i, i2: i, p: ll.p, up: 0, t: tr === 1 ? 'CHoCH' : 'BOS' }); tr = -1; ll.u = 1; const q = obAt((lh ? lh.i : i - 15) - 3, i - 1, 0); obs.push({ i: q, top: h[q], bot: l[q], up: 0 }); } }
+    obs.forEach(b => { b.end = null; for (let q = b.i + 1; q < N; q++) if (b.up ? c[q] < b.bot : c[q] > b.top) { b.end = q; break; } });
+    return smcC = { ev, obs, PH, PL, w, tr }; };
   const bb = () => { const [n, q] = bcPar('boll'), m = smaA(c, n), sd = sdA(c, n, m); return [zip2(m, sd, (a, b) => a + q * b), m, zip2(m, sd, (a, b) => a - q * b)]; };
   for (const k of on) {
     const col = bcIndOf(k)[2], nm = bcIndOf(k)[1];
@@ -7003,6 +7030,63 @@ function bcInd(st, main, key, gs) {
       const R = find(L2, l, true), D = find(H2, h, false);
       if (R) ov(k, 'Yükselen trend', '#16a34a', c.map((_, i) => i >= R.i1 ? R.y1 + R.m * (i - R.i1) : null), { leg: 0, ttl: 'Yükselen trend', w: 1 });
       if (D) ov(k, 'Düşen trend', '#dc2626', c.map((_, i) => i >= D.i1 ? D.y1 + D.m * (i - D.i1) : null), { leg: 0, ttl: 'Düşen trend', w: 1 });
+    }
+    else if (k === 'smc') { const { ev } = smcCalc(); ev.slice(-8).forEach(e => zone(k, e.i1, e.i2, e.p, e.p, e.up ? '#16a34a' : '#dc2626', e.t, { line: 1, dash: e.t === 'BOS' })); }
+    else if (k === 'obk') { const { obs } = smcCalc(), N = c.length, L0 = obs.filter(b => b.end == null); [1, 0].forEach(up => L0.filter(b => b.up === up).slice(-2).forEach(b => zone(k, b.i, N - 1, b.top, b.bot, up ? 'rgba(22,163,74,.16)' : 'rgba(220,38,38,.16)', up ? 'Alış bloğu' : 'Satış bloğu', { bd: up ? '#16a34a' : '#dc2626' }))); }
+    else if (k === 'fvg') {
+      const N = c.length, at = smaA(trA(h, l, c), 14), G = [];
+      for (let i = Math.max(2, N - 400); i < N; i++) { const a0 = at[i] || 0; if (l[i] > h[i - 2] && l[i] - h[i - 2] > a0 * 0.15) G.push({ i: i - 1, top: l[i], bot: h[i - 2], up: 1 }); if (h[i] < l[i - 2] && l[i - 2] - h[i] > a0 * 0.15) G.push({ i: i - 1, top: l[i - 2], bot: h[i], up: 0 }); }
+      G.forEach(g => { for (let q = g.i + 2; q < N; q++) if (g.up ? l[q] <= g.bot : h[q] >= g.top) { g.f = 1; break; } });
+      [1, 0].forEach(up => G.filter(g => !g.f && g.up === up).slice(-3).forEach(g => zone(k, g.i, N - 1, g.top, g.bot, up ? 'rgba(8,145,178,.15)' : 'rgba(219,39,119,.13)', 'FVG', { bd: up ? '#0891b2' : '#db2777' })));
+    }
+    else if (k === 'lsw') {
+      const { PH, PL, w } = smcCalc(), N = c.length, M = []; let lh = null, ll = null;
+      for (let i = 0; i < N; i++) { const j = i - w; if (j >= 0) { if (PH[j]) lh = { p: h[j] }; if (PL[j]) ll = { p: l[j] }; }
+        if (lh && h[i] > lh.p) { if (c[i] < lh.p && i > N - 260) M.push({ i, up: 0, txt: 'Stop avı' }); lh = null; }
+        if (ll && l[i] < ll.p) { if (c[i] > ll.p && i > N - 260) M.push({ i, up: 1, txt: 'Stop avı' }); ll = null; } }
+      mkA(k, M.slice(-10));
+    }
+    else if (k === 'pdz') {
+      const N = c.length, s0 = Math.max(0, N - 120); let H = -Infinity, L0 = Infinity; for (let i = s0; i < N; i++) { if (h[i] > H) H = h[i]; if (l[i] < L0) L0 = l[i]; }
+      if (H > L0) { const md = (H + L0) / 2; zone(k, s0, N - 1, H, md + (H - L0) * 0.025, 'rgba(220,38,38,.07)', 'Premium (pahalı bölge)'); zone(k, s0, N - 1, md - (H - L0) * 0.025, L0, 'rgba(22,163,74,.08)', 'Discount (ucuz bölge)'); zone(k, s0, N - 1, md, md, '#64748b', 'Denge (%50)', { line: 1, dash: 1 }); }
+    }
+    else if (k === 'sqz') {
+      const n = 20, bm = smaA(c, n), sd = sdA(c, n, bm), rg = smaA(trA(h, l, c), n), hh = hhA(h, n), lw = llA(l, n);
+      const src = c.map((x, i) => hh[i] == null || bm[i] == null ? null : x - ((hh[i] + lw[i]) / 2 + bm[i]) / 2);
+      pane(k, [['Sıkışma (çizgi varken piyasa toplanıyor)', c.map((_, i) => bm[i] != null && rg[i] != null && 2 * sd[i] < 1.5 * rg[i] ? 0 : null), '#dc2626']], { hist: lrA(src, n), guides: [0] });
+    }
+    else if (k === 'wt') {
+      const ap = c.map((x, i) => (x + h[i] + l[i]) / 3), esa = emaA(ap, 10), d = emaA(ap.map((x, i) => esa[i] == null ? null : Math.abs(x - esa[i])), 10);
+      const w1 = emaA(ap.map((x, i) => esa[i] == null || !d[i] ? null : (x - esa[i]) / (0.015 * d[i])), 21), w2 = smaA(w1, 4);
+      pane(k, [['WT1', w1, col], ['WT2', w2, '#f59e0b']], { hist: zip2(w1, w2, (a, b) => a - b), guides: [60, 0, -60], ob: [60, -60], dig: 1 });
+    }
+    else if (k === 'rdiv') {
+      const rs = rsiA(c, 14), N = c.length, w = 5, [PH, PL] = pvF(w), s0 = Math.max(15, N - 300), bl = nulls(N), be = nulls(N), pb = nulls(N), pe = nulls(N), M = [];
+      const seg = (arr, a, b, ya, yb) => { for (let i = a; i <= b; i++) arr[i] = ya + (yb - ya) * (i - a) / (b - a); };
+      let pa = null, ph = null;
+      for (let i = s0; i < N; i++) { if (rs[i] == null) continue;
+        if (PL[i]) { if (pa != null && i - pa >= 5 && i - pa <= 60 && l[i] < l[pa] && rs[i] > rs[pa] && rs[pa] < 45) { seg(bl, pa, i, rs[pa], rs[i]); seg(pb, pa, i, l[pa], l[i]); M.push({ i, up: 1, txt: 'Uyumsuzluk' }); } pa = i; }
+        if (PH[i]) { if (ph != null && i - ph >= 5 && i - ph <= 60 && h[i] > h[ph] && rs[i] < rs[ph] && rs[ph] > 55) { seg(be, ph, i, rs[ph], rs[i]); seg(pe, ph, i, h[ph], h[i]); M.push({ i, up: 0, txt: 'Uyumsuzluk' }); } ph = i; } }
+      pane(k, [['RSI', rs, col], ['Pozitif', bl, '#16a34a'], ['Negatif', be, '#dc2626']], { lo: 0, hi: 100, guides: [30, 70], dig: 1 });
+      ov(k, 'Pozitif uyumsuzluk', '#16a34a', pb, { leg: 0, w: 1 }); ov(k, 'Negatif uyumsuzluk', '#dc2626', pe, { leg: 0, w: 1 }); mkA(k, M.slice(-8));
+    }
+    else if (k === 'vprof') {
+      const N = c.length, s0 = Math.max(0, N - 200);
+      if (v.slice(s0).some(x => x > 0)) { let H = -Infinity, L0 = Infinity; for (let i = s0; i < N; i++) { if (h[i] > H) H = h[i]; if (l[i] < L0) L0 = l[i]; }
+        const B = 24, stp = (H - L0) / B, bins = Array(B).fill(0);
+        if (stp > 0) { for (let i = s0; i < N; i++) { const a0 = Math.max(0, Math.min(B - 1, Math.floor((l[i] - L0) / stp))), b0 = Math.max(0, Math.min(B - 1, Math.floor((h[i] - L0) / stp))), sh = (v[i] || 0) / (b0 - a0 + 1); for (let q = a0; q <= b0; q++) bins[q] += sh; }
+          const tot = bins.reduce((x, y) => x + y, 0), mx = Math.max(...bins), poc = bins.indexOf(mx); let lo = poc, hi = poc, acc = mx;
+          while (acc < tot * 0.7 && (lo > 0 || hi < B - 1)) { const dn = lo > 0 ? bins[lo - 1] : -1, up = hi < B - 1 ? bins[hi + 1] : -1; if (up >= dn) acc += bins[++hi]; else acc += bins[--lo]; }
+          bins.forEach((x, q) => { if (x > 0) zone(k, s0, N - 1, L0 + (q + 1) * stp, L0 + q * stp, q >= lo && q <= hi ? 'rgba(245,158,11,.38)' : 'rgba(100,116,139,.22)', '', { vp: x / mx }); });
+          zone(k, s0, N - 1, L0 + (poc + 0.5) * stp, L0 + (poc + 0.5) * stp, '#f59e0b', 'POC – en çok işlem', { line: 1 });
+          zone(k, s0, N - 1, L0 + (hi + 1) * stp, L0 + (hi + 1) * stp, '#a16207', 'Değer alanı üstü', { line: 1, dash: 1 }); zone(k, s0, N - 1, L0 + lo * stp, L0 + lo * stp, '#a16207', 'Değer alanı altı', { line: 1, dash: 1 }); } }
+    }
+    else if (k === 'avwap') {
+      const N = c.length, s0 = Math.max(0, N - 200); let ih = s0, il = s0; for (let i = s0; i < N; i++) { if (h[i] > h[ih]) ih = i; if (l[i] < l[il]) il = i; }
+      const a0 = Math.max(ih, il), hasV = v.slice(a0).some(x => x > 0), M0 = nulls(N), U1 = nulls(N), D1 = nulls(N), U2 = nulls(N), D2 = nulls(N); let sw = 0, sp = 0, sq = 0;
+      for (let i = a0; i < N; i++) { const tp = (h[i] + l[i] + c[i]) / 3, wt = hasV ? (v[i] || 0) : 1; sw += wt; sp += tp * wt; sq += tp * tp * wt; if (!sw) continue; const mm = sp / sw, sd = Math.sqrt(Math.max(0, sq / sw - mm * mm)); M0[i] = mm; U1[i] = mm + sd; D1[i] = mm - sd; U2[i] = mm + 2 * sd; D2[i] = mm - 2 * sd; }
+      ov(k, 'Sabit VWAP', col, M0, { w: 1 }); ov(k, '+1 sapma', col, U1, { leg: 0, dash: 1 }); ov(k, '-1 sapma', col, D1, { leg: 0, dash: 1 }); ov(k, '+2 sapma', col, U2, { leg: 0, dash: 1, op: 0.6 }); ov(k, '-2 sapma', col, D2, { leg: 0, dash: 1, op: 0.6 });
+      mkA(k, [{ i: a0, up: a0 === il ? 1 : 0, txt: 'VWAP başlangıcı', sh: 'circle' }]);
     }
     else if (k === 'aso') {
       // Ortalama duyarlılık: mum içi ve son N mumluk grubun alıcı/satıcı payı (%), N periyot ortalaması; alıcı çizgisi satıcıyı kesince AL/SAT
@@ -7711,6 +7795,7 @@ async function lwDraw(box) {
   const col = c => c === 'var(--up)' ? C.up : c === 'var(--down)' ? C.dn : c;
   const pts = v => bars.map((b, i) => v[i] == null || !isFinite(v[i]) ? { time: b.time } : { time: b.time, value: v[i] });
   const ovS = [], paneS = []; box._fib = []; box._st = null;
+  box._zn = ind && ind.zn ? ind.zn.filter(z => bars[z.i1] && bars[z.i2]).map(z => Object.assign({}, z, { t1: bars[z.i1].time, t2: bars[z.i2].time })) : [];
   if (ind) {
     for (const o2 of ind.ov) {
       const s = add(LWC.LineSeries, { priceFormat: pxF, color: col(o2.col), lineWidth: o2.w ? 2 : 1, lineStyle: o2.dash ? 2 : 0, lineVisible: !o2.dots && o2.k !== 'st', pointMarkersVisible: !!o2.dots, pointMarkersRadius: 1.6, crosshairMarkerVisible: false, lastValueVisible: (!!o2.leg || !!o2.ttl) && !o2.dots, title: o2.ttl || '', priceLineVisible: false, visible: !lwHid(o2.k) });
@@ -7729,6 +7814,7 @@ async function lwDraw(box) {
           if (b1 && !b0) mk.push({ time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' });
           else if (!b1 && b0) mk.push({ time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' });
         }
+        if (o2.mk && !lwHid(o2.k)) o2.mk.forEach(m => { if (bars[m.i]) mk.push({ time: bars[m.i].time, position: m.up ? 'belowBar' : 'aboveBar', color: m.up ? C.up : C.dn, shape: m.sh || (m.up ? 'arrowUp' : 'arrowDown'), text: m.txt }); });
         if (o2.sig) for (let i = 1; i < bars.length && i < o2.sig.length; i++) { const g = o2.sig[i]; if (g && g !== o2.sig[i - 1]) mk.push(g > 0 ? { time: bars[i].time, position: 'belowBar', color: C.up, shape: 'arrowUp', text: 'AL' } : { time: bars[i].time, position: 'aboveBar', color: C.dn, shape: 'arrowDown', text: 'SAT' }); }
       }
       if (mk.length && LWC.createSeriesMarkers && main) { const seen = new Set(); LWC.createSeriesMarkers(main, mk.sort((a, b) => a.time - b.time).filter(m => { const k = m.time + m.text; if (seen.has(k)) return false; seen.add(k); return true; })); }
@@ -7988,6 +8074,7 @@ function lwdSetup(box, sym) {
 function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
 function lwFibPos(box) {
   lwStCloud(box); try { lwPat(box); } catch (e) { /* formasyon çizilemedi */ }
+  try { lwZones(box); } catch (e) { /* bölge çizilemedi */ }
   try { lwPlanDraw(box); } catch (e) { /* plan çizilemedi */ }
   const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
   const F = (box._fib || []).filter(f => !lwHid(f.k));
@@ -7995,6 +8082,25 @@ function lwFibPos(box) {
   if (!lay) { lay = document.createElement('div'); lay.className = 'lw-flb'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(lay); }
   const ts = L.chart.timeScale(); let x = ts.timeToCoordinate(F[0].t); if (x == null || x < 0) x = 0; x = Math.min(x, Math.max(0, L.plot.clientWidth - 160));
   lay.innerHTML = F.map(f => { const y = f.s.priceToCoordinate(f.p); return y == null ? '' : `<span style="left:${Math.round(x) + 4}px;top:${Math.round(y)}px;color:${f.col}">${f.txt}</span>`; }).join('');
+}
+/* SMC bölgeleri, yapı kırılım çizgileri ve hacim profili: grafiğin üstünde ayrı katman */
+function lwZones(box) {
+  const L = box._lw; if (!L || !L.plot || !L.main) return; let lay = L.plot.querySelector('.lw-zn');
+  const Z = (box._zn || []).filter(z => !lwHid(z.k));
+  if (!Z.length) { if (lay) lay.innerHTML = ''; return; }
+  if (!lay) { lay = document.createElement('div'); lay.className = 'lw-zn'; if (getComputedStyle(L.plot).position === 'static') L.plot.style.position = 'relative'; L.plot.appendChild(lay); }
+  const ts = L.chart.timeScale(), pw = ts.width(), p0 = L.chart.panes && L.chart.panes()[0], ph = p0 && p0.getHeight ? p0.getHeight() : L.plot.clientHeight;
+  const X = t => { const x = ts.timeToCoordinate(t); return x == null ? null : Math.max(0, Math.min(pw, x)); };
+  let out = '';
+  for (const z of Z) {
+    let y1 = L.main.priceToCoordinate(z.p1), y2 = L.main.priceToCoordinate(z.p2); if (y1 == null || y2 == null) continue;
+    if (y1 > y2) [y1, y2] = [y2, y1]; if (y2 < 0 || y1 > ph) continue; y1 = Math.max(0, y1); y2 = Math.min(ph, y2);
+    if (z.vp != null) { const wd = Math.max(2, z.vp * pw * 0.22); out += `<i class="zn-vp" style="left:${(pw - wd).toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(1, y2 - y1 - 1).toFixed(1)}px;background:${z.col}"></i>`; continue; }
+    const x1 = X(z.t1), x2 = X(z.t2); if (x1 == null || x2 == null) continue; const right = z.line ? x2 : pw, wd = Math.max(0, right - x1); if (wd < 2 && !z.line) continue;
+    if (z.line) out += `<i class="zn-ln${z.dash ? ' d' : ''}" style="left:${x1.toFixed(1)}px;top:${y1.toFixed(1)}px;width:${Math.max(6, wd).toFixed(1)}px;border-color:${z.col}"></i>${z.txt ? `<b class="zn-lt" style="left:${(x1 + Math.max(6, wd) / 2).toFixed(1)}px;top:${y1.toFixed(1)}px;color:${z.col}">${esc(z.txt)}</b>` : ''}`;
+    else out += `<i class="zn-bx" style="left:${x1.toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(2, y2 - y1).toFixed(1)}px;background:${z.col};${z.bd ? `border-color:${z.bd}` : 'border:0'}">${z.txt && y2 - y1 > 11 ? `<b style="color:${z.bd || 'inherit'}">${esc(z.txt)}</b>` : ''}</i>`;
+  }
+  lay.innerHTML = out;
 }
 /* ---- otomatik formasyon: mum formasyonları, ikili dip/tepe, OBO/TOBO ve giriş/stop/hedef seviyeleri ---- */
 function patFind(B) {
@@ -8814,10 +8920,107 @@ async function ukRender(body) {
     <p class="note">Kaynak: Yahoo Finance kurum not ve hedef fiyat geçmişi. “Tuttu”: hedef verildiği günden sonraki 365 günde fiyat hedefe ulaştı (hedef fiyatın altındaysa fiyat o seviyeye indi). Her kurumun 335–395 gün önceki son hedefi sayılır. Geçmiş isabet geleceği garanti etmez; yatırım tavsiyesi değildir.</p>`;
   if (Y.length) ukChart(uk.s, Y);
 }
+/* Dünya borsaları: ülke endekslerinin yerel para ve dolar getirisi (TradingView tarayıcısı, gecikmeli).
+   Dolar getirisi = (1 + endeks getirisi) / (1 + aynı dönemde USD/yerel para değişimi) − 1 */
+const WX = [
+  ['ABD', 'US', 'SP:SPX', 'S&P 500', 'USD', 1, 2], ['Kanada', 'CA', 'TSX:TSX', 'S&P/TSX', 'CAD', 1, 1], ['Meksika', 'MX', 'BMV:ME', 'S&P/BMV IPC', 'MXN', 1, 3], ['Kolombiya', 'CO', 'BVC:ICAP', 'COLCAP', 'COP', 2, 4], ['Brezilya', 'BR', 'BMFBOVESPA:IBOV', 'Ibovespa', 'BRL', 3, 5],
+  ['Norveç', 'NO', 'OSL:OSEBX', 'OSEBX', 'NOK', 8, 0], ['İsveç', 'SE', 'OMXSTO:OMXS30', 'OMX Stockholm 30', 'SEK', 9, 0], ['Finlandiya', 'FI', 'OMXHEX:OMXH25', 'OMX Helsinki 25', 'EUR', 10, 0],
+  ['İrlanda', 'IE', 'EURONEXT:ISEQ', 'ISEQ', 'EUR', 6, 1], ['Birleşik Krallık', 'GB', 'TVC:UKX', 'FTSE 100', 'GBP', 7, 1], ['Danimarka', 'DK', 'OMXCOP:OMXC25', 'OMX Kopenhag 25', 'DKK', 8, 1], ['Polonya', 'PL', 'GPW:WIG20', 'WIG20', 'PLN', 10, 1],
+  ['Belçika', 'BE', 'EURONEXT:BEL20', 'BEL 20', 'EUR', 7, 2], ['Hollanda', 'NL', 'EURONEXT:AEX', 'AEX', 'EUR', 8, 2], ['Almanya', 'DE', 'XETR:DAX', 'DAX', 'EUR', 9, 2], ['Çekya', 'CZ', 'PSECZ:PX', 'PX', 'CZK', 10, 2],
+  ['Fransa', 'FR', 'EURONEXT:PX1', 'CAC 40', 'EUR', 7, 3], ['İsviçre', 'CH', 'SIX:SMI', 'SMI', 'CHF', 8, 3], ['Avusturya', 'AT', 'VIE:ATX', 'ATX', 'EUR', 9, 3], ['Macaristan', 'HU', 'BET:BUX', 'BUX', 'HUF', 10, 3], ['Romanya', 'RO', 'BVB:BET', 'BET', 'RON', 11, 3],
+  ['Portekiz', 'PT', 'EURONEXT:PSI20', 'PSI', 'EUR', 6, 4], ['İspanya', 'ES', 'BME:IBC', 'IBEX 35', 'EUR', 7, 4], ['İtalya', 'IT', 'INDEX:FTSEMIB', 'FTSE MIB', 'EUR', 8, 4], ['Yunanistan', 'GR', 'ATHEX:GD', 'Atina Genel', 'EUR', 10, 4], ['Türkiye', 'TR', 'BIST:XU100', 'BIST 100', 'TRY', 11, 4],
+  ['Mısır', 'EG', 'EGX:EGX30', 'EGX 30', 'EGP', 10, 5], ['İsrail', 'IL', 'TASE:TA125', 'TA-125', 'ILS', 11, 5], ['Suudi Arabistan', 'SA', 'TADAWUL:TASI', 'Tadawul', 'SAR', 12, 5], ['BAE', 'AE', 'ADX:FADGI', 'ADX Genel', 'AED', 13, 5], ['Katar', 'QA', 'QSE:GNRI', 'QE Endeksi', 'QAR', 12, 6],
+  ['Güney Afrika', 'ZA', 'JSE:J203', 'JSE Tüm Paylar', 'ZAR', 10, 7], ['Pakistan', 'PK', 'PSX:KSE100', 'KSE-100', 'PKR', 13, 4], ['Hindistan', 'IN', 'NSE:NIFTY', 'Nifty 50', 'INR', 14, 5],
+  ['Çin', 'CN', 'SSE:000001', 'Şanghay Bileşik', 'CNY', 15, 3], ['Güney Kore', 'KR', 'KRX:KOSPI', 'KOSPI', 'KRW', 16, 2], ['Japonya', 'JP', 'TVC:NI225', 'Nikkei 225', 'JPY', 17, 2], ['Hong Kong', 'HK', 'TVC:HSI', 'Hang Seng', 'HKD', 15, 4],
+  ['Tayvan', 'TW', 'TWSE:IX0001', 'TAIEX', 'TWD', 16, 4], ['Tayland', 'TH', 'SET:SET', 'SET', 'THB', 15, 5], ['Vietnam', 'VN', 'HOSE:VNINDEX', 'VN-Index', 'VND', 16, 5], ['Filipinler', 'PH', 'PSE:PSEI', 'PSEi', 'PHP', 17, 5],
+  ['Malezya', 'MY', 'FTSEMYX:FBMKLCI', 'FTSE Bursa KLCI', 'MYR', 15, 6], ['Singapur', 'SG', 'TVC:STI', 'Straits Times', 'SGD', 15, 7], ['Endonezya', 'ID', 'IDX:COMPOSITE', 'IDX Bileşik', 'IDR', 16, 7], ['Yeni Zelanda', 'NZ', 'NZX:NZ50G', 'S&P/NZX 50', 'NZD', 18, 7]];
+const WX_FX = c => ({ EUR: ['FX:EURUSD~', 'OANDA:EURUSD~', 'FX_IDC:EURUSD~'], GBP: ['FX:GBPUSD~', 'OANDA:GBPUSD~'], NZD: ['FX:NZDUSD~', 'OANDA:NZDUSD~'], CNY: ['FX:USDCNH', 'OANDA:USDCNH', 'FX_IDC:USDCNY'] })[c] || ['FX:USD' + c, 'OANDA:USD' + c, 'FX_IDC:USD' + c, 'FX_IDC:' + c + 'USD~'];
+const WX_P = [['W', '1 hafta', 'Perf.W'], ['1M', '1 ay', 'Perf.1M'], ['3M', '3 ay', 'Perf.3M'], ['6M', '6 ay', 'Perf.6M'], ['YTD', 'Yılbaşından beri', 'Perf.YTD'], ['Y', '1 yıl', 'Perf.Y']];
+const wx = { p: 'Y', d: null, pr: null, v: 'usd' };
+const flagE = iso => /^[A-Z]{2}$/.test(iso || '') ? String.fromCodePoint(...[...iso].map(ch => 127397 + ch.charCodeAt(0))) : '';
+const wxPc = (v, d = 1) => v == null ? '—' : (v >= 0 ? '+' : '−') + '%' + F[d].format(Math.abs(v * 100));
+function wxLoad() {
+  if (wx.pr) return wx.pr;
+  const fx = [...new Set(WX.flatMap(x => x[4] === 'USD' ? [] : WX_FX(x[4]).map(t => t.replace('~', ''))))];
+  return wx.pr = fetch('https://scanner.tradingview.com/global/scan', { method: 'POST', body: JSON.stringify({ symbols: { tickers: WX.map(x => x[2]).concat(fx) }, columns: ['close'].concat(WX_P.map(x => x[2])) }) })
+    .then(r => r.ok ? r.json() : null).then(j => { const m = {}; for (const x of (j && j.data) || []) m[x.s] = x.d; wx.d = Object.keys(m).length ? m : null; if (!wx.d) wx.pr = null; })
+    .catch(() => { wx.pr = null; wx.d = null; });
+}
+function wxRet(x, pi) {
+  const d = wx.d && wx.d[x[2]]; if (!d || d[pi + 1] == null) return null;
+  const loc = d[pi + 1] / 100; if (x[4] === 'USD') return { loc, usd: loc };
+  for (const t of WX_FX(x[4])) { const inv = t.endsWith('~'), f = wx.d[t.replace('~', '')], r = f && f[pi + 1]; if (r == null) continue; const g = r / 100; return { loc, usd: inv ? (1 + loc) * (1 + g) - 1 : (1 + loc) / (1 + g) - 1 }; }
+  return { loc, usd: null };
+}
+function wxCol(v) {
+  if (v == null) return 'linear-gradient(160deg,#f1f5f9,#e2e8f0)';
+  const t = Math.max(-1, Math.min(1, v / 0.4)), a = Math.abs(t), [r0, g0, b0] = [241, 245, 249], [r1, g1, b1] = t >= 0 ? [5, 150, 105] : [220, 38, 38];
+  const c = k => Math.round([r0, g0, b0][k] + ([r1, g1, b1][k] - [r0, g0, b0][k]) * (0.18 + a * 0.82));
+  return `linear-gradient(160deg,rgb(${c(0)},${c(1)},${c(2)}) 0%,rgb(${Math.round(c(0) * 0.86)},${Math.round(c(1) * 0.86)},${Math.round(c(2) * 0.86)}) 100%)`;
+}
+async function wxRender(body) {
+  await wxLoad(); if (an.tab !== 'dunya') return;
+  if (!wx.d) { body.innerHTML = '<div class="panel"><p class="note">Endeks verileri şu an alınamadı. Birazdan tekrar deneyin.</p></div>'; return; }
+  const pi = WX_P.findIndex(q => q[0] === wx.p), pl = WX_P[pi][1], key = wx.v;
+  const R = WX.map(x => ({ x, r: wxRet(x, pi) })).filter(o => o.r && o.r[key] != null).sort((a, b) => b.r[key] - a.r[key]);
+  const up = R.filter(o => o.r[key] > 0).length, tr = R.find(o => o.x[1] === 'TR'), trR = tr ? wxRet(tr.x, pi) : null, mx = Math.max(0.01, ...R.map(o => Math.abs(o.r[key])));
+  const miss = WX.length - R.length, byIso = new Map(R.map((o, i) => [o.x[1], i + 1]));
+  body.innerHTML = `<div class="panel wx-card">
+    <div class="wx-hd"><div><h3>🌍 Ülke borsaları: ${key === 'usd' ? 'dolar' : 'yerel para'} getirisi</h3><p class="wx-sum">${esc(pl)}: <b>${R.length}</b> ülke · artıda <b class="up-t">${up}</b> · ekside <b class="down-t">${R.length - up}</b>.${trR ? ` BIST 100 TL'de <b>${wxPc(trR.loc)}</b>, dolarda <b class="${trR.usd >= 0 ? 'up-t' : 'down-t'}">${wxPc(trR.usd)}</b>${key === 'usd' && byIso.get('TR') ? ` · ${byIso.get('TR')}. sırada` : ''}.` : ''}</p></div>
+      <div class="wx-ctl"><div class="seg2 wx-per" role="group" aria-label="Dönem">${WX_P.map(q => `<button type="button" data-wxp="${q[0]}" class="${q[0] === wx.p ? 'on' : ''}">${q[1]}</button>`).join('')}</div>
+      <div class="seg2 wx-cur" role="group" aria-label="Para birimi"><button type="button" data-wxv="usd" class="${key === 'usd' ? 'on' : ''}">$ Dolar</button><button type="button" data-wxv="loc" class="${key === 'loc' ? 'on' : ''}">Yerel para</button></div></div></div>
+    <div class="wx-mapw"><div class="wx-map">${WX.map(x => { const o = R.find(z => z.x === x), v = o ? o.r[key] : null; return `<button type="button" class="wx-t${x[1] === 'TR' ? ' tr' : ''}${v == null ? ' na' : ''}" style="grid-column:${x[5] + 1};grid-row:${x[6] + 1};background:${wxCol(v)};color:${v != null && Math.abs(v) > 0.12 ? '#fff' : '#0f172a'}" title="${esc(x[0] + ' · ' + x[3] + ': ' + wxPc(v))}" data-wxo="${esc(x[2])}"><b>${x[1]}</b><small>${v == null ? '—' : wxPc(v, Math.abs(v) >= 0.1 ? 0 : 1)}</small></button>`; }).join('')}</div>
+      <div class="wx-leg"><span>−%40 ve altı</span><i></i><span>0</span><i class="p"></i><span>+%40 ve üstü</span></div></div>
+    <ol class="wx-list">${R.map((o, i) => { const v = o.r[key]; return `<li class="${o.x[1] === 'TR' ? 'tr' : ''}" data-wxo="${esc(o.x[2])}" tabindex="0"><span class="wx-r">${i + 1}</span><span class="wx-f" aria-hidden="true">${flagE(o.x[1])}</span><span class="wx-n"><b>${esc(o.x[0])}</b><small>${esc(o.x[3])}</small></span><span class="wx-bar"><i class="${v >= 0 ? 'p' : 'n'}" style="width:${(Math.abs(v) / mx * 100).toFixed(1)}%"></i></span><span class="wx-v ${v >= 0 ? 'up-t' : 'down-t'}">${wxPc(v)}</span><small class="wx-o">${key === 'usd' ? 'yerel ' + wxPc(o.r.loc) : o.r.usd == null ? '' : '$ ' + wxPc(o.r.usd)}</small></li>`; }).join('')}</ol>
+    <p class="note">Kaynak: TradingView endeks ve döviz verileri (gecikmeli). Dolar getirisi, endeksin kendi para birimindeki getirisinin aynı dönemde doların o para karşısındaki değişimiyle düzeltilmesiyle hesaplanır. Çoğu endeks fiyat endeksidir; DAX ve Ibovespa temettü dahildir. Japonya için Nikkei 225 kullanılır.${miss ? ` Bu dönemde verisi olmayan ${miss} ülke listede yok.` : ''} Yatırım tavsiyesi değildir.</p></div>`;
+}
+/* Dünyanın en değerli varlıkları: şirketlerin piyasa değeri (TradingView, dolar), altın ve gümüş yerüstü stok tahminiyle, kripto dolaşımdaki arzla */
+const mva = { pr: null, L: null, f: '' };
+const DV_C = { 'United States': 'US', 'Saudi Arabia': 'SA', 'Taiwan': 'TW', 'South Korea': 'KR', 'China': 'CN', 'Netherlands': 'NL', 'Japan': 'JP', 'Denmark': 'DK', 'Switzerland': 'CH', 'France': 'FR', 'United Kingdom': 'GB', 'India': 'IN', 'Germany': 'DE', 'Hong Kong': 'HK', 'Canada': 'CA', 'Ireland': 'IE', 'Spain': 'ES', 'Italy': 'IT', 'Australia': 'AU', 'Brazil': 'BR', 'United Arab Emirates': 'AE', 'Sweden': 'SE', 'Belgium': 'BE' };
+function mvaLoad() {
+  if (mva.pr) return mva.pr;
+  const J = (u, b) => fetch(u, { method: 'POST', body: JSON.stringify(b) }).then(r => r.ok ? r.json() : null).catch(() => null), OZ = 32150.7466;
+  return mva.pr = Promise.all([
+    J('https://scanner.tradingview.com/global/scan', { filter: [{ left: 'market_cap_basic', operation: 'greater', right: 1.5e11 }, { left: 'is_primary', operation: 'equal', right: true }], columns: ['name', 'description', 'close', 'currency', 'market_cap_basic', 'change', 'country', 'logoid', 'Perf.1M', 'Perf.YTD'], sort: { sortBy: 'market_cap_basic', sortOrder: 'desc' }, range: [0, 80] }),
+    J('https://scanner.tradingview.com/global/scan', { symbols: { tickers: ['TVC:GOLD', 'TVC:SILVER'] }, columns: ['close', 'change', 'Perf.1M', 'Perf.YTD'] }),
+    J('https://scanner.tradingview.com/crypto/scan', { symbols: { tickers: ['BINANCE:BTCUSD', 'BINANCE:ETHUSD'] }, columns: ['close', 'market_cap_calc', 'change', 'Perf.1M', 'Perf.YTD'] })
+  ]).then(([a, b, c]) => {
+    const L = [];
+    for (const x of (a && a.data) || []) { const [nm, ds, px, cur, mc, ch, ctry, logo, p1m, ytd] = x.d; if (mc > 0) L.push({ n: ds, s: nm, tk: x.s, px, cur, mc, ch, p1m, ytd, iso: DV_C[ctry] || '', logo, k: 'h' }); }
+    const g = {}; for (const x of (b && b.data) || []) g[x.s] = x.d;
+    if (g['TVC:GOLD'] && g['TVC:GOLD'][0] > 0) { const d = g['TVC:GOLD']; L.push({ n: 'Altın', s: 'XAU', tk: 'TVC:GOLD', px: d[0], cur: 'USD', mc: d[0] * 220000 * OZ, ch: d[1], p1m: d[2], ytd: d[3], k: 'e', est: 'yerüstü stok ≈ 220 bin ton', ic: '🥇' }); }
+    if (g['TVC:SILVER'] && g['TVC:SILVER'][0] > 0) { const d = g['TVC:SILVER']; L.push({ n: 'Gümüş', s: 'XAG', tk: 'TVC:SILVER', px: d[0], cur: 'USD', mc: d[0] * 1.75e6 * OZ, ch: d[1], p1m: d[2], ytd: d[3], k: 'e', est: 'yerüstü stok ≈ 1,75 milyon ton', ic: '🥈' }); }
+    for (const x of (c && c.data) || []) { const [px, mc, ch, p1m, ytd] = x.d, btc = /BTC/.test(x.s); if (mc > 0) L.push({ n: btc ? 'Bitcoin' : 'Ethereum', s: btc ? 'BTC' : 'ETH', tk: x.s, px, cur: 'USD', mc, ch, p1m, ytd, k: 'k', ic: btc ? '₿' : 'Ξ' }); }
+    L.sort((p, q) => q.mc - p.mc); mva.L = L.length ? L : null; if (!mva.L) mva.pr = null;
+  }).catch(() => { mva.pr = null; });
+}
+const mvaMc = v => v >= 1e12 ? '$' + F[2].format(v / 1e12) + ' trilyon' : '$' + F[0].format(v / 1e9) + ' milyar';
+async function mvaRender(body) {
+  await mvaLoad(); if (an.tab !== 'deger') return;
+  if (!mva.L) { body.innerHTML = '<div class="panel"><p class="note">Piyasa değerleri şu an alınamadı. Birazdan tekrar deneyin.</p></div>'; return; }
+  const L = mva.L.filter(x => !mva.f || x.k === mva.f).slice(0, 50), top = L.slice(0, 3), mx = L[0] ? L[0].mc : 1;
+  const ico = x => x.ic ? `<span class="dgv-ic dgv-${x.k}" aria-hidden="true">${x.ic}</span>` : bLogo(x.s, x.logo, 'sm');
+  const cell = v => v == null ? '—' : `<span class="${v >= 0 ? 'up-t' : 'down-t'}">${wxPc(v / 100)}</span>`;
+  body.innerHTML = `<div class="panel dgv-card"><div class="wx-hd"><div><h3>💎 Dünyanın en değerli varlıkları</h3><p class="wx-sum">Şirketler, altın, gümüş ve kripto paralar piyasa değerine göre tek listede.</p></div>
+    <div class="seg2" role="group" aria-label="Varlık türü">${[['', 'Tümü'], ['h', 'Şirketler'], ['e', 'Emtia'], ['k', 'Kripto']].map(([k, t]) => `<button type="button" data-dvf="${k}" class="${mva.f === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <div class="dgv-pod">${top.map((x, i) => `<div class="dgv-p dgv-p${i + 1}"><span class="dgv-rk">${i + 1}</span>${ico(x)}<b>${esc(x.n.replace(/,?\s+(Inc\.?|Corporation|Corp\.?|Co\.,? Ltd\.?|Limited|Holdings?|PBC|Class [A-C]|N\.V\.|plc|S\.A\.)(\s.*)?$/i, ''))}</b><strong>${mvaMc(x.mc)}${x.est ? ' <small>≈</small>' : ''}</strong>${cell(x.ch)}</div>`).join('')}</div>
+    <div class="scroll"><table class="pf-table dgv-tb"><thead><tr><th>#</th><th>Varlık</th><th class="num">Piyasa değeri</th><th class="num">Fiyat</th><th class="num">Bugün</th><th class="num">1 ay</th><th class="num">Yılbaşından</th></tr></thead><tbody>
+    ${L.map((x, i) => `<tr${x.k === 'h' && /^(NASDAQ|NYSE|AMEX):/.test(x.tk) ? ` data-dvo="${esc(x.s)}" class="fp-go" tabindex="0"` : ''}><td class="mute">${i + 1}</td><td><span class="asset">${ico(x)}<span><b>${esc(x.n.replace(/,?\s+(Inc\.?|Corporation|Corp\.?|Co\.,? Ltd\.?|Limited|Holdings?|PBC|Class [A-C]|N\.V\.|plc|S\.A\.)(\s.*)?$/i, ''))}</b><small>${esc(x.s)}${x.iso ? ' · ' + flagE(x.iso) : ''}${x.est ? ' · ' + esc(x.est) : ''}</small></span></span></td>
+      <td class="num"><div class="dgv-mc"><i style="width:${(x.mc / mx * 100).toFixed(1)}%"></i><span>${mvaMc(x.mc)}${x.est ? ' ≈' : ''}</span></div></td><td class="num">${fmtPx(x.px)} ${x.cur === 'USD' ? '$' : esc(x.cur || '')}</td><td class="num">${cell(x.ch)}</td><td class="num">${cell(x.p1m)}</td><td class="num">${cell(x.ytd)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Kaynak: TradingView (gecikmeli). Şirket piyasa değerleri dolar karşılığıdır. Altın ve gümüşün değeri, yerüstü toplam stok tahmini ile ons fiyatının çarpımıdır (≈ işaretli, yaklaşık). Kripto paralar için dolaşımdaki arz kullanılır. Yatırım tavsiyesi değildir.</p></div>`;
+}
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-wxp]'); if (p) { wx.p = p.dataset.wxp; if (an && an.tab === 'dunya') wxRender($('#anBody')); return; }
+  const v = e.target.closest('[data-wxv]'); if (v) { wx.v = v.dataset.wxv; if (an && an.tab === 'dunya') wxRender($('#anBody')); return; }
+  const f = e.target.closest('[data-dvf]'); if (f) { mva.f = f.dataset.dvf; if (an && an.tab === 'deger') mvaRender($('#anBody')); return; }
+  const o = e.target.closest('[data-dvo]'); if (o && typeof openChart === 'function') { openChart(o.dataset.dvo); return; }
+  const w = e.target.closest('[data-wxo]'); if (w && typeof gwOpen === 'function') gwOpen(w.dataset.wxo);
+});
 function anRender() {
   if (!an) return;
   const body = $('#anBody');
   if (an.tab === 'karne') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; ukRender(body); return; }
+  if (an.tab === 'dunya' || an.tab === 'deger') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; (an.tab === 'dunya' ? wxRender : mvaRender)(body); return; }
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
   if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Yapay ses, saatte bir güncellenir · yaklaşık 1 dakika.</small></div>`);
 }
