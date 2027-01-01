@@ -4854,3 +4854,26 @@ html[data-theme="dark"] .mil-tags span{background:#0f172a}
 html[data-theme="dark"] #anTabs.an-tabs button:not(.on){background:linear-gradient(160deg,#1e293b,#111827);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 0 #020617,0 8px 14px rgba(0,0,0,.35)}}
 /* mobilde parmakla dokunma alanları en az ~36-40 px */
 @media (max-width:700px){#areaSw button{min-height:38px;padding-left:12px;padding-right:12px}.nb-more{min-height:36px;display:inline-flex;align-items:center}.inst-bar-x{min-width:40px;min-height:40px}.foot-links a{display:inline-block;padding:8px 4px}button.link{min-height:32px}}
+/* ===== Sade görünüm: açılır bölümler (3D kapak) ===== */
+section.fold:not(.fold-open){padding-top:10px;padding-bottom:10px}
+section.fold:not(.fold-open) .wrap > :not(.sec-head){display:none!important}
+section.fold .sec-head{position:relative;cursor:pointer;padding-right:96px}
+section.fold:not(.fold-open) .sec-head{margin:0;padding:14px 100px 14px 18px;border-radius:18px;background:linear-gradient(160deg,#fff,#eef2f7);
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(15,23,42,.10),0 10px 20px rgba(15,23,42,.07);transition:transform .15s}
+section.fold:not(.fold-open) .sec-head:hover{transform:translateY(-2px)}
+section.fold:not(.fold-open) .sec-head h2{font-size:clamp(18px,2.4vw,24px);margin:0 0 2px}
+section.fold:not(.fold-open) .sec-head p{margin:0;font-size:13px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fold-b{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;padding:8px 14px;min-height:38px;border:0;border-radius:12px;cursor:pointer;
+  font:inherit;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(160deg,#6366f1,#4338ca);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #312e81,0 6px 12px rgba(67,56,202,.3)}
+.fold-b i{font-style:normal;transition:transform .2s}
+section.fold.fold-open .fold-b{top:6px;transform:none;background:linear-gradient(160deg,#e2e8f0,#cbd5e1);color:#1e293b;box-shadow:inset 0 1px 0 #fff,0 3px 0 #94a3b8}
+section.fold.fold-open .fold-b i{transform:rotate(180deg)}
+html[data-theme="dark"] section.fold:not(.fold-open) .sec-head{background:linear-gradient(160deg,#1e293b,#111827);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 3px 0 #020617,0 10px 20px rgba(0,0,0,.35)}
+html[data-theme="dark"] section.fold.fold-open .fold-b{background:linear-gradient(160deg,#334155,#1e293b);color:#e5e7eb;box-shadow:0 3px 0 #020617}
+@media (max-width:700px){section.fold:not(.fold-open) .sec-head{padding:12px 92px 12px 14px}.fold-b{right:10px;padding:8px 12px}}
+.clampx:not(.clamp-open):not(.clamp-short){max-height:var(--cmax,900px);overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 90px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 90px),transparent)}
+.clamp-b{display:flex;margin:10px auto 4px;padding:10px 22px;min-height:40px;border:0;border-radius:14px;cursor:pointer;font:inherit;font-weight:800;font-size:14px;color:#fff;
+  background:linear-gradient(160deg,#6366f1,#4338ca);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #312e81,0 8px 16px rgba(67,56,202,.3);transition:transform .15s}
+.clamp-b:hover{transform:translateY(-2px)}.clamp-b[hidden]{display:none}
+.hub-gh{grid-column:1/-1;margin:14px 2px 2px;font-size:14px;font-weight:800;letter-spacing:.01em;color:var(--mute,#475569)}
+.hub-gh:first-child{margin-top:0}

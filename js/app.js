@@ -5597,8 +5597,8 @@ const HV_M = [
 ];
 const HV_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const hvBig = (v, cur) => { const a = Math.abs(v), [d, u] = a >= 1e12 ? [1e12, ' tn'] : a >= 1e9 ? [1e9, ' mr'] : a >= 1e6 ? [1e6, ' mn'] : [1e3, ' bin']; return (cur ? '$' : '') + (v / d).toLocaleString('tr-TR', { maximumFractionDigits: v / d >= 100 ? 0 : 1 }) + u; };
-async function hvLoad(m) {
 let HVY = new Date().getUTCFullYear(); /* hacim kartlarında gösterilen son yıl */
+async function hvLoad(m) {
   const [, , src, sym] = m, D = [];
   if (src === 'bn') {
     const a = await binance(`/api/v3/klines?symbol=${sym}USDT&interval=1d&limit=1000`).catch(() => null);
@@ -10268,9 +10268,54 @@ const HUB = [
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
   const hmH = document.body.dataset.home === '1';
-  g.innerHTML = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })
-    .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; }).join('');
+  const L = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })
+    .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; });
+  /* benzer araçlar aynı başlık altında (hiçbiri kaldırılmadı) */
+  const grp = id => (HUB_G.find(([, ids]) => ids.includes(id)) || ['Diğer'])[0];
+  const by = new Map(); L.forEach((h, i) => { const k = grp(HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })[i][0]); if (!by.has(k)) by.set(k, []); by.get(k).push(h); });
+  g.innerHTML = [...HUB_G.map(([k]) => k), 'Diğer'].filter(k => by.has(k)).map(k => `<h4 class="hub-gh">${esc(k)}</h4>${by.get(k).join('')}`).join('');
 }
+const HUB_G = [
+  ['🔎 Tarayıcılar ve sinyaller', ['taramalar', 'radar', 'kirilim-radari', 'formasyon-tarayici', 'yesil', 'ucuz', 'guclu', 'hisse-puani', 'strateji']],
+  ['⚖️ Karşılaştırma ve sıralama', ['bist-karsilastir', 'karsilastir', 'fon-karsilastir', 'yaris', 'siralamalar', 'yilOzeti']],
+  ['💼 Portföy ve listelerim', ['portfoy', 'sanal-portfoy', 'izleme', 'notlar', 'kripto-analiz']],
+  ['📊 Analiz ve veriler', ['analizler', 'detay', 'temettu', 'fon-hisse', 'sektorler', 'buyuk-yatirimcilar', 'ekonomik-takvim', 'kap', 'acilis']],
+  ['🧮 Hesaplayıcılar', ['pozisyon', 'kredi', 'emeklilik', 'risk-profili']],
+  ['🎓 Öğren ve izle', ['ogren', 'formasyonlar', 'uzmanlar', 'videolar']]
+];
+/* uzun kutular: belirli bir yükseklikten sonrası "Devamını göster" ile açılır */
+function clampBox(el, maxH, label) {
+  if (!el || el.dataset.clamp) return; el.dataset.clamp = '1'; el.classList.add('clampx'); el.style.setProperty('--cmax', maxH + 'px');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'clamp-b'; b.textContent = label || 'Devamını göster ▾';
+  b.addEventListener('click', () => { const on = !el.classList.contains('clamp-open'); el.classList.toggle('clamp-open', on); b.textContent = on ? 'Daha az göster ▴' : (label || 'Devamını göster ▾'); if (!on) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+  el.after(b);
+  const chk = () => { b.hidden = el.classList.contains('clamp-open') ? false : el.scrollHeight <= maxH + 40; el.classList.toggle('clamp-short', b.hidden); };
+  new ResizeObserver(chk).observe(el); chk();
+}
+clampBox(document.getElementById('mvGrid'), innerWidth < 700 ? 820 : 700, 'Tüm listeyi göster ▾');
+clampBox(document.getElementById('hvG'), innerWidth < 700 ? 620 : 560, 'Tüm borsaları göster ▾');
+clampBox(document.getElementById('newsBox'), innerWidth < 700 ? 1100 : 900, 'Daha fazla haber ▾');
+/* Sade görünüm: ana akıştaki ikincil bölümler başlığıyla görünür, tıklanınca açılır (hiçbiri silinmez; seçim hatırlanır) */
+const FOLD_IDS = ['one-cikanlar', 'yesil', 'ucuz', 'tarayicilar', 'borsa', 'viop', 'halka-arz', 'mevduat-fon', 'yatirsaydin', 'kim-aldi', 'coin-sepetleri', 'alim-satim', 'guclu', 'yilOzeti'];
+const foldMem = (() => { try { return new Set(JSON.parse(localStorage.getItem('pvx.fold') || '[]')); } catch (_) { return new Set(); } })();
+function foldSet(sec, on) {
+  sec.classList.toggle('fold-open', on);
+  const b = sec.querySelector('.fold-b'); if (b) { b.setAttribute('aria-expanded', on); b.querySelector('span').textContent = on ? 'Kapat' : 'Aç'; }
+  if (on) foldMem.add(sec.id); else foldMem.delete(sec.id);
+  try { localStorage.setItem('pvx.fold', JSON.stringify([...foldMem])); } catch (_) { /* yok */ }
+  if (on) setTimeout(() => dispatchEvent(new Event('resize')), 60);
+}
+function foldInit() {
+  for (const id of FOLD_IDS) {
+    const sec = document.getElementById(id), h = sec && sec.querySelector('.sec-head'); if (!h || sec.classList.contains('fold')) continue;
+    sec.classList.add('fold');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'fold-b'; b.setAttribute('aria-controls', id); b.innerHTML = '<span>Aç</span><i aria-hidden="true">▾</i>';
+    h.appendChild(b);
+    h.addEventListener('click', e => { if (e.target.closest('a, input, select, label, button:not(.fold-b)')) return; foldSet(sec, !sec.classList.contains('fold-open')); });
+    foldSet(sec, foldMem.has(id) || /^#/.test(location.hash) && location.hash.slice(1) === id);
+  }
+}
+foldInit();
 function czOpen(id, quiet) {
   const el = document.getElementById(id); if (!el || !el.classList.contains('cz')) return;
   if (!el.classList.contains('open')) {
@@ -10289,7 +10334,7 @@ $('#hubGrid').addEventListener('click', e => {
 // menüden, bağlantıdan ya da koddan kapalı bir bölüme gidilirse önce açılır
 {
   const siv = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = function (...a) { const s = this.closest && this.closest('section.cz:not(.open)'); if (s) czOpen(s.id, true); return siv.apply(this, a); };
+  Element.prototype.scrollIntoView = function (...a) { const s = this.closest && this.closest('section.cz:not(.open)'); if (s) czOpen(s.id, true); const f = this.closest && this.closest('section.fold:not(.fold-open)'); if (f) foldSet(f, true); return siv.apply(this, a); };
   const fromHash = h => { const id = (h || '').replace(/^#/, ''); if (!id) return; let el = null; try { el = document.getElementById(decodeURIComponent(id)); } catch { el = null; } const s = el && el.closest('section.cz:not(.open)'); if (s) { czOpen(s.id, true); requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); } };
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) fromHash(a.getAttribute('href')); }, true);
   addEventListener('hashchange', () => fromHash(location.hash));
