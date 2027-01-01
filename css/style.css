@@ -4803,3 +4803,43 @@ html[data-theme="dark"] .enf-list li:not(.tr){background:linear-gradient(160deg,
 html[data-theme="dark"] .enf-q{background:#0f172a;color:#e5e7eb;border-color:#334155}
 html[data-theme="dark"] .wx-card .seg2,html[data-theme="dark"] .dgv-card .seg2{background:#0f172a}
 @media (max-width:640px){.enf-list{grid-template-columns:1fr}.enf-q{min-width:0;width:100%}}
+/* ===== Milyarder portföyleri (3D) ===== */
+.mil-pick{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}
+.mil-pick button{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:0;border-radius:14px;cursor:pointer;font:inherit;text-align:left;color:inherit;
+  background:linear-gradient(160deg,#fff,#eef2f7);box-shadow:inset 0 1px 0 #fff,0 2px 0 rgba(15,23,42,.10),0 6px 12px rgba(15,23,42,.08);transition:transform .15s}
+.mil-pick button:hover{transform:translateY(-2px)}
+.mil-pick button i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12.5px;color:#fff;
+  background:linear-gradient(160deg,#818cf8,#4338ca);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 2px 0 #312e81}
+.mil-pick button span{display:flex;flex-direction:column;line-height:1.2}.mil-pick button b{font-size:13px}.mil-pick button small{font-size:11px;color:var(--mute,#64748b)}
+.mil-pick button.on{background:linear-gradient(160deg,#6366f1,#3730a3);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #1e1b4b,0 10px 18px rgba(55,48,163,.35)}
+.mil-pick button.on small{color:rgba(255,255,255,.85)}.mil-pick button.on i{background:linear-gradient(160deg,#fde68a,#f59e0b);color:#78350f;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 2px 0 #92400e}
+.mil-hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:center;padding:18px 20px;border-radius:20px;margin-bottom:14px;
+  background:linear-gradient(150deg,#0f172a,#1e3a8a 60%,#4338ca);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 6px 0 #0b1024,0 18px 34px rgba(30,58,138,.35)}
+.mil-nm{font-size:30px;font-weight:900;letter-spacing:-.02em;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.mil-sub{color:#c7d2fe;font-size:13px;margin-bottom:10px}
+.mil-tot{display:inline-flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 0 rgba(0,0,0,.25)}
+.mil-tot span{font-size:12px;color:#c7d2fe}.mil-tot b{font-size:26px;font-weight:900;color:#fde68a;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.mil-tot em{font-style:normal;font-size:12.5px;font-weight:700}.mil-tot em.up{color:#86efac}.mil-tot em.down{color:#fca5a5}
+.mil-leg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 14px;font-size:13px}
+.mil-leg li{display:flex;align-items:center;gap:7px}.mil-leg li i{width:11px;height:11px;border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.3)}.mil-leg li b{margin-left:auto}
+.mil-dw{perspective:600px}
+.mil-dn{width:100%;height:auto;transform:rotateX(18deg);filter:drop-shadow(0 10px 0 rgba(0,0,0,.35)) drop-shadow(0 18px 20px rgba(0,0,0,.35))}
+.mil-dn path{stroke:rgba(255,255,255,.55);stroke-width:1;transition:transform .2s;transform-origin:110px 110px}.mil-dn path:hover{transform:scale(1.04)}
+.mil-dt{fill:#fff;font-size:26px;font-weight:900}.mil-ds{fill:#c7d2fe;font-size:12px}
+.mil-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.mil-co{position:relative;padding:14px 14px 12px;border-radius:16px;background:linear-gradient(160deg,#fff,#f8fafc);border-left:5px solid var(--c,#64748b);
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 rgba(15,23,42,.08),0 10px 20px rgba(15,23,42,.08);transition:transform .15s}
+.mil-co:hover{transform:translateY(-3px)}
+.mil-coh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mil-coh i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-weight:900;color:#fff;background:var(--c,#64748b);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.18),0 3px 0 rgba(15,23,42,.25)}
+.mil-coh div{display:flex;flex-direction:column;min-width:0}.mil-coh b{font-size:16px}.mil-coh small{font-size:11.5px;color:var(--mute,#64748b)}
+.mil-pc{margin-left:auto;padding:4px 10px;border-radius:999px;font-weight:800;color:#fff;background:var(--c,#64748b);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 rgba(15,23,42,.25)}
+.mil-kv{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0}.mil-kv span{color:var(--mute,#475569)}
+.mil-kv.sm{font-size:11.5px}.mil-kv.sm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mil-go{margin-top:8px;padding:6px 12px;border:0;border-radius:10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(160deg,#6366f1,#4338ca);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 0 #312e81}
+.mil-co.oth{--c:#94a3b8}.mil-tags{display:flex;flex-wrap:wrap;gap:6px}.mil-tags span{padding:4px 9px;border-radius:999px;font-size:12px;background:linear-gradient(160deg,#f1f5f9,#e2e8f0);box-shadow:0 2px 0 rgba(15,23,42,.08)}
+html[data-theme="dark"] .mil-pick button:not(.on),html[data-theme="dark"] .mil-co{background:linear-gradient(160deg,#1e293b,#111827);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 18px rgba(0,0,0,.35)}
+html[data-theme="dark"] .mil-tags span{background:#0f172a}
+@media (max-width:700px){.mil-hero{grid-template-columns:1fr}.mil-dw{max-width:230px;margin:0 auto}.mil-nm{font-size:24px}}
+.mil-pc{flex:0 0 auto;white-space:nowrap}.mil-coh div{flex:1 1 auto}.mil-leg{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.mil-leg li b{padding-left:8px}

@@ -9049,10 +9049,65 @@ async function enfRender(body) {
   const qi = $('#enfQ'); if (qi) { qi.addEventListener('input', () => { enf.q = qi.value; clearTimeout(enf.tm); enf.tm = setTimeout(() => { enfRender(body).then(() => { const n = $('#enfQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); }); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-enff]'); if (b) { enf.f = b.dataset.enff; enf.q = ''; if (an && an.tab === 'enf') enfRender($('#anBody')); } });
+/* Milyarder portföyleri: SEC Form 3/4/5 pay adetleri (data/billionaires.json) x canlı fiyat */
+const mil = { j: undefined, q: null, id: 'bezos' };
+const MIL_COL = ['#f59e0b', '#3b82f6', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
+function milLoad() {
+  if (mil.pr) return mil.pr;
+  return mil.pr = repoGet('data/billionaires.json').catch(() => null).then(async j => {
+    mil.j = j && j.p && j.p.length ? j : null; if (!mil.j) return;
+    const S = [...new Set(mil.j.p.flatMap(x => x.h.map(h => h.s)))];
+    const r = await fetch('https://scanner.tradingview.com/america/scan', { method: 'POST', body: JSON.stringify({ filter: [{ left: 'name', operation: 'in_range', right: S }], columns: ['name', 'close', 'change', 'market_cap_basic', 'Perf.YTD', 'description'], range: [0, 300] }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const q = {}; for (const x of (r && r.data) || []) { const [nm, px, ch, mc, ytd, ds] = x.d; if (px > 0 && (!q[nm] || (mc || 0) > (q[nm].mc || 0))) q[nm] = { px, ch, mc, ytd, ds }; }
+    mil.q = q;
+  });
+}
+const milMoney = v => v >= 1e12 ? '$' + F[2].format(v / 1e12) + ' trilyon' : v >= 1e9 ? '$' + F[1].format(v / 1e9) + ' milyar' : '$' + F[0].format(v / 1e6) + ' milyon';
+const milInit = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+function milCalc(P) {
+  const G = {};
+  for (const h of P.h) { const q = mil.q && mil.q[h.s]; if (!q) continue; const v = h.sh * q.px, k = h.n; const g = G[k] || (G[k] = { n: cleanCo(q.ds || h.n).replace(/,?\s+(Inc\.?|Corp\.?|Corporation|Co\.?|Ltd\.?|Holdings?|Company)$/i, ''), v: 0, ch: 0, pct: 0, rows: [], s: h.s }); g.v += v; g.ch += v * (q.ch || 0) / 100; if (q.mc > 0) g.pct += v / q.mc * 100; g.rows.push({ ...h, px: q.px, v }); }
+  const L = Object.values(G).filter(g => g.v > 1e6).sort((a, b) => b.v - a.v), T = L.reduce((a, g) => a + g.v, 0);
+  return { L, T, ch: L.reduce((a, g) => a + g.ch, 0) };
+}
+function milDonut(L, T, nm) {
+  let a = -Math.PI / 2; const R = 88, r = 56, c = 110, arc = (a0, a1, R0) => [c + R0 * Math.cos(a0), c + R0 * Math.sin(a0), c + R0 * Math.cos(a1), c + R0 * Math.sin(a1)];
+  const seg = L.map((g, i) => { const f = g.v / T, a1 = a + f * Math.PI * 2 - (L.length > 1 ? .012 : 0), big = f > .5 ? 1 : 0; const [x0, y0, x1, y1] = arc(a, a1, R), [x2, y2, x3, y3] = arc(a1, a, r);
+    const d = f >= .999 ? `M${c - R},${c}a${R},${R} 0 1,0 ${2 * R},0a${R},${R} 0 1,0 ${-2 * R},0M${c - r},${c}a${r},${r} 0 1,1 ${2 * r},0a${r},${r} 0 1,1 ${-2 * r},0` : `M${x0},${y0}A${R},${R} 0 ${big},1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 ${big},0 ${x3},${y3}Z`;
+    a += f * Math.PI * 2; return `<path d="${d}" fill="${MIL_COL[i % MIL_COL.length]}" fill-rule="evenodd"><title>${esc(g.n)} %${F[1].format(f * 100)}</title></path>`; }).join('');
+  return `<svg viewBox="0 0 220 220" class="mil-dn" role="img" aria-label="Portföy dağılımı"><defs><radialGradient id="milG" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><g class="mil-dsh">${seg}</g><circle cx="110" cy="110" r="${R}" fill="url(#milG)" pointer-events="none"/><text x="110" y="104" text-anchor="middle" class="mil-dt">${esc(milInit(nm))}</text><text x="110" y="126" text-anchor="middle" class="mil-ds">${L.length} şirket</text></svg>`;
+}
+async function milRender(body) {
+  await milLoad(); if (an.tab !== 'mily') return;
+  if (!mil.j) { body.innerHTML = '<div class="panel"><p class="note">Milyarder verileri hazırlanıyor. SEC bildirimleri ilk kez toplandıktan sonra burada görünecek.</p></div>'; return; }
+  if (!mil.q) { body.innerHTML = '<div class="panel"><p class="note">Fiyatlar alınamadı. Birazdan tekrar deneyin.</p></div>'; mil.pr = null; return; }
+  const all = mil.j.p.map(P => ({ P, ...milCalc(P) })).filter(x => x.T > 0).sort((a, b) => b.T - a.T);
+  if (!all.length) { body.innerHTML = '<div class="panel"><p class="note">Veri yok.</p></div>'; return; }
+  const cur = all.find(x => x.P.id === mil.id) || all[0], P = cur.P, pc = v => (v < 0 ? '−' : '+') + '%' + F[1].format(Math.abs(v));
+  const fd = d => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const chp = cur.T ? cur.ch / (cur.T - cur.ch) * 100 : 0;
+  body.innerHTML = `<div class="panel mil-card"><div class="wx-hd"><div><h3>💰 Milyarder portföyleri</h3><p class="wx-sum">Halka açık şirketlerdeki payları, SEC'e verdikleri son bildirimlere göre ve canlı fiyatla.</p></div></div>
+    <div class="mil-pick" role="tablist">${all.map(x => `<button type="button" role="tab" data-milp="${x.P.id}" class="${x === cur ? 'on' : ''}"><i>${esc(milInit(x.P.n))}</i><span><b>${esc(x.P.n)}</b><small>${milMoney(x.T)}</small></span></button>`).join('')}</div>
+    <div class="mil-hero"><div class="mil-hl"><div class="mil-nm">${esc(P.n)}</div><div class="mil-sub">${esc(P.desc || '')}</div>
+      <div class="mil-tot"><span>Halka açık paylarının değeri</span><b>${milMoney(cur.T)}</b><em class="${chp >= 0 ? 'up' : 'down'}">Bugün ${pc(chp)} · ${cur.ch >= 0 ? '+' : '−'}${milMoney(Math.abs(cur.ch))}</em></div>
+      <ul class="mil-leg">${cur.L.map((g, i) => `<li><i style="background:${MIL_COL[i % MIL_COL.length]}"></i>${esc(g.n)}<b>%${F[1].format(g.v / cur.T * 100)}</b></li>`).join('')}</ul></div>
+      <div class="mil-dw">${milDonut(cur.L, cur.T, P.n)}</div></div>
+    <div class="mil-grid">${cur.L.map((g, i) => `<div class="mil-co" style="--c:${MIL_COL[i % MIL_COL.length]}"><div class="mil-coh"><i>${esc(milInit(g.n))}</i><div><b>${esc(g.n)}</b><small>${g.rows.map(r => esc(r.s)).join(' · ')}</small></div><span class="mil-pc">%${F[1].format(g.v / cur.T * 100)}</span></div>
+      <div class="mil-kv"><span>Şirketteki payı</span><b>${g.pct ? '≈ %' + F[g.pct < 1 ? 2 : 1].format(g.pct) : '—'}</b></div><div class="mil-kv"><span>Değeri</span><b>${milMoney(g.v)}</b></div>
+      ${g.rows.map(r => `<div class="mil-kv sm"><span>${F[0].format(r.sh)} pay${r.cls && r.cls.length ? ' (' + esc(r.cls.join(', ').slice(0, 60)) + ')' : ''}</span><b>${fd(r.d)}</b></div>`).join('')}
+      <button type="button" class="mil-go" data-milo="${esc(g.rows[0].s)}">Grafiği aç</button></div>`).join('')}
+      ${P.o && P.o.length ? `<div class="mil-co oth"><div class="mil-coh"><i>+</i><div><b>Diğer bilinen varlıklar</b><small>halka açık değil, değeri toplama katılmadı</small></div></div><div class="mil-tags">${P.o.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>` : ''}</div>
+    <p class="note">Kaynak: SEC Form 3/4/5 bildirimleri (${esc(P.sec || '')}, SEC no ${P.cik || ''}) ve TradingView fiyatları (gecikmeli). Pay adedi, her pay sınıfı ve sahiplik biçimi (doğrudan, vakıf, şirket vb.) için son bildirilen rakamdır; bildirimden sonra yapılan satış ya da bağışlar henüz yansımamış olabilir. Şartlı verilen, henüz hak edilmemiş paylar bildirimde ayrıca gösterilmemişse dahil olabilir. Opsiyonlar sayılmaz, borsada işlem görmeyen dönüştürülebilir paylar 1'e 1 sayılır. Halka açık olmayan şirketler, nakit ve gayrimenkuller dahil değildir; bu yüzden toplam, Forbes gibi listelerin servet rakamından düşük olabilir. Veri güncelleme: ${esc((mil.j.t || '').slice(0, 10))}. Yatırım tavsiyesi değildir.</p></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-milp]'); if (b) { mil.id = b.dataset.milp; if (an && an.tab === 'mily') milRender($('#anBody')); return; }
+  const o = e.target.closest('[data-milo]'); if (o && typeof openChart === 'function') openChart(o.dataset.milo);
+});
 function anRender() {
   if (!an) return;
   const body = $('#anBody');
   if (an.tab === 'karne') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; ukRender(body); return; }
+  if (an.tab === 'mily') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; milRender(body); return; }
   if (an.tab === 'enf') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; enfRender(body); return; }
   if (an.tab === 'dunya' || an.tab === 'deger') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; (an.tab === 'dunya' ? wxRender : mvaRender)(body); return; }
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
