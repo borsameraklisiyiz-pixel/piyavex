@@ -8095,10 +8095,10 @@ function lwZones(box) {
   for (const z of Z) {
     let y1 = L.main.priceToCoordinate(z.p1), y2 = L.main.priceToCoordinate(z.p2); if (y1 == null || y2 == null) continue;
     if (y1 > y2) [y1, y2] = [y2, y1]; if (y2 < 0 || y1 > ph) continue; y1 = Math.max(0, y1); y2 = Math.min(ph, y2);
-    if (z.vp != null) { const wd = Math.max(2, z.vp * pw * 0.22); out += `<i class="zn-vp" style="left:${(pw - wd).toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(1, y2 - y1 - 1).toFixed(1)}px;background:${z.col}"></i>`; continue; }
+    if (z.vp != null) { const wd = Math.max(2, z.vp * pw * 0.22); out += `<i class="zn-vp" style="left:${(pw - wd).toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(1, y2 - y1 - 1).toFixed(1)}px;background-color:${z.col}"></i>`; continue; }
     const x1 = X(z.t1), x2 = X(z.t2); if (x1 == null || x2 == null) continue; const right = z.line ? x2 : pw, wd = Math.max(0, right - x1); if (wd < 2 && !z.line) continue;
     if (z.line) out += `<i class="zn-ln${z.dash ? ' d' : ''}" style="left:${x1.toFixed(1)}px;top:${y1.toFixed(1)}px;width:${Math.max(6, wd).toFixed(1)}px;border-color:${z.col}"></i>${z.txt ? `<b class="zn-lt" style="left:${(x1 + Math.max(6, wd) / 2).toFixed(1)}px;top:${y1.toFixed(1)}px;color:${z.col}">${esc(z.txt)}</b>` : ''}`;
-    else out += `<i class="zn-bx" style="left:${x1.toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(2, y2 - y1).toFixed(1)}px;background:${z.col};${z.bd ? `border-color:${z.bd}` : 'border:0'}">${z.txt && y2 - y1 > 11 ? `<b style="color:${z.bd || 'inherit'}">${esc(z.txt)}</b>` : ''}</i>`;
+    else out += `<i class="zn-bx" style="left:${x1.toFixed(1)}px;top:${y1.toFixed(1)}px;width:${wd.toFixed(1)}px;height:${Math.max(2, y2 - y1).toFixed(1)}px;background-color:${z.col};${z.bd ? `border-color:${z.bd}` : 'border:0'}">${z.txt && y2 - y1 > 11 ? `<b style="color:${z.bd || 'inherit'}">${esc(z.txt)}</b>` : ''}</i>`;
   }
   lay.innerHTML = out;
 }
@@ -9016,10 +9016,44 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-dvo]'); if (o && typeof openChart === 'function') { openChart(o.dataset.dvo); return; }
   const w = e.target.closest('[data-wxo]'); if (w && typeof gwOpen === 'function') gwOpen(w.dataset.wxo);
 });
+/* Enflasyon sıralaması: ülkelerin son açıklanan yıllık TÜFE enflasyonu (TradingView ekonomi verileri) */
+const enf = { pr: null, L: null, f: 'top', q: '' };
+const enfNm = (() => { let D = null; try { D = new Intl.DisplayNames(['tr'], { type: 'region' }); } catch (e) { D = null; } const X = { XK: 'Kosova', EU: 'Euro Bölgesi', PS: 'Filistin' }; return (iso, en) => X[iso] || (D && (() => { try { return D.of(iso); } catch (e) { return null; } })()) || en.replace(/ Inflation Rate YoY$/, ''); })();
+function enfLoad() {
+  if (enf.pr) return enf.pr;
+  return enf.pr = fetch('https://scanner.tradingview.com/global/scan', { method: 'POST', body: JSON.stringify({ filter: [{ left: 'exchange', operation: 'equal', right: 'ECONOMICS' }, { left: 'name', operation: 'match', right: 'IRYY' }], columns: ['name', 'close', 'description', 'change_abs', 'time'], sort: { sortBy: 'close', sortOrder: 'desc' }, range: [0, 400] }) })
+    .then(r => r.ok ? r.json() : null).then(j => {
+      const L = []; for (const x of (j && j.data) || []) { const [nm, v, ds, ch, t] = x.d; if (!/^[A-Z]{2}IRYY$/.test(nm) || v == null || !isFinite(v)) continue; if (t && t * 1000 < Date.now() - 548 * 864e5) { enf.old = (enf.old || 0) + 1; continue; } const iso = nm.slice(0, 2); L.push({ iso, n: enfNm(iso, ds || ''), v, ch, t }); }
+      L.sort((a, b) => b.v - a.v); enf.L = L.length ? L : null; if (!enf.L) enf.pr = null;
+    }).catch(() => { enf.pr = null; });
+}
+async function enfRender(body) {
+  await enfLoad(); if (an.tab !== 'enf') return;
+  if (!enf.L) { body.innerHTML = '<div class="panel"><p class="note">Enflasyon verileri şu an alınamadı. Birazdan tekrar deneyin.</p></div>'; return; }
+  const C = enf.L.filter(x => x.iso !== 'EU'), rk = new Map(C.map((x, i) => [x.iso, i + 1])), eu = enf.L.find(x => x.iso === 'EU');
+  const srt = C.map(x => x.v).sort((a, b) => a - b), med = srt.length ? (srt.length % 2 ? srt[(srt.length - 1) / 2] : (srt[srt.length / 2 - 1] + srt[srt.length / 2]) / 2) : null;
+  const tr = C.find(x => x.iso === 'TR'), us = C.find(x => x.iso === 'US'), q = enf.q.toLocaleLowerCase('tr').trim();
+  let L = enf.f === 'top' ? C.slice(0, 50) : enf.f === 'low' ? C.slice(-50).reverse() : C;
+  if (q) L = C.filter(x => x.n.toLocaleLowerCase('tr').includes(q));
+  const mx = Math.sqrt(Math.max(1, ...C.map(x => Math.abs(x.v)))), pc = v => (v < 0 ? '−' : '') + '%' + F[1].format(Math.abs(v));
+  const dt = t => t ? new Date(t * 1000).toLocaleDateString('tr-TR', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
+  const tint = v => v >= 50 ? 'e5' : v >= 20 ? 'e4' : v >= 10 ? 'e3' : v >= 5 ? 'e2' : v >= 0 ? 'e1' : 'e0';
+  body.innerHTML = `<div class="panel wx-card enf-card"><div class="wx-hd"><div><h3>📈 Enflasyon sıralaması</h3><p class="wx-sum">${C.length} ülkenin son açıklanan yıllık tüketici enflasyonu, en yüksekten en düşüğe.</p></div>
+    <div class="wx-ctl"><div class="seg2" role="group" aria-label="Liste">${[['top', 'En yüksek 50'], ['low', 'En düşük 50'], ['all', 'Tümü']].map(([k, t]) => `<button type="button" data-enff="${k}" class="${enf.f === k && !q ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <input type="search" class="enf-q" id="enfQ" placeholder="Ülke ara…" value="${esc(enf.q)}" aria-label="Ülke ara"></div></div>
+    <div class="enf-kpi">${tr ? `<div class="enf-k tr"><span>${flagE('TR')} Türkiye</span><b>${pc(tr.v)}</b><small>${rk.get('TR')}. sırada · ${dt(tr.t)}${tr.ch ? ` · öncekine göre ${tr.ch > 0 ? '+' : '−'}${F[2].format(Math.abs(tr.ch))} puan` : ''}</small></div>` : ''}
+      ${med != null ? `<div class="enf-k"><span>🌍 Dünya ortancası</span><b>${pc(med)}</b><small>${C.length} ülkenin ortadaki değeri</small></div>` : ''}
+      ${us ? `<div class="enf-k"><span>${flagE('US')} ABD</span><b>${pc(us.v)}</b><small>${dt(us.t)}</small></div>` : ''}${eu ? `<div class="enf-k"><span>${flagE('EU')} Euro Bölgesi</span><b>${pc(eu.v)}</b><small>${dt(eu.t)}</small></div>` : ''}</div>
+    <ol class="enf-list">${L.map(x => `<li class="${x.iso === 'TR' ? 'tr' : ''}"><span class="wx-r">${rk.get(x.iso)}</span><span class="wx-f" aria-hidden="true">${flagE(x.iso)}</span><span class="wx-n"><b>${esc(x.n)}</b><small>${dt(x.t)}${x.ch ? ` · ${x.ch > 0 ? '▲' : '▼'} ${F[2].format(Math.abs(x.ch))} puan` : ''}</small></span><span class="wx-bar"><i class="${tint(x.v)}" style="width:${Math.max(2, Math.sqrt(Math.abs(x.v)) / mx * 100).toFixed(1)}%"></i></span><span class="wx-v">${pc(x.v)}</span></li>`).join('') || '<li class="na">Sonuç yok</li>'}</ol>
+    <p class="note">Kaynak: TradingView ekonomi verileri (ülkelerin resmi istatistik kurumlarının açıkladığı son yıllık TÜFE değişimi). Ülkeler farklı aylarda açıklama yaptığı için tarihler değişebilir. Çubuk uzunlukları karekök ölçeklidir, çok yüksek değerler listeyi ezmesin diye. Dünya ortancası: listedeki ülkelerin ortadaki değeri (IMF'nin ağırlıklı dünya ortalaması değildir).${enf.old ? ` Son 18 ayda veri açıklamayan ${enf.old} ülke listede yok.` : ''}</p></div>`;
+  const qi = $('#enfQ'); if (qi) { qi.addEventListener('input', () => { enf.q = qi.value; clearTimeout(enf.tm); enf.tm = setTimeout(() => { enfRender(body).then(() => { const n = $('#enfQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }); }, 250); }); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-enff]'); if (b) { enf.f = b.dataset.enff; enf.q = ''; if (an && an.tab === 'enf') enfRender($('#anBody')); } });
 function anRender() {
   if (!an) return;
   const body = $('#anBody');
   if (an.tab === 'karne') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; ukRender(body); return; }
+  if (an.tab === 'enf') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; enfRender(body); return; }
   if (an.tab === 'dunya' || an.tab === 'deger') { body.innerHTML = '<div class="panel"><p class="note">Yükleniyor…</p></div>'; (an.tab === 'dunya' ? wxRender : mvaRender)(body); return; }
   body.innerHTML = an.tab === 'hedef' ? anHedef() : an.tab === 'teknik' ? anTeknik() : anOzet();
   if (an.tab === 'ozet' && 'speechSynthesis' in window) body.insertAdjacentHTML('afterbegin', `<div class="sp-bar"><button type="button" class="btn small sp-go" data-speak="1">${speechSynthesis.speaking ? '⏹ Durdur' : '🔊 Günün özetini sesli dinle'}</button>${spPick()}<small class="mute">Yapay ses, saatte bir güncellenir · yaklaşık 1 dakika.</small></div>`);
