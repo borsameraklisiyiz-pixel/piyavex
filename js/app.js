@@ -13704,16 +13704,32 @@ function tpCalc(B) {
   const up = s50 != null && c > s50 && e20 > s50 && (s50p == null || s50 >= s50p);
   const lowN = k => Math.min(...Lo.slice(n - k)), highN = k => Math.max(...Hh.slice(n - k));
   const why = [];
+  const dn = s50 != null && c < s50 && e20 < s50 && (s50p == null || s50 <= s50p);
+  if (dn) {
+    /* düşüş trendi: long planın aynası */
+    let lo, hi;
+    if (e20 - c <= 1.5 * atr) { lo = c; hi = e20 > c ? Math.min(e20, c + 0.6 * atr) : c + 0.6 * atr; why.push('Fiyat 20 mumluk ortalamaya yakın: giriş bölgesi son fiyatın hemen üstü.'); }
+    else { lo = e20 - 0.4 * atr; hi = e20 + 0.2 * atr; why.push('Fiyat ortalamanın çok altına inmiş: kovalamak yerine 20 mumluk ortalamaya tepki yükselişi beklenir.'); }
+    let stop = Math.max(highN(10) + 0.2 * atr, hi + 1.2 * atr);
+    if ((stop - hi) / hi > 0.15) stop = hi * 1.15;
+    const mid = (lo + hi) / 2, R = stop - mid;
+    const sup = Lo.slice(Math.max(0, n - 120)).filter(l => l < lo - R).sort((a, b) => b - a);
+    const t1 = Math.max(mid * 0.05, sup.length ? Math.min(sup[0], mid - 1.5 * R) : mid - 2 * R), t2 = Math.max(mid * 0.03, Math.min(t1 - R, mid - 3 * R));
+    why.push(`Zarar kes: son 10 mumun tepesinin ve giriş bölgesinin 1,2 ATR üstü (ATR ${fmtPx(atr)}: ortalama mum oynaklığı).`);
+    why.push(sup.length ? 'Hedef 1: aşağıdaki ilk eski dip (destek). Hedef 2: riskin en az 3 katı.' : 'Aşağıda yakın destek yok: hedefler riskin 2 ve 3 katı.');
+    why.push(`Trend: fiyat 50 mumluk ortalamanın altında${s200 == null ? '' : c < s200 ? ' ve 200 mumluğun da altında' : ', 200 mumluğun üstünde (dikkat)'}.`);
+    return { ok: true, side: 'S', c, lo, hi, stop, t1, t2, rr: (mid - t1) / R, atr, why };
+  }
   if (!up) {
     const brk = highN(20);
     return { ok: false, c, atr, e20, s50, s200, brk,
-      why: [`Fiyat ${s50 != null && c < s50 ? '50 mumluk ortalamanın altında' : 'trendi zayıf'}; yükseliş planı için uygun bir yapı yok.`,
-        `İzlenecek seviye: son 20 mumun zirvesi ${fmtPx(brk)}. Bunun üstünde kapanış olursa yapı değişir.`,
+      why: [`Fiyat ${s50 != null && c < s50 ? '50 mumluk ortalamanın altında' : 'trendi zayıf'}; ortalamalar aynı yönü göstermiyor, long ya da short için net yapı yok.`,
+        `İzlenecek seviye: son 20 mumun zirvesi ${fmtPx(brk)} ve dibi ${fmtPx(lowN(20))}. Hangisi kapanışla kırılırsa yön o tarafa döner.`,
         s200 != null ? `200 mumluk ortalama ${fmtPx(s200)} (${c > s200 ? 'fiyat üstünde' : 'fiyat altında'}).` : ''].filter(Boolean) };
   }
   // giriş bölgesi: fiyat 20'lik ortalamaya yakınsa şimdi, uzaksa geri çekilmede
   let lo, hi;
-  if (c - e20 <= 1.5 * atr) { lo = Math.max(e20, c - 0.6 * atr); hi = c; why.push('Fiyat 20 mumluk ortalamaya yakın: giriş bölgesi son fiyatın hemen altı.'); }
+  if (c - e20 <= 1.5 * atr) { lo = e20 < c ? Math.max(e20, c - 0.6 * atr) : c - 0.6 * atr; hi = c; why.push('Fiyat 20 mumluk ortalamaya yakın: giriş bölgesi son fiyatın hemen altı.'); }
   else { lo = e20 - 0.2 * atr; hi = e20 + 0.4 * atr; why.push('Fiyat ortalamadan çok uzaklaşmış: kovalamak yerine 20 mumluk ortalamaya geri çekilme beklenir.'); }
   const swing = lowN(10);
   let stop = Math.min(swing - 0.2 * atr, lo - 1.2 * atr);
@@ -13734,14 +13750,14 @@ function tpOpen(box) {
   pop = document.createElement('div'); pop.className = 'tp-pop';
   if (!P) pop.innerHTML = '<div class="tp-h"><b>İşlem planı</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div><p class="note">Plan için en az 60 mum gerekiyor. Daha uzun bir dönem seçin.</p>';
   else if (!P.ok) pop.innerHTML = `<div class="tp-h"><b>⏸ Şimdilik plan yok</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div><ul class="tp-w">${P.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul><p class="tp-n">Kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
-  else pop.innerHTML = `<div class="tp-h"><b><span class="tp-ok">✓</span> İşlem planı hazır</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div>
+  else pop.innerHTML = `<div class="tp-h"><b><span class="tp-sd${P.side === 'S' ? ' s' : ''}">${P.side === 'S' ? '▼ SHORT' : '▲ LONG'}</span> İşlem planı</b><button type="button" class="tp-x" aria-label="Kapat">×</button></div>
     <div class="tp-g"><span>Giriş</span><b>${fmtPx(P.lo)} – ${fmtPx(P.hi)}</b></div>
-    <div class="tp-g"><span>Zarar kes</span><b class="down-t">${fmtPx(P.stop)} altı <small>${tpPct(P.stop, P.c)}</small></b></div>
+    <div class="tp-g"><span>Zarar kes</span><b class="down-t">${fmtPx(P.stop)} ${P.side === 'S' ? 'üstü' : 'altı'} <small>${tpPct(P.stop, P.c)}</small></b></div>
     <div class="tp-g"><span>Hedefler</span><b class="up-t">${fmtPx(P.t1)} · ${fmtPx(P.t2)} <small>${tpPct(P.t1, P.c)}</small></b></div>
     <div class="tp-g"><span>Risk / ödül</span><b>1 : ${kzF(P.rr, 1)}</b></div>
     <details class="tp-d"><summary>Neye göre?</summary><ul class="tp-w">${P.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>
     <div class="tp-b"><button type="button" class="btn small tp-ap">${box._plan ? 'Grafikten kaldır' : 'Grafiğe uygula'}</button>${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-al">🔔 Zarar kese alarm</button>'}${L.pct ? '' : '<button type="button" class="btn ghost-d small tp-ps">🎯 Pozisyon hesapla</button>'}</div>
-    <p class="tp-n">Grafikteki periyoda göre kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
+    ${P.side === 'S' ? '<p class="tp-n"><b>Short</b> yalnızca vadeli / kaldıraçlı ürünlerde ya da açığa satışa açık hisselerde yapılabilir; kayıp riski yüksektir.</p>' : ''}<p class="tp-n">Grafikteki periyoda göre kurallı hesaplamadır, yatırım tavsiyesi değildir.</p>`;
   L.plot.appendChild(pop);
   pop.addEventListener('click', e => {
     if (e.target.closest('.tp-x')) { pop.remove(); return; }
@@ -13749,7 +13765,7 @@ function tpOpen(box) {
     if (e.target.closest('.tp-ps')) { pop.remove(); psFill((P.lo + P.hi) / 2, P.stop, P.t1); return; }
     if (e.target.closest('.tp-al')) {
       const k = (box.querySelector('.lw-alm') || {}).dataset; if (!k || !k.chalm) return;
-      almOpen(k.chalm); $('#almVal').value = String(+P.stop.toFixed(P.stop >= 100 ? 2 : P.stop >= 1 ? 4 : 6)); almOpSel = 'd'; almOpSet = true; almOpUi(); almDirTxt();
+      almOpen(k.chalm); $('#almVal').value = String(+P.stop.toFixed(P.stop >= 100 ? 2 : P.stop >= 1 ? 4 : 6)); almOpSel = P.side === 'S' ? 'u' : 'd'; almOpSet = true; almOpUi(); almDirTxt();
     }
   });
 }
@@ -13773,7 +13789,7 @@ function lwPlanDraw(box) {
     if (y < 2) { pill(70, col, '↑ ' + t, 1); return; } if (y > Hh - 2) { pill(Hh - 4, col, '↓ ' + t, 1); return; }
     g.setLineDash([6, 4]); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, y); g.lineTo(W - 4, y); g.stroke(); g.setLineDash([]); pill(y, col, t); };
   ln(P.t2, '#16a34a', `Hedef 2 ${fmtPx(P.t2)}`); ln(P.t1, '#16a34a', `Hedef 1 ${fmtPx(P.t1)}`);
-  ln(P.hi, '#2962ff', `Giriş ${fmtPx(P.lo)}–${fmtPx(P.hi)}`); ln(P.stop, '#e5484d', `Zarar kes ${fmtPx(P.stop)}`);
+  ln(P.hi, '#2962ff', `${P.side === 'S' ? 'Short' : 'Long'} giriş ${fmtPx(P.lo)}–${fmtPx(P.hi)}`); ln(P.stop, '#e5484d', `Zarar kes ${fmtPx(P.stop)}`);
 }
 document.addEventListener('click', e => { const b = e.target.closest('.lw-plan'); if (!b) return; const box = b.closest('.lw') && b.closest('.lw').parentNode; if (box) tpOpen(box); });
 /* ---- güçlü görünenler: açık kurallı 0-100 puan (4 bileşen × 25) ---- */
