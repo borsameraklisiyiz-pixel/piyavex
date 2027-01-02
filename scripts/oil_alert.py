@@ -21,7 +21,7 @@ ASSETS = {
 }
 STOCK_STAT = {'tr': (2108, 40, -.16), 'us': (4902, 37, -0.21)}
 MK = {'tr': ('🇹🇷 BIST 100', 'turkey', 'SYML:BIST;XU100', 50, (15, 45)), 'us': ('🇺🇸 Nasdaq 100 hisseleri', 'america', 'SYML:NASDAQ;NDX', 101, (21, 15))}
-COLS = ['close', 'change', 'ATR', 'EMA20', 'EMA50', 'SMA50', 'DonchCh20.Lower[1]', 'DonchCh20.Upper[1]', 'Value.Traded']
+COLS = ['close', 'change', 'ATR', 'EMA20', 'EMA50', 'SMA50', 'DonchCh20.Lower[1]', 'DonchCh20.Upper[1]', 'Value.Traded', 'time']
 TOP = 5  # pazar başına günde en çok bu kadar hisse
 
 
@@ -132,6 +132,8 @@ def main(out, dry=False, now=None):
     st['pos'] = {s: p for s, p in st['pos'].items() if s in ASSETS}  # hisseler işlem olarak izlenmez
     names = lambda s: (ASSETS[s][0], '$') if s in ASSETS else (s.split(':')[1], '₺' if s.startswith('BIST:') else '$')
     data = scan('global', {'symbols': {'tickers': list(ASSETS) + [s for s in st['pos'] if s not in ASSETS]}})
+    lim_d = lambda s: 1.6 if s.startswith('BINANCE:') else 4.5  # son mumun en fazla yaşı (gün); eskiyse sinyal de takip de yok
+    data = {s: d for s, d in data.items() if d.get('time') and now.timestamp() - d['time'] < lim_d(s) * 86400}
     msgs = follow(st, data, names, today)
     intro = []
     for s, (nm, ic, ls, ss) in ASSETS.items():
@@ -163,6 +165,9 @@ def main(out, dry=False, now=None):
             print(m, 'alınamadı:', type(e).__name__); continue
         if len(q) < lim * .7:
             continue
+        bars = sorted(dt.datetime.fromtimestamp(d['time'] + 3 * 3600, dt.timezone.utc).date().isoformat() for d in q.values() if d.get('time'))
+        if not bars or bars[len(bars) // 2] < key:  # tatil ya da günün verisi gelmedi: uyarı yazılmaz
+            print(m, 'günün verisi yok, atlandı'); continue
         S = [s for s, d in q.items() if side_of(d) == 'S']  # hacim sırasında
         new = [s for s in S if s not in st['lst'].get(m, [])]
         if new:

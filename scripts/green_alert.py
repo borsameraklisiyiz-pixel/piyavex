@@ -13,6 +13,40 @@ def get(u):
         return json.loads(r.read())
 
 
+def age_h(j):
+    """Veri dosyasının yaşı (saat); damga yoksa çok eski say"""
+    try:
+        import calendar
+        return (time.time() - calendar.timegm(time.strptime(j['t'][:16], '%Y-%m-%dT%H:%M'))) / 3600
+    except Exception:  # noqa: BLE001
+        return 999.0
+
+
+def bar_day(m):
+    """Piyasanın son işlem günü (TradingView günlük mum tarihi); alınamazsa None"""
+    ep, tk = {'b': ('turkey', 'BIST:XU100'), 'u': ('america', 'AMEX:SPY')}[m]
+    try:
+        rq = urllib.request.Request(f'https://scanner.tradingview.com/{ep}/scan', json.dumps({'symbols': {'tickers': [tk]}, 'columns': ['time']}).encode(),
+                                    {'Content-Type': 'application/json', 'User-Agent': 'SinanlaFinans/1.0'})
+        with urllib.request.urlopen(rq, timeout=30) as r:
+            return time.strftime('%Y-%m-%d', time.gmtime(json.loads(r.read())['data'][0]['d'][0] + 3 * 3600))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def stale(m, files, sched):
+    """Sinyal üretmeye engel bir durum varsa nedeni, yoksa ''. Eski veriyle AL/SAT yazılmaz."""
+    if age_h(files[0]) > 4:
+        return f'fiyat verisi {age_h(files[0]):.0f} saattir yenilenmedi'
+    if any(age_h(f) > 48 for f in files[1:]):
+        return 'ortalama ve gösterge verisi 2 günden eski'
+    if sched:
+        d, want = bar_day(m), time.strftime('%Y-%m-%d', time.gmtime(time.time() - 8 * 3600))
+        if d and d < want:
+            return 'bugün işlem yok (tatil) ya da bugünün verisi gelmedi'
+    return ''
+
+
 def rules(p, s50, s200, e20, e50, m1, m3, rsi, h52):
     if any(v is None for v in (p, s50, s200, e20, e50, m1, m3, rsi, h52)):
         return False
@@ -105,6 +139,8 @@ def green_cr(top=60):
         except Exception:  # noqa: BLE001
             continue
         k = [x for x in k if x[6] < time.time() * 1000]  # yalnız kapanmış günlük mumlar (Binance günü 03:00 TSİ'de kapanır)
+        if not k or time.time() - k[-1][6] / 1000 > 26 * 3600:  # mum eski: bu coinden sinyal üretme
+            continue
         c = [float(x[4]) for x in k]; h = [float(x[2]) for x in k]
         if len(c) < 220:
             continue
@@ -494,8 +530,10 @@ def green_x():
             if src in ('w', 'f'):  # günlük geçmiş (wh dalı) + bugünkü canlı fiyat
                 w = get(RAW.replace('/live/', '/wh/') + ('OANDA_' if src == 'w' else 'FX_') + key + '.json'); c = list(w['c']); h = c
                 last = w['d0'] + sum(w['dd']); today_d = int(time.time() // 86400)
+                if today_d - last > 5:
+                    print('Günlük geçmiş eski, atlandı:', key); continue
                 try:
-                    lp = get(RAW + 'bist.json')['fx'][sym][0]
+                    jb = get(RAW + 'bist.json'); lp = jb['fx'][sym][0] if age_h(jb) < 12 else None
                     if lp and last < today_d:
                         c.append(float(lp))
                 except Exception:  # noqa: BLE001
@@ -503,7 +541,9 @@ def green_x():
                 n1, n3, nh = 22, 64, 252
             elif src == 'n':  # Nasdaq 100 endeksi: günlük şekil QQQ geçmişinden, seviye canlı NDX puanına ölçeklenir
                 c = get(RAW + 'uh/QQQ.json')['d']['c']
-                lp = float(get(RAW + 'bist.json')['fx'][sym][0])
+                jb = get(RAW + 'bist.json'); lp = float(jb['fx'][sym][0])
+                if age_h(jb) > 12:
+                    print('Nasdaq fiyatı eski, atlandı'); continue
                 c = [v * lp / c[-1] for v in c]; h = c; n1, n3, nh = 22, 64, 252
             else:
                 k = [x for x in get(BN + 'klines?symbol=' + sym + '&interval=1d&limit=400') if x[6] < time.time() * 1000]
@@ -585,6 +625,9 @@ def intraday(prev_p, out):
         src['u'] = get(RAW + 'live.json')
     except Exception as e:  # noqa: BLE001
         print('live.json alınamadı:', type(e).__name__)
+    for k in list(src):
+        if age_h(src[k]) > 1.5:  # gün içi: 90 dakikadan eski fiyatla hedef/stop haberi verilmez
+            print('gün içi fiyat eski, atlandı:', k); del src[k]
     fx = (src.get('b') or {}).get('fx') or {}
     xsym = {k: sym for k, _, _, sym in XL}
 
@@ -678,6 +721,21 @@ def main():
         b, f = get(RAW + 'bist.json'), get(RAW + 'bist_fund.json')
     if 'u' in MKS:
         lv, pf, fu = get(RAW + 'live.json'), get(RAW + 'pf.json'), get(RAW + 'fund.json')
+    nday = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3 * 3600)); sched = os.environ.get('YS_SCHED') == '1'
+    for m, fs in (('b', (b, f)), ('u', (lv, pf, fu))):
+        why = stale(m, fs, sched) if m in MKS else ''
+        if not why:
+            continue
+        print('sinyal üretilmedi:', m, why); MKS = [x for x in MKS if x != m]
+        if m == 'b':
+            b = f = None
+        else:
+            lv = pf = fu = None
+        if st.setdefault('nt', {}).get(m) != nday:
+            st['nt'][m] = nday
+            send(f"⏸ <b>{MK[m][0]}: bugün sinyal yok</b>\nNeden: {why}. Eski veriyle AL/SAT yazmıyorum; açık işlemlerin stopunu aracı kurumundan takip et.")
+    if not MKS:
+        (out / 'state.json').write_text(json.dumps(st, ensure_ascii=False)); return
     now = {'b': green(b, f) if b else None, 'u': green_us(lv, pf, fu) if lv else None, 'c': green_cr() if 'c' in MKS else None}
     # kısa vade raporu günde bir kez: yedek saatlerde aynı gün yeniden gönderilmez (elle çalıştırma hariç)
     xday = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3 * 3600))
@@ -877,7 +935,7 @@ def main():
     for png, cap in pics:
         if not (png and send_photo(png, cap)):
             send(cap)
-    (out / 'state.json').write_text(json.dumps({'t': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
+    (out / 'state.json').write_text(json.dumps({'nt': st.get('nt', {}), 't': time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()),
                                                'gm': {**pg, **{m: sorted(v) for m, v in now.items()}}, 'tr2': track, 'cl': closed_all[-500:], 'xd': xday if xs else st.get('xd'), 'bd': xday if 'b' in MKS and now.get('b') is not None else st.get('bd')}))
     if csv:
         send_doc('algoritma_karnesi_' + today + '.pdf', csv, '\n'.join(kar))

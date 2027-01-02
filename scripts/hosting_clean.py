@@ -31,7 +31,7 @@ used = {short(c['release']['version']['name']) for c in chans if c.get('release'
 live = [c for c in chans if short(c['name']) == 'live' and c.get('release', {}).get('version', {}).get('name')]
 if not live:
     sys.exit('Canlı sürüm belirlenemedi; hiçbir şey silinmedi.')
-vs = [v for v in pages(SITE + '/versions', 'versions', filter='status="FINALIZED"') if v.get('status') == 'FINALIZED']
+vs = [v for v in pages(SITE + '/versions', 'versions') if v.get('status') == 'FINALIZED']
 vs.sort(key=lambda v: v.get('createTime', ''), reverse=True)
 old = [v for v in vs[KEEP:] if short(v['name']) not in used]
 gb = lambda L: sum(int(v.get('versionBytes', 0)) for v in L) / 1e9
