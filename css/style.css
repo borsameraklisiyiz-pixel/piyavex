@@ -4921,3 +4921,19 @@ html.own #bAdil:not([hidden])::before,html.own #dAdil:not([hidden])::before,html
 html:not(.own) .bc-indm label:has(input[value="pat"]),html:not(.own) .bc-indm label:has(input[value="geo"]),html:not(.own) .bc-indm label:has(input[value="rng"]){display:none!important}
 html.own .bc-indm label:has(input[value="pat"])::after,html.own .bc-indm label:has(input[value="geo"])::after,html.own .bc-indm label:has(input[value="rng"])::after{content:"⭐";margin-left:4px}
 .ly-own{font-style:normal;font-size:10.5px;font-weight:800;color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px}
+/* üst satır: Ortalamalar · fx Göstergeler · Renkler · Katmanlar · İşlem planı (tek sıra, taşarsa yana kayar) */
+.lw-tvx{flex-wrap:wrap;height:auto;min-height:38px;gap:2px;row-gap:0}
+@media (max-width:640px){.lw-tvx .bc-indw:not(.bc-maw) summary .bc-indl,.lw-tvx .bc-setw summary span::after{display:none!important}.lw-tvx .bc-indw summary,.lw-tvx .bc-setw summary,.lw-tvx>.lw-lyb,.lw-tvx>.lw-plan{padding:6px 7px;font-size:13.5px}}
+.lw-tvx .bc-indw summary .bc-indl{display:inline!important}
+.lw-tvx>.lw-lyb,.lw-tvx>.lw-plan{all:unset;flex:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;font:600 14px "Plus Jakarta Sans",sans-serif;color:var(--ink);white-space:nowrap}
+.lw-tvx>.lw-lyb:hover,.lw-tvx>.lw-plan:hover{background:var(--soft)}
+.lw-tvx>.lw-lyb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.lw-tvx>.lw-lyb b:not(:empty){min-width:18px;height:18px;border-radius:9px;background:#7c3aed;color:#fff;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.lw-tvx>.lw-plan{color:#4338ca}
+.lw-tvx>*{flex:none}
+.lw-plan .pl-s{display:none}
+@media (max-width:640px){.lw-tvx>.lw-plan .pl-l{display:none}.lw-tvx>.lw-plan .pl-s{display:inline}.lw-tvx{flex-wrap:nowrap}}
+/* kripto listesi: piyasa değeri sırası */
+.c-rk{flex:none;display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 5px;margin-right:2px;border-radius:7px;font:800 11.5px/1 Inter,system-ui,sans-serif;font-style:normal;color:#334155;background:linear-gradient(160deg,#fff,#e2e8f0);box-shadow:inset 0 1px 0 #fff,0 2px 0 #94a3b8}
+tr:nth-child(-n+3) .c-rk{color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 #b45309}
+html.dark .c-rk{color:#e2e8f0;background:linear-gradient(160deg,#334155,#1e293b);box-shadow:0 2px 0 #020617}
