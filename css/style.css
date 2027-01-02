@@ -4917,3 +4917,7 @@ html.own #bAdil:not([hidden])::before,html.own #dAdil:not([hidden])::before,html
 .bc-indm .bc-sets>div>button small{display:none!important}
 .bc-indm .bc-sets>div>button span{font:inherit!important;color:inherit!important}
 .bc-indm .bc-sets>div>button.on,.bc-indm .bc-sets>div>button[aria-pressed="true"]{border-color:var(--bord)!important;color:var(--bord)!important;background:color-mix(in srgb,var(--bord) 8%,transparent)!important}
+/* başka sitelerde ücretli olan otomatik çizimler: yalnız site sahibine */
+html:not(.own) .bc-indm label:has(input[value="pat"]),html:not(.own) .bc-indm label:has(input[value="geo"]),html:not(.own) .bc-indm label:has(input[value="rng"]){display:none!important}
+html.own .bc-indm label:has(input[value="pat"])::after,html.own .bc-indm label:has(input[value="geo"])::after,html.own .bc-indm label:has(input[value="rng"])::after{content:"⭐";margin-left:4px}
+.ly-own{font-style:normal;font-size:10.5px;font-weight:800;color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);padding:1px 7px;border-radius:999px;margin-left:6px;vertical-align:2px}

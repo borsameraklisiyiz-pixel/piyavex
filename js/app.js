@@ -6768,6 +6768,8 @@ const BC_IND = [
   ['Trend gücü ve oynaklık', [['adx', 'ADX / DMI (14)', '#ea580c'], ['aroon', 'Aroon (25)', '#16a34a'], ['atr', 'ATR (14)', '#64748b'], ['bbp', 'Bollinger %B (20, 2)', '#0891b2'], ['bbw', 'Bollinger bant genişliği', '#7c3aed'], ['hv', 'Tarihsel oynaklık (20, yıllık %)', '#ea580c'], ['rvi', 'Göreceli oynaklık endeksi – RVI (10)', '#2563eb']]],
 ];
 const BC_INDF = BC_IND.flatMap(g => g[1]);
+const OWN_IND = new Set(['pat', 'geo', 'rng']); /* başka sitelerde ücretli: yalnız site sahibine */
+const ownInd = k => OWN_IND.has(k) && !document.documentElement.classList.contains('own');
 const bcIndOf = k => { const d = BC_INDF.find(x => x[0] === k); if (!d) return d; const c = (store.get('pvx.indCol', {}) || {})[k]; return c ? [d[0], d[1], c] : d; };
 // renk noktasına basınca renk seçici: menüde ve grafiğin üstündeki yazıda
 function lwHid(k) { return (store.get('pvx.indHide', []) || []).includes(k); }
@@ -6836,7 +6838,7 @@ function bcIndUp(box) {
 function bcIndMenu(st, ma) {
   const G = BC_IND.filter(([g]) => !!ma === BC_MAG(g));
   if (ma) return `<details class="bc-indw bc-maw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17c4-1 5-9 9-9s5 5 9 3"/><path d="M3 20c5-2 7-6 10-6s5 2 8 1" opacity=".55"/></svg><span class="bc-indl">Ortalamalar</span><b class="bc-man"></b></summary><div class="bc-indm bc-mam">${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-q="${esc((l + ' ' + k).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i>${l}</label>`).join('')}</div>`).join('')}</div></details>`;
-  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci'], ['pat', 'Formasyon']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}">${t}</button>`).join('')}</div><div class="bc-sets"><b>Hazır setler</b><div>${BC_SETS.map(([id, t, d]) => `<button type="button" data-bset="${id}" title="${esc(d)}"><span>${t}</span><small>${esc(d)}</small></button>`).join('')}</div></div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
+  return `<details class="bc-indw"><summary><svg class="bc-fx" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18c3 0 3-12 6-12M5 11h5M13 9l6 8M19 9l-6 8"/></svg><span class="bc-indl">Göstergeler</span><b class="bc-indn"></b></summary><div class="bc-indm"><div class="bc-indq"><input type="search" placeholder="Gösterge ara (RSI, MACD…)" aria-label="Gösterge ara"><button type="button" class="bc-indc">Temizle</button></div><div class="bc-ion"><b>Grafikteki göstergeler</b><div class="bc-ionl"></div></div><label class="bc-volr" data-q="hacim volume çubuk"><input type="checkbox" class="bc-vol"${store.get('pvx.lwVol', true) !== false ? ' checked' : ''}><span class="bc-nm">Hacim <small>grafiğin altında çubuklar</small></span><s class="bc-sw" aria-hidden="true"></s></label><div class="bc-auto"><b>Otomatik çiz</b>${[['sr', 'Destek / direnç'], ['atl', 'Trend'], ['afib', 'Fibonacci'], ['pat', 'Formasyon']].map(([k2, t]) => `<button type="button" data-srk="${k2}" class="${(st.ind || []).includes(k2) ? 'on' : ''}${OWN_IND.has(k2) ? ' own-x' : ''}">${t}</button>`).join('')}</div><div class="bc-sets"><b>Hazır setler</b><div>${BC_SETS.map(([id, t, d]) => `<button type="button" data-bset="${id}" title="${esc(d)}"><span>${t}</span><small>${esc(d)}</small></button>`).join('')}</div></div><div class="bc-ich" role="group" aria-label="Kategori"><button type="button" class="on" data-cat="">Tümü</button>${[...new Set(G.map(([g]) => bcCat(g)))].map(c => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>${G.map(([g, L]) => `<div class="bc-indg"><span>${g}</span>${L.map(([k, l, c]) => `<label data-cat="${bcCat(g)}" data-n="${esc(l)}" data-q="${esc((l + ' ' + k + ' ' + g).toLocaleLowerCase('tr'))}"><input type="checkbox" value="${k}"${st.ind.includes(k) ? ' checked' : ''}><i data-ck="${k}" title="Rengi değiştir" style="background:${bcIndOf(k)[2]}"></i><span class="bc-nm">${l}</span><em>${bcCat(g)}${bcOver(k, g) ? '' : ' · ayrı panel'}</em><s class="bc-sw" aria-hidden="true"></s></label>`).join('')}</div>`).join('')}<p class="note">Karşılaştırma açıkken göstergeler gizlenir.</p></div></details>`;
 }
 // --- dizi yardımcıları: başta boş (null) olabilen seriler ---
 const nulls = n => Array(n).fill(null);
@@ -8204,7 +8206,7 @@ function patFind(B) {
 function lwPat(box) {
   const L = box._lw; if (!L || !L.plot || !L.main) return;
   let cv = L.plot.querySelector('.lw-pat');
-  const on = box._bc && (box._bc.ind || []).includes('pat') && !lwHid('pat') && !L.pct;
+  const on = box._bc && (box._bc.ind || []).includes('pat') && !lwHid('pat') && !L.pct && !ownInd('pat');
   if (!on) { if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
   const B = L.bars; if (!B || !B.length) return;
   const sig = B.length + ':' + B[B.length - 1].close;
@@ -8322,7 +8324,7 @@ function rngFind(B) {
 function lwGeo(box) {
   const L0 = box._lw; if (!L0 || !L0.plot || !L0.main) return;
   let cv = L0.plot.querySelector('.lw-geo');
-  const ind = (box._bc && box._bc.ind) || [], og = ind.includes('geo') && !lwHid('geo'), orr = ind.includes('rng') && !lwHid('rng');
+  const ind = (box._bc && box._bc.ind) || [], og = ind.includes('geo') && !lwHid('geo') && !ownInd('geo'), orr = ind.includes('rng') && !lwHid('rng') && !ownInd('rng');
   if ((!og && !orr) || L0.pct) { if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
   const B = L0.bars; if (!B || !B.length) return;
   const sig = B.length + ':' + B[B.length - 1].close;
@@ -8396,7 +8398,7 @@ function lySet(box, k, on) { const inp = lyInputs(box).find(x => x.value === k);
 function lyRender(box) {
   const P = box.querySelector('.ly-p'); if (!P) return; const I = lyInputs(box), on = new Set(I.filter(x => x.checked).map(x => x.value));
   P.querySelector('.ly-n').textContent = on.size; P.querySelector('[data-ly-undo]').disabled = !(box._lyH && box._lyH.length); P.querySelector('[data-ly-clr]').disabled = !on.size;
-  P.querySelector('.ly-l').innerHTML = LAYERS.filter(([k]) => I.some(x => x.value === k)).map(([k, t, d, ic]) => `<label class="ly-i${on.has(k) ? ' on' : ''}"><span class="ly-ic" aria-hidden="true">${ic}</span><span class="ly-t"><b>${t}</b><small>${d}</small></span><input type="checkbox" data-ly="${k}"${on.has(k) ? ' checked' : ''}><i class="ly-sw" aria-hidden="true"></i></label>`).join('');
+  P.querySelector('.ly-l').innerHTML = LAYERS.filter(([k]) => I.some(x => x.value === k) && !ownInd(k)).map(([k, t, d, ic]) => `<label class="ly-i${on.has(k) ? ' on' : ''}"><span class="ly-ic" aria-hidden="true">${ic}</span><span class="ly-t"><b>${t}${OWN_IND.has(k) ? ' <em class="ly-own">⭐ Sana özel</em>' : ''}</b><small>${d}</small></span><input type="checkbox" data-ly="${k}"${on.has(k) ? ' checked' : ''}><i class="ly-sw" aria-hidden="true"></i></label>`).join('');
   const b = box.querySelector('.lw-lyb'); if (b) b.querySelector('b').textContent = LAYERS.filter(([k]) => on.has(k)).length || '';
 }
 document.addEventListener('click', e => {
