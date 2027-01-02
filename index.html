@@ -24,7 +24,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <meta name="twitter:image" content="https://sinanlafinans.web.app/og.jpg">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://sinanlafinans.web.app/#site","url":"https://sinanlafinans.web.app/","name":"Sinan’la Finans","inLanguage":"tr-TR","description":"Sinan’la Finans: Borsa İstanbul (BIST 100) hisseleri, fonlar, ABD borsası, ETF’ler ve kripto paralar tek ekranda. Güncel fiyatlar (kripto anlık, borsalar 15 dk gecikmeli), ısı haritası, karşılaştırma, portföy takibi, Türkçe haberler ve YouTube videoları.","publisher":{"@id":"https://sinanlafinans.web.app/#org"}},{"@type":"Organization","@id":"https://sinanlafinans.web.app/#org","name":"Sinan’la Finans","url":"https://sinanlafinans.web.app/","logo":"https://sinanlafinans.web.app/icon-512.png","sameAs":["https://www.youtube.com/@Sinanlafinans","https://x.com/sinanarall"]}]}</script>
 <meta name="theme-color" content="#ffffff" id="thmColor">
-<script>try{var t=localStorage.getItem('pvx-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;document.getElementById('thmColor').content=t==='dark'?'#0d0f13':'#ffffff'}catch(e){}</script>
+<script>try{var t=(/^\/piyasalar\/abd(\/|$)/.test(location.pathname)&&(localStorage.getItem('pvx.usThm')||'dark'))||localStorage.getItem('pvx-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;document.getElementById('thmColor').content=t==='dark'?'#0d0f13':'#ffffff'}catch(e){}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3d">
@@ -33,7 +33,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/style.css?v=98df4479">
+<link rel="stylesheet" href="/css/style.css?v=7907a0dc">
 <meta name="google-adsense-account" content="ca-pub-8611456916579746">
 <script>/* çerez onayı: reklam (Google AdSense) yalnızca kabul edilirse yüklenir; seçim bu tarayıcıda saklanır */
 (function () {
@@ -98,7 +98,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       </div>
       <a href="#borsa" data-area="etf">ETF’ler</a>
       <a href="#yatirsaydin" data-area="etf" class="opt">1000 $ Yatırsaydım</a>
-      <a href="#borsa" data-area="us">Hisseler</a>
+      <a href="/piyasalar/abd/hisseler" data-area="us" data-ust="hisse">Hisseler</a>
       <div class="nav-dd" data-area="us">
         <button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Araçlar <i aria-hidden="true">▾</i></button>
         <div class="nav-dd-menu"><a href="#kim-aldi">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin">1000 $ Yatırsaydım</a><a href="#portfoy">Portföy Oluştur</a></div>
@@ -169,6 +169,62 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 </div>
 
 <main>
+<!-- ABD TERMİNALİ -->
+<section class="ust" id="us-term" data-area="us" aria-label="ABD piyasaları terminali">
+  <div class="wrap">
+    <div class="ust-top">
+      <h2>ABD Piyasaları</h2><span class="ust-st" id="ustSt"></span><span class="ust-t" id="ustT">Veri yükleniyor…</span>
+      <div class="ust-q"><input id="ustQ" type="search" role="combobox" aria-expanded="false" aria-controls="ustSug" autocomplete="off" spellcheck="false" placeholder="Hisse ya da ETF ara" aria-label="ABD hissesi ya da ETF ara"><ul id="ustSug" role="listbox" hidden></ul></div>
+    </div>
+    <div class="ust-ix" id="ustIx" aria-label="Ana göstergeler"></div>
+    <nav class="ust-tabs" id="ustTabs" aria-label="ABD bölümleri"></nav>
+    <div class="ust-p" data-p="hisse" hidden>
+      <div class="ust-f"><div class="chips sm" id="ustHV"><button type="button" data-v="sec">Öne çıkan 15</button><button type="button" data-v="cap">En büyük 100</button><button type="button" data-v="tv">En çok işlem gören</button></div><input id="ustHQ" class="ust-i" type="search" autocomplete="off" spellcheck="false" placeholder="Tüm ABD hisselerinde ara" aria-label="Tüm ABD hisselerinde ara"></div>
+      <div id="ustHB"></div>
+      <p class="note">Satıra basınca grafik, finansallar ve haberlerle hisse sayfası açılır. Fiyatlar yaklaşık 15 dakika gecikmelidir.</p>
+    <details class="ustax" id="abd-vergi">
+      <summary><span class="ustax-ic" aria-hidden="true">🧾</span><span><b>ABD’de yatırım yapan Türk yatırımcılar için vergi rehberi</b><small>Temettü stopajı, W-8BEN, Türkiye’de beyan, değer artış kazancı ve veraset riski</small></span></summary>
+      <div class="ustax-b">
+        <div class="ustax-g">
+          <div><h4>1 · W-8BEN formu</h4><p>Aracı kurum hesabı açarken doldurulan bu ABD vergi formu, ABD’de vergi mukimi olmadığınızı ve Türkiye–ABD Çifte Vergilendirmeyi Önleme Anlaşması’ndan yararlandığınızı bildirir. Form 3 yıl geçerlidir; süresi dolarsa temettülerden %30 kesilir.</p></div>
+          <div><h4>2 · Temettü stopajı (ABD’de)</h4><p>W-8BEN ile ABD şirketlerinin temettülerinden <b>%20</b> stopaj kesilir (anlaşma oranı; formsuz %30). Bu kesinti ABD’de nihai vergidir, ABD’ye ayrıca beyanname verilmez.</p></div>
+          <div><h4>3 · Alım-satım kazancı (ABD’de)</h4><p>ABD, yabancı bireysel yatırımcının hisse ve ETF <b>satış kazancından vergi almaz</b>. Kazancın vergisi Türkiye’de doğar.</p></div>
+          <div><h4>4 · Türkiye’de beyan: değer artış kazancı</h4><p>Yurt dışı hisse/ETF satış kazancı, Türkiye’de yıllık gelir vergisi beyannamesiyle (Mart ayı) <b>değer artış kazancı</b> olarak beyan edilir ve artan oranlı tarifeye (%15–40) tabidir. Kazanç TL olarak hesaplanır; alış ve satış tarihindeki TCMB döviz alış kurları kullanılır. Yurt içindeki BIST hisseleri gibi “2 yıl tutunca vergisiz” istisnası yurt dışı hisselerde yoktur. Yİ-ÜFE artışı %10’u geçerse alış bedeli endekslenebilir.</p></div>
+          <div><h4>5 · Türkiye’de beyan: temettü</h4><p>Yurt dışı temettüler <b>menkul sermaye iradı</b> olarak beyan edilir; yurt içi temettülerdeki yarı istisna yurt dışı temettülere uygulanmaz. ABD’de kesilen %20 vergi, Türkiye’de hesaplanan vergiden (o gelire düşen kadarıyla) mahsup edilebilir. Beyan sınırı her yıl güncellenir.</p></div>
+          <div><h4>6 · Veraset vergisi riski</h4><p>ABD’de mukim olmayanların ABD hisselerinde ölüm halinde <b>60.000 $ üstü</b> için ABD veraset vergisi doğabilir (oran %40’a kadar). Türkiye–ABD anlaşması veraset vergisini kapsamaz. İrlanda gibi ABD dışında kurulu (UCITS) ETF’ler bu riski azaltmak için tercih edilebilir; bu ETF’lerde ABD temettülerinden kesilen vergi fon düzeyinde %15’tir ve size ayrıca ABD stopajı uygulanmaz.</p></div>
+          <div><h4>7 · Kur farkı ve zarar</h4><p>Dolar bazında zarar etseniz bile kur artışı yüzünden TL bazında kazanç çıkabilir ve vergi doğabilir. Aynı yıl içindeki yurt dışı değer artış zararları, aynı türdeki kazançlardan düşülebilir.</p></div>
+          <div><h4>8 · Kayıt tutun</h4><p>Her alım-satım ve temettü için tarih, adet, fiyat ve kur bilgisini saklayın. Aracı kurumun yıllık hesap özeti (ör. 1042-S formu) temettü ve kesinti bilgisini gösterir.</p></div>
+        </div>
+        <p class="ustax-n">Genel bilgilendirmedir, vergi danışmanlığı değildir. Oranlar ve sınırlar mevzuatla değişebilir; beyan öncesi Gelir İdaresi Başkanlığı (GİB) rehberlerine bakın ya da bir mali müşavire danışın.</p>
+      </div>
+    </details>
+    </div>
+    <div class="ust-p" data-p="etf" hidden>
+      <div id="ustEB"></div>
+      <p class="note">Satıra basınca içindeki şirketler ve ayrıntılar açılır. <a href="/piyasalar/etf" data-go="etf">Tüm ETF’ler ve karşılaştırma →</a></p>
+    </div>
+    <div class="ust-p" data-p="lab" hidden>
+      <div class="ust-f"><div class="ust-q"><input id="ustLQ" type="search" role="combobox" aria-expanded="false" aria-controls="ustLSug" autocomplete="off" spellcheck="false" placeholder="Sembol seç: NVDA, SPY…" aria-label="Analiz edilecek sembol"><ul id="ustLSug" role="listbox" hidden></ul></div><div class="chips sm ust-x" id="ustLC"></div></div>
+      <div class="ust-lh" id="ustLH"></div>
+      <div class="ust-lab">
+        <div class="ust-lg"><div class="chips sm ust-x" id="ustLy" aria-label="Grafik çizimleri" hidden></div><div class="tv-chart" id="ustLCh"></div><div class="ust-lp2" id="ustLP2"></div><div id="ustAdil" class="ad own-x" hidden></div></div>
+        <div class="ust-lp" id="ustLP"></div>
+      </div>
+      <p class="note" id="ustLN"></p>
+    </div>
+    <div class="ust-p" data-p="tarama" hidden>
+      <div class="chips sm ust-x" id="ustSC"></div>
+      <div class="ust-f"><p class="note" id="ustSN"></p><div class="chips sm" id="ustCap" aria-label="En düşük piyasa değeri"><span>En az</span><button type="button" data-c="0">Tümü</button><button type="button" data-c="300">300 mn $</button><button type="button" data-c="2000">2 mr $</button><button type="button" data-c="10000">10 mr $</button></div></div>
+      <div id="ustSB"></div>
+    </div>
+    <div class="ust-p" data-p="radar" hidden>
+      <p class="ust-wr"><b>Gecikmeli veridir.</b> Kaynak, fonların SEC’e verdiği 13F raporlarıdır. Çeyrek sonundaki durumu gösterir, 45 güne kadar sonra açıklanır; bugünkü pozisyon farklı olabilir. Açığa satış ve nakit görünmez.</p>
+      <div class="ust-rc" id="ustRC"></div>
+      <div id="ustRD"></div>
+      <p class="note"><a href="#buyuk-yatirimcilar">Tüm büyük yatırımcılar ve ortak alımları →</a></p>
+    </div>
+  </div>
+</section>
 <!-- HERO -->
 <section class="hero" id="ana-sayfa">
   <div class="hero-art" id="heroFig" aria-hidden="true"></div>
@@ -213,6 +269,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
     </div>
   </div>
 </section>
+<section class="band ust2" id="us-hareket" data-area="us" aria-label="Günün hareketleri"><div class="wrap"><div class="ust-mv" id="ustMv"></div><p class="note">Piyasa değeri 300 milyon $ ve günlük işlem tutarı 20 milyon $ üstündeki hisseler. Yaklaşık 15 dakika gecikmeli.</p></div></section>
 
 <!-- PİYASA NABZI: korku-açgözlülük ve günlük dağılım (ana sayfa) -->
 <section class="band nb" id="nabiz" data-area="bist us etf">
@@ -1305,22 +1362,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <h2>ABD Hisseleri ve ETF’ler</h2>
       <p><span class="mstat" data-mstat></span><br>NASDAQ, NYSE ve AMEX’teki tüm hisseler ve ETF’ler. Bir sembol seçin: güncel fiyat, grafik ve haberleri açılır.</p>
     </div>
-    <details class="ustax" id="abd-vergi">
-      <summary><span class="ustax-ic" aria-hidden="true">🧾</span><span><b>ABD’de yatırım yapan Türk yatırımcılar için vergi rehberi</b><small>Temettü stopajı, W-8BEN, Türkiye’de beyan, değer artış kazancı ve veraset riski</small></span></summary>
-      <div class="ustax-b">
-        <div class="ustax-g">
-          <div><h4>1 · W-8BEN formu</h4><p>Aracı kurum hesabı açarken doldurulan bu ABD vergi formu, ABD’de vergi mukimi olmadığınızı ve Türkiye–ABD Çifte Vergilendirmeyi Önleme Anlaşması’ndan yararlandığınızı bildirir. Form 3 yıl geçerlidir; süresi dolarsa temettülerden %30 kesilir.</p></div>
-          <div><h4>2 · Temettü stopajı (ABD’de)</h4><p>W-8BEN ile ABD şirketlerinin temettülerinden <b>%20</b> stopaj kesilir (anlaşma oranı; formsuz %30). Bu kesinti ABD’de nihai vergidir, ABD’ye ayrıca beyanname verilmez.</p></div>
-          <div><h4>3 · Alım-satım kazancı (ABD’de)</h4><p>ABD, yabancı bireysel yatırımcının hisse ve ETF <b>satış kazancından vergi almaz</b>. Kazancın vergisi Türkiye’de doğar.</p></div>
-          <div><h4>4 · Türkiye’de beyan: değer artış kazancı</h4><p>Yurt dışı hisse/ETF satış kazancı, Türkiye’de yıllık gelir vergisi beyannamesiyle (Mart ayı) <b>değer artış kazancı</b> olarak beyan edilir ve artan oranlı tarifeye (%15–40) tabidir. Kazanç TL olarak hesaplanır; alış ve satış tarihindeki TCMB döviz alış kurları kullanılır. Yurt içindeki BIST hisseleri gibi “2 yıl tutunca vergisiz” istisnası yurt dışı hisselerde yoktur. Yİ-ÜFE artışı %10’u geçerse alış bedeli endekslenebilir.</p></div>
-          <div><h4>5 · Türkiye’de beyan: temettü</h4><p>Yurt dışı temettüler <b>menkul sermaye iradı</b> olarak beyan edilir; yurt içi temettülerdeki yarı istisna yurt dışı temettülere uygulanmaz. ABD’de kesilen %20 vergi, Türkiye’de hesaplanan vergiden (o gelire düşen kadarıyla) mahsup edilebilir. Beyan sınırı her yıl güncellenir.</p></div>
-          <div><h4>6 · Veraset vergisi riski</h4><p>ABD’de mukim olmayanların ABD hisselerinde ölüm halinde <b>60.000 $ üstü</b> için ABD veraset vergisi doğabilir (oran %40’a kadar). Türkiye–ABD anlaşması veraset vergisini kapsamaz. İrlanda gibi ABD dışında kurulu (UCITS) ETF’ler bu riski azaltmak için tercih edilebilir; bu ETF’lerde ABD temettülerinden kesilen vergi fon düzeyinde %15’tir ve size ayrıca ABD stopajı uygulanmaz.</p></div>
-          <div><h4>7 · Kur farkı ve zarar</h4><p>Dolar bazında zarar etseniz bile kur artışı yüzünden TL bazında kazanç çıkabilir ve vergi doğabilir. Aynı yıl içindeki yurt dışı değer artış zararları, aynı türdeki kazançlardan düşülebilir.</p></div>
-          <div><h4>8 · Kayıt tutun</h4><p>Her alım-satım ve temettü için tarih, adet, fiyat ve kur bilgisini saklayın. Aracı kurumun yıllık hesap özeti (ör. 1042-S formu) temettü ve kesinti bilgisini gösterir.</p></div>
-        </div>
-        <p class="ustax-n">Genel bilgilendirmedir, vergi danışmanlığı değildir. Oranlar ve sınırlar mevzuatla değişebilir; beyan öncesi Gelir İdaresi Başkanlığı (GİB) rehberlerine bakın ya da bir mali müşavire danışın.</p>
-      </div>
-    </details>
+    <div class="ust-bk"><button type="button" data-ustback>← <span id="ustBkT">Hisseler</span></button><button type="button" data-uslab="*">Analiz Lab’da aç</button></div>
     <div class="us-grid">
       <div class="panel us-list">
         <input id="uSearch" type="search" placeholder="Ara: AAPL, Tesla, SPY, QQQ…" autocomplete="off" aria-label="Hisse veya ETF ara">
@@ -2085,7 +2127,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
       <p>Dünyanın tüm piyasaları tek ekranda.</p>
     </div>
     <nav>
-      <a href="/piyasalar/bist" data-go="bist">Borsa İstanbul</a><a href="/piyasalar/abd" data-go="us">ABD Borsası</a><a href="/piyasalar/etf" data-go="etf">ETF’ler</a><a href="/fonlar" data-go="fon">Fonlar</a><a href="/kripto" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı Haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse Karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-area="fon bist">Fonların Hisse Tercihleri</a><a href="#borsa" data-area="fon">Borsa Yatırım Fonları</a><a href="#fon-karsilastir" data-area="fon" data-cmpgo="1">Karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF Isı Haritası</a><a href="#borsa" data-area="us">Hisseler</a><a href="#hisseler" data-area="us">Hisse Sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ Yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto Paralar</a><a href="#alim-satim" data-area="kripto">Canlı İşlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
+      <a href="/piyasalar/bist" data-go="bist">Borsa İstanbul</a><a href="/piyasalar/abd" data-go="us">ABD Borsası</a><a href="/piyasalar/etf" data-go="etf">ETF’ler</a><a href="/fonlar" data-go="fon">Fonlar</a><a href="/kripto" data-go="kripto">Kripto</a><a href="#piyasalar">Grafikler</a><a href="#borsa" data-area="bist">Hisseler</a><a href="#bist-harita" data-area="bist">Isı Haritası</a><a href="#bist-karsilastir" data-area="bist">Hisse Karşılaştır</a><a href="#tum-fonlar" data-area="fon" data-ft="Y">Yatırım Fonları</a><a href="#tum-fonlar" data-area="fon" data-ft="E">Emeklilik Fonları</a><a href="#fon-hisse" data-area="fon bist">Fonların Hisse Tercihleri</a><a href="#borsa" data-area="fon">Borsa Yatırım Fonları</a><a href="#fon-karsilastir" data-area="fon" data-cmpgo="1">Karşılaştır</a><a href="#borsa" data-area="etf">ETF’ler</a><a href="#etf-harita" data-area="etf">ETF Isı Haritası</a><a href="/piyasalar/abd/hisseler" data-area="us" data-ust="hisse">Hisseler</a><a href="#hisseler" data-area="us">Hisse Sayfaları</a><a href="#karsilastir" data-area="us etf kripto">Karşılaştır</a><a href="#kim-aldi" data-area="us">Kim Aldı, Kim Sattı</a><a href="#yatirsaydin" data-area="us etf">1000 $ Yatırsaydım</a><a href="#kripto" data-area="kripto">Kripto Paralar</a><a href="#alim-satim" data-area="kripto">Canlı İşlemler</a><a href="#temettu">Temettü</a><a href="#portfoy">Portföy</a><a href="#videolar">Videolar</a><a href="#ekonomik-takvim">Ekonomik Takvim</a><a href="#haberler">Haberler</a><a href="#iletisim">İletişim</a>
     </nav>
     <p class="legal">Veriler: Binance, OKX, Coinbase ve CoinGecko (kripto), TradingView (endeks, hisse, haber), SEC EDGAR (geri alımlar, yönetici işlemleri), isteğe bağlı Finnhub. Hisse verileri borsa kurallarına göre gecikmeli olabilir. Bu site yatırım tavsiyesi vermez.<br>© <span id="yr"></span> Sinan’la Finans</p>
     <p class="foot-thx"><a href="/hakkimizda.html#tesekkur">Bu site, bana borsayı öğreten üstadım Hüseyin Ağabeyim'e teşekkürle hazırlandı ❤️</a></p>
@@ -2119,7 +2161,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="/js/app.min.js?v=64f7cc93"></script>
+<script src="/js/app.min.js?v=0204f76b"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>
