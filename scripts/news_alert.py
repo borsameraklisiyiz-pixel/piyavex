@@ -147,3 +147,8 @@ def main(out, dry=False):
 if __name__ == '__main__':
     o = pathlib.Path(sys.argv[sys.argv.index('--out') + 1] if '--out' in sys.argv else 'live')
     main(o, dry='--dry' in sys.argv)
+    try:  # petrol teknik sinyali (ayrı betik; hatası haber bildirimini etkilemez)
+        import subprocess
+        subprocess.run([sys.executable, '-I', str(pathlib.Path(__file__).with_name('oil_alert.py')), '--out', str(o)] + (['--dry'] if '--dry' in sys.argv else []), timeout=60, check=False)
+    except Exception as e:  # noqa: BLE001
+        print('petrol bildirimi çalışmadı:', repr(e)[:160], file=sys.stderr)

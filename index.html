@@ -1538,7 +1538,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
 <section class="band flow" id="alim-satim" data-area="kripto">
   <div class="wrap">
     <div class="sec-head">
-      <h2>Kripto: Canlı Alım-Satım Akışı</h2>
+      <h2>Canlı Alım-Satım Akışı: Kripto ve Petrol</h2>
       <p>Borsadaki her gerçekleşen işlem anında düşer. Yeşil: alıcı piyasa fiyatından aldı. Kırmızı: satıcı piyasa fiyatından sattı.</p>
     </div>
     <div class="flow-bar">
@@ -1549,7 +1549,8 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
           <option value="solusdt">Solana (SOL)</option>
           <option value="bnbusdt">BNB</option>
           <option value="xrpusdt">XRP</option>
-        </select>
+            <optgroup label="Emtia (Binance vadeli)"><option value="clusdt">🛢️ WTI ham petrol</option><option value="bzusdt">🛢️ Brent petrol</option></optgroup>
+          </select>
       </label>
       <label>Büyük işlem eşiği
         <select id="whaleMin">
@@ -2112,7 +2113,7 @@ if (/github\.io$/.test(location.hostname)) location.replace('https://sinanlafina
   });
 })();
 </script>
-<script src="js/app.min.js?v=335b369b"></script>
+<script src="js/app.min.js?v=dde88491"></script>
 <div class="don-m" id="donM" hidden role="dialog" aria-modal="true" aria-labelledby="donT">
   <div class="don-box">
     <button type="button" class="don-x" data-donx aria-label="Kapat">×</button>

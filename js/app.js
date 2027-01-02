@@ -715,8 +715,9 @@ function startFlow() {
   flow.sock = flowSocket(flow.sym, onTrade, onDepth, src => { $('#stSrc').textContent = src; });
 }
 /* işlem akışı kaynakları: Binance (2 adres) → OKX → Coinbase; veri gelmezse sıradakine geçer */
+const FUT_FLOW = ['clusdt', 'bzusdt']; /* petrol: yalnız Binance vadeli (sürekli kontrat) */
 function flowSocket(sym, onT, onD, onSrc) {
-  const SRC = ['Binance', 'Binance', 'OKX', 'Coinbase'];
+  const SRC = FUT_FLOW.includes(sym) ? ['Binance vadeli'] : ['Binance', 'Binance', 'OKX', 'Coinbase'];
   const base = sym.replace(/usdt$/, '').toUpperCase();
   let idx = 0, ws = null, closed = false, got = false, timer = null, ping = null;
   const cleanup = () => { clearTimeout(timer); clearInterval(ping); if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} } };
@@ -725,8 +726,8 @@ function flowSocket(sym, onT, onD, onSrc) {
     if (closed) return;
     got = false;
     try {
-      if (idx < 2) {
-        ws = new WebSocket(`${WSS[idx]}/stream?streams=${sym}@aggTrade/${sym}@depth20@100ms`);
+      if (idx < 2 || FUT_FLOW.includes(sym)) {
+        ws = new WebSocket(`${FUT_FLOW.includes(sym) ? 'wss://fstream.binance.com' : WSS[idx]}/stream?streams=${sym}@aggTrade/${sym}@depth20@100ms`);
         ws.onmessage = e => {
           const m = JSON.parse(e.data); if (!m.data) return;
           got = true;
@@ -773,7 +774,7 @@ function onTrade(t) {
   }
   if (!flow.paused) flow.buf.push(t);
 }
-const base = () => flow.sym.replace('usdt', '').toUpperCase();
+const base = () => FUT_FLOW.includes(flow.sym) ? 'varil' : flow.sym.replace('usdt', '').toUpperCase();
 function addWhale(t) {
   if ($('.empty', whaleList)) whaleList.innerHTML = '';
   const li = document.createElement('li');
