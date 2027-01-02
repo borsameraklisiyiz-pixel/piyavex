@@ -1,60 +1,110 @@
-"""Long / short teknik durum bildirimi: BTC, ETH, altın, gümüş, WTI ve Brent.
-Günlük grafikte 4 koşulun hepsi yükseliş yönünde YENİ sağlandığında (long), hepsi düşüş yönünde YENİ sağlandığında
-(short) ya da kurulum bozulduğunda Telegram'a (TELEGRAM_CHAT) giriş, zarar kes ve hedeflerle mesaj gönderir.
-Seviyeler ATR (ortalama günlük oynaklık) ile hesaplanır. Kaynak: TradingView tarayıcısı (gecikmeli).
-Durum <out>/oilal.json dosyasında tutulur. Yatırım tavsiyesi değildir; açık kurallı teknik durum bildirimidir.
+"""Long / short bildirimi (Telegram, yalnız TELEGRAM_CHAT).
+1) Nasdaq 100, BTC, ETH, altın, gümüş, WTI, Brent: her çalışmada long ve short.
+2) BIST 100'ün en hacimli 50 hissesi ve Nasdaq 100 hisseleri: kapanıştan sonra günde bir kez, yalnız short.
+Short kuralı: fiyat son 20 günün dibini kırdı ve 20/50 günlük ortalamaların altında (long tersi).
+Giriş son fiyat, zarar kes 1,5 ATR, hedefler 2 ve 3,5 ATR. Açık kurulumlar izlenir: hedef / zarar kes gelince yazılır.
+Kaynak: TradingView tarayıcısı (gecikmeli). Durum <out>/oilal.json. Yatırım tavsiyesi değildir.
 Kullanım: python3 -I scripts/oil_alert.py --out live [--dry]"""
+import datetime as dt
 import json, os, pathlib, sys, time, urllib.parse, urllib.request
 
-# (tarayıcı, sembol) -> (ad, simge)
-SYMS = {
-    ('crypto', 'BINANCE:BTCUSDT'): ('Bitcoin', '₿'),
-    ('crypto', 'BINANCE:ETHUSDT'): ('Ethereum', 'Ξ'),
-    ('cfd', 'OANDA:XAUUSD'): ('Altın (ons)', '🥇'),
-    ('cfd', 'OANDA:XAGUSD'): ('Gümüş (ons)', '🥈'),
-    ('futures', 'NYMEX:CL1!'): ('WTI ham petrol', '🛢️'),
-    ('futures', 'ICEEUR:BRN1!'): ('Brent petrol', '🛢️'),
+# sembol: (ad, simge, (long işlem, kazanma %, ort. R), (short ...)) — son 10 yılda aynı kuralın geçmiş testi
+ASSETS = {
+    'NASDAQ:NDX': ('Nasdaq 100', '📊', (75, 52, .27), (45, 38, -.21)),
+    'BINANCE:BTCUSDT': ('Bitcoin', '₿', (97, 52, .22), (60, 43, .02)),
+    'BINANCE:ETHUSDT': ('Ethereum', 'Ξ', (78, 47, .16), (54, 48, .08)),
+    'OANDA:XAUUSD': ('Altın (ons)', '🥇', (62, 52, .30), (36, 42, -.07)),
+    'OANDA:XAGUSD': ('Gümüş (ons)', '🥈', (74, 54, .18), (54, 37, -.15)),
+    'NYMEX:CL1!': ('WTI petrol', '🛢️', (52, 52, .22), (44, 50, .02)),
+    'ICEEUR:BRN1!': ('Brent petrol', '🛢️', (57, 47, .13), (44, 50, -.02)),
 }
-COLS = ['close', 'change', 'RSI', 'EMA20', 'MACD.macd', 'MACD.signal', 'Recommend.All', 'ATR']
+STOCK_STAT = {'tr': (2108, 40, -.16), 'us': (4902, 37, -0.21)}
+MK = {'tr': ('🇹🇷 BIST 100', 'turkey', 'SYML:BIST;XU100', 50, (15, 45)), 'us': ('🇺🇸 Nasdaq 100 hisseleri', 'america', 'SYML:NASDAQ;NDX', 101, (21, 15))}
+COLS = ['close', 'change', 'ATR', 'EMA20', 'EMA50', 'SMA50', 'DonchCh20.Lower[1]', 'DonchCh20.Upper[1]', 'Value.Traded']
+TOP = 5  # pazar başına günde en çok bu kadar hisse
+VIOP = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/vp/viop.json'
 
 
-def scan():
-    out = {}
-    for ep in sorted({e for e, _ in SYMS}):
-        tick = [s for e, s in SYMS if e == ep]
-        body = json.dumps({'symbols': {'tickers': tick}, 'columns': COLS}).encode()
-        rq = urllib.request.Request(f'https://scanner.tradingview.com/{ep}/scan', body, {'Content-Type': 'application/json', 'User-Agent': 'SinanlaFinans/1.0'})
-        try:
-            with urllib.request.urlopen(rq, timeout=30) as r:
-                for x in json.loads(r.read()).get('data') or []:
-                    out[x['s']] = dict(zip(COLS, x['d']))
-        except Exception as e:  # bir pazar alınamazsa diğerleri yine değerlendirilir
-            print(ep, 'alınamadı:', e)
-    return out
+def scan(ep, body):
+    body = json.dumps(dict(body, columns=COLS)).encode()
+    rq = urllib.request.Request(f'https://scanner.tradingview.com/{ep}/scan', body, {'Content-Type': 'application/json', 'User-Agent': 'SinanlaFinans/1.0'})
+    with urllib.request.urlopen(rq, timeout=30) as r:
+        return {x['s']: dict(zip(COLS, x['d'])) for x in json.loads(r.read()).get('data') or []}
 
 
-def checks(d):
-    g = lambda k: d.get(k)
-    if any(g(k) is None for k in COLS):
+def side_of(d):
+    """'L' / 'S' / '' ; veri eksikse None"""
+    if any(d.get(k) is None for k in COLS[:8]) or not d['ATR'] > 0:
         return None
-    up = [
-        ('Fiyat 20 günlük ortalamanın ' + ('üstünde' if g('close') > g('EMA20') else 'altında'), g('close') > g('EMA20'), g('close') < g('EMA20')),
-        ('RSI %.0f' % g('RSI'), g('RSI') > 50, g('RSI') < 50),
-        ('MACD sinyalin ' + ('üstünde' if g('MACD.macd') > g('MACD.signal') else 'altında'), g('MACD.macd') > g('MACD.signal'), g('MACD.macd') < g('MACD.signal')),
-        ('TradingView teknik özeti %.2f' % g('Recommend.All'), g('Recommend.All') >= 0.1, g('Recommend.All') <= -0.1),
-    ]
-    return up
+    c, ma = d['close'], (d['EMA20'], d['EMA50'], d['SMA50'])
+    if c < d['DonchCh20.Lower[1]'] and c < min(ma):
+        return 'S'
+    if c > d['DonchCh20.Upper[1]'] and c > max(ma):
+        return 'L'
+    return ''
 
 
 def fp(v):
-    return f'{v:,.2f}' if v >= 100 else f'{v:,.4f}' if v < 10 else f'{v:,.3f}'
+    n = 2 if v >= 100 else 3 if v >= 10 else 4
+    return f'{v:,.{n}f}'.replace(',', ' ').replace('.', ',').replace(' ', '.')
 
 
-def levels(d, side):
-    c, a = d['close'], d['ATR']
-    k = 1 if side == 'L' else -1
-    stop = c - k * 1.5 * a
-    return (c - k * 0.3 * a, c), stop, c + k * 2 * a, c + k * 3.5 * a
+def pc(v):
+    return f'{v:+.1f}'.replace('.', ',').replace('+', '+%').replace('-', '−%')
+
+
+def new_pos(d, side, today):
+    c, a, k = d['close'], d['ATR'], 1 if side == 'L' else -1
+    return {'s': side, 'e': c, 'st': c - k * 1.5 * a, 't1': c + k * 2 * a, 't2': c + k * 3.5 * a, 'd': today}
+
+
+def lv(p, cur):
+    g = lambda v: f"{fp(v)} {cur} ({pc((v / p['e'] - 1) * 100)})"
+    return (f"Giriş: {fp(p['e'])} {cur}\n🛑 Zarar kes: {g(p['st'])} {'altı' if p['s'] == 'L' else 'üstü'}\n"
+            f"🎯 Hedef 1: {g(p['t1'])}\n🎯 Hedef 2: {g(p['t2'])}")
+
+
+def stat(s):
+    n, w, r = s
+    y = 'kazandırdı' if r >= .1 else 'kaybettirdi' if r <= -.05 else 'yaklaşık başa baş'
+    return f"📚 Geçmiş test: {n} işlem, %{w} kârlı, ortalamada {y}"
+
+
+def follow(st, data, names, today):
+    """Açık kurulumlar: hedef, zarar kes ve 60 gün sınırı"""
+    out = []
+    for s, p in list(st['pos'].items()):
+        d = data.get(s)
+        if not d or d.get('close') is None:
+            continue
+        c, k = d['close'], 1 if p['s'] == 'L' else -1
+        if not .6 < c / p['e'] < 1.7:  # bölünme vb.: sessizce bırak
+            del st['pos'][s]; continue
+        nm, cur = names(s)
+        yon = 'LONG' if k > 0 else 'SHORT'
+        g = k * (c / p['e'] - 1) * 100
+        sgn = f"{fp(c)} {cur} · {'kâr' if g >= 0 else 'zarar'} %" + f'{abs(g):.1f}'.replace('.', ',')
+        if k * (c - p['t2']) >= 0:
+            out.append(f"🎯🎯 <b>{nm} {yon} · HEDEF 2 geldi, kalanı kapat</b>\n{sgn}"); del st['pos'][s]
+            st['cd'][s] = today  # hareket sürerse ertesi gün yeni kurulum yazılabilir
+        elif k * (c - p['st']) <= 0:
+            out.append(f"🛑 <b>{nm} {yon} · {'girişe çekilen stop' if p.get('h') else 'ZARAR KES'} çalıştı, çık</b>\n{sgn}"); del st['pos'][s]
+        elif not p.get('h') and k * (c - p['t1']) >= 0:
+            p['h'] = 1; p['st'] = p['e']
+            out.append(f"🎯 <b>{nm} {yon} · HEDEF 1 geldi, {'yükseliş' if k > 0 else 'düşüş'} sürüyor</b>\n{sgn}\nYarısını kapat, stopu girişe ({fp(p['e'])}) çek. Sıradaki hedef {fp(p['t2'])} {cur}")
+        elif (dt.date.fromisoformat(today) - dt.date.fromisoformat(p['d'])).days > 85:
+            out.append(f"⌛ <b>{nm} {yon} · süre doldu, kapat</b>\n{sgn}"); del st['pos'][s]
+    return out
+
+
+def session(now, hm):
+    """Kapanışı geçmiş son hafta içi gün"""
+    d = now.date()
+    if (now.hour, now.minute) < hm:
+        d -= dt.timedelta(days=1)
+    while d.weekday() > 4:
+        d -= dt.timedelta(days=1)
+    return d.isoformat()
 
 
 def send(text):
@@ -66,52 +116,91 @@ def send(text):
     return True
 
 
-def main(out, dry=False):
+def main(out, dry=False, now=None):
+    now = now or dt.datetime.now(dt.timezone.utc)
+    today = (now + dt.timedelta(hours=3)).date().isoformat()
     sf = out / 'oilal.json'
     try:
         st = json.loads(sf.read_text())
     except (OSError, ValueError):
         st = {}
-    data = scan()
-    msgs, intro = [], []
-    for (_, s), (name, ic) in SYMS.items():
+    first = st.get('v') != 2
+    if first:
+        st = {'v': 2}
+    for k in ('pos', 'sig', 'cd', 'day', 'lst'):
+        st.setdefault(k, {})
+    names = lambda s: (ASSETS[s][0], '$') if s in ASSETS else (s.split(':')[1], '₺' if s.startswith('BIST:') else '$')
+    data = scan('global', {'symbols': {'tickers': list(ASSETS) + [s for s in st['pos'] if s not in ASSETS]}})
+    msgs = follow(st, data, names, today)
+    intro = []
+    for s, (nm, ic, ls, ss) in ASSETS.items():
         d = data.get(s)
-        ck = checks(d) if d else None
-        if ck is None:
+        side = side_of(d) if d else None
+        if side is None:
             continue
-        side = 'L' if all(u for _, u, _ in ck) else 'S' if all(dn for _, _, dn in ck) else 'N'
-        prev = st.get(s)
-        if prev is True:
-            prev = 'L'
-        elif prev is False:
-            prev = 'N'
-        # eşik etrafında gidip gelmede mesaj yağmasın: 4 koşuldan 3'ü sürüyorsa kurulum korunur
-        if side == 'N' and prev in ('L', 'S') and sum(c[1 if prev == 'L' else 2] for c in ck) >= 3:
-            side = prev
-        head = f"{ic} <b>{name}</b>: {fp(d['close'])} $ ({d['change']:+.2f}%)"
-        lines = '\n'.join(('🟩 ' if u else '🟥 ' if dn else '▫️ ') + t for t, u, dn in ck)
-        if side in 'LS':
-            (e1, e2), stop, t1, t2 = levels(d, side)
-            lv = (f"Giriş: {fp(min(e1, e2))} – {fp(max(e1, e2))}\nZarar kes: {fp(stop)} {'altı' if side == 'L' else 'üstü'}\n"
-                  f"Hedef 1: {fp(t1)} · Hedef 2: {fp(t2)}")
-        if prev is None:
-            intro.append(f"{head} · {'🟢 long kurulumu' if side == 'L' else '🔴 short kurulumu' if side == 'S' else 'kurulum yok'}" + (f"\n{lv}" if side in 'LS' else ''))
-        elif side != prev:
-            if side == 'L':
-                msgs.append(f"🟢 <b>LONG kurulumu: {name}</b>\n{head}\n{lv}\n{lines}")
-            elif side == 'S':
-                msgs.append(f"🔴 <b>SHORT kurulumu: {name}</b>\n{head}\n{lv}\n{lines}\n<i>Short yalnızca vadeli / kaldıraçlı ürünlerde açılabilir.</i>")
-            else:
-                msgs.append(f"⚪ {name}: {'long' if prev == 'L' else 'short'} kurulumu bozuldu, yön belirsiz\n{head}\n{lines}")
-        st[s] = side
-    if intro:
-        msgs.insert(0, '📡 Long / short takibi açık. Kurulum oluşunca ya da bozulunca giriş, zarar kes ve hedeflerle haber vereceğim.\n' + '\n'.join(intro))
-    st['t'] = time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime())
-    if msgs:
-        text = '\n\n'.join(msgs) + '\n\n<i>Günlük grafik, gecikmeli veri. Seviyeler ATR ile kurallı hesaplanır; yatırım tavsiyesi değildir.</i>'
+        p = st['pos'].get(s)
+        again = st['cd'].get(s) and st['cd'][s] != today
+        if side and (side != st['sig'].get(s) or again) and not (p and p['s'] == side):
+            st['cd'].pop(s, None)
+            if p:
+                msgs.append(f"🔁 <b>{nm}</b>: yön döndü, açık {'long' if p['s'] == 'L' else 'short'} işlemi kapat")
+            p = st['pos'][s] = new_pos(d, side, today)
+            t = '🟢 <b>LONG' if side == 'L' else '🔴 <b>SHORT'
+            why = 'Son 20 günün zirvesini kırdı, yükseliş sürüyor' if side == 'L' else 'Son 20 günün dibini kırdı, düşüş sürüyor'
+            msgs.append(f"{t} · {ic} {nm}</b> ({pc(d['change'])})\n{why}\n{lv(p, '$')}\n{stat(ls if side == 'L' else ss)}")
+        elif first:
+            up, dn = d['DonchCh20.Upper[1]'], d['DonchCh20.Lower[1]']
+            intro.append(f"{ic} {nm} {fp(d['close'])} $ → short: {fp(min(dn, d['EMA20'], d['EMA50'], d['SMA50']))} altı · long: {fp(max(up, d['EMA20'], d['EMA50'], d['SMA50']))} üstü")
+        st['sig'][s] = side
+    vi = None
+    for m, (title, ep, sset, lim, hm) in MK.items():
+        key = session(now, hm)
+        if st['day'].get(m) == key:
+            continue
+        try:
+            q = scan(ep, {'symbols': {'symbolset': [sset]}, 'sort': {'sortBy': 'Value.Traded', 'sortOrder': 'desc'}, 'range': [0, lim]})
+        except Exception as e:  # noqa: BLE001 - sonraki çalışmada yeniden dener
+            print(m, 'alınamadı:', type(e).__name__); continue
+        if len(q) < lim * .7:
+            continue
+        S = [s for s, d in q.items() if side_of(d) == 'S']  # hacim sırasında
+        new = [s for s in S if s not in st['lst'].get(m, []) and s not in st['pos']]
+        if new:
+            if m == 'tr' and vi is None:
+                try:
+                    with urllib.request.urlopen(VIOP, timeout=20) as r:
+                        vi = {str(x[1]).split(':')[-1] for x in json.loads(r.read())['f']}
+                except Exception:  # noqa: BLE001
+                    vi = set()
+            L = [f"🔴 <b>SHORT · {title}</b> ({len(new)} yeni{f', hacmi en yüksek {TOP}' if len(new) > TOP else ''})", '20 günlük dibini kırıp düşüşü süren hisseler', '']
+            for s in new[:TOP]:
+                d, cur = q[s], names(s)[1]
+                p = st['pos'][s] = new_pos(d, 'S', today)
+                vt = '' if m == 'us' else ' · VİOP’ta var' if s.split(':')[1] in vi else ' · VİOP’ta yok' if vi else ''
+                L += [f"<b>{names(s)[0]}</b> {fp(d['close'])} {cur} ({pc(d['change'])}){vt}",
+                      f"🛑 {fp(p['st'])} üstü · 🎯 {fp(p['t1'])} → {fp(p['t2'])}", '']
+            if len(new) > TOP:
+                L += ['Diğerleri (izlenmiyor): ' + ', '.join(names(s)[0] for s in new[TOP:25]), '']
+            L.append(stat(STOCK_STAT[m]))
+            msgs.append('\n'.join(L))
+        st['lst'][m], st['day'][m] = S, key
+    if first:
+        msgs.insert(0, '📡 <b>Short / long takibi açık</b>\nNasdaq 100, BTC, ETH, altın, gümüş, petrol saatlik; BIST 100’ün hacimli hisseleri ve Nasdaq hisseleri her gün kapanıştan sonra (short).\n\n'
+                    + ('<b>Haber vereceğim seviyeler:</b>\n' + '\n'.join(intro) if intro else ''))
+    print('mesaj', len(msgs), 'açık', len(st['pos']))  # depo herkese açık: adlar kayda yazılmaz
+    st['t'] = now.strftime('%Y-%m-%dT%H:%MZ')
+    chunks, cur = [], ''
+    for x in msgs:
+        if len(cur) + len(x) > 3600:
+            chunks.append(cur); cur = ''
+        cur += x + '\n\n'
+    if cur:
+        chunks.append(cur)
+    for i, x in enumerate(chunks):
+        x += '<i>Gecikmeli veri, kurallı hesap; yatırım tavsiyesi değildir. Short yalnız vadeli / kaldıraçlı üründe açılır, risk yüksektir.</i>'
         if dry:
-            print(text)
-        elif not send(text):
+            print(x, '\n-----')
+        elif not send(x) and not i:
             return  # gönderilemediyse durumu kaydetme; sonraki çalışmada yeniden dener
     if not dry:
         out.mkdir(parents=True, exist_ok=True)
