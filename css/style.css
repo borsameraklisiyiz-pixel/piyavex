@@ -4909,3 +4909,11 @@ html:not(.own) .own-x{display:none!important}
 .hub-gh:first-child{color:#b45309}
 html.own #bAdil,html.own #dAdil,html.own #bYes,html.own #bEw,html.own #vpEwW{position:relative}
 html.own #bAdil:not([hidden])::before,html.own #dAdil:not([hidden])::before,html.own #bYes:not([hidden])::before,html.own #bEw:not([hidden])::before,html.own #vpEwW::before{content:"⭐ Sana özel";position:absolute;top:8px;right:10px;z-index:2;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);box-shadow:0 2px 0 #b45309;pointer-events:none}
+/* hazır setler: kategori düğmeleri gibi küçük kutucuklar */
+.bc-indm .bc-sets{display:block;padding:6px 2px 8px}
+.bc-indm .bc-sets>b{display:block;margin:0 0 6px;font-size:12px}
+.bc-indm .bc-sets>div{display:flex!important;flex-wrap:wrap;gap:5px;grid-template-columns:none}
+.bc-indm .bc-sets>div>button{display:inline-flex!important;flex-direction:row;align-items:center;width:auto!important;min-height:0!important;height:auto;margin:0!important;padding:5px 11px!important;border-radius:8px!important;border:1px solid var(--line)!important;background:none!important;box-shadow:0 2px 0 rgba(15,23,42,.08)!important;color:var(--ink)!important;font:600 12px inherit!important;transform:none!important}
+.bc-indm .bc-sets>div>button small{display:none!important}
+.bc-indm .bc-sets>div>button span{font:inherit!important;color:inherit!important}
+.bc-indm .bc-sets>div>button.on,.bc-indm .bc-sets>div>button[aria-pressed="true"]{border-color:var(--bord)!important;color:var(--bord)!important;background:color-mix(in srgb,var(--bord) 8%,transparent)!important}
