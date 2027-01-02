@@ -10587,8 +10587,8 @@ function sideNav() {
     nv.dataset.sideInit = '1';
     nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only" data-side="chart">🎯 Risk profili testi</a>');
     nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
-    /* sıra: Sana özel en üstte; Finansal okuryazarlık ve Risk profili Haberler'in hemen üstünde */
-    const own = nv.querySelector('.nav-own'); if (own) nv.insertBefore(own, nv.firstChild);
+    /* sıra: Sana özel Ana Sayfa'nın hemen altında; Finansal okuryazarlık ve Risk profili Haberler'in hemen üstünde */
+    const own = nv.querySelector('.nav-own'), hm = nv.querySelector(':scope > a[data-side="home"]'); if (own && hm) hm.after(own);
     const hb = nv.querySelector(':scope > a[href="#haberler"]'); if (hb) ['#ogren', '#risk-profili'].forEach(h => { const e = nv.querySelector(`:scope > a.side-only[href="${h}"]`); if (e) nv.insertBefore(e, hb); });
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
