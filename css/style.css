@@ -4977,3 +4977,16 @@ html.dark .c-rk{color:#e2e8f0;background:linear-gradient(160deg,#334155,#1e293b)
 .bc-indm .ly-in .ly-i .ly-sw{display:none!important}
 .ly-in .ly-i.on .ly-t b::after{content:" ✓";color:#fff}
 .ly-in .ly-i:not(.on){opacity:.8}
+/* Katmanlar: hazır setler gibi açık kutucuklar, renkli simge kalır */
+.ly-p.ly-in{background:none;box-shadow:none;color:var(--ink);padding:6px 2px 8px;border-radius:0;border-bottom:1px solid var(--line)}
+.ly-in .ly-h>span{color:var(--ink);font-weight:700}.ly-in .ly-h>span b{color:var(--bord)}
+.ly-in .ly-h button{border:1px solid var(--line);background:none;color:var(--ink);box-shadow:0 2px 0 rgba(15,23,42,.08)}
+.bc-indm .ly-in .ly-i{color:var(--ink);background:none;border:1px solid var(--line)!important;border-radius:8px;box-shadow:0 2px 0 rgba(15,23,42,.08);opacity:1}
+.bc-indm .ly-in .ly-i.on{border-color:var(--bord)!important;color:var(--bord);background:color-mix(in srgb,var(--bord) 8%,transparent);box-shadow:0 2px 0 rgba(15,23,42,.08)}
+.ly-in .ly-i.on .ly-t b::after{color:var(--bord)}
+.ly-in .ly-ic{width:22px;height:22px;border-radius:6px;font-size:12px}
+.ly-in .ly-f{color:var(--mute,#64748b)}
+/* grafikte dönem getirisi rozeti gösterilmez */
+.lw-pr{display:none!important}
+.bc-lyx{flex:none;width:32px;height:32px;margin-left:4px;border-radius:50%;border:1px solid var(--line);background:var(--bg,#fff);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;box-shadow:0 2px 0 rgba(15,23,42,.1)}
+.bc-lyx:hover{background:var(--soft)}
