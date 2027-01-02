@@ -10430,15 +10430,14 @@ const HUB = [
 function hubRender() {
   const g = $('#hubGrid'); if (!g) return;
   const hmH = document.body.dataset.home === '1';
-  const L = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })
+  const L = HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && (id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici'); })
     .map(([id, ic, t, d]) => { const on = document.getElementById(id).classList.contains('open'); return `<button type="button" class="hub-c${on ? ' on' : ''}" data-cz="${id}" aria-expanded="${on}"><span class="hub-i" aria-hidden="true">${ic}</span><span class="hub-t"><b>${esc(t)}</b><small>${esc(d)}</small></span><span class="hub-a" aria-hidden="true">${on ? '−' : '+'}</span></button>`; });
   /* benzer araçlar aynı başlık altında (hiçbiri kaldırılmadı) */
   const grp = id => (HUB_G.find(([, ids]) => ids.includes(id)) || ['Diğer'])[0];
-  const by = new Map(); L.forEach((h, i) => { const k = grp(HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && ((id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici') || document.documentElement.classList.contains('own')); })[i][0]); if (!by.has(k)) by.set(k, []); by.get(k).push(h); });
+  const by = new Map(); L.forEach((h, i) => { const k = grp(HUB.filter(([id]) => { const el = document.getElementById(id); return el && visibleIn(el, area) && (hmH || !!el.closest('[data-area]')) && (id !== 'yesil' && id !== 'ucuz' && id !== 'formasyon-tarayici'); })[i][0]); if (!by.has(k)) by.set(k, []); by.get(k).push(h); });
   g.innerHTML = [...HUB_G.map(([k]) => k), 'Diğer'].filter(k => by.has(k)).map(k => `<h4 class="hub-gh">${esc(k)}</h4>${by.get(k).join('')}`).join('');
 }
 const HUB_G = [
-  ['⭐ Sana özel', ['yesil', 'ucuz', 'formasyon-tarayici']],
   ['🔎 Tarayıcılar ve sinyaller', ['taramalar', 'radar', 'kirilim-radari', 'guclu', 'hisse-puani', 'strateji']],
   ['⚖️ Karşılaştırma ve sıralama', ['bist-karsilastir', 'karsilastir', 'fon-karsilastir', 'yaris', 'siralamalar', 'yilOzeti']],
   ['💼 Portföy ve listelerim', ['portfoy', 'sanal-portfoy', 'izleme', 'notlar', 'kripto-analiz']],
@@ -10585,8 +10584,8 @@ function sideNav() {
   const nv = $('#nav'); if (!nv) return;
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
-    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><span class="side-only side-own own-x" aria-hidden="true">⭐ Sana özel</span><a href="#yesil" class="side-only side-ys side-sub own-x" data-side="chart">🟢 Yeşil ışık</a><a href="#ucuz" class="side-only side-ys side-sub own-x" data-side="chart">🏷️ Değerinin altındakiler</a><a href="#formasyon-tarayici" class="side-only side-ys side-sub own-x" data-side="chart">〽️ Formasyon tarayıcı</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
-    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
+    nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
   const on = SIDE_MQ.matches;
