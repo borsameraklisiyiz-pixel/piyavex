@@ -296,6 +296,16 @@ def tv_us(out, now):
                                'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr', 'fund']},
                                           {'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX', 'CBOE']},
                                           {'left': 'is_primary', 'operation': 'equal', 'right': True}]})
+    # birincil kaydı başka borsada olan şirketler (TSM, ASML, SAP…) ve ikinci pay sınıfları (GOOG, BRK.B); imtiyazlı paylar alınmaz
+    try:
+        have = {d.get('name') for _, d in rows}
+        more = tv_scan('america', {'columns': cols, 'range': [0, 3000], 'sort': {'sortBy': 'market_cap_basic', 'sortOrder': 'desc'},
+                                   'filter': [{'left': 'type', 'operation': 'in_range', 'right': ['stock', 'dr']},
+                                              {'left': 'exchange', 'operation': 'in_range', 'right': ['NASDAQ', 'NYSE', 'AMEX', 'CBOE']},
+                                              {'left': 'is_primary', 'operation': 'equal', 'right': False}]})
+        rows += [r for r in more if (r[1].get('type') == 'dr' or r[1].get('subtype') == 'common') and r[1].get('name') not in have]
+    except Exception as e:  # noqa: BLE001
+        print('TradingView ABD ek liste alınamadı:', e, file=sys.stderr)
     q, pf, av, fund = tv_table(rows, us_kind)
     print('TradingView ABD:', len(rows), 'satır,', len(q), 'fiyat,', len(fund['h']['a']), 'hisse göstergesi', file=sys.stderr)
     if len(q) < 3000:
