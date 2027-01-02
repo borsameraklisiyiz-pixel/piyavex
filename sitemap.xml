@@ -3,6 +3,13 @@
   <url><loc>https://sinanlafinans.web.app/</loc><lastmod>2027-01-01</lastmod><changefreq>hourly</changefreq><priority>1.0</priority></url>
   <url><loc>https://sinanlafinans.web.app/piyasalar/bist</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://sinanlafinans.web.app/piyasalar/abd</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/hisseler</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/etf</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/analiz</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/tarama</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/radar</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/sektorler</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://sinanlafinans.web.app/piyasalar/abd/bilanco</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://sinanlafinans.web.app/piyasalar/etf</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://sinanlafinans.web.app/piyasalar/doviz</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://sinanlafinans.web.app/fonlar</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
@@ -1813,7 +1820,6 @@
   <url><loc>https://sinanlafinans.web.app/fon/IFD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/IFN.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/IFV.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/IFY.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/IGE.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/IGF.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/IGL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -2116,7 +2122,6 @@
   <url><loc>https://sinanlafinans.web.app/fon/LAI.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/LAK.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/LET.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/LFD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/LGK.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/LGO.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/LHM.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -2570,6 +2575,7 @@
   <url><loc>https://sinanlafinans.web.app/fon/PYL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/PYR.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/PYS.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://sinanlafinans.web.app/fon/QQW.html</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/RAF.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/RAI.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/RAN.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -2675,7 +2681,6 @@
   <url><loc>https://sinanlafinans.web.app/fon/SBS.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SCZ.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SD1.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/SDA.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SDS.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SEH.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SER.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -2732,7 +2737,7 @@
   <url><loc>https://sinanlafinans.web.app/fon/STZ.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SUA.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SUB.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/SUC.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://sinanlafinans.web.app/fon/SUC.html</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SUR.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SVB.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/SVS.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -3067,7 +3072,6 @@
   <url><loc>https://sinanlafinans.web.app/fon/YSL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YSO.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YSU.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/YTC.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YTD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YTJ.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YTO.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -3094,6 +3098,7 @@
   <url><loc>https://sinanlafinans.web.app/fon/YZH.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YZK.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YZL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://sinanlafinans.web.app/fon/YZS.html</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/YZT.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZA2.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZAD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -3119,7 +3124,6 @@
   <url><loc>https://sinanlafinans.web.app/fon/ZDK.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZDZ.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZFB.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/ZFH.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZFZ.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZHB.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZHD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
@@ -3184,7 +3188,7 @@
   <url><loc>https://sinanlafinans.web.app/fon/ZYC.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZYD.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/fon/ZZL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://sinanlafinans.web.app/fon/</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
+  <url><loc>https://sinanlafinans.web.app/fon/</loc><lastmod>2027-01-02</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
   <url><loc>https://sinanlafinans.web.app/abd/AAPL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/abd/NVDA.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
   <url><loc>https://sinanlafinans.web.app/abd/GOOGL.html</loc><lastmod>2027-01-01</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
