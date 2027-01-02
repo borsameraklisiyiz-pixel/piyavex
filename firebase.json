@@ -106,6 +106,138 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/piyasalar/bist",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/piyasalar/abd",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/piyasalar/etf",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/piyasalar/doviz",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/fonlar",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/kripto",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/araclar/kim-aldi",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/araclar/1000-dolar",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "source": "/portfoy",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
+        "regex": "^/(hisse|fon)/[A-Za-z0-9]+([.-][A-Za-z]{1,2})?$",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/piyasalar/bist",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/piyasalar/abd",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/piyasalar/etf",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/piyasalar/doviz",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/fonlar",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/kripto",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/araclar/kim-aldi",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/araclar/1000-dolar",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/portfoy",
+        "destination": "/index.html"
+      },
+      {
+        "regex": "^/(hisse|fon)/[A-Za-z0-9]+([.-][A-Za-z]{1,2})?$",
+        "destination": "/index.html"
       }
     ]
   }

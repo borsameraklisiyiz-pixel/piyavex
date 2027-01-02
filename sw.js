@@ -12,9 +12,12 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || r.mode !== 'navigate') return;
   const u = new URL(r.url);
-  if (u.origin !== location.origin || (u.pathname !== '/' && u.pathname !== '/index.html')) return;
+  if (u.origin !== location.origin) return;
+  const ana = u.pathname === '/' || u.pathname === '/index.html';
+  if (!ana && !/^\/(piyasalar|araclar|hisse|fon)\/[^/]+$|^\/(fonlar|kripto|portfoy)$/.test(u.pathname)) return;
+  if (/\.html$/.test(u.pathname) && !ana) return;
   e.respondWith(fetch(r).then(res => {
-    if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put('/', cp)).catch(() => {}); }
+    if (res.ok && ana) { const cp = res.clone(); caches.open(C).then(c => c.put('/', cp)).catch(() => {}); }
     return res;
   }).catch(() => caches.match('/').then(m => m || Response.error())));
 });

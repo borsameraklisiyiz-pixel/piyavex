@@ -5036,3 +5036,15 @@ body[data-home="1"] .hero-lk{display:flex;flex-wrap:wrap;justify-content:center;
 body:not([data-home="1"]) .hero .hero-card h1 span{display:none}
 /* uygulama yükleme şeridi açıkken sohbet düğmesi şeridin üstüne çıkar, kapatma düğmesini örtmez */
 @media (max-width:700px){.inst-bar:not([hidden])~.as-fab:not(.on){bottom:calc(142px + env(safe-area-inset-bottom))}.inst-bar:not([hidden])~.as-tip{bottom:calc(150px + env(safe-area-inset-bottom))}}
+/* yükleniyor efekti: veri gelene kadar parlayan kutular (yazı ekran okuyucu için durur) */
+:root{--sk1:#dfe5ee;--sk2:#f3f6fa}
+html[data-theme="dark"],#qBTC{--sk1:#1e293b;--sk2:#334155}
+.skeleton{background-image:linear-gradient(90deg,var(--sk1) 25%,var(--sk2) 50%,var(--sk1) 75%)!important;background-size:200% 100%!important;animation:skeleton-loading 1.4s infinite linear;border-radius:6px;color:transparent!important;min-height:1.2em;display:inline-block;width:100%}
+p.skeleton,td.skeleton{min-height:86px;border:0;-webkit-mask-image:repeating-linear-gradient(#000 0 18px,transparent 18px 34px);mask-image:repeating-linear-gradient(#000 0 18px,transparent 18px 34px)}
+p.skeleton{display:block;grid-column:1/-1}
+td.skeleton{display:table-cell;height:86px}
+#qBTC dd.skeleton{width:84px}
+#qBTC .px.skeleton{max-width:240px}
+@keyframes skeleton-loading{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
+.hp b.skeleton{--sk1:#1e293b;--sk2:#334155;display:block;width:72%;margin:4px 0}
