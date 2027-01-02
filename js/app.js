@@ -440,6 +440,10 @@ async function loadDayOpen() {
         if (Array.isArray(rows)) rows.forEach(r => { if (+r.openPrice) dayOpen[r.symbol.slice(0, -4)] = +r.openPrice; });
       } catch { /* bu grup sonra yeniden denenir */ }
     }
+    /* açılışlar gelince ekrandaki yüzdeler de düzelir; yeni fiyat beklenmez */
+    for (const s of need) { const o = dayOpen[s], x = prices[s]; if (o && x && x.src === 'Binance') x.c = (x.p - o) / o * 100; }
+    if (prices.BTC) renderHeroCard(prices.BTC.p);
+    scheduleCrypto(); schedulePortfolio();
   } finally { dayOpenBusy = false; }
 }
 setInterval(loadDayOpen, 60000);
@@ -466,7 +470,7 @@ function ingestBinance(list, mini) {
   if (dayOpenDay !== new Date().toISOString().slice(0, 10) || !dayOpenDay) loadDayOpen();
   afterPrices(prevBTC);
 }
-liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), st => { if (st === 'err' && Date.now() - lastLive < 15000) return; if (st === 'live' && cryptoSrc !== 'Binance') return; setStatus(st); });
+liveSocket(['!miniTicker@arr'], m => Array.isArray(m.data) && ingestBinance(m.data, true), st => { if (st !== 'live' && (Date.now() - lastLive < 15000 || (prices.BTC && Date.now() - cryptoAt < 90000))) return; /* yedek kaynak çalışıyorsa durum bozulmaz */ if (st === 'live' && cryptoSrc !== 'Binance') return; setStatus(st); });
 binance('/api/v3/ticker/24hr').then(j => Array.isArray(j) && ingestBinance(j, false)).catch(() => {});
 
 async function coingecko(usePrices) {
@@ -7517,7 +7521,7 @@ function bnBars(c, iv) {
   const k = c + ':' + iv, now = Date.now(), ce = bnCache[k];
   if (ce && now - ce.t < 20000) return ce.p;
   const p = (async () => {
-    for (const host of ['https://api.binance.com', 'https://data-api.binance.vision']) {
+    for (const host of REST) {
       try {
         const u = `${host}/api/v3/klines?symbol=${c}USDT&interval=${BN_IV[iv] || '1d'}&limit=1000`;
         const r = await fetchT(u, 15000); if (!r.ok) continue;
