@@ -1,0 +1,229 @@
+# EIB - KASIM.pdf 02.12.2026 20:02:49 11. Ay
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                              KASIM 2026                                                                            
+                                                                                                                    
+       1- FONU TANITICI BİLGİLER                                                                                    
+        A. FONUN ADI     : EIB Astra Portföy Değişken Fon                                                           
+        B. KURUCUNUN ÜNVANI : ASTRA PORTFOY YÖNETİMİ A.Ş.                                                           
+        C. YÖNETİCİ UNVANI : ASTRA PORTFOY YÖNETİMİ A.Ş.                                                            
+        D. FON TUTAR     : 13.434.940.150,00                                                                        
+        E. TOPLAM DEĞER/NET VARLIK DEĞERİ : 294.665.209,75                                                          
+        F. KATILMA PAYI SAYISI : 416.294.930,00                                                                     
+        G. FONUN KURULUŞ TARİHİ : 18/08/2005                                                                        
+        H. FONUN SÜRESİ  : SÜRESİZ                                                                                  
+       2- FONUN PERFORMANSINA İLİŞKİN BİLGİLER                                                                      
+        A. AY SONU KATILMA PAYI FİYATI : 0,707828                                                                   
+        B. ÖNCEKİ AY KATILMA PAYI FİYATI : 0,698979                                                                 
+        C. AYLIK KATILMA PAYI FİYATI ARTIŞ ORANI : %1,27                                                            
+        D. YILBAŞINA GÖRE FİYAT ARTIŞ ORANI : %34,64                                                                
+        E. YILLIK KATILMA PAYI FİYATI ARTIŞ ORANI : %39,27                                                          
+        F. AYLIK ORTALAMA PORTFÖYDEKİ MENKUL KIYMETLER YÜZDESİ                                                      
+         Hisse Senedi    : %0,00                                                                                    
+         Varant          : %0,00                                                                                    
+         Devlet Tahvili  : %6,07                                                                                    
+         Özel Sektör Tahvili : %2,17                                                                                
+         Finansman Bonosu :                                                                                         
+         Banka Bonosu    : %0,00                                                                                    
+         Hazine Bonosu   :                                                                                          
+         Devlet Tahvili Repo : %50,47                                                                               
+         Hazine Bonosu Repo : %0,00                                                                                 
+         Kuponlar Repo   :                                                                                          
+         Varlığa Dayalı Menkuller : %0,00                                                                           
+                         :                                                                                          
+         Katılma Hesabı  : %0,00                                                                                    
+         Katılma Belgesi :                                                                                          
+         GOS             : %0,00                                                                                    
+         GES             :                                                                                          
+         Takasbank Para Piyasası : %16,89                                                                           
+         Kıymetli Madenler : %0,00                                                                                  
+         VİOP            : %0,00                                                                                    
+         VİOP Nakit Teminat İşlemleri :                                                                             
+                         : %0,00                                                                                    
+         Euro Bond (Euro Tahvil Türk) : %0,00                                                                       
+                         : %0,00                                                                                    
+         SWAP            : %0,00                                                                                    
+         Yabancı Hisse Senetleri :                                                                                  
+                         : %0,00                                                                                    
+         Vadeli Mevduat Döviz :                                                                                     
+         Borsa Yatırım Fonu : %0,00                                                                                 
+         G. AYLIK ORTALAMA TEDAVÜL ORANI : %3,10                                                                    
+         H. AYLIK ORTALAMA PORTFÖY DEVİR HIZI :                                                                     
+         Hisse Senedi    : %0,00                                                                                    
+
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+         Sabit Getirili Menkul Kıymet : %0,35                                                                       
+         Takasbank Para Piyasası : %17,70                                                                           
+         Repo            : %52,81                                                                                   
+         I. PORTFÖYÜN ORTALAMA VADESİ : 42,88                                                                       
+         S. KATILMA PAYI İHRAÇLARINDAN KAYNAKLANAN NAKİT GİRİŞLERİ : 249.263,92                                     
+         T. KATILMA PAYI İADELERİNDEN KAYNAKLANAN NAKİT ÇIKIŞLARI : 2.560.205,41                                    
+       3- FON PORTFÖY DEĞERİ TABLOSU                                                                                
+                                               FAİZ                         BORSA                        TOPLAM     
+                DÖVİZ        VADE          NOMİNAL ÖDEME BİRİM ALIŞ SATIN ALIM İÇ İSKONTO REPO TEMİNAT SÖZLEŞME NET GERİ DÖNÜŞ GÜNLÜK BR (FTD GÖRE
+         MENKUL KIYMET CİNSİ İHRAÇCI KURUM TARİHİ VKG ISIN KODU FAİZ ORANI SAYISI NOMİNAL DEĞER FİYATI TARİHİ ORANI (%) TUTARI NO TUTARI DEĞER TOPLAM DEĞER GRUP (%) TOPLAM (%))
+        A) HİSSE SENETLERİ                                                                                          
+                 TRY Doğu Aras Enerji Yatırımları A.Ş ARASE 1,24 45,502355 05.12.25     52,900000 65,60 98,66%      
+                 TRY Tukaş Gıda Sanayi ve Ticaret A.Ş TUKAS 0,50 2,462016 05.12.25      1,780000 0,89 1,34%         
+        GRUP TOPLAMI                                   1,74                                     66,49  %0,00 0,00   
+        B) VARANTLAR                                                                                                
+        C) DEVLET TAHVİLİ VE BONOLAR                                                                                
+                 TRY Hazine / Turkish Treasury 04.07.29 947 TRT040729T14 0,23 6 1.000.000,00 115,631625 26.11.26 0,024451 115,535055 1.155.350,55 8,51% 0,39% 0,39
+                 TRY Hazine / Turkish Treasury 08.11.28 709 TRT081128T15 0,16 6 500.000,00 103,331538 11.09.26 0,121243 92,539712 462.698,56 3,41% 0,16% 0,16
+                 TRY Hazine / Turkish Treasury 11.08.27 254 TRT110827T16 0,05 6 500.000,00 82,285384 11.09.26 0,267656 89,294913 446.474,57 3,29% 0,15% 0,15
+                 TRY Hazine / Turkish Treasury 12.09.29 1017 TRT120929T12 0,15 6 5.000.000,00 92,566033 22.10.26 0,079747 92,884711 4.644.235,55 34,20% 1,57% 1,58
+                 TRY Hazine / Turkish Treasury 15.03.28 471 TRT150328T24 0,18 6 300.000,00 104,109660 23.10.26 0,094152 105,446547 316.339,64 2,33% 0,11% 0,11
+                 TRY Hazine / Turkish Treasury 19.07.28 597 TRT190728T18 0,09 6 500.000,00 78,035438 15.09.26 0,173272 83,697080 418.485,40 3,08% 0,14% 0,14
+        GRUP TOPLAMI                                7.800.000,00                             7.443.584,26 %2,52 2,53
+        D) BANKA BONOLARI                                                                                           
+        E) FİNANSMAN BONOLARI                                                                                       
+        F) ÖZEL SEKTÖR TAHVİLLERİ                                                                                   
+                 TRY Çağdaş Faktoring A.Ş. 16.02.27 78 TRFCGDF22717 0,10 3 20.000,00 102,550000 16.09.26 0,458182 101,586296 20.317,26 0,15% 0,01% 0,01
+                 TRY Çağdaş Faktoring A.Ş. 01.03.27 91 TRFCGDF32724 0,11 3 50.000,00 109,230000 26.11.26 110,932599 55.466,30 0,41% 0,02% 0,02
+                 TRY Dimes Gıda Sanayi Ve Ticaret 14.05.27 165 TRFDMSG52716 0,11 3 100.000,00 104,462500 26.11.26 0,170162 103,288746 103.288,75 0,76% 0,04% 0,04
+                   A.Ş.                                                                                             
+                 TRY DÜNYA VARLIK YÖNETİM A.Ş. 10.02.27 72 TRFDVYS22713 3 -100.000,00 0,001000 10.02.27 110,531800 -110.531,80 -0,81% -0,04% -0,04
+                 TRY DÜNYA VARLIK YÖNETİM A.Ş. 10.02.27 72 TRFDVYS22713 3 100.000,00 104,066000 06.10.26 110,531800 110.531,80 0,81% 0,04% 0,04
+                 TRY Eko Faktoring A.Ş 12.02.27 74 TRFEKOF22712 0,10 3 30.000,00 100,008842 02.10.26 0,442577 101,896169 30.568,85 0,23% 0,01% 0,01
+                 TRY İstanbul Varlık Yönetim A.Ş. 07.07.27 219 TRFIVYS72717 0,11 3 140.000,00 108,667500 26.11.26 0,039376 108,500390 151.900,55 1,12% 0,05% 0,05
+                 TRY Mint Finansman A.Ş. 19.02.27 81 TRFMINT22712 0,11 3 10.000,00 100,008683 02.10.26 0,512779 101,299436 10.129,94 0,07%
+                 TRY Mint Finansman A.Ş. 05.03.27 95 TRFMINT32711 0,10 3 30.000,00 105,485000 26.11.26 110,366703 33.110,01 0,24% 0,01% 0,01
+                 TRY Mint Finansman A.Ş. 20.05.27 171 TRFMINT52719 0,11 3 40.000,00 101,515828 05.10.26 0,208982 101,650678 40.660,27 0,30% 0,01% 0,01
+                 TRY Mint Finansman A.Ş. 01.12.26 1 TRFMINTA2619 0,11 3 10.000,00 103,995000 05.10.26 111,384900 11.138,49 0,08%
+                 TRY Tam Finans Faktoring A.Ş. 16.03.27 106 TRFTAMF32722 0,11 3 80.000,00 106,901250 26.11.26 0,033675 109,917594 87.934,08 0,65% 0,03% 0,03
+                 TRY Turknet İletişim Hizmetleri A.Ş. 11.05.27 162 TRFTURK52719 0,11 3 10.000,00 106,010000 06.10.26 0,205624 102,069177 10.206,92 0,08%
+                 TRY Bimeks Bilgi İşlem Ve Dış Ticaret 11.01.50 8443 TRSBMKS12222 12 190.000,00 100,759168 05.12.25 0,001718 100,000000 190.000,00 1,40% 0,06% 0,06
+                   A.Ş.                                                                                             
+                 TRY Eker Süt Ürünleri Gıda San. ve 16.06.27 198 TRSEKER62717 0,11 3 80.000,00 102,489033 26.11.26 0,061508 106,655103 85.324,08 0,63% 0,03% 0,03
+                   Ticaret A.Ş                                                                                      
+                 TRY T.iŞ BANKASI A.Ş 27.07.27 239 TRSTISB72712 0,09 3 160.000,00 103,598363 05.12.25 0,075813 103,458952 165.534,32 1,22% 0,06% 0,06
+                 TRY T.İŞ BANKASI A.Ş. 13.09.29 1018 TRSTISB92918 0,09 3 100.000,00 106,678610 05.12.25 0,002589 107,551654 107.551,65 0,79% 0,04% 0,04
+                 TRY Tukaş Gıda Sanayi ve Ticaret A.Ş 08.02.27 70 TRSTKAS22715 0,10 3 4.500.000,00 107,541364 12.01.26 0,517116 102,907299 4.630.828,46 34,10% 1,57% 1,57
+                 TRY Ulusal Faktoring A.Ş. 02.02.27 64 TRSULFK22717 0,11 3 20.000,00 104,065000 16.09.26 0,471482 103,007944 20.601,59 0,15% 0,01% 0,01
+                 TRY Türkiye Vakıflar Bankası T.A.O. 06.09.27 280 TRSVKFB92719 0,09 3 180.000,00 100,000000 05.12.25 108,715175 195.687,31 1,44% 0,07% 0,07
+                 TRY YAPI KREDİ BANKASI A.Ş 20.06.29 933 TRSYKBK62914 0,11 3 100.000,00 124,017000 05.12.25 0,021459 107,897454 107.897,45 0,79% 0,04% 0,04
+        GRUP TOPLAMI                                5.850.000,00                             6.058.146,29 %2,05 2,06
+        G) GELİR ORTAKLIĞI SENETLERİ                                                                                
+        H) GELİRE ENDEKSLİ SENETLER                                                                                 
+        I) KİRA SERTİFİKALARI                                                                                       
+                 TRY Katılım Varlık Kiralama A.Ş. 30.03.27 120 TRDKTLM32724 0,11 3 10.000,00 101,145000 05.10.26 0,104199 107,320407 10.732,04 0,08%
+                 TRY Katılım Varlık Kiralama A.Ş. 10.12.26 10 TRDKTLMA2619 0,11 3 10.000,00 104,850000 06.10.26 0,197447 110,957145 11.095,71 0,08%
+                 TRY Katılım Varlık Kiralama A.Ş. 17.12.26 17 TRDKTLMA2627 0,11 3 10.000,00 101,980000 08.10.26 0,476829 109,179577 10.917,96 0,08%
+                 TRY Katılım Varlık Kiralama A.Ş. 15.12.26 15 TRDKTLMA2635 0,22 12 10.000,00 113,118500 02.10.26 0,463486 120,419935 12.041,99 0,09%
+                 TRY Nurol Varlık Kiralama A.Ş. 25.01.27 56 TRDNVKA12731 0,12 12 -4.500.000,00 0,000222 25.01.27 0,790057 102,421655 -4.608.974,48 -33,94% -1,56% -1,56
+                 TRY Nurol Varlık Kiralama A.Ş. 25.01.27 56 TRDNVKA12731 0,12 12 4.500.000,00 100,000000 19.10.26 0,790057 102,421655 4.608.974,48 33,94% 1,56% 1,56
+                 TRY Nurol Varlık Kiralama A.Ş. 21.09.27 295 TRDNVKA92717 0,11 3 10.000,00 105,320000 02.10.26 111,826730 11.182,67 0,08%
+
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                 TRY Osmanlı Varlık Kiralama A.Ş. 05.03.27 95 TRDOSMV32719 0,10 3 20.000,00 103,825000 05.10.26 110,661776 22.132,36 0,16% 0,01% 0,01
+        GRUP TOPLAMI                                 70.000,00                                78.102,73 %0,03 0,03  
+        J) VARLIĞA DAYALI MENKUL KIYMETLER                                                                          
+        K) YABANCI SABİT GETİRİLİ MENKUL KIYMETLER                                                                  
+        L) ALTIN VE KIYMETLİ MADENLER                                                                               
+        M) KATILMA HESAPLARI                                                                                        
+        N) KATILMA BELGELERİ                                                                                        
+                 TRY EID Astra Portföy Hisse Senedi EID 2.727.561,00 1,833140 20.05.26  1,591824 4.341.797,06 8,54% 1,47% 1,47
+                   Fonu                                                                                             
+                 TRY OJH Astra Portföy Birinci Hisse OJH 154.605,00 6,242699 27.01.26   9,227282 1.426.583,93 2,81% 0,48% 0,48
+                   Senedi Serbest Fon (Hisse                                                                        
+                   Senedi Yoğun Fon)                                                                                
+                 TRY RP8 RE-PIE PORTFÖY RP8          953.561,00 1,929066 28.01.26       10,962036 10.452.970,01 20,55% 3,54% 3,55
+                   YÖNETİMİ A.Ş. TEKNOLOJİ                                                                          
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY RPF RE-PIE PORTFÖY RPF           1.382,00 1.013,132699 05.12.25   9.473,288922 13.092.085,29 25,74% 4,44% 4,44
+                   YÖNETİMİ A.Ş. PERAKENDE                                                                          
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY RR1 RE-PIE PORTFÖY RR1          443.383,00 2,170700 28.01.26       23,008843 10.201.729,84 20,06% 3,46% 3,46
+                   YÖNETİMİ A.Ş. IOT TECH                                                                           
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY RR9 RE-PIE PORTFÖY RR9           375,00 1.000,000000 05.12.25     4.665,081718 1.749.405,64 3,44% 0,59% 0,59
+                   YÖNETİMİ A.Ş. EASYCEP                                                                            
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY RTF RE-PIE PORTFÖY RTF           213,00 9.401,986761 05.12.25    15.679,132577 3.339.655,24 6,57% 1,13% 1,13
+                   YÖNETİMİ A.Ş. COLENDİ                                                                            
+                   GİRİŞİM SERMAYESİ YATIRIM                                                                        
+                   FONU                                                                                             
+                 TRY YD3 24 GAYRİMENKUL VE YD3       414.927,00 1,482691 17.03.26       15,073390 6.254.356,49 12,30% 2,12% 2,12
+                   GİRİŞİM SERMAYESİ PORTFÖY                                                                        
+                   YÖNETİMİ A.Ş. PRİMO                                                                              
+                   GAYRİMENKUL YATIRIM FONU                                                                         
+        GRUP TOPLAMI                                4.696.007,00                             50.858.583,51 %17,24 17,26
+        O) VİOP İŞLEMLERİ                                                                                           
+        P) OPSİYON                                                                                                  
+        R) VİOP NAKİT TEMİNAT İŞLEMLERİ                                                                             
+                 TRY                TRY             29.712.372,26 1,000000 30.11.26     1,000000 29.712.372,26 100,00% 10,07% 10,08
+        GRUP TOPLAMI                                29.712.372,26                            29.712.372,26 %10,07 10,08
+        S) DÖVİZE ENDEKSLİ TAHVİLLER                                                                                
+        T) REPO / TERS REPO                                                                                         
+                 TRY Hazine / Turkish Treasury 01.12.26 1 TERS REPO - 38,99% 150.160.232,88 436.757,512229 30.11.26 34.344,00 0 437.224,064980 150.160.232,88 100,00% 50,89% 50,96
+                                    TRT020529T18                                                                    
+        GRUP TOPLAMI                                150.160.232,88                           150.160.232,88 %50,89 50,96
+        U) PARA PİYASASI                                                                                            
+                 TRY TPP     01.12.26 1 Takasbank Para 41,85% 50.057.328,77 100,000000 30.11.26 100,114658 50.057.328,77 98,62% 16,96% 16,99
+                                    Piyasası-01.12.2026                                                             
+                 TRY TPP     01.12.26 1 Takasbank Para 41,15% 700.789,18 100,000000 30.11.26 100,112740 700.789,18 1,38% 0,24% 0,24
+                                    Piyasası-01.12.2026                                                             
+        GRUP TOPLAMI                                50.758.117,95                            50.758.117,95 %17,20 17,23
+        V) MEVDUAT                                                                                                  
+        Y) BORSA YATIRIM FONLARI (BYF)                                                                              
+        Z) DİĞER                                                                                                    
+       4- FON TOPLAM DEĞERİ TABLOSU                                                                                 
+                                          Tutar %                                                                   
+
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+        A. FON PORTFÖY DEĞERİ         295.069.206,36 %100,14                                                        
+        B. HAZIR DEĞERLER               266.542,59 %0,09                                                            
+        C. ALACAKLAR                    257.448,41 %0,09                                                            
+        D. DİĞER VARLIKLAR                0,00 %0,00                                                                
+        E. BORÇLAR                      927.987,61 -%0,31                                                           
+        FON TOPLAM DEĞERİ             294.665.209,75                                                                
+       5- AY İÇİNDE YAPILAN GİDERLER                                                                                
+        Açıklama                       Toplam Tutar                                                                 
+        370001 Fon Yönetim Ücreti       486.888,98                                                                  
+        370002 Denetim Ücreti            5.800,00                                                                   
+        3700031 SGMK Tahvil Borsa Payı   1.036,17                                                                   
+        3700032 O/N RRP Tahvil Borsa Payı 54.910,80                                                                 
+        370005 Vergi, Resim ve Harçlar   1.876,20                                                                   
+        370006 Saklama Giderleri         2.627,88                                                                   
+        370008 Banka Masrafları           628,95                                                                    
+        370015 Takasbank Para Piyasası Komisyonu 43.348,48                                                          
+        370042 BPP Geliri BSMV Karşılığı 14.902,08                                                                  
+        370045 Fon Saklama Ücreti        58.000,00                                                                  
+        370099 Diğer Giderler            2.160,00                                                                   
+        TOPLAM:                         672.179,54                                                                  
+       6- A-Geçen Ay İçinde Rüçhan Hakkı Kullanımı, Bedelsiz Pay Alımı, Temettü ve Anapara Tahsilatına İlişkin      
+       Açıklamalar                                                                                                  
+        Açıklama                          Nominal                                                                   
+          B-Geçen Ay İçinde Yatırım Fonlarına İlişkin Mevzuatta Meydana Gelen Değişme ve Hukuki İhtilaflarla İlgili 
+       Açıklamalar                                                                                                  
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
+                                                                                                                    
