@@ -4990,3 +4990,8 @@ html.dark .c-rk{color:#e2e8f0;background:linear-gradient(160deg,#334155,#1e293b)
 .lw-pr{display:none!important}
 .bc-lyx{flex:none;width:32px;height:32px;margin-left:4px;border-radius:50%;border:1px solid var(--line);background:var(--bg,#fff);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;box-shadow:0 2px 0 rgba(15,23,42,.1)}
 .bc-lyx:hover{background:var(--soft)}
+/* seçili dönem getirisi: dönem düğmesinin hemen üstünde */
+.lw-rng [data-r]{position:relative;overflow:visible}
+.lw-rng{overflow:visible!important}
+.rg-pct{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;font:800 11.5px/1 Inter,system-ui,sans-serif;font-style:normal;padding:4px 7px;border-radius:999px;color:#065f46;background:linear-gradient(160deg,#d1fae5,#a7f3d0);box-shadow:0 2px 0 #10b981;pointer-events:none;z-index:5}
+.rg-pct.dn{color:#991b1b;background:linear-gradient(160deg,#fee2e2,#fecaca);box-shadow:0 2px 0 #ef4444}

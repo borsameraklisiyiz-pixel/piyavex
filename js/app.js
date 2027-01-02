@@ -8569,6 +8569,7 @@ function lwIntro(box, i0) {
   const from = L.prV == null ? 0 : L.prV; L.prV = to;
   const st = box._bc, rl = st && st.rng && LW_RNG.find(x => x[0] === st.rng);
   el.title = 'Seçili dönemdeki değişim';
+  $$('.lw-rng .rg-pct', box).forEach(x => x.parentNode.removeChild(x)); { const rb = st && box.querySelector(`.lw-rng [data-r="${st.rng}"]`); if (rb && isFinite(to)) rb.insertAdjacentHTML('beforeend', `<i class="rg-pct${to < 0 ? ' dn' : ''}" title="Seçili dönemdeki değişim">${esc(fmtPct(to))}</i>`); }
   const red = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show = v => { el.innerHTML = `${rl ? `<small>${esc(rl[1])}</small>` : ''}<b>${fmtPct(v)}</b>`; el.classList.toggle('dn', v < 0); };
   cancelAnimationFrame(L.prRaf);
