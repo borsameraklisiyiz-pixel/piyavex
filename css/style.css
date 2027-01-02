@@ -5034,3 +5034,5 @@ body[data-home="1"] .hero-lk{display:flex;flex-wrap:wrap;justify-content:center;
 .hero-lk a:hover,.hero-lk a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
 @media (max-width:640px){.hero-lk a{font-size:14px;padding:9px 0;flex:0 0 22%}.hero-lk a:nth-child(5)::before{display:none}}
 body:not([data-home="1"]) .hero .hero-card h1 span{display:none}
+/* uygulama yükleme şeridi açıkken sohbet düğmesi şeridin üstüne çıkar, kapatma düğmesini örtmez */
+@media (max-width:700px){.inst-bar:not([hidden])~.as-fab:not(.on){bottom:calc(142px + env(safe-area-inset-bottom))}.inst-bar:not([hidden])~.as-tip{bottom:calc(150px + env(safe-area-inset-bottom))}}

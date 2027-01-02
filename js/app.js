@@ -49,10 +49,10 @@ $('#yr').textContent = new Date().getFullYear();
 
 const REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const WSS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
-function fetchT(u, ms = 12000) {
-  if (typeof AbortController === 'undefined') return fetch(u);
+function fetchT(u, ms = 12000, o) {
+  if (typeof AbortController === 'undefined') return fetch(u, o);
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-  return fetch(u, { signal: c.signal }).then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw e; });
+  return fetch(u, Object.assign({ signal: c.signal }, o)).then(r => { clearTimeout(t); return r; }, e => { clearTimeout(t); throw e; });
 }
 async function binance(path) {
   for (const h of REST) {
@@ -414,10 +414,10 @@ document.addEventListener('load', e => {
 }, true);
 
 let lastLive = 0;
-const srcLabel = src => src === 'CoinGecko' ? 'CoinGecko, dakikalık' : `${src}, saniyelik`;
+const srcLabel = src => src === 'CoinGecko' ? 'CoinGecko, dakikalık' : src === 'TradingView' ? 'TradingView (Binance fiyatı), 30 sn’de bir' : `${src}, saniyelik`;
 function afterPrices(prevBTC) {
   cryptoAt = Date.now();
-  if (cryptoSrc === 'CoinGecko') { if (Date.now() - lastLive > 15000) { status.className = 'status live'; $('span', status).textContent = 'Dakikalık'; } }
+  if (cryptoSrc === 'CoinGecko' || cryptoSrc === 'TradingView') { if (Date.now() - lastLive > 15000) { status.className = 'status live'; $('span', status).textContent = cryptoSrc === 'CoinGecko' ? 'Dakikalık' : '30 sn’de bir'; } }
   else { lastLive = Date.now(); setStatus('live'); }
   if (prices.BTC) { renderHeroCard(prevBTC); hero.live(prices.BTC.p); }
   scheduleCrypto(); schedulePortfolio();
@@ -490,7 +490,7 @@ async function coingecko(usePrices) {
       if (usePrices && c.current_price && !(cur && cur.src !== 'CoinGecko' && Date.now() - cur.at < 60000)) prices[s] = { p: c.current_price, c: c.price_change_percentage_24h || 0, h: c.high_24h, l: c.low_24h, q: c.total_volume, src: 'CoinGecko', at: Date.now() };
     });
     if (usePrices) {
-      if (cryptoSrc !== 'OKX' && cryptoSrc !== 'Binance') cryptoSrc = 'CoinGecko';
+      if (!cryptoSrc) cryptoSrc = 'CoinGecko';
       try { const t = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=try')).json(); if (t.tether?.try) usdtry = t.tether.try; } catch {}
       afterPrices(prevBTC);
     } else scheduleCrypto();
@@ -518,7 +518,7 @@ function okxTickers() {
     cryptoSrc = 'OKX';
     afterPrices(prevBTC);
   };
-  ws.onclose = () => { clearInterval(ping); if (cryptoSrc !== 'Binance') setTimeout(okxTickers, 4000); };
+  ws.onclose = () => { clearInterval(ping); if (cryptoSrc !== 'Binance') setTimeout(okxTickers, cryptoSrc === 'TradingView' ? 30000 : 4000); };
 }
 setTimeout(() => {
   if (cryptoSrc === 'Binance') return;
@@ -526,6 +526,38 @@ setTimeout(() => {
   coingecko(true);
   const cgT = setInterval(() => { if (cryptoSrc === 'Binance') clearInterval(cgT); else coingecko(true); }, 45000);
 }, 7000);
+/* Dördüncü kaynak: tarayıcı Binance, OKX ve CoinGecko'ya ulaşamıyorsa (ülke, operatör ya da ağ engeli) Binance fiyatları TradingView tarayıcısından 30 saniyede bir alınır.
+   Canlı akış çalışırken hiç istek atılmaz; akış geri gelirse kendiliğinden susar. */
+const tvcGet = (m, q) => fetchT('https://scanner.tradingview.com/' + m + '/scan', 12000, { method: 'POST', body: JSON.stringify(q) }).then(r => r.ok ? r.json() : null).catch(() => null);
+let tvcBusy = false;
+async function tvCrypto() {
+  if (tvcBusy || document.hidden || (prices.BTC && Date.now() - lastLive < 45000)) return;
+  tvcBusy = true;
+  try {
+    const j = await tvcGet('crypto', { filter: [{ left: 'exchange', operation: 'equal', right: 'BINANCE' }, { left: 'type', operation: 'equal', right: 'spot' }, { left: 'currency', operation: 'in_range', right: ['USDT', 'TRY'] }], columns: ['base_currency', 'currency', 'close', 'change', 'high', 'low', 'Value.Traded'], sort: { sortBy: 'Value.Traded', sortOrder: 'desc' }, range: [0, 1000] });
+    if (!j || !Array.isArray(j.data) || (prices.BTC && Date.now() - lastLive < 45000)) return;
+    const prevBTC = prices.BTC?.p, now = Date.now(); let n = 0;
+    for (const { d } of j.data) {
+      const [s, cur, p, c, h, l, q] = d; if (!s || !(p > 0)) continue;
+      if (cur === 'TRY') { if (s === 'USDT') usdtry = p; continue; }
+      const old = prices[s]; if (old && old.src !== 'TradingView' && old.src !== 'CoinGecko' && now - old.at < 60000) continue;
+      prices[s] = { p, c: c || 0, h, l, q: q || 0, src: 'TradingView', at: now }; BIN_SET.add(s); n++;
+    }
+    if (n) { cryptoSrc = 'TradingView'; afterPrices(prevBTC); }
+    if (!cgMeta.BTC) tvCryptoMeta();
+  } finally { tvcBusy = false; }
+}
+/* CoinGecko yoksa coin adı, sıra, piyasa değeri ve dönem getirileri */
+async function tvCryptoMeta() {
+  const j = await tvcGet('coin', { columns: ['base_currency', 'base_currency_desc', 'close', '24h_close_change|5', 'market_cap_calc', 'crypto_total_rank', '24h_vol_cmc', 'Perf.W', 'Perf.1M', 'Perf.Y', 'high', 'low', 'base_currency_logoid'], filter: [{ left: 'crypto_total_rank', operation: 'greater', right: 0 }], sort: { sortBy: 'crypto_total_rank', sortOrder: 'asc' }, range: [0, 1000] });
+  if (!j || !Array.isArray(j.data) || cgMeta.BTC) return;
+  for (const { d } of j.data) {
+    const s = String(d[0] || '').toUpperCase(); if (!s || cgMeta[s]) continue;
+    cgMeta[s] = { cp: d[2] || null, cc: d[3] ?? null, cv: d[6] || null, ch: d[10] || null, cl: d[11] || null, name: d[1] || s, rank: d[5], img: d[12] ? 'https://s3-symbol-logo.tradingview.com/' + d[12] + '.svg' : '', cap: d[4] || null, p7: d[7] ?? null, p30: d[8] ?? null, p1y: d[9] ?? null, athd: null };
+  }
+  scheduleCrypto();
+}
+setTimeout(tvCrypto, 4000); setInterval(tvCrypto, 30000);
 setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; setStatus('err'); $('span', status).textContent = 'Veri yok'; } }, 16000);
 
 function renderHeroCard(prev) {
@@ -602,6 +634,7 @@ function renderCrypto() {
   $('#cCount').textContent = `${F[0].format(list.length)} coin`;
   $('#cMeta').textContent = cryptoSrc === 'Binance'
     ? `Binance’te işlem gören ${F[0].format(all.length)} coin, saniyelik. Son güncelleme ${hhmmss(cryptoAt)}.`
+    : cryptoSrc === 'TradingView' ? `${F[0].format(all.length)} coin. Binance’e doğrudan ulaşılamadığı için Binance fiyatları TradingView üzerinden 30 saniyede bir güncellenir. Son güncelleme ${hhmmss(cryptoAt)}.`
     : `${F[0].format(all.length)} coin. Binance’e ulaşılamadığı için ana coinler OKX’ten saniyelik, diğerleri CoinGecko’dan dakikalık güncellenir. Son güncelleme ${hhmmss(cryptoAt)}.`;
 }
 $('#cSearch').addEventListener('input', () => { cLimit = 50; renderCrypto(); });
@@ -5584,7 +5617,7 @@ function mvTable(up, list, kind, fund) {
     <tbody>${mvRows(list, kind, fund)}</tbody></table></div>`;
 }
 const FLAG_IMG = new Set('AE AI AL AR AU BB BR CA CH CN CZ DE DM EC EG ES EU FR GB GT HK HT HU IL IN IO JP KR MF MX OM PL PS QA RU SA SD TL TR TW US ZA'.split(' ')); // img/flags (flag-icons, MIT)
-/* ---- 2026 aylık işlem hacmi: tüm borsalar (kendi geçmiş verimiz + Binance aylık mum) ---- */
+/* ---- aylık işlem hacmi: tüm borsalar (kendi geçmiş verimiz + Binance aylık mum) ---- */
 const HV_M = [
   ['Borsa İstanbul', 'BIST 100 · lot', 'bh', 'XU100', 'TR'],
   ['ABD · S&P 500', 'SPY ETF · $', 'W', 'SPY', 'US'],
@@ -5600,7 +5633,10 @@ const HV_M = [
 ];
 const HV_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const hvBig = (v, cur) => { const a = Math.abs(v), [d, u] = a >= 1e12 ? [1e12, ' tn'] : a >= 1e9 ? [1e9, ' mr'] : a >= 1e6 ? [1e6, ' mn'] : [1e3, ' bin']; return (cur ? '$' : '') + (v / d).toLocaleString('tr-TR', { maximumFractionDigits: v / d >= 100 ? 0 : 1 }) + u; };
-let HVY = new Date().getUTCFullYear(); /* hacim kartlarında gösterilen son yıl */
+/* gösterilen yıl bütün kartlarda aynıdır: ocağın ilk 20 günü biten yıl, sonra yeni yıl */
+const HVY = (d => d.getUTCFullYear() - (d.getUTCMonth() === 0 && d.getUTCDate() < 20 ? 1 : 0))(new Date());
+const hvNow = () => { const d = new Date(); return d.getUTCFullYear() === HVY ? d.getUTCMonth() : -1; };
+document.querySelectorAll('.hv-yr').forEach(e => { e.textContent = HVY; });
 async function hvLoad(m) {
   const [, , src, sym] = m, D = [];
   if (src === 'bn') {
@@ -5614,14 +5650,14 @@ async function hvLoad(m) {
     let d = j.d0;
     for (let i = 0; i < j.c.length; i++) { if (i) d += j.dd[i - 1]; if (d < 20089) continue; const v = +j.v[i] || 0; D.push([d, src === 'bh' ? v : v * j.c[i], j.c[i]]); }
   }
-  let Yn = 0; for (const [d] of D) { const Yd = new Date(d * 864e5).getUTCFullYear(); if (Yd > Yn) Yn = Yd; } if (!Yn) return null; HVY = Yn; document.querySelectorAll('.hv-yr').forEach(e => { e.textContent = Yn; });
+  const Yn = HVY;
   const y = { [Yn - 1]: new Array(12).fill(0), [Yn]: new Array(12).fill(0) }, days = Array.from({ length: 12 }, () => []);
   for (const [d, v, c] of D) { const t = new Date(d * 864e5), Y = t.getUTCFullYear(); if (!y[Y] || !v) continue; y[Y][t.getUTCMonth()] += v; if (Y === Yn) days[t.getUTCMonth()].push([d, v, c]); }
   if (!y[Yn].some(Boolean)) return null;
   const out = y[Yn]; out.y25 = y[Yn - 1]; out.days = days; return out;
 }
 function hvBars(a, cur) {
-  const W = 300, H = 120, n = 12, bw = 16, gap = (W - n * bw) / n, mx = Math.max(...a, 1), best = a.indexOf(Math.max(...a)), now = new Date().getUTCMonth();
+  const W = 300, H = 120, n = 12, bw = 16, gap = (W - n * bw) / n, mx = Math.max(...a, 1), best = a.indexOf(Math.max(...a)), now = hvNow();
   let g = '';
   a.forEach((v, i) => {
     if (!v) return;
@@ -5633,10 +5669,10 @@ function hvBars(a, cur) {
 let hvDone = false;
 async function hvRender() {
   const box = $('#hvG'); if (!box || hvDone) return; hvDone = true;
-  const res = await Promise.all(HV_M.map(m => Promise.race([hvLoad(m).catch(() => null), new Promise(r => setTimeout(() => r(null), 15000))])));
+  const res = await Promise.all(HV_M.map(m => Promise.race([hvLoad(m).catch(() => null), new Promise(r => setTimeout(() => r(null), m[2] === 'bn' ? 7000 : 15000))])));
   const cards = HV_M.map((m, k) => {
     const a = res[k]; if (!a) return '';
-    const cur = m[2] !== 'bh', tot = a.reduce((x, y) => x + y, 0), full = a.filter((v, i) => v && i < 11), avg = full.length ? full.reduce((x, y) => x + y, 0) / full.length : 0;
+    const cur = m[2] !== 'bh', tot = a.reduce((x, y) => x + y, 0), full = a.filter((v, i) => v && i !== hvNow()), avg = full.length ? full.reduce((x, y) => x + y, 0) / full.length : 0;
     const best = a.indexOf(Math.max(...a)), lo = full.length ? a.indexOf(Math.min(...full)) : -1;
     return `<article class="hv-c" data-hv="${k}" tabindex="0" role="button" aria-label="${esc(m[0])} hacim ayrıntısı"><header><i class="hv-fl${/^[A-Z]{2}$/.test(m[4]) ? ' im' : ''}">${/^[A-Z]{2}$/.test(m[4]) ? `<img src="/img/flags/${m[4].toLowerCase()}.svg" alt="" width="26" height="20" loading="lazy">` : m[4]}</i><div><b>${esc(m[0])}</b><small>${esc(m[1])}</small></div></header>
       ${hvBars(a, cur)}
@@ -5654,7 +5690,7 @@ function hvBig2(a, b, cur, sel) {
     const x = i * sl + (sl - bw) / 2;
     if (b && b[i]) { const h = b[i] / mx * (H - 50); g += `<rect class="hv-g25" x="${x - 9}" y="${H - 24 - h}" width="${bw}" height="${h}" rx="2"><title>${HV_AY[i]} ${HVY - 1}: ${hvBig(b[i], cur)}</title></rect>`; }
     if (!a[i]) continue;
-    const h = Math.max(3, a[i] / mx * (H - 50)), y = H - 24 - h, k = i === sel ? 'sel' : i === best ? 'b' : i === 11 ? 'c' : 'n';
+    const h = Math.max(3, a[i] / mx * (H - 50)), y = H - 24 - h, k = i === sel ? 'sel' : i === best ? 'b' : i === hvNow() ? 'c' : 'n';
     g += `<g class="hv-b ${k}" data-hm="${i}"><title>${HV_AY[i]} ${HVY}: ${hvBig(a[i], cur)} · günlük için basın</title><polygon class="s" points="${x + bw},${y} ${x + bw + 8},${y - 6} ${x + bw + 8},${H - 30} ${x + bw},${H - 24}"/><polygon class="t" points="${x},${y} ${x + 8},${y - 6} ${x + bw + 8},${y - 6} ${x + bw},${y}"/><rect class="f" x="${x}" y="${y}" width="${bw}" height="${h}" rx="2"/><text class="hv-val" x="${x + bw / 2 + 4}" y="${y - 10}">${hvBig(a[i], cur).replace(/ (mr|mn|tn|bin)$/, '')}</text><rect x="${i * sl}" y="0" width="${sl}" height="${H}" fill="transparent"/></g>`;
   }
   return `<svg class="hv-svg hv-lg" viewBox="0 0 ${W + 10} ${H}">${g}${HV_AY.map((m, i) => `<text x="${i * sl + sl / 2}" y="${H - 6}">${m}</text>`).join('')}</svg>`;
@@ -5682,7 +5718,7 @@ function hvOpen(k, mi) {
     ${hvBig2(a, b, cur, mi)}
     <p class="hv-lgd"><i class="c26"></i>${HVY} <i class="c25"></i>${HVY - 1} aynı ay <i class="cb"></i>en yoğun ay · Bir aya basın, günlük hacmi aşağıda görün.</p>
     <h4 class="hv-h4">${HV_AY[mi]} ${HVY} · günlük hacim</h4><div id="hvDay">${hvDays(a, cur, mi)}</div>
-    <h4 class="hv-h4">Ay ay tablo</h4><div class="scroll"><table class="hv-tb"><thead><tr><th>Ay</th><th class="num">Hacim</th><th class="num">Önceki aya göre</th>${b ? `<th class="num">${HVY - 1} aynı ay</th><th class="num">Yıllık değişim</th>` : ''}</tr></thead><tbody>${a.map((v, i) => v ? `<tr data-hm="${i}" class="${i === mi ? 'on' : ''}"><td>${HV_AY[i]}${i === 11 ? ' <small class="mute">(sürüyor)</small>' : ''}</td><td class="num">${hvBig(v, cur)}</td><td class="num">${i ? hvPct(v, a[i - 1]) : '—'}</td>${b ? `<td class="num">${b[i] ? hvBig(b[i], cur) : '—'}</td><td class="num">${hvPct(v, b[i])}</td>` : ''}</tr>` : '').join('')}</tbody></table></div>
+    <h4 class="hv-h4">Ay ay tablo</h4><div class="scroll"><table class="hv-tb"><thead><tr><th>Ay</th><th class="num">Hacim</th><th class="num">Önceki aya göre</th>${b ? `<th class="num">${HVY - 1} aynı ay</th><th class="num">Yıllık değişim</th>` : ''}</tr></thead><tbody>${a.map((v, i) => v ? `<tr data-hm="${i}" class="${i === mi ? 'on' : ''}"><td>${HV_AY[i]}${i === hvNow() ? ' <small class="mute">(sürüyor)</small>' : ''}</td><td class="num">${hvBig(v, cur)}</td><td class="num">${i ? hvPct(v, a[i - 1]) : '—'}</td>${b ? `<td class="num">${b[i] ? hvBig(b[i], cur) : '—'}</td><td class="num">${hvPct(v, b[i])}</td>` : ''}</tr>` : '').join('')}</tbody></table></div>
     <p class="note">Kaynak ve kapsam: ${esc(m[1])}. ${cur ? 'Dolar değeri günlük kapanış fiyatı × işlem adedi ile hesaplanır.' : 'BIST 100 endeksinin lot cinsinden hacmidir.'} Yatırım tavsiyesi değildir.</p></div>`;
   M.hidden = false; M.dataset.k = k; document.body.classList.add('hv-lock');
 }
@@ -6727,7 +6763,7 @@ function loadBH(s) {
     // son fiyat bugünün seansından geliyorsa (TSİ 10:00 sonrası) bugünün mumu eklenir; seans açılmadan sahte mum çizilmez
     const v = bhLive(s), qt = (bistT() || Date.now()) + 3 * 36e5, today = Math.min(Math.floor((Date.now() + 3 * 36e5) / 864e5), Math.floor(qt / 864e5));
     if (v == null || today <= h.t[h.t.length - 1] || new Date(today * 864e5).getUTCDay() % 6 === 0 || (!/TRY$/.test(s) && qt % 864e5 < 10 * 36e5)) return h;
-    const pc = h.c[h.c.length - 1];
+    const pc = h.c[h.c.length - 1]; if (Math.abs(v / pc - 1) < 1e-6) return h; /* tatil: fiyat son kapanışla aynı */
     return h.o ? { t: h.t.concat(today), c: h.c.concat(v), o: h.o.concat(pc), h: h.h.concat(Math.max(pc, v)), l: h.l.concat(Math.min(pc, v)), v: h.v ? h.v.concat(0) : null }
       : { t: h.t.concat(today), c: h.c.concat(v) };
   });
@@ -7509,7 +7545,7 @@ function whLive(s, h) {
   if (/Sat|Sun/.test(g('weekday')) || +g('hour') * 60 + +g('minute') < 570) return h;
   const day = Math.floor(Date.UTC(+g('year'), +g('month') - 1, +g('day')) / 864e5), L = h.t.length - 1;
   if (day <= h.t[L]) return h;
-  const pc = h.c[L], v = x.p; if (!(pc > 0) || Math.abs(v / pc - 1) > 0.5) return h;
+  const pc = h.c[L], v = x.p; if (!(pc > 0) || Math.abs(v / pc - 1) > 0.5 || Math.abs(v / pc - 1) < 1e-6) return h; /* fiyat son kapanışla aynıysa seans yok (tatil): sahte mum çizilmez */
   return h.o ? { t: h.t.concat(day), c: h.c.concat(v), o: h.o.concat(pc), h: h.h.concat(Math.max(pc, v)), l: h.l.concat(Math.min(pc, v)), v: h.v ? h.v.concat(0) : null } : { t: h.t.concat(day), c: h.c.concat(v) };
 }
 async function lwBars(sym, iv) {
@@ -7570,7 +7606,7 @@ const lwA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n
 function lwKill(box) {
   if (!box) return;
   box.querySelectorAll && box.querySelectorAll('.fch-lw,.fp-lw').forEach(x => { if (x !== box) lwKill(x); });
-  if (box._lw) { try { box._lw.chart && box._lw.chart.remove(); } catch { /* yok */ } box._lw = null; }
+  if (box._lw) { const L = box._lw; cancelAnimationFrame(L.cRaf); cancelAnimationFrame(L.prRaf); L.main = null; if (L.ro) { L.ro.disconnect(); L.ro = null; } try { L.chart && L.chart.remove(); } catch { /* yok */ } box._lw = null; }
   box.style.height = ''; box._lwBase = 0;
 }
 // canlı fiyat: grafiği baştan kurmadan son mumu günceller (kullanıcının yakınlaştırması bozulmaz)
@@ -10824,7 +10860,15 @@ async function fgtDaily(list, isTL) {
   const out = [], tday = Math.floor(Date.now() / 864e5);
   let i = 0;
   const work = async () => { while (i < list.length) { const [sym, nm, key, tx, chart] = list[i++]; let b = null; try { b = await loadBH(key); } catch { b = null; }
-    if (!b || !b.t || b.t.length < 30) continue;
+    if (!b || !b.t || b.t.length < 30) {
+      /* günlük geçmişi olmayan borsa fonu: TradingView'in dönem getirileri (3 ve 10 yıl yok) */
+      const pf = isTL && mkt.bist && mkt.bist.pf && mkt.bist.pf[sym]; if (!pf) continue;
+      const qd = new Date((bistT() || Date.now()) + 108e5), y = qd.getUTCFullYear() - (qd.getUTCMonth() === 0 && qd.getUTCDate() < 5 ? 1 : 0), P = [[1, 30], [2, 91], [3, 182], [4, 0], [5, 365], null, [6, 1827], null], fl = await fxAt(todayIso()).catch(() => null), tl = [], us = [];
+      for (const x of P) { const v = x ? pf[x[0]] : null; if (v == null) { tl.push(null); us.push(null); continue; }
+        const d = x[1] ? new Date(+qd - x[1] * 864e5).toISOString().slice(0, 10) : `${y - 1}-12-31`, fh = await fxAt(d).catch(() => null);
+        tl.push(v); us.push(fh && fl ? ((1 + v / 100) * fh / fl - 1) * 100 : null); }
+      out.push({ c: sym, n: nm, g: '', rk: null, tx, tl, us, open: chart, bk: key, isTL }); continue;
+    }
     const t = b.t, c = b.c, last = t.length - 1, at = d => { let lo = 0, hi = last; if (t[0] > d) return null; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= d) lo = m; else hi = m - 1; } return lo; };
     const y0 = new Date(t[last] * 864e5).getUTCFullYear(), D = [30, 91, 182, Math.floor(Date.UTC(y0 - 1, 11, 31) / 864e5), 365, 1096, 1827, 3653];
     const idx = D.map((d, j) => { const tgt = j === 3 ? d : t[last] - d; const k = at(tgt); return k == null || (j !== 3 && tgt - t[k] > 10) ? null : k; });
@@ -10844,7 +10888,7 @@ async function fgtLoad(m) {
   fgt.busy[m] = 1;
   try {
     if (m === 'tefas') fgt.rows[m] = await fgtTefas();
-    else if (m === 'byf') { const L = (mkt.brows || []).filter(x => x.t === 'E').map(x => [x.s, (mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || x.s, x.s, /GOLD|ALTIN|SILVER|GUMUS|GÜMÜŞ|DOLLAR|DOLAR|USD|EURO/i.test(((mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || '')) ? '%17,5' : '%0', x.s]); fgt.rows[m] = await fgtDaily(L, true); }
+    else if (m === 'byf') { const L = (mkt.brows || []).filter(x => x.t === 'E' && x.sub !== 'Y').map(x => [x.s, (mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || x.s, x.s, x.s === 'OPTLR' ? '—' : x.s === 'ISGLK' || /GOLD|ALTIN|SILVER|GUMUS|GÜMÜŞ|DOLLAR|DOLAR|USD|EURO/i.test(((mkt.bist && mkt.bist.n && mkt.bist.n[x.s] && mkt.bist.n[x.s][0]) || x.n || '')) ? '%17,5' : '%0', x.s]); fgt.rows[m] = await fgtDaily(L, true); }
     else { await usReady.catch(() => null); const L = (us.data || []).filter(r => r[3] === 'E').slice(0, 80).map(r => [r[0], cleanCo(r[1]), 'W:' + r[0], 'Beyan', r[0]]); fgt.rows[m] = await fgtDaily(L, false); }
   } finally { fgt.busy[m] = 0; }
   return fgt.rows[m];
@@ -11445,7 +11489,7 @@ function tfInit() {
   if (!tf) tf = { j: null, by: new Map(), g: 'Y', ki: '', th: '', q: '', kur: '', sem: '', kat: '', serb: false, sort: 'c', dir: 1, n: TF_PAGE, p: null, err: false };
   tf.err = false;
   if (!tf.sum) fonGet('fp/_sum.json', 36e5).then(j => { tf.sum = (j && j.f) || {}; tfRender(); });
-  if (!tf.besD) { tf.besD = {}; fonGet('bes_d.json', 9e5).then(j => { tf.besD = j || {}; try { renderMovers(); } catch { /* yok */ } }); }
+  if (!tf.besD) { tf.besD = {}; fonGet('bes_d.json', 9e5).then(j => { tf.besD = j || {}; try { renderMovers(); if (tf.g === 'E') tfRender(); } catch { /* yok */ } }); }
   if (!tf.bes) { tf.bes = {}; fonGet('fp/bes.json', 36e5).then(j => { tf.bes = j || {}; try { renderMovers(); } catch { /* yok */ } }); }
   if (!tf.fd) fonGet('fd/_sum.json', 36e5).then(j => { tf.fd = (j && j.f) || {}; tfRender(); if (typeof dv !== 'undefined' && dv && dv.started) dvRender(); });
   tf.p = fonGet('funds.json', 36e5).then(j => {
@@ -11457,7 +11501,7 @@ function tfInit() {
 const tfKur = r => (tf.j && tf.j.k[r[2]]) || '';
 // katılım fonu: faizsiz (İslami finans ilkelerine uygun) fonlar
 const isKat = r => /KATILIM/.test(r[1]) || r[3] === 'Katılım' || r[4] === 'Katılım';
-// stopaj (gelir vergisi kesintisi), bireysel yatırımcı ve 2026 itibarıyla yeni alımlar: hisse senedi yoğun fonlar %0, diğerleri %17,5.
+// stopaj (gelir vergisi kesintisi), bireysel yatırımcı ve 9 Temmuz 2025 sonrası alımlar: hisse senedi yoğun fonlar %0, diğerleri %17,5.
 // Emeklilik (BES) fonlarında fon kazancından stopaj kesilmez; vergi BES’ten ayrılırken BES kurallarına göre hesaplanır.
 const fonTax = r => r[6] === 'E' ? ['BES', 'BES kurallarına göre (fonda stopaj yok)'] : (/HİSSE SENEDİ YOĞUN/.test(r[1]) && !r[5]) ? ['%0', 'Hisse senedi yoğun fon: stopaj %0'] : ['%17,5', 'Stopaj %17,5'];
 const fonFee = c => { const x = tf && tf.fd && tf.fd[c]; return x && x[0] != null ? x[0] : null; };
@@ -11586,10 +11630,17 @@ function tfRenderU() {
 }
 const TFU_AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const tfuMon = k => TFU_AY[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+/* emeklilik fonu: EGM'nin günlük getirisi ve yılbaşından getirisi (ay ay getiri yayımlanmaz) */
+function besGet(c) {
+  const d = tf && tf.besD; if (!d || !d.d || !d.y) return null;
+  const g = d.c && d.c[c], y = d.y[c]; if (g == null && y == null) return null;
+  return { g: g == null ? null : g, y: y == null ? null : y, d: d.d.split('-').reverse().join('.'), yr: d.d.slice(0, 4) };
+}
+const besTxt = b => [b.g == null ? '' : `Günlük <b class="${b.g >= 0 ? 'up-t' : 'down-t'}">${fmtPct(b.g)}</b>`, b.y == null ? '' : `${b.yr} başından <b class="${b.y >= 0 ? 'up-t' : 'down-t'}">${fmtPct(b.y)}</b>`].filter(Boolean).join(' · ');
 function tfRowU(r) {
   const x = fgtMap()[r[0]], S = tf.sum && tf.sum[r[0]], fd = tf.fd && tf.fd[r[0]], rk = x && x.rk != null ? x.rk : fd && +fd[3] >= 1 && +fd[3] <= 7 ? +fd[3] : null, t = fonTax(r), f = fonFee(r[0]);
   const tl = tfuArr(x, 'tl', r[0]), us = tfuArr(x, 'us', r[0]);
-  return `<tr data-f="${esc(r[0])}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span>${S && S[0] ? `<small class="tfu-m" title="Getiriler bu ayın sonundaki rapor fiyatına göre">${tfuMon(S[0])} raporu</small>` : ''}</td><td class="tf-n" title="${esc(r[1])}">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}</td><td class="num">${tfuRisk(rk)}</td><td>${tfuKat(isKat(r))}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td><td class="num tf-v">${S && S[1] != null ? '₺' + fmtBig(S[1]) : '<span class="mute">—</span>'}</td><td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td>${tl.map(v => tfuPct(v)).join('')}${us.map(v => tfuPct(v, 1)).join('')}</tr>`;
+  return `<tr data-f="${esc(r[0])}" tabindex="0"><td class="tfu-c"><span class="tf-cw">${favStar('t:' + r[0])}<span class="tf-code">${esc(r[0])}</span></span>${S && S[0] ? `<small class="tfu-m" title="Getiriler bu ayın sonundaki rapor fiyatına göre">${tfuMon(S[0])} raporu</small>` : ''}</td><td class="tf-n" title="${esc(r[1])}">${esc(r[1])}${r[5] ? ' <em class="tf-sb" title="Yalnızca nitelikli yatırımcılara satılır">Serbest</em>' : ''}${(b => b ? `<small class="tfu-m" title="Kaynak: EGM, ${b.d}">${besTxt(b)}</small>` : '')(r[6] === 'E' ? besGet(r[0]) : null)}</td><td class="num">${tfuRisk(rk)}</td><td>${tfuKat(isKat(r))}</td><td class="num"><span class="tf-tax ${t[0] === '%0' ? 'z' : t[0] === 'BES' ? 'b' : ''}" title="${esc(t[1])}">${t[0]}</span></td><td class="num tf-v">${S && S[1] != null ? '₺' + fmtBig(S[1]) : '<span class="mute">—</span>'}</td><td class="num">${f == null ? '<span class="mute">—</span>' : '%' + F[2].format(f)}</td>${tl.map(v => tfuPct(v)).join('')}${us.map(v => tfuPct(v, 1)).join('')}</tr>`;
 }
 function tfRender() {
   if (!tf) return;
@@ -11601,7 +11652,7 @@ function tfRender() {
   const L = tfRows(), show = L.slice(0, tf.n);
   $('#tfCnt').textContent = `${L.length.toLocaleString('tr-TR')} ${tf.ki === 'k' ? 'katılım fonu' : tf.ki === 'n' ? 'katılım dışı fon' : 'fon'}` + (tf.g === 'Y' && !tf.serb ? ' · serbest fonlar gizli' : '') + (tf.g === 'Y' ? ' · getiriler her fonun KAP’a verdiği son aylık rapordaki ay sonu fiyatına göre (TEFAS’ın günlük fiyatı değil)' : '');
   // emeklilik fonlarının getirisi KAP raporlarında yok: TEFAS'ın BES getiri sayfasına yönlendir
-  if (tf.g === 'E' && !tf.th) { const S = tf.sum || {}, n = tf.j.f.filter(r => r[6] === 'E' && S[r[0]]).length; if (!n) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · <span class="tf-bes">Emeklilik fonlarının getirileri yalnızca TEFAS’ta yayımlanıyor: <a href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES fon getirileri ↗</a> · fona tıklayınca bilgileri, satırdaki TEFAS bağlantısıyla günlük fiyatı açılır.</span>`; }
+  if (tf.g === 'E' && !tf.th) { const S = tf.sum || {}, n = tf.j.f.filter(r => r[6] === 'E' && S[r[0]]).length; if (!n) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · <span class="tf-bes">Günlük ve yılbaşından getiriler EGM’den${tf.besD && tf.besD.d ? ' (' + tf.besD.d.split('-').reverse().join('.') + ')' : ''}; 1 ay ile 5 yıl arası getiriler TEFAS’ta: <a href="${TEFAS_EMK}" target="_blank" rel="noopener">TEFAS’ta BES fon getirileri ↗</a> · fona tıklayınca bilgileri, satırdaki TEFAS bağlantısıyla günlük fiyatı açılır.</span>`; }
   if (tf.th) $('#tfCnt').innerHTML = esc($('#tfCnt').textContent) + ` · Tema: <b>${esc(FTH.find(t => t[0] === tf.th)[1])}</b> <button type="button" class="th-clr" data-th="${tf.th}">Temayı kaldır ✕</button>`;
   body.innerHTML = show.map(tfRowU).join('') ||
     '<tr><td colspan="21" class="note">Bu süzgeçlere uyan fon yok.</td></tr>';
@@ -12021,7 +12072,7 @@ function fundHtml(r, d, fp) {
   let main = '';
   // fiyat ve getiri
   if (fp === undefined) main += card('Fiyat ve getiri', '<p class="note fp-wait">Aylık rapor verisi yükleniyor…</p>');
-  else if (!M.length) main += card('Fiyat ve getiri', `<p class="fs-txt">Bu fonun aylık portföy raporu henüz sitemize aktarılmadı. Raporlar KAP’tan her saat sırayla aktarılıyor; birkaç saat içinde fiyat, getiri, pozisyonlar ve varlık dağılımı burada görünecek.</p><a class="btn ghost-d small" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP’ta fon bildirimleri ↗</a>`);
+  else if (!M.length) main += card('Fiyat ve getiri', `${(b => b ? `<p class="fs-txt" style="font-size:16px">${besTxt(b)}</p><p class="note">Kaynak: EGM, ${b.d} itibarıyla.</p>` : '')(r[6] === 'E' ? besGet(r[0]) : null)}<p class="fs-txt">Bu fonun aylık portföy raporu henüz sitemize aktarılmadı. Binlerce rapor KAP’tan sırayla aktarılıyor; sırası gelince ay sonu fiyatı, pozisyonlar ve varlık dağılımı burada görünür. Güncel fiyat için TEFAS’a bakın.</p><a class="btn ghost-d small" href="${esc(kapUrl(r))}" target="_blank" rel="noopener">KAP’ta fon bildirimleri ↗</a>`);
   else {
     main += `<section class="panel fs-card fp-px"><div class="fp-rng" id="fpRng">${fpRngHtml()}</div>
       <div id="fpChart" class="fp-chart"></div><div class="bc-leg" id="fpLeg"></div>
@@ -14231,7 +14282,7 @@ async function yoRender() {
     if (yo.ld) return; yo.ld = true;
     yo.ys = (await liveGet('yil/list.json', 9e5)) || [];
     const now = new Date(), cy = now.getFullYear();
-    yo.y = yo.ys.includes(cy) && !(now.getMonth() === 0 && now.getDate() < 20 && yo.ys.includes(cy - 1)) ? cy : yo.ys[yo.ys.length - 1];
+    yo.y = yo.ys.includes(cy) && !(now.getMonth() === 0 && now.getDate() < 20 && yo.ys.includes(cy - 1)) ? cy : yo.ys.includes(cy - 1) ? cy - 1 : yo.ys[yo.ys.length - 1]; /* ocağın ilk 20 günü biten yıl açılır */
   }
   if (!yo.y) { box.innerHTML = '<p class="note">Yılın özeti hazırlanıyor, birazdan burada olacak.</p>'; return; }
   if (!yo.k) yo.k = YO_AREA[document.body.dataset.area] || 'bist';
