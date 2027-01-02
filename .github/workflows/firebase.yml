@@ -25,6 +25,14 @@ jobs:
         if: env.HAS_KEY == 'true'
         with:
           ref: main
+      - name: Eski sürümleri temizle (depolama kotası)
+        if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip install -q google-auth requests
+          /tmp/v/bin/python scripts/hosting_clean.py
       - uses: FirebaseExtended/action-hosting-deploy@v0
         if: env.HAS_KEY == 'true'
         with:
