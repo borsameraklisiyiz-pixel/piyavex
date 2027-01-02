@@ -1124,19 +1124,61 @@ def bls_cpi():
         return []
 
 
+def us_session(out, now_utc):
+    """Kapanmış son ABD seanslarının tarihleri ve kapanışları: ([(tarih, {sembol: kapanış}), ...], {sembol: hacim}).
+    Saat ya da hafta içi varsayımı yok: seans tarihi SPY'ın son mumundan okunur; tatil günü için kayıt oluşmaz."""
+    spy = tv_scan('america', {'columns': ['time'], 'symbols': {'tickers': ['AMEX:SPY']}})
+    d = dt.datetime.fromtimestamp(spy[0][1]['time'], dt.timezone.utc).date()
+    shut = dt.datetime(d.year, d.month, d.day, 21, 5, tzinfo=dt.timezone.utc)
+    days = [d.isoformat()]
+    try:   # önceki iki seansın tarihi: SPY günlük geçmişinden
+        j = json.loads((out / 'uh' / 'SPY.json').read_text())['d']
+        t = [j['t0']]
+        for x in j['dt']:
+            t.append(t[-1] + x)
+        old = [(dt.date(1970, 1, 1) + dt.timedelta(days=x)).isoformat() for x in t]
+        k = bisect.bisect_left(old, days[0])
+        if k >= 2 and (d - dt.date.fromisoformat(old[k - 1])).days <= 5:
+            days += [old[k - 1], old[k - 2]]
+    except Exception as e:  # noqa: BLE001
+        print('önceki seans tarihleri okunamadı:', repr(e)[:120], file=sys.stderr)
+    cols = ['name', 'volume', 'close', 'close[1]', 'close[2]']
+    got, vol = {x: {} for x in days}, {}
+    for a in range(0, 24000, 8000):
+        rows = tv_scan('america', {'columns': cols, 'sort': {'sortBy': 'name', 'sortOrder': 'asc'}, 'range': [a, a + 8000]})
+        for _, r in rows:
+            s = nsym(r['name'])
+            for x, c in zip(days, cols[2:]):
+                if r.get(c):
+                    got[x][s] = r[c]
+            vol[s] = r.get('volume')
+        if len(rows) < 8000:
+            break
+    if now_utc < shut:   # seans sürüyor: bugünün kapanışı henüz belli değil
+        got.pop(days[0])
+        vol = {}
+    return sorted(got.items()), vol
+
+
 def perf(out, q, minutes):
     us = load_us()
     h = Hist(out / 'hist.json.gz')
     today = dt.date.today()
     now_utc = dt.datetime.now(dt.timezone.utc)
-    # kapanıştan sonra (TSİ ~23:00+) bugünün kapanışı anlık veriden eklenir
-    if q and today.weekday() < 5 and now_utc.hour >= 21:
-        d = today.isoformat()
-        for s, v in q.items():
-            if s in h.c:
-                h.set(s, d, v[0])
-                if v[2] and s in h.v:
-                    h.add_vol(s, d, v[2])
+    # kapanmış son üç seans; zamanlayıcı gecikse ya da bir gece atlasa da eksik gün kalmaz
+    try:
+        days, vol = us_session(out, now_utc)
+        for d, cl in days:
+            for s, c in cl.items():
+                if s in h.c:
+                    h.set(s, d, c)
+        if vol:
+            for s, v in vol.items():
+                if v and s in h.v:
+                    h.add_vol(s, days[-1][0], int(v))
+        print('ABD seansları eklendi:', [(d, len(c)) for d, c in days], file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print('ABD seans kapanışı alınamadı:', repr(e)[:200], file=sys.stderr)
     backfill(h, us, minutes)
     when = {k: (f'{today.year - 1}-12-31' if days is None else (today - dt.timedelta(days=days)).isoformat()) for k, days in PERIODS}
     a, sp, av = {}, {}, {}

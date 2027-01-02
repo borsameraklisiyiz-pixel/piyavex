@@ -183,6 +183,12 @@ def main(out, now_tr):
             ok.append('bes')
     except Exception as e:  # noqa: BLE001
         print('fon/bes yıl özeti:', type(e).__name__, e, file=sys.stderr)
+    # yıl başında tarayıcının "yılbaşından bu yana" alanı ilk seansa kadar geçen yılı gösterir: bu yıl seansı olmayan piyasa yazılmaz
+    if now_tr.month == 1:
+        us_ok = bool((res.get('ndx') or {}).get('cv') or (res.get('spx') or {}).get('cv'))
+        for k in ('bist', 'ndx', 'spx', 'etf', 'doviz'):
+            if k in res and not ((us_ok if k == 'etf' else res[k].get('cv'))):
+                del res[k]; ok = [x for x in ok if x != k]
     # yeni yılda henüz işlem günü yoksa (1 Ocak) yazma: geçen yılın dosyası olduğu gibi kalır
     if not any(res.get(k, {}).get('cv') for k in ('bist', 'ndx', 'kripto')):
         print('yıl özeti: bu yıl henüz işlem günü yok, yazılmadı'); return

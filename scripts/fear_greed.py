@@ -8,7 +8,7 @@ teknik göstergeleri (bist_ta.json). Çıktı: <out>/fg.json  {t, us: {v, c, h},
 import argparse
 import gzip
 import json
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -128,6 +128,23 @@ def bist_now(bist, ta):
     return out if len(out) >= 3 else None
 
 
+def bist_day(out, comp, old):
+    """Göstergenin ait olduğu seans: bugün hafta içi, saat 10'dan sonra ve fiyatlar son kapanıştan farklıysa bugün; değilse son seans."""
+    now = datetime.now(TR)
+    try:
+        j = json.loads((out / 'bh' / 'XU100.json').read_text())
+        last = (date(1970, 1, 1) + timedelta(days=j['d0'] + sum(j['dd']))).isoformat()
+        px = (json.loads((out / 'bist.json').read_text()).get('q') or {}).get('XU100')
+        if now.weekday() < 5 and now.hour >= 10 and px and abs(px[0] / j['c'][-1] - 1) > 2e-5:
+            return now.date().isoformat()
+        return last
+    except Exception:  # noqa: BLE001
+        d = now.date()
+        while d.weekday() > 4:
+            d -= timedelta(days=1)
+        return d.isoformat()
+
+
 def avg(c):
     return round(sum(x[2] for x in c) / len(c), 1)
 
@@ -171,8 +188,8 @@ def main():
         ta = json.loads((out / 'bist_ta.json').read_text())
         comp = bist_now(bist, ta)
         if comp:
-            day = datetime.now(TR).date().isoformat()
-            hist = [x for x in (old.get('bist') or {}).get('h', []) if x[0] != day]
+            day = bist_day(out, comp, (old.get('bist') or {}))
+            hist = [x for x in (old.get('bist') or {}).get('h', []) if x[0] < day and date.fromisoformat(x[0]).weekday() < 5]
             hist.append([day, avg(comp)])
             res['bist'] = {'v': avg(comp), 'd': day, 'c': [[k, n, round(s, 1), t] for k, n, s, t in comp], 'h': hist[-400:]}
         elif old.get('bist'):

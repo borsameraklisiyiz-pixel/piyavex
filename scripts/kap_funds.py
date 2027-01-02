@@ -6,6 +6,7 @@
 Fiyat ve getiri KAP'ta yok (yalnızca TEFAS'ta).
 """
 import argparse
+import calendar
 import json
 import re
 import sys
@@ -121,10 +122,11 @@ def fix(s):
 # ---------------------------------------------------------------- liste
 def fund_list(out: Path, max_age):
     f = out / 'funds.json'
-    if f.exists() and time.time() - f.stat().st_mtime < max_age * 3600:
+    if f.exists():   # yaş, içindeki "t" alanından: dosya her çalışmada daldan yeniden açıldığı için dosya tarihi hep yenidir
         try:
             old = json.loads(f.read_text())
-            if old.get('f') and len(old['f'][0]) >= 8:
+            age = time.time() - calendar.timegm(time.strptime(old['t'], '%Y-%m-%dT%H:%MZ'))
+            if age < max_age * 3600 and old.get('f') and len(old['f'][0]) >= 8:
                 print('fon listesi güncel, atlandı', file=sys.stderr)
                 return old
         except Exception:  # noqa: BLE001
