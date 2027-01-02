@@ -5001,3 +5001,13 @@ html.dark .c-rk{color:#e2e8f0;background:linear-gradient(160deg,#334155,#1e293b)
 .tp-sd.s{background:linear-gradient(160deg,#f87171,#dc2626);box-shadow:0 2px 0 #7f1d1d}
 /* işlem planı düğmeleri: açık zeminde okunur yazı */
 .tp-pop .tp-b .btn.tp-al,.tp-pop .tp-b .btn.tp-ps{color:#1e3a8a!important}
+/* Katmanlar'ın başında: long / short planı (yalnız site sahibi) */
+html:not(.own) .ly-plan{display:none!important}
+.ly-in .ly-plan{grid-column:1/-1;display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:1px solid color-mix(in srgb,#dc2626 35%,var(--line));border-left:4px solid #16a34a;border-radius:8px;background:linear-gradient(90deg,rgba(22,163,74,.1),rgba(220,38,38,.1));color:var(--ink);box-shadow:0 2px 0 rgba(15,23,42,.1);cursor:pointer;text-align:left;font-family:inherit}
+.ly-in .ly-plan .ly-ic{--lc:#f59e0b}
+.ly-in .ly-plan b{font-size:13px;font-weight:800;white-space:nowrap}
+.ly-in .ly-plan small{margin-left:auto;font-size:11px;color:var(--mute,#64748b);white-space:nowrap}
+.ly-in .ly-plan.on{border-color:var(--bord)}
+/* Katmanlar arama kutusu: yazı kesilmesin */
+.bc-indm .bc-indq{align-items:center}
+.bc-indm .bc-indq input[type=search]{height:36px!important;min-height:36px!important;padding:0 12px!important;line-height:normal!important;font-size:16px;box-sizing:border-box}
