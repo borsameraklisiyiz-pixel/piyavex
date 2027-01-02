@@ -129,6 +129,7 @@ def main(out, dry=False, now=None):
         st = {'v': 2}
     for k in ('pos', 'sig', 'cd', 'day', 'lst'):
         st.setdefault(k, {})
+    st['pos'] = {s: p for s, p in st['pos'].items() if s in ASSETS}  # hisseler işlem olarak izlenmez
     names = lambda s: (ASSETS[s][0], '$') if s in ASSETS else (s.split(':')[1], '₺' if s.startswith('BIST:') else '$')
     data = scan('global', {'symbols': {'tickers': list(ASSETS) + [s for s in st['pos'] if s not in ASSETS]}})
     msgs = follow(st, data, names, today)
