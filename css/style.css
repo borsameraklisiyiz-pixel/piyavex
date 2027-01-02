@@ -4877,3 +4877,35 @@ html[data-theme="dark"] section.fold.fold-open .fold-b{background:linear-gradien
 .clamp-b:hover{transform:translateY(-2px)}.clamp-b[hidden]{display:none}
 .hub-gh{grid-column:1/-1;margin:14px 2px 2px;font-size:14px;font-weight:800;letter-spacing:.01em;color:var(--mute,#475569)}
 .hub-gh:first-child{margin-top:0}
+/* grafik katman paneli */
+.lw{position:relative}
+.lw-lyb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:0;border-radius:11px;cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:#fff;
+  background:linear-gradient(160deg,#8b5cf6,#5b21b6);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #3b0764,0 6px 12px rgba(91,33,182,.3);transition:transform .15s}
+.lw-lyb:hover{transform:translateY(-1px)}.lw-lyb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.lw-lyb b:not(:empty){min-width:18px;height:18px;border-radius:9px;background:#fde68a;color:#3b0764;font-size:11px;display:grid;place-items:center;padding:0 5px}
+.ly-p{position:absolute;left:8px;right:8px;bottom:8px;z-index:40;max-height:min(78%,520px);overflow:auto;padding:12px 12px 10px;border-radius:20px;
+  background:linear-gradient(170deg,#1e1b4b,#0f172a);color:#e2e8f0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 0 #020617,0 22px 44px rgba(2,6,23,.5)}
+.ly-p[hidden]{display:none}
+.ly-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ly-h>span{flex:1;font-weight:700;color:#a5b4fc}.ly-h>span b{color:#fff;font-size:18px;margin-left:4px}
+.ly-h button{height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(165,180,252,.35);background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));color:#e0e7ff;font:inherit;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.ly-h button:disabled{opacity:.4;cursor:default}.ly-h .ly-x{width:34px;padding:0;border-radius:50%}
+.ly-l{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.ly-i{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;cursor:pointer;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.35);transition:transform .15s}
+.ly-i:hover{transform:translateY(-1px)}.ly-i.on{background:linear-gradient(160deg,rgba(124,92,255,.35),rgba(79,70,229,.18));box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 #1e1b4b,0 0 0 1px rgba(165,180,252,.45)}
+.ly-ic{font-size:20px;width:30px;text-align:center}.ly-t{flex:1;min-width:0}.ly-t b{display:block;font-size:14px}.ly-t small{display:block;font-size:11.5px;color:#94a3b8;line-height:1.3}
+.ly-i input{position:absolute;opacity:0;pointer-events:none}
+.ly-sw{flex:none;width:44px;height:26px;border-radius:13px;background:#334155;position:relative;box-shadow:inset 0 2px 4px rgba(0,0,0,.4);transition:background .2s}
+.ly-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:linear-gradient(160deg,#fff,#cbd5e1);box-shadow:0 2px 3px rgba(0,0,0,.4);transition:left .2s}
+.ly-i.on .ly-sw{background:linear-gradient(160deg,#6366f1,#2563eb)}.ly-i.on .ly-sw::after{left:21px}
+.ly-f{margin:10px 2px 0;font-size:11.5px;color:#94a3b8}
+@media (max-width:640px){.ly-p{position:fixed;left:6px;right:6px;bottom:6px;max-height:70vh}.ly-l{grid-template-columns:1fr}}
+.lw-mid{position:relative}.lw-mid>.lw-lyb{position:absolute;z-index:30;right:74px;bottom:12px}
+@media (max-width:640px){.lw-mid>.lw-lyb{right:66px;bottom:10px;height:34px}}
+/* Sana özel: yalnız site sahibine görünen bölümler tek başlık altında */
+html:not(.own) .own-x{display:none!important}
+.side-own{display:block;margin:12px 10px 2px;padding:7px 12px;border-radius:12px;font-weight:800;font-size:13px;color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #b45309,0 6px 12px rgba(180,83,9,.25)}
+.nav-own>.nav-dd-btn{color:#78350f!important;background:linear-gradient(160deg,#fde68a,#f59e0b)!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 #b45309}
+.nav-own-n{display:block;padding:8px 12px 4px;font-size:11.5px;color:var(--mute,#64748b)}
+.hub-gh:first-child{color:#b45309}
+html.own #bAdil,html.own #dAdil,html.own #bYes,html.own #bEw,html.own #vpEwW{position:relative}
+html.own #bAdil:not([hidden])::before,html.own #dAdil:not([hidden])::before,html.own #bYes:not([hidden])::before,html.own #bEw:not([hidden])::before,html.own #vpEwW::before{content:"⭐ Sana özel";position:absolute;top:8px;right:10px;z-index:2;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#78350f;background:linear-gradient(160deg,#fde68a,#f59e0b);box-shadow:0 2px 0 #b45309;pointer-events:none}

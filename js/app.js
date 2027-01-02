@@ -716,8 +716,10 @@ function startFlow() {
 }
 /* işlem akışı kaynakları: Binance (2 adres) → OKX → Coinbase; veri gelmezse sıradakine geçer */
 const FUT_FLOW = ['clusdt', 'bzusdt']; /* petrol: yalnız Binance vadeli (sürekli kontrat) */
+const OKX_FLOW = ['xautusdt']; /* Tether Gold: Binance spotta yok, OKX'ten */
 function flowSocket(sym, onT, onD, onSrc) {
-  const SRC = FUT_FLOW.includes(sym) ? ['Binance vadeli'] : ['Binance', 'Binance', 'OKX', 'Coinbase'];
+  const SRC = FUT_FLOW.includes(sym) ? ['Binance vadeli'] : OKX_FLOW.includes(sym) ? ['OKX'] : ['Binance', 'Binance', 'OKX', 'Coinbase'];
+  const kind = i => FUT_FLOW.includes(sym) ? 'bn' : OKX_FLOW.includes(sym) ? 'okx' : ['bn', 'bn', 'okx', 'cb'][i];
   const base = sym.replace(/usdt$/, '').toUpperCase();
   let idx = 0, ws = null, closed = false, got = false, timer = null, ping = null;
   const cleanup = () => { clearTimeout(timer); clearInterval(ping); if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} } };
@@ -726,7 +728,7 @@ function flowSocket(sym, onT, onD, onSrc) {
     if (closed) return;
     got = false;
     try {
-      if (idx < 2 || FUT_FLOW.includes(sym)) {
+      if (kind(idx) === 'bn') {
         ws = new WebSocket(`${FUT_FLOW.includes(sym) ? 'wss://fstream.binance.com' : WSS[idx]}/stream?streams=${sym}@aggTrade/${sym}@depth20@100ms`);
         ws.onmessage = e => {
           const m = JSON.parse(e.data); if (!m.data) return;
@@ -734,7 +736,7 @@ function flowSocket(sym, onT, onD, onSrc) {
           if (m.stream.endsWith('aggTrade')) onT({ t: m.data.T, p: +m.data.p, q: +m.data.q, buy: !m.data.m });
           else onD({ asks: m.data.asks, bids: m.data.bids });
         };
-      } else if (idx === 2) {
+      } else if (kind(idx) === 'okx') {
         ws = new WebSocket('wss://ws.okx.com:8443/ws/v5/public');
         ws.onopen = () => {
           ws.send(JSON.stringify({ op: 'subscribe', args: [{ channel: 'trades', instId: base + '-USDT' }, { channel: 'books5', instId: base + '-USDT' }] }));
@@ -755,7 +757,7 @@ function flowSocket(sym, onT, onD, onSrc) {
           if (m.type === 'match' || m.type === 'last_match') { got = true; onT({ t: Date.parse(m.time), p: +m.price, q: +m.size, buy: m.side === 'sell' }); }
         };
       }
-      onSrc(SRC[idx] + (idx === 3 ? ' (emir defteri yok)' : ''));
+      onSrc(SRC[idx] + (kind(idx) === 'cb' ? ' (emir defteri yok)' : ''));
       ws.onerror = () => {};
       ws.onclose = () => { if (!closed) next(); };
       timer = setTimeout(() => { if (!got) next(); }, 7000);
@@ -774,7 +776,7 @@ function onTrade(t) {
   }
   if (!flow.paused) flow.buf.push(t);
 }
-const base = () => FUT_FLOW.includes(flow.sym) ? 'varil' : flow.sym.replace('usdt', '').toUpperCase();
+const base = () => FUT_FLOW.includes(flow.sym) ? 'varil' : /^(xaut|paxg)usdt$/.test(flow.sym) ? 'ons' : flow.sym.replace('usdt', '').toUpperCase();
 function addWhale(t) {
   if ($('.empty', whaleList)) whaleList.innerHTML = '';
   const li = document.createElement('li');
@@ -6754,6 +6756,7 @@ const BC_IND = [
   ['Bantlar ve trend', [['boll', 'Bollinger bantları (20, 2)', '#64748b'], ['kelt', 'Keltner kanalı (20, 2)', '#0891b2'], ['donch', 'Donchian kanalı (20)', '#2563eb'],
     ['env', 'Zarf / Envelope (20, %5)', '#a16207'], ['ichi', 'Ichimoku bulutu (9, 26, 52)', '#16a34a'], ['psar', 'Parabolic SAR', '#7c3aed'], ['st', 'SuperTrend (10, 3)', '#16a34a'], ['alpha', 'AlphaTrend (1, 14) – AL/SAT işaretli', '#2962ff'], ['t3', 'Tillson T3 (8, 0.7)', '#f59e0b'], ['sr', 'Otomatik destek ve direnç', '#dc2626'], ['afib', 'Otomatik Fibonacci', '#b45309'], ['pat', 'Otomatik formasyon: mum, ikili dip/tepe, OBO/TOBO; giriş, stop, hedef', '#16a34a'], ['atl', 'Otomatik trend çizgileri (yükselen/düşen)', '#2962ff'], ['piv', 'Pivot noktaları (20 mumluk dönem)', '#64748b'], ['lreg', 'Doğrusal regresyon kanalı (100)', '#2563eb'],
     ['vstop', 'Oynaklık stopu – VStop (20, 2)', '#db2777'], ['allig', 'Williams Alligator', '#16a34a'], ['zz', 'ZigZag (%5)', '#f59e0b']]],
+  ['Formasyon ve okuma', [['geo', 'Geometrik formasyon: takoz, kanal, üçgen (kırılım etiketli)', '#7c3aed'], ['rng', 'Aralık okuması: tepe, dip, hareketin başladığı bölge, olası senaryo', '#e5484d']]],
   ['Akıllı para (SMC)', [['smc', 'Piyasa yapısı – BOS / CHoCH (kırılım, yön değişimi)', '#2563eb'], ['obk', 'Order block – emir blokları', '#7c3aed'], ['fvg', 'Adil değer boşluğu – FVG (dolmamış boşluklar)', '#0891b2'],
     ['lsw', 'Likidite avı – tepe/dip üstünde iğne, geri kapanış', '#f59e0b'], ['pdz', 'Premium / discount – pahalı ve ucuz bölge', '#64748b']]],
   ['Osilatörler', [['rsi', 'RSI (14)', '#7c3aed'], ['stoch', 'Stokastik (14, 3)', '#0891b2'], ['aso', 'Average Sentiment Oscillator (10) – AL/SAT işaretli', '#16a34a'], ['srsi', 'Stokastik RSI (14, 14, 3, 3)', '#2563eb'], ['macd', 'MACD (12, 26, 9)', '#2563eb'],
@@ -7606,7 +7609,8 @@ async function lwShow(box, sym, o) {
       <button type="button" class="lw-btn lw-shot" title="Grafiğin görüntüsünü indir" aria-label="Grafiğin görüntüsünü indir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button type="button" class="lw-btn lw-fs" title="Tam ekran" aria-label="Tam ekran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
-    <div class="lw-mid">${lwdBar()}<div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinan’la Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
+    <div class="ly-p" hidden role="dialog" aria-label="Grafik katmanları"><div class="ly-h"><span>Açık katman <b class="ly-n">0</b></span><button type="button" data-ly-undo>↶ Geri al</button><button type="button" data-ly-clr>⌫ Temiz ekran</button><button type="button" class="ly-x" data-ly-x aria-label="Kapat">✕</button></div><div class="ly-l"></div><p class="ly-f">Otomatik çizimler geçmiş fiyatın kurallı okumasıdır; “olası senaryo” bir tahmin değil, izlenecek seviyeleri gösterir. Yatırım tavsiyesi değildir.</p></div>
+    <div class="lw-mid">${lwdBar()}<button type="button" class="lw-lyb" aria-expanded="false" title="Formasyon ve okuma katmanları"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5" opacity=".6"/></svg>Katmanlar<b></b></button><div class="lw-plot"><div class="lw-leg" aria-live="off"></div><div class="lw-wm" aria-hidden="true"><i>S</i>Sinan’la Finans</div><p class="note lw-wait">Grafik yükleniyor…</p></div></div>
     <div class="lw-bot"><div class="lw-rng" role="group" aria-label="Dönem">${LW_RNG.map(([k, l]) => `<button type="button" data-r="${k}" title="${LW_RNGT[k]}">${l}</button>`).join('')}</div><span class="lw-src"></span><span class="lw-clk"></span><a class="lw-cr" href="https://www.tradingview.com/lightweight-charts/" target="_blank" rel="noopener" title="Grafik kütüphanesi: TradingView Lightweight Charts™">Grafik<span class="lw-crl">: TradingView Lightweight Charts™</span><span class="lw-crs">: TradingView</span></a></div>
     ${st.list.length ? `<div class="bc-cmp lw-cmp"><button type="button" class="lw-cq" data-cq aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Karşılaştırma</button><input class="lw-cqi" type="text" list="lwCqDl" hidden placeholder="Hisse ya da endeks kodu (ör. ASELS)" aria-label="Karşılaştırılacak sembol" autocomplete="off" spellcheck="false"><div class="chips sm">${st.list.filter(s => s !== sym).map(s => `<button type="button" data-c="${s}" class="${st.cmp.has(s) ? 'on' : ''}">+ ${esc(bcNameOf(s))}</button>`).join('')}</div></div>` : ''}</div>`;
   const W = $('.lw', box);
@@ -8084,7 +8088,7 @@ function lwdSetup(box, sym) {
 }
 function lwFibLater(box) { if (!box || box._fibRaf) return; box._fibRaf = requestAnimationFrame(() => { box._fibRaf = 0; lwFibPos(box); }); }
 function lwFibPos(box) {
-  lwStCloud(box); try { lwPat(box); } catch (e) { /* formasyon çizilemedi */ }
+  lwStCloud(box); try { lwPat(box); } catch (e) { /* formasyon çizilemedi */ } try { lwGeo(box); } catch (e) { /* geometrik katman çizilemedi */ }
   try { lwZones(box); } catch (e) { /* bölge çizilemedi */ }
   try { lwPlanDraw(box); } catch (e) { /* plan çizilemedi */ }
   const L = box._lw; if (!L || !L.plot) return; let lay = L.plot.querySelector('.lw-flb');
@@ -8254,6 +8258,162 @@ function lwPat(box) {
     if (P.brk != null) { const xb = X(P.brk), b = B[P.brk]; if (xb != null) tag(xb + 8, Y(b.close) + (P.d > 0 ? 24 : -24), (P.d > 0 ? '⚡ AL @ ' : '⚡ SAT @ ') + fmtPx(b.close), col, 'l'); }
   }
 }
+/* ---- geometrik formasyonlar (takoz, kanal, üçgen) ve aralık okuması: tüm piyasalarda aynı grafik ---- */
+function geoPiv(H, L, n, w, back) {
+  const hi = [], lo = [];
+  for (let i = Math.max(w, n - back); i < n - 1; i++) {
+    let a = true, b = true;
+    for (let j = i - w; j <= Math.min(n - 1, i + w); j++) { if (j === i) continue; if (H[j] > H[i]) a = false; if (L[j] < L[i]) b = false; }
+    if (a) hi.push(i); if (b) lo.push(i);
+  }
+  return { hi, lo };
+}
+function geoFind(B) {
+  const n = B.length; if (n < 50) return null;
+  const H = B.map(b => b.high), L = B.map(b => b.low), C = B.map(b => b.close);
+  if (H.some(v => v == null)) return null;
+  const atr = trA(H, L, C).slice(-14).reduce((a, b) => a + b, 0) / 14 || C[n - 1] * 0.01;
+  const { hi, lo } = geoPiv(H, L, n, 4, 160);
+  let best = null;
+  for (const k of [3, 2]) {
+    if (hi.length < 2 || lo.length < 2) break;
+    const ph = hi.slice(-k), pl = lo.slice(-k); if (ph.length < 2 || pl.length < 2) continue;
+    if (ph.length + pl.length < 5 && k === 3) continue;
+    const a0 = Math.min(ph[0], pl[0]), a1 = Math.max(ph[ph.length - 1], pl[pl.length - 1]);
+    if (a1 - a0 < 14 || n - 1 - a1 > 40) continue;
+    const su = (H[ph[ph.length - 1]] - H[ph[0]]) / (ph[ph.length - 1] - ph[0]), sl = (L[pl[pl.length - 1]] - L[pl[0]]) / (pl[pl.length - 1] - pl[0]);
+    const U = i => H[ph[0]] + su * (i - ph[0]), D = i => L[pl[0]] + sl * (i - pl[0]);
+    let ok = U(a0) > D(a0) && U(a1) > D(a1);
+    for (let i = a0; i <= a1 && ok; i++) if (H[i] > U(i) + atr * 0.6 || L[i] < D(i) - atr * 0.6) ok = false;
+    if (!ok) continue;
+    const w0 = U(a0) - D(a0), w1 = U(a1) - D(a1), per = atr * 0.06, fl = x => Math.abs(x) < per;
+    let nm = null, d = 0;
+    if (w1 > w0 * 1.15) continue; /* genişleyen yapıları atla */
+    if (fl(su - sl) || Math.abs(w1 - w0) < w0 * 0.15) { nm = fl(su) && fl(sl) ? 'Yatay kanal' : su > 0 ? 'Yükselen kanal' : 'Alçalan kanal'; d = 0; }
+    else if (su < 0 && sl < 0) { nm = 'Alçalan takoz'; d = 1; }
+    else if (su > 0 && sl > 0) { nm = 'Yükselen takoz'; d = -1; }
+    else if (fl(su) && sl > 0) { nm = 'Yükselen üçgen'; d = 1; }
+    else if (su < 0 && fl(sl)) { nm = 'Alçalan üçgen'; d = -1; }
+    else if (su < 0 && sl > 0) { nm = 'Simetrik üçgen'; d = 0; }
+    if (!nm) continue;
+    let brk = null, bd = 0;
+    for (let j = a1 + 1; j < n; j++) { if (C[j] > U(j) + atr * 0.2) { brk = j; bd = 1; break; } if (C[j] < D(j) - atr * 0.2) { brk = j; bd = -1; break; } }
+    if (brk != null && n - 1 - brk > 30) continue;
+    best = { nm, d, ph, pl, a0, a1, U, D, brk, bd, atr }; break;
+  }
+  return best;
+}
+function rngFind(B) {
+  const n = B.length; if (n < 40) return null;
+  const H = B.map(b => b.high), L = B.map(b => b.low), C = B.map(b => b.close), O = B.map(b => b.open);
+  const s0 = Math.max(0, n - 90); let it = s0, ib = s0;
+  for (let i = s0; i < n; i++) { if (H[i] > H[it]) it = i; if (L[i] < L[ib]) ib = i; }
+  const top = H[it], bot = L[ib], R = top - bot, px = C[n - 1]; if (!(R > 0) || px >= top || px <= bot) return null;
+  const down = ib > it; /* son büyük hareket düşüş mü */
+  let zHi, zLo, zt;
+  if (down) { let k = it; for (let j = it; j >= Math.max(s0, it - 6); j--) if (C[j] > O[j]) { k = j; break; } zHi = top; zLo = Math.max(Math.min(O[k], C[k], L[it]), top - R * 0.35); zt = Math.min(k, it); }
+  else { let k = ib; for (let j = ib; j >= Math.max(s0, ib - 6); j--) if (C[j] < O[j]) { k = j; break; } zLo = bot; zHi = Math.min(Math.max(O[k], C[k], H[ib]), bot + R * 0.35); zt = Math.min(k, ib); }
+  if (down ? px >= zLo : px <= zHi) return null; /* fiyat bölgenin içindeyse senaryo yok */
+  /* senaryo yalnız fiyat son uçtan belirgin döndüyse: önce hareketin çıktığı bölgeyi yeniden test, sonra son uca doğru ilk durak */
+  const back = down ? (px - bot) / R : (top - px) / R;
+  const stop = down ? zLo - (zLo - bot) * 0.6 : zHi + (top - zHi) * 0.6;
+  return { down, it, ib, top, bot, zHi, zLo, zt, stop, px, path: back >= 0.2 && (down ? stop < px : stop > px) };
+}
+function lwGeo(box) {
+  const L0 = box._lw; if (!L0 || !L0.plot || !L0.main) return;
+  let cv = L0.plot.querySelector('.lw-geo');
+  const ind = (box._bc && box._bc.ind) || [], og = ind.includes('geo') && !lwHid('geo'), orr = ind.includes('rng') && !lwHid('rng');
+  if ((!og && !orr) || L0.pct) { if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  const B = L0.bars; if (!B || !B.length) return;
+  const sig = B.length + ':' + B[B.length - 1].close;
+  if (box._geoK !== sig) { box._geoK = sig; box._geoR = geoFind(B); box._rngR = rngFind(B); }
+  if (!cv) { cv = document.createElement('canvas'); cv.className = 'lw-pat lw-geo'; if (getComputedStyle(L0.plot).position === 'static') L0.plot.style.position = 'relative'; L0.plot.appendChild(cv); }
+  const ts = L0.chart.timeScale(), pn = L0.chart.panes ? L0.chart.panes()[0] : null;
+  const W = ts.width(), Hh = pn && pn.getHeight ? pn.getHeight() : L0.plot.clientHeight - ts.height(), dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); cv.style.width = W + 'px'; cv.style.height = Hh + 'px'; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, Hh);
+  const n = B.length, step = n > 1 ? (ts.timeToCoordinate(B[n - 1].time) - ts.timeToCoordinate(B[n - 2].time)) || 6 : 6;
+  const X = i => { if (i < n) return ts.timeToCoordinate(B[i].time); const x = ts.timeToCoordinate(B[n - 1].time); return x == null ? null : x + (i - n + 1) * step; };
+  const Y = v => L0.main.priceToCoordinate(v), dk = document.documentElement.classList.contains('dark') || (box._lwC && box._lwC.dk);
+  g.font = '700 11.5px Inter, system-ui, sans-serif'; g.textBaseline = 'middle';
+  const used = [];
+  const pill = (x, y, t, fg, bg, bd, al) => { const w = g.measureText(t).width + 16, h = 22; let x0 = al === 'r' ? x - w : al === 'c' ? x - w / 2 : x; x0 = Math.max(2, Math.min(W - w - 2, x0)); let y0 = Math.max(2, Math.min(Hh - h - 2, y - h / 2));
+    const hit = yy => used.some(r => x0 < r[0] + r[2] + 4 && x0 + w + 4 > r[0] && yy < r[1] + r[3] + 3 && yy + h + 3 > r[1]);
+    if (hit(y0)) for (let k = 1; k < 8; k++) { const dn = y0 + k * (h + 4), up = y0 - k * (h + 4); if (up > 2 && !hit(up)) { y0 = up; break; } if (dn < Hh - h - 2 && !hit(dn)) { y0 = dn; break; } }
+    used.push([x0, y0, w, h]);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.roundRect ? g.roundRect(x0, y0 + 2, w, h, 8) : g.rect(x0, y0 + 2, w, h); g.fill();
+    g.fillStyle = bg; g.strokeStyle = bd; g.lineWidth = 1.2; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, h, 8) : g.rect(x0, y0, w, h); g.fill(); g.stroke(); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(t, x0 + 8, y0 + h / 2 + .5); };
+  const dot = (x, y, col) => { if (x == null || y == null) return; g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fillStyle = dk ? '#0f172a' : '#fff'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = col; g.stroke(); };
+  /* aralık okuması */
+  const R = orr && box._rngR, tags = [];
+  try { const to = L0.chart.timeScale().options().rightOffset || 0; const need = Math.min(300, Math.ceil(Math.min(150, W * 0.32) / Math.max(0.3, Math.abs(step)))); if (R && R.path && to < need * 0.85) L0.chart.timeScale().applyOptions({ rightOffset: need }); } catch (_) { /* yok */ }
+  if (R) {
+    const xs = X(Math.min(R.it, R.ib)), xe = W - 8, RD = '#e5484d', GR = '#16a34a', GY = dk ? '#cbd5e1' : '#475569', PB = dk ? 'rgba(15,23,42,.92)' : 'rgba(255,255,255,.96)', PF = dk ? '#e2e8f0' : '#0f172a';
+    [[R.top, 'Aralık tepesi ', -14], [R.bot, 'Aralık dibi ', 14]].forEach(([v, t, dy]) => { const y = Y(v); if (y == null || xs == null) return; g.strokeStyle = GY; g.lineWidth = 1.4; g.beginPath(); g.moveTo(xs, y); g.lineTo(xe, y); g.stroke(); tags.push([xs + 8, y + dy, t + fmtPx(v), PF, PB, GY, 'l']); });
+    const zx = X(R.zt), y1 = Y(R.zHi), y2 = Y(R.zLo), zc = R.down ? RD : GR;
+    if (zx != null && y1 != null && y2 != null) {
+      const gr = g.createLinearGradient(0, y1, 0, y2); gr.addColorStop(0, R.down ? 'rgba(229,72,77,.34)' : 'rgba(22,163,74,.12)'); gr.addColorStop(1, R.down ? 'rgba(229,72,77,.12)' : 'rgba(22,163,74,.34)');
+      g.fillStyle = gr; g.fillRect(zx, y1, xe - zx, y2 - y1); g.strokeStyle = zc; g.lineWidth = 1.6; g.beginPath(); g.moveTo(zx, R.down ? y2 : y1); g.lineTo(xe, R.down ? y2 : y1); g.stroke();
+      tags.push([Math.max(zx + 8, xe - 230), (y1 + y2) / 2, R.down ? 'Düşüşün çıktığı bölge' : 'Yükselişin çıktığı bölge', '#fff', zc, zc, 'l']);
+    }
+    const x0 = X(n - 1), yp = Y(R.px), ym = Y((R.zLo + R.zHi) / 2), ys = Y(R.stop);
+    if (R.path && x0 != null && xe - 10 - x0 > 50 && yp != null && ym != null && ys != null) {
+      const room = xe - 10 - x0, xm = x0 + room * 0.42, xq = x0 + room * 0.92;
+      g.setLineDash([4, 5]); g.strokeStyle = GY; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x0, yp); g.lineTo(xm, ym); g.lineTo(xq, ys); g.stroke(); g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x0 - 60, ys); g.lineTo(xe, ys); g.stroke(); g.setLineDash([]);
+      dot(xm, ym, GY); dot(xq, ys, GY);
+      tags.push([(x0 + xm) / 2, (yp + ym) / 2 + (R.down ? -16 : 16), 'Olası senaryo', GY, PB, GY, 'c']);
+      tags.push([xq, ys + (R.down ? 18 : -18), 'İlk durak ' + fmtPx(R.stop), PF, PB, GY, 'r']);
+    }
+  }
+  /* geometrik formasyon */
+  const P = og && box._geoR;
+  if (P) {
+    const col = '#7c5cff', end = P.brk != null ? P.brk : n - 1 + 3, xa = X(P.a0), xb = X(end);
+    if (xa != null && xb != null) {
+      const ua = Y(P.U(P.a0)), ub = Y(P.U(end)), da = Y(P.D(P.a0)), db = Y(P.D(end));
+      if ([ua, ub, da, db].every(v => v != null)) {
+        g.fillStyle = 'rgba(124,92,255,.10)'; g.beginPath(); g.moveTo(xa, ua); g.lineTo(xb, ub); g.lineTo(xb, db); g.lineTo(xa, da); g.closePath(); g.fill();
+        g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(xa, ua); g.lineTo(xb, ub); g.moveTo(xa, da); g.lineTo(xb, db); g.stroke();
+        P.ph.forEach(i => dot(X(i), Y(B[i].high), col)); P.pl.forEach(i => dot(X(i), Y(B[i].low), col));
+        const xm = (xa + xb) / 2, ym = Math.max(ua, ub, da, db);
+        tags.push([xm, ym + 22, P.nm + (P.brk == null ? ' · oluşuyor' : ''), dk ? '#ddd6fe' : '#4c1d95', dk ? 'rgba(30,27,75,.92)' : 'rgba(245,243,255,.96)', col, 'c']);
+        if (P.brk != null) {
+          const xk = X(P.brk), yk = Y(B[P.brk].close), up = P.bd > 0, cc = up ? '#16a34a' : '#e5484d';
+          if (xk != null && yk != null) { g.fillStyle = cc; g.beginPath(); if (up) { g.moveTo(xk, yk - 6); g.lineTo(xk - 6, yk + 5); g.lineTo(xk + 6, yk + 5); } else { g.moveTo(xk, yk + 6); g.lineTo(xk - 6, yk - 5); g.lineTo(xk + 6, yk - 5); } g.fill();
+            tags.unshift([xk + 10, yk + (up ? 26 : -26), up ? '▲ üst çizgi kırıldı' : '▼ alt çizgi kırıldı', '#fff', cc, cc, 'l']); }
+        }
+      }
+    }
+  }  tags.forEach(t => pill(...t));
+  /* fiyat ekseni sonradan ölçeklenirse (yeni veri, katman değişimi) yeniden çiz */
+  const ref = Y(B[n - 1].close) + ':' + W + ':' + Hh; if (box._geoY !== ref) { box._geoY = ref; clearTimeout(box._geoTm); box._geoTm = setTimeout(() => { try { lwGeo(box); } catch (_) { /* yok */ } }, 250); }
+}
+/* grafik katman paneli: formasyon ve okuma katmanlarını tek yerden aç/kapat; geri al ve temiz ekran */
+const LAYERS = [['sr', 'Destek ve direnç', 'Çok test edilen fiyat seviyeleri', '〰️'], ['pat', 'Formasyonlar', 'Mum, ikili dip/tepe, OBO/TOBO; giriş, stop, hedef', '🕯️'], ['geo', 'Takoz, kanal, üçgen', 'Noktalarıyla çizilir, kırılım etiketlenir', '📐'],
+  ['rng', 'Aralık okuması', 'Tepe, dip, hareketin çıktığı bölge, olası senaryo', '🧭'], ['smc', 'Kırılmalar', 'BOS / CHoCH: yapı kırılımı, yön değişimi', '⚡'], ['lsw', 'Likidite avı', 'Tepe/dip üstünde iğne, geri kapanış', '🪝'], ['obk', 'Emir blokları', 'Büyük hareketin çıktığı mum bölgesi', '🧱'], ['fvg', 'Boşluklar (FVG)', 'Dolmamış fiyat boşlukları', '🕳️']];
+function lyInputs(box) { return [...box.querySelectorAll('.bc-indm input[type=checkbox]')]; }
+function lySet(box, k, on) { const inp = lyInputs(box).find(x => x.value === k); if (!inp || inp.checked === on) return false; inp.checked = on; inp.dispatchEvent(new Event('change', { bubbles: true })); return true; }
+function lyRender(box) {
+  const P = box.querySelector('.ly-p'); if (!P) return; const I = lyInputs(box), on = new Set(I.filter(x => x.checked).map(x => x.value));
+  P.querySelector('.ly-n').textContent = on.size; P.querySelector('[data-ly-undo]').disabled = !(box._lyH && box._lyH.length); P.querySelector('[data-ly-clr]').disabled = !on.size;
+  P.querySelector('.ly-l').innerHTML = LAYERS.filter(([k]) => I.some(x => x.value === k)).map(([k, t, d, ic]) => `<label class="ly-i${on.has(k) ? ' on' : ''}"><span class="ly-ic" aria-hidden="true">${ic}</span><span class="ly-t"><b>${t}</b><small>${d}</small></span><input type="checkbox" data-ly="${k}"${on.has(k) ? ' checked' : ''}><i class="ly-sw" aria-hidden="true"></i></label>`).join('');
+  const b = box.querySelector('.lw-lyb'); if (b) b.querySelector('b').textContent = LAYERS.filter(([k]) => on.has(k)).length || '';
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('.lw-lyb,[data-ly-x],[data-ly-undo],[data-ly-clr]'); if (!t) return;
+  let box = t; while (box && !box._bc) box = box.parentElement; if (!box) return;
+  const P = box.querySelector('.ly-p');
+  if (t.matches('.lw-lyb')) { const o = P.hidden; P.hidden = !o; t.setAttribute('aria-expanded', String(o)); if (o) lyRender(box); return; }
+  if (t.matches('[data-ly-x]')) { P.hidden = true; box.querySelector('.lw-lyb').setAttribute('aria-expanded', 'false'); return; }
+  box._lyH = box._lyH || [];
+  if (t.matches('[data-ly-undo]')) { const last = box._lyH.pop(); if (last) last.forEach(([k, was]) => lySet(box, k, was)); }
+  else { const ch = lyInputs(box).filter(x => x.checked).map(x => [x.value, true]); if (ch.length) { box._lyH.push(ch); ch.forEach(([k]) => lySet(box, k, false)); } }
+  lyRender(box);
+});
+document.addEventListener('change', e => {
+  const c = e.target.closest('[data-ly]'); if (!c) return; let box = c; while (box && !box._bc) box = box.parentElement; if (!box) return;
+  const k = c.dataset.ly, was = !c.checked; if (lySet(box, k, c.checked)) { box._lyH = box._lyH || []; box._lyH.push([[k, was]]); } lyRender(box);
+});
 // SuperTrend bulutu: çizgi ile fiyat arasını trend rengiyle boyar, dönüşlerde kutulu AL/SAT etiketi
 function lwStCloud(box) {
   const L = box._lw; if (!L || !L.plot || !L.main) return;
@@ -10278,7 +10438,8 @@ function hubRender() {
   g.innerHTML = [...HUB_G.map(([k]) => k), 'Diğer'].filter(k => by.has(k)).map(k => `<h4 class="hub-gh">${esc(k)}</h4>${by.get(k).join('')}`).join('');
 }
 const HUB_G = [
-  ['🔎 Tarayıcılar ve sinyaller', ['taramalar', 'radar', 'kirilim-radari', 'formasyon-tarayici', 'yesil', 'ucuz', 'guclu', 'hisse-puani', 'strateji']],
+  ['⭐ Sana özel', ['yesil', 'ucuz', 'formasyon-tarayici']],
+  ['🔎 Tarayıcılar ve sinyaller', ['taramalar', 'radar', 'kirilim-radari', 'guclu', 'hisse-puani', 'strateji']],
   ['⚖️ Karşılaştırma ve sıralama', ['bist-karsilastir', 'karsilastir', 'fon-karsilastir', 'yaris', 'siralamalar', 'yilOzeti']],
   ['💼 Portföy ve listelerim', ['portfoy', 'sanal-portfoy', 'izleme', 'notlar', 'kripto-analiz']],
   ['📊 Analiz ve veriler', ['analizler', 'detay', 'temettu', 'fon-hisse', 'sektorler', 'buyuk-yatirimcilar', 'ekonomik-takvim', 'kap', 'acilis']],
@@ -10424,7 +10585,7 @@ function sideNav() {
   const nv = $('#nav'); if (!nv) return;
   if (!nv.dataset.sideInit) {
     nv.dataset.sideInit = '1';
-    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><a href="#yesil" class="side-only side-ys" data-side="chart">🟢 Yeşil ışık</a><a href="#formasyon-tarayici" class="side-only side-ys" data-side="chart">〽️ Formasyon tarayıcı</a><a href="#ucuz" class="side-only side-ys" data-side="chart">🏷️ Değerinin altındakiler</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
+    nv.insertAdjacentHTML('afterbegin', '<a href="#ana-sayfa" class="side-only" data-side="home">Ana Sayfa</a><span class="side-only side-own own-x" aria-hidden="true">⭐ Sana özel</span><a href="#yesil" class="side-only side-ys side-sub own-x" data-side="chart">🟢 Yeşil ışık</a><a href="#ucuz" class="side-only side-ys side-sub own-x" data-side="chart">🏷️ Değerinin altındakiler</a><a href="#formasyon-tarayici" class="side-only side-ys side-sub own-x" data-side="chart">〽️ Formasyon tarayıcı</a><a href="#ogren" class="side-only" data-side="chart">🎓 Finansal okuryazarlık</a><a href="#risk-profili" class="side-only side-sub" data-side="chart">🎯 Risk profili testi</a>');
     nv.insertAdjacentHTML('beforeend', '<a href="#araclar" class="side-only side-sep" data-side="tool">Araçlar</a><a href="#portfoy" class="side-only" data-side="wallet">Portföyüm</a><a href="#sanal-portfoy" class="side-only" data-side="coin">Sanal portföy (10.000 $)</a><a href="#izleme" class="side-only" data-side="star">İzleme listelerim</a><a href="#detay" class="side-only" data-side="zoom">Detaylı hisse</a><a href="#karsilastir" class="side-only" data-side="cmp" data-cmpgo="1">Karşılaştır</a><a href="#endeks-katki" class="side-only" data-side="bars" data-to="bist">Endekse katkı</a><a href="#guclu" class="side-only" data-side="trend">Güçlü görünenler</a><a href="#yilOzeti" class="side-only" data-side="star">Yılın özeti</a><a href="#mevduat-fon" class="side-only" data-side="cash" data-to="fon">Mevduat mı, fon mu?</a><a href="#formasyonlar" class="side-only" data-side="candle">Mum rehberi</a><a href="#destek" class="side-only side-don" data-side="cash" data-don>Siteyi destekle</a>');
     $$('#nav > a, #nav > .nav-dd > .nav-dd-btn').forEach(el => { if (!el.querySelector('.side-ic')) el.insertAdjacentHTML('afterbegin', sideIc(el.dataset.side || sideIcFor(el.textContent))); });
   }
