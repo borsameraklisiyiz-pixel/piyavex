@@ -553,6 +553,35 @@ def yahoo_ohlc(sym, raw=False):
             return None
 
 
+def own_closes(out, sym, old):
+    """İş Yatırım'da geçmişi olmayan semboller (çoğu borsa yatırım fonu): Yahoo'da en az 60 gün varsa ve son fiyatı bizim
+    kapanışımızla uyuşuyorsa o; değilse kendi biriktirdiğimiz günlük kapanışlar. {gün: kapanış}, Yahoo mumları ya da None."""
+    h, mine = old, {}
+    arr = h['c'].get(sym) or []
+    for i, d in enumerate(h['dates']):
+        if i < len(arr) and arr[i]:
+            moved = i == 0 or sum(1 for a in h['c'].values() if i < len(a) and a[i] and a[i] != a[i - 1]) > len(h['c']) * 0.2
+            if moved:   # tatilde fiyatlar önceki günün aynısıdır: kayıt sayılmaz
+                mine[(dt.date.fromisoformat(d) - dt.date(1970, 1, 1)).days] = arr[i]
+    y = yahoo_ohlc(sym)
+    common = sorted(set(y or {}) & set(mine))
+    if y and len(y) >= 60 and common and all(abs(y[t][3] / mine[t] - 1) < 0.03 for t in common[:-1] or common):
+        return {**{t: v[3] for t, v in y.items()}, **mine}, y
+    try:
+        j = json.loads((out / 'bh' / f'{sym}.json').read_text())
+        t, prev = j['d0'], {j['d0']: j['c'][0]}
+        for x, c in zip(j['dd'], j['c'][1:]):
+            t += x
+            prev[t] = c
+    except Exception:  # noqa: BLE001
+        prev = {}
+    both = set(prev) & set(mine)
+    if both and abs(prev[max(both)] / mine[max(both)] - 1) > 0.03:   # bölünme: eski fiyatlar yeni birime çekilir
+        k = mine[max(both)] / prev[max(both)]
+        prev = {t: c * k for t, c in prev.items()}
+    return {**prev, **mine}, None
+
+
 def bist_history(out):
     """Her BIST hissesi ve endeksi için bh/SEMBOL.json: {d0: ilk gün, dd: gün farkları, c: kapanışlar}."""
     try:
@@ -565,7 +594,11 @@ def bist_history(out):
     ok = empty = fail = 0
 
     g6 = lambda v: float(f'{v:.6g}')
-    stats = {'mum': 0}
+    stats = {'mum': 0, 'kendi': 0}
+    try:
+        closes = json.loads((out / 'bist_hist.json').read_text())
+    except Exception:  # noqa: BLE001
+        closes = {'dates': [], 'c': {}}
 
     def one(sym):
         try:
@@ -574,9 +607,15 @@ def bist_history(out):
             rows = None
         if not rows or len(rows) < 2:
             rows = iy_history(sym)  # uzun aralık reddedilirse son 5 yıl
+        own = (not rows or len(rows) < 2) and sym not in BH_EXTRA
+        if own:
+            cl, y = own_closes(out, sym, closes)
+            rows = sorted((t, float(f'{c:.6g}')) for t, c in cl.items())
+            stats['kendi'] += len(rows) >= 2
         if not rows or len(rows) < 2:
             return sym, None
-        y = yahoo_ohlc(sym) if sym not in BH_EXTRA else extra_ohlc(sym)
+        if not own:
+            y = yahoo_ohlc(sym) if sym not in BH_EXTRA else extra_ohlc(sym)
         if y:
             # İş Yatırım son ~5 yılı verir; daha eski günler Yahoo'dan, ilk ortak günde aynı fiyata ölçeklenerek eklenir
             d_first = rows[0][0]
@@ -621,7 +660,7 @@ def bist_history(out):
                 continue
             (d / f'{sym}.json').write_text(json.dumps(data, separators=(',', ':')))
             ok += 1
-    print(f'BIST geçmişi: {ok} sembol ({stats["mum"]} mum verili), {empty} boş, {fail} hata', file=sys.stderr)
+    print(f'BIST geçmişi: {ok} sembol ({stats["mum"]} mum verili, {stats["kendi"]} kendi kapanışlarımızdan), {empty} boş, {fail} hata', file=sys.stderr)
 
 
 GI_FX = {'USDTRY': 'TRY=X', 'EURTRY': 'EURTRY=X'}

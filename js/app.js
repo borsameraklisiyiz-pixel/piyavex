@@ -5217,14 +5217,16 @@ function bPerShow(x) {
   const P = $('#bPer'); if (!P) return;
   const cell = (l, v) => `<span class="b-pc"><b>${l}</b><em class="${v == null ? '' : v >= 0 ? 'up-t' : 'down-t'}">${v == null ? '—' : (v >= 0 ? '+' : '−') + '%' + kzF(Math.abs(v), 2)}</em></span>`;
   P.innerHTML = cell('Gün içi', x.c);
-  loadBH(x.s).then(h => {
+  Promise.all([loadBH(x.s), liveGet('bist.json', 6e4).catch(() => null)]).then(([h, bj]) => {
     if (bSym !== x.s || !h || !h.c || h.c.length < 3) return;
     const c = h.c, n = c.length, L = x.p || c[n - 1];
     const back = k => n > k ? (L / c[n - 1 - k] - 1) * 100 : null;
+    /* günlük geçmişi kısa olanlarda (bazı borsa yatırım fonları) uzun dönem getirisi TradingView'dan */
+    const pv = bj && bj.pf && bj.pf[x.s], tv = k => { const i = pv ? bj.periods.indexOf(k) : -1; return i < 0 || pv[i] == null ? null : pv[i]; };
     const y0 = Math.floor(Date.UTC(new Date().getUTCFullYear(), 0, 1) / 864e5);
     let iy = -1; for (let i = n - 1; i >= 0; i--) if (h.t[i] < y0) { iy = i; break; }
     const yb = iy >= 0 ? (L / c[iy] - 1) * 100 : null;
-    P.innerHTML = cell('Gün içi', x.c) + cell('1 Hafta', back(5)) + cell('1 Ay', back(21)) + cell('6 Ay', back(126)) + cell('Yılbaşı', yb) + cell('1 Yıl', back(252)) + cell('5 Yıl', back(1260));
+    P.innerHTML = cell('Gün içi', x.c) + cell('1 Hafta', back(5)) + cell('1 Ay', back(21) ?? tv('1A')) + cell('6 Ay', back(126) ?? tv('6A')) + cell('Yılbaşı', yb) + cell('1 Yıl', back(252) ?? tv('1Y')) + cell('5 Yıl', back(1260));
   }).catch(() => null);
 }
 let finP = null;
@@ -7952,7 +7954,9 @@ async function lwDraw(box) {
     else from = lastT - r[2] * 86400;
     let i0 = bars.findIndex(b => b.time >= from); if (i0 < 0) i0 = 0;
     // az mum varsa çok geniş görünmesin: en az 20 (fonda 24) mumluk alan
-    ts.setVisibleLogicalRange({ from: Math.min(i0 - 0.5, n - (bars.fund ? 24 : 20)), to: n - 1 + 3 });
+    ts.setVisibleLogicalRange({ from: Math.min(i0 - 0.5, n - (bars.fund ? 24 : n < 20 ? n + 1 : 20)), to: n - 1 + (n < 20 && !bars.fund ? 1 : 3) });
+    /* az mumda ilk çizim aralığı sağa kaydırıyor: çizimden sonra bir kez daha uygula */
+    if (n < 20 && !bars.fund) setTimeout(() => { try { if (box._lw === L && L.vKey === vKey) ts.setVisibleLogicalRange({ from: -1, to: n }); } catch { /* yok */ } }, 60);
     lwIntro(box, i0);
   } else { ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 }); lwIntro(box, Math.max(0, n - (intra ? 140 : 160))); }
   const src = bars.fund ? 'Aylık mumlar: gövde, önceki ay sonu ile ay sonu pay fiyatı arasıdır (KAP aylık portföy raporları). Ay içi en yüksek / en düşük fiyat yayımlanmadığı için fitil yoktur; günlük fiyat yalnızca TEFAS’ta.' : intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
