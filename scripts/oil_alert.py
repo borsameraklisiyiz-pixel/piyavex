@@ -1,6 +1,7 @@
 """Long / short bildirimi (Telegram, yalnız TELEGRAM_CHAT).
 1) Nasdaq 100, BTC, ETH, altın, gümüş, WTI, Brent: her çalışmada long ve short.
-2) BIST 100'ün en hacimli 50 hissesi ve Nasdaq 100 hisseleri: kapanıştan sonra günde bir kez, yalnız short.
+2) BIST 100'ün en hacimli 50 hissesi ve Nasdaq 100 hisseleri: kapanıştan sonra günde bir kez,
+   işlem değil "zayıf, alma" uyarısı (geçmiş testte hisse short'u ortalamada zarar ettirdi).
 Short kuralı: fiyat son 20 günün dibini kırdı ve 20/50 günlük ortalamaların altında (long tersi).
 Giriş son fiyat, zarar kes 1,5 ATR, hedefler 2 ve 3,5 ATR. Açık kurulumlar izlenir: hedef / zarar kes gelince yazılır.
 Kaynak: TradingView tarayıcısı (gecikmeli). Durum <out>/oilal.json. Yatırım tavsiyesi değildir.
@@ -22,7 +23,6 @@ STOCK_STAT = {'tr': (2108, 40, -.16), 'us': (4902, 37, -0.21)}
 MK = {'tr': ('🇹🇷 BIST 100', 'turkey', 'SYML:BIST;XU100', 50, (15, 45)), 'us': ('🇺🇸 Nasdaq 100 hisseleri', 'america', 'SYML:NASDAQ;NDX', 101, (21, 15))}
 COLS = ['close', 'change', 'ATR', 'EMA20', 'EMA50', 'SMA50', 'DonchCh20.Lower[1]', 'DonchCh20.Upper[1]', 'Value.Traded']
 TOP = 5  # pazar başına günde en çok bu kadar hisse
-VIOP = 'https://raw.githubusercontent.com/borsameraklisiyiz-pixel/piyavex/vp/viop.json'
 
 
 def scan(ep, body):
@@ -152,7 +152,6 @@ def main(out, dry=False, now=None):
             up, dn = d['DonchCh20.Upper[1]'], d['DonchCh20.Lower[1]']
             intro.append(f"{ic} {nm} {fp(d['close'])} $ → short: {fp(min(dn, d['EMA20'], d['EMA50'], d['SMA50']))} altı · long: {fp(max(up, d['EMA20'], d['EMA50'], d['SMA50']))} üstü")
         st['sig'][s] = side
-    vi = None
     for m, (title, ep, sset, lim, hm) in MK.items():
         key = session(now, hm)
         if st['day'].get(m) == key:
@@ -164,28 +163,21 @@ def main(out, dry=False, now=None):
         if len(q) < lim * .7:
             continue
         S = [s for s, d in q.items() if side_of(d) == 'S']  # hacim sırasında
-        new = [s for s in S if s not in st['lst'].get(m, []) and s not in st['pos']]
+        new = [s for s in S if s not in st['lst'].get(m, [])]
         if new:
-            if m == 'tr' and vi is None:
-                try:
-                    with urllib.request.urlopen(VIOP, timeout=20) as r:
-                        vi = {str(x[1]).split(':')[-1] for x in json.loads(r.read())['f']}
-                except Exception:  # noqa: BLE001
-                    vi = set()
-            L = [f"🔴 <b>SHORT · {title}</b> ({len(new)} yeni{f', hacmi en yüksek {TOP}' if len(new) > TOP else ''})", '20 günlük dibini kırıp düşüşü süren hisseler', '']
+            L = [f"⚠️ <b>ZAYIF HİSSELER · {title}</b> ({len(new)} yeni{f', hacmi en yüksek {TOP}' if len(new) > TOP else ''})",
+                 'Son 20 günün dibini kırdılar, düşüş sürüyor: <b>şimdi alma, elindeyse dikkat et.</b>', '']
             for s in new[:TOP]:
                 d, cur = q[s], names(s)[1]
-                p = st['pos'][s] = new_pos(d, 'S', today)
-                vt = '' if m == 'us' else ' · VİOP’ta var' if s.split(':')[1] in vi else ' · VİOP’ta yok' if vi else ''
-                L += [f"<b>{names(s)[0]}</b> {fp(d['close'])} {cur} ({pc(d['change'])}){vt}",
-                      f"🛑 {fp(p['st'])} üstü · 🎯 {fp(p['t1'])} → {fp(p['t2'])}", '']
+                L.append(f"🔻 <b>{names(s)[0]}</b> {fp(d['close'])} {cur} ({pc(d['change'])}) · toparlanma: {fp(max(d['EMA20'], d['SMA50']))} üstü")
             if len(new) > TOP:
-                L += ['Diğerleri (izlenmiyor): ' + ', '.join(names(s)[0] for s in new[TOP:25]), '']
-            L.append(stat(STOCK_STAT[m]))
+                L += ['', 'Diğerleri: ' + ', '.join(names(s)[0] for s in new[TOP:25])]
+            n, w, _ = STOCK_STAT[m]
+            L += ['', f'📚 Short işlemi olarak önerilmez: geçmişte {n} denemenin yalnız %{w}’si kârlıydı.' if w % 10 != 0 else f'📚 Short işlemi olarak önerilmez: geçmişte {n} denemenin yalnız %{w}’ı kârlıydı.']
             msgs.append('\n'.join(L))
         st['lst'][m], st['day'][m] = S, key
     if first:
-        msgs.insert(0, '📡 <b>Short / long takibi açık</b>\nNasdaq 100, BTC, ETH, altın, gümüş, petrol saatlik; BIST 100’ün hacimli hisseleri ve Nasdaq hisseleri her gün kapanıştan sonra (short).\n\n'
+        msgs.insert(0, '📡 <b>Short / long takibi açık</b>\nNasdaq 100, BTC, ETH, altın, gümüş, petrol saatlik; BIST 100’ün hacimli hisseleri ve Nasdaq hisselerinde zayıflayanlar her gün kapanıştan sonra (uyarı).\n\n'
                     + ('<b>Haber vereceğim seviyeler:</b>\n' + '\n'.join(intro) if intro else ''))
     print('mesaj', len(msgs), 'açık', len(st['pos']))  # depo herkese açık: adlar kayda yazılmaz
     st['t'] = now.strftime('%Y-%m-%dT%H:%MZ')
