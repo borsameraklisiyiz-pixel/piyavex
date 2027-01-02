@@ -7955,10 +7955,10 @@ async function lwDraw(box) {
     let i0 = bars.findIndex(b => b.time >= from); if (i0 < 0) i0 = 0;
     // az mum varsa çok geniş görünmesin: en az 20 (fonda 24) mumluk alan
     ts.setVisibleLogicalRange({ from: Math.min(i0 - 0.5, n - (bars.fund ? 24 : n < 20 ? n + 1 : 20)), to: n - 1 + (n < 20 && !bars.fund ? 1 : 3) });
-    /* az mumda ilk çizim aralığı sağa kaydırıyor: çizimden sonra bir kez daha uygula */
-    if (n < 20 && !bars.fund) setTimeout(() => { try { if (box._lw === L && L.vKey === vKey) ts.setVisibleLogicalRange({ from: -1, to: n }); } catch { /* yok */ } }, 60);
     lwIntro(box, i0);
   } else { ts.setVisibleLogicalRange({ from: Math.max(-1, n - (intra ? 140 : 160)), to: n - 1 + 4 }); lwIntro(box, Math.max(0, n - (intra ? 140 : 160))); }
+  /* az mumda ilk çizim aralığı sağa kaydırıyor: çizimden sonra bir kez daha uygula */
+  if (n < 20 && !bars.fund && !intra && !keepR) setTimeout(() => { try { if (box._lw === L && L.vKey === vKey) ts.setVisibleLogicalRange({ from: -1, to: n }); } catch { /* yok */ } }, 60);
   const src = bars.fund ? 'Aylık mumlar: gövde, önceki ay sonu ile ay sonu pay fiyatı arasıdır (KAP aylık portföy raporları). Ay içi en yüksek / en düşük fiyat yayımlanmadığı için fitil yoktur; günlük fiyat yalnızca TEFAS’ta.' : intra ? 'Gün içi 15 dakikalık veri: Yahoo Finance (yaklaşık 15 dk gecikmeli, yarım saatte bir güncellenir)' : `Günlük veri: İş Yatırım${bars.ohlc ? ', Yahoo Finance' : ''} · son fiyat TradingView (gecikmeli)`;
   $('.lw-src', box).textContent = src;
   lwLegend(box, null); lwdLater(box);
@@ -8688,6 +8688,8 @@ function lwLegend(box, p) {
   const b = bars[i], d = L.disp[i] || b, pv = i ? bars[i - 1].close : b.open, chg = b.close - pv, cp = pv ? chg / pv * 100 : 0;
   const ivT = (LW_IV.find(x => x[0] === st.iv) || [0, ''])[1], cls = chg >= 0 ? 'up-t' : 'down-t';
   let h = `<div class="lw-l1"><b class="lw-sym">${esc(bcNameOf(st.sym))}</b><span class="lw-iv-t">${esc(ivT)}${st.tl ? (st.cur === 'USD' ? ' · $' : ' · ₺') : ''}</span>${st.tl && !/^FON:/.test(st.sym) ? '<span class="dly" title="Borsa İstanbul fiyatları yaklaşık 15 dakika gecikmelidir">15 dk gecikmeli</span>' : ''}`;
+  { const LB = box._lw && box._lw.bars, m = LB ? LB.length : 0, u = { G: 'günlük', H: 'haftalık', A: 'aylık' }[st.iv];
+    if (m && m < 20 && !LB.fund && u) h += `<span class="dly" title="Bu varlığın fiyat geçmişi kısa; her işlem günü uzar">Yalnızca ${m} ${u} veri var</span>`; }
   if (L.pct) {
     h += `<span><i style="background:${BC_COL[0]}"></i><b>${fmtPx(b.close)}</b> <b class="${cls}">${fmtPct(cp)}</b></span>`;
     for (const { x } of L.cser) {
