@@ -601,7 +601,7 @@ function cLastShow() {
   $('#cRows').innerHTML = j.p.map(x => `<tr><td><b>${esc(coinName(x[0]))}</b> <small>${esc(x[0])}</small></td><td class="num">${esc(fmtPx(x[1]))}</td><td class="num mute" colspan="7">güncel değil</td></tr>`).join('');
   return true;
 }
-setTimeout(() => { if (!prices.BTC) { $('#blocked').hidden = false; $$('#qBTC .skeleton').forEach(x => x.classList.remove('skeleton')); const o = cLastShow(); setStatus('err'); $('span', status).textContent = o ? 'Son bilinen fiyat' : 'Veri yok'; } }, 16000);
+setTimeout(() => { if (!prices.BTC) { $('#blocked').innerHTML = `Kripto fiyat kaynaklarına (Binance, OKX, CoinGecko, TradingView) şu an ulaşılamıyor. İnternet bağlantınızı ya da reklam engelleyicinizi kontrol edip sayfayı yenileyin.`; $('#blocked').hidden = false; $$('#qBTC .skeleton').forEach(x => x.classList.remove('skeleton')); const o = cLastShow(); setStatus('err'); $('span', status).textContent = o ? 'Son bilinen fiyat' : 'Veri yok'; } }, 16000);
 
 function renderHeroCard(prev) {
   const b = prices.BTC; if (!b) return;
@@ -10498,7 +10498,6 @@ const HUB = [
   ['ogren', '🎓', 'Finansal okuryazarlık', 'Sıfırdan: faiz, borsa, fon, kripto, fintech, bankalar, ekonomi'],
   ['kripto-analiz', '🪙', 'Kripto analiz ve sanal borsa', '12 gösterge, otomatik analiz, fırsat tarayıcı, 10.000 $ sanal bakiye'],
   ['guclu', '💪', 'Güçlü görünenler', 'Hisse, ETF, kripto, fon ve BES: açık kurallarla 100 üzerinden puan'],
-  ['yilOzeti', '🏆', 'Yılın özeti', 'Borsa İstanbul, ABD, ETF, kripto, fon ve BES: yılın kazananları ve kaybedenleri'],
   ['sanal-portfoy', '🎮', 'Sanal portföy', '10.000 $ sanal parayla ABD, Borsa İstanbul ve kripto al-sat: risk yok'],
   ['hisse-puani', '💯', 'Hisse puanı', 'Her hisseye 0–100 puan, puanı artanlar ve temel tarama'],
   ['kirilim-radari', '📡', 'Kırılım radarı', 'Canlı: zirve kıranlar, hacim patlamaları, aşağı kırılımlar · seans ekranı'],
@@ -10528,7 +10527,7 @@ function hubRender() {
 }
 const HUB_G = [
   ['🔎 Tarayıcılar ve sinyaller', ['taramalar', 'radar', 'kirilim-radari', 'guclu', 'hisse-puani', 'strateji']],
-  ['⚖️ Karşılaştırma ve sıralama', ['bist-karsilastir', 'karsilastir', 'fon-karsilastir', 'yaris', 'siralamalar', 'yilOzeti']],
+  ['⚖️ Karşılaştırma ve sıralama', ['bist-karsilastir', 'karsilastir', 'fon-karsilastir', 'yaris', 'siralamalar']],
   ['💼 Portföy ve listelerim', ['portfoy', 'sanal-portfoy', 'izleme', 'notlar', 'kripto-analiz']],
   ['📊 Analiz ve veriler', ['analizler', 'detay', 'temettu', 'fon-hisse', 'sektorler', 'buyuk-yatirimcilar', 'ekonomik-takvim', 'kap', 'acilis']],
   ['🧮 Hesaplayıcılar', ['pozisyon', 'kredi', 'emeklilik', 'risk-profili']],
@@ -10547,7 +10546,7 @@ clampBox(document.getElementById('mvGrid'), innerWidth < 700 ? 820 : 700, 'Tüm 
 clampBox(document.getElementById('hvG'), innerWidth < 700 ? 620 : 560, 'Tüm borsaları göster ▾');
 clampBox(document.getElementById('newsBox'), innerWidth < 700 ? 1100 : 900, 'Daha fazla haber ▾');
 /* Sade görünüm: ana akıştaki ikincil bölümler başlığıyla görünür, tıklanınca açılır (hiçbiri silinmez; seçim hatırlanır) */
-const FOLD_IDS = ['one-cikanlar', 'yesil', 'ucuz', 'tarayicilar', 'borsa', 'viop', 'halka-arz', 'mevduat-fon', 'yatirsaydin', 'kim-aldi', 'coin-sepetleri', 'alim-satim', 'guclu', 'yilOzeti'];
+const FOLD_IDS = ['one-cikanlar', 'yesil', 'ucuz', 'tarayicilar', 'borsa', 'viop', 'halka-arz', 'mevduat-fon', 'yatirsaydin', 'kim-aldi', 'coin-sepetleri', 'alim-satim', 'guclu'];
 const foldMem = (() => { try { return new Set(JSON.parse(localStorage.getItem('pvx.fold') || '[]')); } catch (_) { return new Set(); } })();
 function foldSet(sec, on) {
   sec.classList.toggle('fold-open', on);
@@ -14299,7 +14298,7 @@ const yoPc = v => (v >= 0 ? '+' : '−') + '%' + kzF(Math.abs(v), Math.abs(v) >=
 const yoDay = d => { const t = new Date(d * 864e5); return t.getUTCDate() + ' ' + YO_AY[t.getUTCMonth()]; };
 function yoChart(cv, name) {
   if (!cv || cv.length < 5) return '';
-  const W = 1000, H = 250, L = 46, R = 18, T = 34, B = 30, n = cv.length;
+  const nar = ($('#yoBox').clientWidth || 1000) < 720, W = nar ? 560 : 1000, H = 250, L = 46, R = 18, T = 34, B = 30, n = cv.length;
   const vs = cv.map(p => p[1]), mx = Math.max(0, ...vs), mn = Math.min(0, ...vs), pad = (mx - mn) * 0.12 || 1, hi = mx + pad, lo = mn - pad;
   const X = i => L + (W - L - R) * i / (n - 1), Y = v => T + (H - T - B) * (hi - v) / (hi - lo);
   const line = cv.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
@@ -14308,7 +14307,7 @@ function yoChart(cv, name) {
   for (let g = Math.ceil(lo / step) * step; g <= hi; g += step) if (gs.length < 8) gs.push(g);
   let mo = '', lm = -1;
   cv.forEach((p, i) => { const m = new Date(p[0] * 864e5).getUTCMonth(); if (m !== lm) { lm = m; mo += `<text x="${X(i).toFixed(0)}" y="${H - 8}" class="yo-ax">${YO_AY[m]}</text>`; } });
-  const tag = (i, t, cls, dy) => { const x = Math.min(Math.max(X(i), L + 60), W - R - 60), y = Y(vs[i]) + dy; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(vs[i]).toFixed(1)}" r="4.5" class="yo-pt ${cls}"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" class="yo-tag ${cls}" text-anchor="middle">${t}</text>`; };
+  const tag = (i, t, cls, dy) => { const x = Math.min(Math.max(X(i), L + 72), W - R - 72), y = Y(vs[i]) + dy; return `<circle cx="${X(i).toFixed(1)}" cy="${Y(vs[i]).toFixed(1)}" r="4.5" class="yo-pt ${cls}"/><text x="${x.toFixed(0)}" y="${y.toFixed(0)}" class="yo-tag ${cls}" text-anchor="middle">${t}</text>`; };
   return `<svg class="yo-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} yılbaşından bu yana değişim">
     <defs><linearGradient id="yoG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up ? '#10b981' : '#ef4444'}" stop-opacity=".32"/><stop offset="1" stop-color="${up ? '#10b981' : '#ef4444'}" stop-opacity="0"/></linearGradient></defs>
     ${gs.map(g => `<line x1="${L}" x2="${W - R}" y1="${Y(g).toFixed(1)}" y2="${Y(g).toFixed(1)}" class="yo-g${Math.abs(g) < 1e-9 ? ' z' : ''}"/><text x="${L - 6}" y="${(Y(g) + 4).toFixed(1)}" class="yo-ax" text-anchor="end">%${kzF(Math.abs(g) < 1e-9 ? 0 : g, 0)}</text>`).join('')}
@@ -14366,6 +14365,8 @@ document.addEventListener('click', e => {
 });
 (() => {
   const sec = document.getElementById('yilOzeti'); if (!sec) return;
+  const g = document.getElementById('gunun-grafikleri'); /* Grafik solda, yılın özeti sağında; telefonda alt alta */
+  if (g) { const r = document.createElement('div'); r.className = 'yo-row'; g.before(r); r.append(g, sec); }
   new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) yoRender(); }, { rootMargin: '300px' }).observe(sec);
   new MutationObserver(() => { const k = YO_AREA[document.body.dataset.area]; if (k && yo.ys && k !== yo.k) { yo.k = k; yoRender(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-area'] });
 })();

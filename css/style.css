@@ -5048,3 +5048,18 @@ td.skeleton{display:table-cell;height:86px}
 @keyframes skeleton-loading{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton{animation:none}}
 .hp b.skeleton{--sk1:#1e293b;--sk2:#334155;display:block;width:72%;margin:4px 0}
+/* yılın özeti: Grafik bölümünün sağında, hep açık */
+.yo-row{display:flex;align-items:flex-start}
+.yo-row>section{flex:1 1 0;min-width:0}
+.yo-l li:nth-child(n+6){display:none}.yo-l.all li{display:grid!important}.yo-more{display:block}
+#yilOzeti .sec-head p{display:none}
+@media(max-width:1100px){.yo-row{display:block}}
+@media(min-width:1101px){
+  body[data-home="1"] .yo-row>section+section>.wrap{padding-left:0}
+  body[data-home="1"] .yo-row>#gunun-grafikleri{position:sticky;top:96px}
+  body[data-home="1"] .yo-row .grf-card svg text{font-size:20px}
+  body[data-home="1"] .yo-row .yo-two{gap:12px}
+  body[data-home="1"] .yo-row .yo-l li{grid-template-columns:18px minmax(0,1fr) auto;gap:6px;padding:6px 2px}
+  body[data-home="1"] .yo-row .yo-b{display:none}
+  body[data-home="1"] .yo-row .yo-tabs button{padding:6px 10px;font-size:12px}
+}
