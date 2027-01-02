@@ -5011,3 +5011,26 @@ html:not(.own) .ly-plan{display:none!important}
 /* Katmanlar arama kutusu: yazı kesilmesin */
 .bc-indm .bc-indq{align-items:center}
 .bc-indm .bc-indq input[type=search]{height:36px!important;min-height:36px!important;padding:0 12px!important;line-height:normal!important;font-size:16px;box-sizing:border-box}
+
+/* ana sayfa marka kartı */
+.hero-copy .hero-card{display:block}
+.hero h1 .hero-fin{font-weight:inherit;color:#2563eb}
+html[data-theme="dark"] .hero h1 .hero-fin{color:#60a5fa}
+.hero h1 .hero-tag i{font-style:inherit}
+.hero-lk{display:none}
+body[data-home="1"] .hero-in{padding-top:clamp(16px,2.4vw,30px)}
+body[data-home="1"] .hero-copy .lead{display:none}
+body[data-home="1"] .hero-card{position:relative;overflow:hidden;text-align:center;padding:clamp(22px,3vw,38px) 16px clamp(16px,2vw,26px);border-radius:28px;color:#fff;
+  background:radial-gradient(620px 240px at 50% -30%,rgba(96,165,250,.34),transparent 70%),linear-gradient(165deg,#1b2946,#111a2e 55%,#0c1322);
+  border:1px solid rgba(148,178,235,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -3px 0 rgba(0,0,0,.35),0 18px 36px -16px rgba(15,27,55,.6)}
+body[data-home="1"] .hero .hero-card h1{margin:0;color:#fff;font-size:clamp(38px,5vw,62px);line-height:1.08;letter-spacing:-.03em}
+body[data-home="1"] .hero .hero-card h1 .hero-fin{color:#6ea8ff}
+body[data-home="1"] .hero .hero-card h1 span{margin:10px auto 0;padding-bottom:16px;max-width:560px;font-size:clamp(12.5px,1.5vw,17px);line-height:1.3;letter-spacing:.07em;color:#b9c6de;border-bottom:1px solid rgba(160,182,222,.34)}
+body[data-home="1"] .hero .hero-card h1 .hero-tag{margin-top:16px;font:700 clamp(21px,2.6vw,32px)/1.3 "Plus Jakarta Sans",sans-serif;letter-spacing:-.01em;color:#fff}
+body[data-home="1"] .hero-tag i{display:inline-block}
+body[data-home="1"] .hero-lk{display:flex;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.hero-lk a{position:relative;padding:9px 11px;font-size:15px;font-weight:600;line-height:1.2;color:#c3cfe4;text-decoration:none}
+.hero-lk a+a::before{content:"";position:absolute;left:-2px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#6f83a8}
+.hero-lk a:hover,.hero-lk a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
+@media (max-width:640px){.hero-lk a{font-size:14px;padding:9px 0;flex:0 0 22%}.hero-lk a:nth-child(5)::before{display:none}}
+body:not([data-home="1"]) .hero .hero-card h1 span{display:none}

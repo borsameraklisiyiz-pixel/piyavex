@@ -14521,7 +14521,7 @@ if (location.hash === '#destek') setTimeout(() => { const M = document.getElemen
 {
   let tok = 0, userMoved = false;
   const stop = () => { userMoved = true; };
-  ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, stop, { passive: true }));
+  ['wheel', 'touchstart', 'mousedown', 'keydown'].forEach(ev => addEventListener(ev, stop, { passive: true }));
   document.addEventListener('click', e => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const a = e.target.closest('a[href^="#"]'); if (!a || a.dataset.chart || a.dataset.go || a.dataset.mkt || a.hasAttribute('data-gw') || a.hasAttribute('data-don')) return;
