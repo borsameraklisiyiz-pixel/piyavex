@@ -222,7 +222,7 @@ def main():
     if sm.exists():
         for m in re.finditer(r'<loc>([^<]+)</loc><lastmod>([^<]+)</lastmod>', sm.read_text()):
             old[m.group(1)] = m.group(2)
-    base = [('/', 'hourly', '1.0')] + [(x, 'daily', '0.9') for x in ('/piyasalar/bist', '/piyasalar/abd', '/piyasalar/abd/hisseler', '/piyasalar/abd/etf', '/piyasalar/abd/analiz', '/piyasalar/abd/tarama', '/piyasalar/abd/radar', '/piyasalar/etf', '/piyasalar/doviz', '/fonlar', '/kripto', '/araclar/kim-aldi', '/araclar/1000-dolar')] + [
+    base = [('/', 'hourly', '1.0')] + [(x, 'daily', '0.9') for x in ('/piyasalar/bist', '/piyasalar/abd', '/piyasalar/abd/hisseler', '/piyasalar/abd/etf', '/piyasalar/abd/analiz', '/piyasalar/abd/tarama', '/piyasalar/abd/radar', '/piyasalar/abd/sektorler', '/piyasalar/abd/bilanco', '/piyasalar/etf', '/piyasalar/doviz', '/fonlar', '/kripto', '/araclar/kim-aldi', '/araclar/1000-dolar')] + [
             ('/hakkimizda.html', 'monthly', '0.4'), ('/gizlilik.html', 'monthly', '0.4'),
             ('/kullanim-kosullari.html', 'monthly', '0.4'), ('/iletisim.html', 'monthly', '0.4')]
     rows = []
